@@ -12,8 +12,9 @@ never through a link (`tools.paths.open_checked`), so that what is read is what 
 text is UTF-8: a byte-order mark is dropped, `\\r\\n` and `\\r` become `\\n`, and a byte that is no UTF-8 is replaced,
 with a warning.
 
-**It is opened once.** `read_with_text` gives the skill and the file's whole text from one read, for a load, a page and
-`skills/get`; the text is the caller's alone and goes with its call. `read_skill`, the walk's, drops it.
+**It is opened once.** `read_with_text` gives the skill and the file's whole text from one read, for `skills/get` and its
+like, and `read_with_data` the file's bytes beside them, for a load and a page, which keep them under a handle; both are
+the caller's alone and go with its call. `read_skill`, the walk's, drops them.
 
 **The header** is YAML between a first line `---` and the next line `---`; the body is the text after that line, as
 written. The header is read with `yaml.safe_load`'s loader alone (`LOADER`), so nothing of the file is ever made but
@@ -142,6 +143,12 @@ def read_with_text(folder: Union[str, 'os.PathLike[str]'], real: Optional[str] =
     """(the skill in `folder` or why there is none, the whole text of its `SKILL.md`, header and all, to `MOST_BYTES`),
     both of one read of the file; the text is empty for none. `real` is the folder's real path where the caller has it:
     everything is opened there, and `folder` says only what the folder is called."""
+    return read_with_data(folder, real)[:2]
+
+
+def read_with_data(folder: Union[str, 'os.PathLike[str]'], real: Optional[str] = None) -> tuple:
+    """`read_with_text`'s two, and the file's bytes as they are on the disk, of the same read: the first `MOST_BYTES` of a
+    longer one (`Skill.longer`), none where there is no skill."""
     folder = os.fspath(folder)
     warnings: list = []
     file = ''
@@ -154,9 +161,9 @@ def read_with_text(folder: Union[str, 'os.PathLike[str]'], real: Optional[str] =
         if longer:
             warnings.append(Note('file_too_long', {'size': size, 'most': MOST_BYTES}))
         text = _text(data[:MOST_BYTES], longer, warnings)
-        return _skill(folder, file, text, longer, size, warnings), text
+        return _skill(folder, file, text, longer, size, warnings), text, data[:MOST_BYTES]
     except _Refused as refused:
-        return NoSkill(folder, file, refused.note, tuple(warnings)), ''
+        return NoSkill(folder, file, refused.note, tuple(warnings)), '', b''
 
 
 # The file.

@@ -1,11 +1,13 @@
 """The approval card alone (`approval_card.ApprovalCard`): what it shows of a question of the executor's, from the
 question's fields and its call's, and what its buttons say; no engine. Needs a display."""
-from gettext import gettext as _
+from gettext import gettext as _, ngettext
 import json
 import unittest
+import uuid
 
 from gi.repository import Gdk, Gtk
 
+from src.artifact_ids import artifact_url
 from src.engine import events as ev
 from src.engine import reader as rd
 from src.rule_words import risk_words
@@ -113,6 +115,58 @@ class ApprovalCardTests(unittest.TestCase):
             _('Class: {0}').format(risk_words('write')),
             _('From outside Tureen: the server {0}, its tool {1}').format('files', tl.plain('change' + HOSTILE))])
         self.assertFalse(card.facts.get_use_markup())
+
+    def test_what_is_put_in_for_a_handle_stands_above_the_arguments_and_opens_the_stored_text(self):
+        first, second = str(uuid.uuid4()), str(uuid.uuid4())
+        entries = [{'handle': 'text#3', 'characters': 7744, 'count': 1, 'artifactUrl': artifact_url(first)},
+                   {'handle': 'decision#1', 'path': '.<b>a</b>&amp;\u202eb', 'characters': 1, 'count': 2,
+                    'artifactUrl': artifact_url(second)}]
+        opened = []
+        card = ApprovalCard(lambda payload: None, lambda: None, opens=lambda *given: opened.append(given))
+        shown(self, card, width=700, height=700)
+        asked = approval()
+
+        def draw(**facts):
+            card.draw(dict(asked, metadata={**asked['metadata'], **facts}), CALL, {'title': 'Visit', 'ready': True})
+        draw(putIn=entries, putInMore=3)
+        pump_until(card.put_in.get_mapped, WAIT)
+        self.assertEqual(card.put_in.texts(), [
+            _('Puts in {0} ({1})').format('text#3', '7,744 characters'),
+            ngettext('Puts in {0} ({1}), {2} time', 'Puts in {0} ({1}), {2} times', 2).format(
+                tl.plain('decision#1.<b>a</b>&amp;\u202eb'), '1 character', 2),
+            ngettext('Puts in {0} more text', 'Puts in {0} more texts', 3).format(3)])
+        self.assertFalse(any(button.get_child().get_use_markup() for button in card.put_in.lines))
+        # Above the arguments, and in no part of its own that scrolls.
+        self.assertIs(card.put_in.get_next_sibling(), card.arguments_heading)
+        self.assertIs(card.put_in.get_parent(), card)
+        # A press, or the keyboard's, opens the text; what names none is only read.
+        self.assertEqual([button.get_focusable() for button in card.put_in.lines], [True, True, False])
+        card.put_in.lines[0].emit('clicked')
+        card.put_in.lines[1].activate()
+        pump_until(lambda: len(opened) == 2, WAIT)
+        self.assertEqual(opened, [('text#3', first), ('decision#1', second)])
+        # Drawn again with fewer, and with none, as an older log has it.
+        draw(putIn=entries[:1])
+        self.assertEqual(([button.get_visible() for button in card.put_in.lines], len(card.put_in.texts())),
+                         ([True, False, False], 1))
+        draw()
+        self.assertFalse(card.put_in.get_visible())
+        self.assertEqual(card.put_in.texts(), [])
+        self.assertTrue(card.arguments.get_visible())
+
+    def test_many_lines_of_what_is_put_in_wrap_at_the_least_width_and_widen_nothing(self):
+        heights = {}
+        for count in (0, 1, 5, 20):
+            card = self.card()
+            entries = [{'handle': f'text#{n + 1}', 'characters': 7744, 'count': 1,
+                        'artifactUrl': artifact_url(str(uuid.uuid4()))} for n in range(count)]
+            asked = approval()
+            card.draw(dict(asked, metadata={**asked['metadata'], 'putIn': entries}), CALL, {'title': 'Visit', 'ready': True})
+            least = card.measure(Gtk.Orientation.HORIZONTAL, -1)[0]
+            heights[count] = (least, card.measure(Gtk.Orientation.VERTICAL, max(least, 300))[1],
+                              card.put_in.measure(Gtk.Orientation.VERTICAL, 300)[1] if count else 0)
+        self.assertEqual({least for least, _height, _lines in heights.values()}, {heights[0][0]})
+        self.assertLess(heights[20][2], 20 * 40)
 
     def test_a_choice_kept_is_marked_and_can_be_changed(self):
         card = self.card()

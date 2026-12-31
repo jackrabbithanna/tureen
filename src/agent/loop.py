@@ -12,8 +12,8 @@ The run's tools and the editable part of its system prompt are fixed as it start
 (`AgentKind.fill`): the request's, else the session's settings', else the default (`presets`). The model is offered
 the tools switched on; every other registered tool is in the executor's set switched off, so a call to one is refused
 in words the model reads (`policy.SWITCHED_OFF`), whatever it was offered, and a name no tool has is unknown.
-Over `mcp_client.max_tools` outside tools, their definitions are held back and the model is offered `find_tools`;
-each tool it finds is offered from the next request on, in every later stretch too (`tools.finding`).
+Over `mcp_client.max_tools` outside tools, their definitions are held back and the model is offered `find_tools`, and
+`call_tool`, through which it calls what it finds: the tools it is sent are the same in every request (`tools.finding`).
 
 A file tool needs a working folder (`presets.works_in_folders`): a run whose record names one may have the OS tools,
 and a run with none has none of them, so a call of one there is an unknown tool's, as a chat's is. A request that names
@@ -220,7 +220,7 @@ from ..settings_registry import (AUTOCOMPACT, DEFAULT_AGENT_PROMPT, DELEGATING_I
                                  RESULT_SHARE, SUMMARY_INSTRUCTIONS, switched, words_of)
 from ..settings_store import ORCHESTRATOR, PLANNER
 from ..skills import offered
-from ..tools import contain, finding, memory, paths, starting
+from ..tools import contain, finding, memory, paths, starting, switched_off
 from ..tools import git as git_tool
 from ..tools import target as targets
 from ..tools.executor import can_ask, outside_off, released, spent_by
@@ -296,7 +296,8 @@ the error and correct the call; do not send the same call again.
 
 What a tool makes is kept under a handle its result names, such as text#1 or image#2. To use it in a later call, \
 write {{text#1}} inside a text argument, and the text is put in its place, or give {"ref": "image#2"} as an \
-argument's value to pass the file itself. A path reaches into a result: {{decision#3.answers.age_fit.answer}}."""
+argument's value to pass the file itself. A path reaches into a result: {{decision#3.answers.age_fit.answer}}. \
+To send such braces as they are, write {{=text#1}}."""
 
 
 # The folder's rules, the part Tureen writes for a run with a working folder (WP-180), between the roles
@@ -453,7 +454,7 @@ def system_prompt(editable: str, roles: Optional[list], allowed: list, folder: O
                   part: Optional[str] = None, project: Optional[str] = None, planning: Optional[str] = None,
                   skills: Optional[str] = None, own: Optional[str] = None,
                   kept_notes: Optional[str] = None, given: Optional[str] = None,
-                  collections: Optional[str] = None) -> Prompt:
+                  collections: Optional[str] = None, servers: Optional[str] = None) -> Prompt:
     """The orchestrator's system prompt, joined of its parts and of nothing else (`run_instructions.Prompt`, which keeps them,
     each with its kind, WP-444): the rules of tools and handles, the words of sub-agents where there are any
     (`part`: `agent.subagents.CHILD` for a sub-agent, `PARENT` for an agent offered `spawn_agent`), the roles with the
@@ -465,6 +466,8 @@ def system_prompt(editable: str, roles: Optional[list], allowed: list, folder: O
     the notes kept from earlier sessions (`kept_notes`, `agent.notes.block`), the names of the project's collections
     (`collections`, `project_words.collections_block`),
     the list of skills where the run is offered any (`skills`, `agent.skill_list.block`),
+    the outside servers with tools switched off or left out of the run (`servers`, `tools.switched_off`, WP-456): after what a
+    session's runs share, as a switch may change it between two of them, and before what changes within a run,
     the instructions of a run that plans first while its plan is not approved (`planning`, `agent.plan_first`, WP-285),
     then `editable`. `roles` are (name, kind, (host, model) or None); `allowed` are (host or None, model or None), None
     for any. Words a model reads: English."""
@@ -477,8 +480,8 @@ def system_prompt(editable: str, roles: Optional[list], allowed: list, folder: O
                   + (', '.join(_model(host, model) for host, model in allowed) if allowed else 'no model') + '.']
         parts.append((prompts.ROLES, '\n'.join(lines)))
     parts += [(prompts.FOLDER, folder), (prompts.AGENTS_FILE, project), (prompts.OWN, own), (prompts.PROJECT, given),
-              (prompts.NOTES, kept_notes), (prompts.COLLECTIONS, collections), (prompts.SKILLS, skills), (prompts.PLANNING, planning),
-              (prompts.AGENT, editable.strip())]
+              (prompts.NOTES, kept_notes), (prompts.COLLECTIONS, collections), (prompts.SKILLS, skills), (prompts.SERVERS, servers),
+              (prompts.PLANNING, planning), (prompts.AGENT, editable.strip())]
     return Prompt.of((kind, text) for kind, text in parts if text)
 
 
@@ -1201,7 +1204,7 @@ class AgentKind(RunKind):
 
     def tools(self, record):
         """The tools the run offers the model as it starts: those its record switches on; over the most outside
-        tools a run may send, `find_tools` in their place (`tools.finding`); without `edit` where the model the record
+        tools a run may send, `find_tools` and `call_tool` in their place (`tools.finding`); without `edit` where the model the record
         names edits in blocks (`edit_form`). A run bound by role learns its model only as it runs: its list here keeps
         `edit`, though the model is not sent it in the block form. A run's list of skills is not taken yet, so
         `spawn_agent` is as in a run with none; and the project it is in is not known by its record, so `remember` is as in a run
@@ -1441,7 +1444,7 @@ class AgentKind(RunKind):
                                self._project(context), planning,
                                self._skills(context) if tools.source(skill_tools.LOAD) == skill_tools.SOURCE else None,
                                self._own(context), self._notes(context), self._given(context),
-                               self._collections(context, tools))
+                               self._collections(context, tools), self._servers(context))
         return WireOptions(system=system, tools=tools.wire_tools() or None)
 
     def _run_folders(self, record) -> paths.Folders:
@@ -1502,6 +1505,20 @@ class AgentKind(RunKind):
                 or rec.started_for(context.request) is not None:
             return None
         return project_words.collections_block(context.request.get(project_words.COLLECTIONS), project_words.LIST in named)
+
+    def _servers(self, context) -> Optional[str]:
+        """What the agent is told of outside servers (`tools.switched_off`), from the run's log and the agent's record: a sub-agent
+        reads of the switches what its parent does. A recipe's tools are its document's, which no panel switches: its agent,
+        one run as a sub-agent too, is told of a server left out alone. None in a run that serves an outside MCP client."""
+        if switched_off.for_a_client(context):
+            return None
+        return switched_off.words([event for _s, event in context.history()],
+                                  presets.run_tools(context.request, self.app.tools), off=self.offers_agents)
+
+    def _take_switched(self, context, tools) -> None:
+        """How many outside tools are switched off, kept in the log as the run begins (`tools.switched_off.take`)."""
+        if self.offers_agents:
+            switched_off.take(context, self.app, tools)
 
     def _notes(self, context) -> Optional[str]:
         """The notes of earlier sessions as the run kept them (`agent.notes`), read from the log, every agent of the run
@@ -1581,7 +1598,7 @@ class AgentKind(RunKind):
     def _skilled(self, context, stretch, plain, search, form):
         """The run's tools `plain` with those of skills, by its log as it is now, and `stretch` asking with them."""
         plain = self._with_skills(context, plain, stretch.target)
-        tools = _formed(finding.offering(finding.searching(plain, search), context.history(), owners.of(context)), form)
+        tools = _formed(finding.searching(plain, search), form)
         stretch.tools = tools
         stretch.wire = replace(stretch.wire, system=self._wire(context, tools, form).system,
                                tools=tools.wire_tools() or None)
@@ -1764,13 +1781,17 @@ class AgentKind(RunKind):
             if owner is None and self.offers_memory(context.request) and session_notes.take(
                     context, app.storage.db, app.executor.folders, tools):
                 wire = replace(wire, system=self._wire(context, tools, form).system)
+            if owner is None:
+                self._take_switched(context, plain)
             # The run's other checks passed: the servers its tools need are started, and those left out go from
-            # what the host is offered.
+            # what the host is offered, which is told of them.
             plain, started = starting.start(app, context, plain, question, not_asked)
             if started is not None:
                 return started
-            tools = _formed(finding.offering(finding.searching(plain, search), context.history(), owner), form)
+            tools = _formed(finding.searching(plain, search), form)
             wire = replace(wire, tools=tools.wire_tools() or None)
+            if question is not None or self._servers(context) is not None:
+                wire = replace(wire, system=self._wire(context, tools, form).system)
             give = owner is None and self.plan_offered(context, tools)
             if owner is None and self._begin_planning(context, give):
                 # The run plans first: from here, the planner's model where one is bound (WP-289), checked as the
@@ -1842,9 +1863,6 @@ class AgentKind(RunKind):
                 if limited.ask is not None:
                     return limited.ask
                 return self._limited(context, limited.limit, stretch.spent)
-            if search:
-                # What the model found so far is offered from here on, and counted in the request's size.
-                stretch.tools = finding.offering(stretch.tools, history, owner)
             # The host's search, where the session has it on, the model can, calls are left and the run's permit let
             # it: asked once for the run, by whichever agent needs it first, before the first request that would
             # offer it (`chat_run.search_offered`); left unanswered, the run goes on without it.
@@ -1946,6 +1964,7 @@ class AgentKind(RunKind):
         own_instructions.take(context)
         if self.offers_memory(context.request):
             session_notes.take(context, self.app.storage.db, self.app.executor.folders, plain)
+        self._take_switched(context, plain)
         if self._begin_planning(context, self.plan_offered(context, tools)):
             taken = self._previewed_target(context)
             if not _same_model(taken, target):
@@ -2063,7 +2082,7 @@ class AgentKind(RunKind):
         """The run's tools `plain` as the model `target` is offered them: (its edit format, WP-181: in blocks, `edit` is held back,
         callable and not offered; the tools)."""
         form = self.edit_form(context.request, target)
-        return form, _formed(finding.offering(finding.searching(plain, search), context.history(), owners.of(context)), form)
+        return form, _formed(finding.searching(plain, search), form)
 
     def _stretch_model(self, context, target) -> None:
         """For the run's first agent, before the stretch's first request: its model written to the log

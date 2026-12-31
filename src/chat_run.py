@@ -44,7 +44,7 @@ from typing import Optional
 import jsonschema
 from gi.repository import Gio
 
-from . import attached_text, citations, fallbacks, pdf_text, quick_model
+from . import attached_text, called, citations, fallbacks, pdf_text, quick_model
 from .artifact_ids import URL_PREFIX, artifact_url, parse_artifact_url
 from .context import estimate_context
 from .engine import events as ev
@@ -71,7 +71,7 @@ from .tools import host_search
 from .tools.executor import released
 from .tools.registry import HOST
 from .tools.tureen import GENERATE_TEXT, search
-from .tools.types import IMAGE_SHOWN, READ_DOCUMENT, READ_RESOURCE, Caller
+from .tools.types import IMAGE_SHOWN, READ_DOCUMENT, READ_RESOURCE, UNACCEPTED, UNMARKED, Caller, chat_may_choose
 
 log = logging.getLogger(__name__)
 
@@ -1343,7 +1343,7 @@ def _transcribed(tree, items, encoded, reply, custom, messages, names, agent) ->
             message = marked(reply(fields.get('text') or '', thinking, metadata))
             sent = [((call['fields'].get('metadata') or {}).get(ev.TUREEN) or {}).get('call') for call in calls]
             if any(sent):
-                message['tool_calls'] = [call for call in sent if call]
+                message['tool_calls'] = [called.shown(call) for call in sent if call]
             messages.append(message)
             thinking = ''
             for call in calls:
@@ -2087,8 +2087,8 @@ class ChatKind(RunKind):
     marks of the run, so the count holds across stretches and a restart. A reply over the limit stands: each of its calls is written with a
     refusal saying so (`ROUNDS_CODE`) and the turn ends, its closing naming the limit and a note for a person.
     Over `mcp_client.max_tools` outside tools, their definitions are held back and the model is offered `find_tools`,
-    which finds among those their server marks read-only; each found is offered from the next request of the turn on
-    (`tools.finding`).
+    which finds among those their server marks read-only, and `call_tool`, through which it calls what it finds: the
+    tools sent are the same in every request (`tools.finding`).
 
     A reply that calls both runs Tureen's first, across as many stretches as their questions take; once the
     executor's round is complete, the playground's calls are written and the stretch ends `Pending` for them (kept
@@ -2153,11 +2153,19 @@ class ChatKind(RunKind):
         for name in names:
             if name in manual:
                 return _('A manual tool has the name of one of Tureen’s tools: {0}.').format(name)
-        # An outside tool its server does not mark read-only is never a chat's (decision 2 of step 6), however
-        # the request came to name it: said in the words its call would be refused in (WP-155).
+        # An outside tool its server does not mark read-only is a chat's only where its server says nothing of it and the
+        # person trusts it for chats (decision 2 of step 6, WP-463), however the request came to name it.
         for name in names:
             tool = self.app.tools.get(name)
-            if getattr(tool, 'server_id', None) is not None and not getattr(tool, 'read_only_hint', False):
+            if tool is not None and not chat_may_choose(tool):
+                use = tool.chat_use()
+                if use == UNACCEPTED:
+                    return _('The outside tool {0} is not accepted: it is new or changed, and waits to be looked at in '
+                             'Preferences.').format(name)
+                if use == UNMARKED:
+                    return _('The tool {0} is from the outside MCP server {1}, which does not mark it read-only. If you '
+                             'know that it changes nothing, trust it for chats in Preferences, under MCP Servers; or use '
+                             'it in an agent run, in the Agents section.').format(name, tool.server_name)
                 return _('The tool {0} is from the outside MCP server {1}, which does not mark it read-only, so it '
                          'may change things, which a chat does not do. Such tools run in an agent run, in the Agents '
                          'section, not in a chat.').format(name, getattr(tool, 'server_name', None) or tool.server_id)
@@ -2165,7 +2173,7 @@ class ChatKind(RunKind):
 
     def tools(self, record):
         """The playground's tools, then Tureen's switched on, as the model is offered them as the turn starts; over
-        the most outside tools a run may send, `find_tools` in their place (`tools.finding`)."""
+        the most outside tools a run may send, `find_tools` and `call_tool` in their place (`tools.finding`)."""
         from .tools import finding  # the engine's side alone
         tools = self._tool_set(record)
         searched = finding.searching(tools, finding.over(tools, record.get('settings')), chat=True)
@@ -2206,14 +2214,15 @@ class ChatKind(RunKind):
 
     def _run(self, context):
         from .agent import summary as summaries  # the engine's side alone, as are these
-        from .tools import finding, starting  # the engine's side alone: the window's process never loads them
+        from .agent.loop import _calls_tools
+        from .tools import finding, starting, switched_off  # the engine's side alone: the window's process never loads them
         from .tools.executor import spent_by
         app, record = self.app, context.request
         settings = settings_from_record(record)
         wire, knowledge = settings.wire, settings.view.knowledge
         tools = self._tool_set(record)
-        # Over the most outside tools a run may send, they are held back and the model finds among them, those
-        # their server marks read-only alone (`tools.finding`).
+        # Over the most outside tools a run may send, they are held back and the model finds among them, those a chat
+        # may use alone (`tools.finding`).
         search = finding.over(tools, context.settings)
         question = starting.answered(context)
         # A round answered in part and cancelled: what was given is kept, and the model is asked nothing.
@@ -2234,7 +2243,7 @@ class ChatKind(RunKind):
         if not starts:
             tools = starting.without(tools, starting.left_out(context))
         plain = tools
-        tools = finding.offering(finding.searching(plain, search, chat=True), context.history())
+        tools = finding.searching(plain, search, chat=True)
         model = record['target']['model']
         spent = Spent()
         # What the model is offered: the playground's tools and Tureen's, which the host is checked for as well.
@@ -2266,17 +2275,23 @@ class ChatKind(RunKind):
             return context.fail(str(exc) or _('Error occurred.'), plan_failure(exc), metadata=_not_asked() if first_ask else None)
         if starts:
             # The turn's other checks passed: the outside servers its tools need are started before the host is
-            # asked, and those left out go from what it is offered (`tools.starting`).
+            # asked, and those left out go from what it is offered (`tools.starting`). How many of their tools are switched
+            # off is kept first, for a model that may call tools.
+            if _calls_tools(connection, details) and not rec.is_quick(record):
+                switched_off.take(context, app, plain, chat=True)
             plain, started = starting.start(app, context, plain, question, _not_asked())
             if started is not None:
                 return started
-            tools = finding.offering(finding.searching(plain, search, chat=True), context.history())
+            tools = finding.searching(plain, search, chat=True)
             sending = dataclasses.replace(wire, tools=[*(wire.tools or []), *tools.wire_tools()] or None)
         # The model's context, its sizes of the settings read once for the stretch: every request of it is sent with
         # the one a person gave where the host takes it, and measured by the same.
         wire, sizes = with_sizes(app, connection, model, details, wire, context.settings, cancel)
+        # The person's own instructions, and after them what the model is told of outside servers (WP-456), from the log.
+        wire = switched_off.after(wire, None if switched_off.for_a_client(context) else switched_off.words(
+            [event for _s, event in context.history()], tool_names_of(record), chat=True))
         # Fast and Reply Detail only for a model that has them.
-        sending = dataclasses.replace(sending, options=wire.options, speed=sent_speed(wire.speed, details),
+        sending = dataclasses.replace(sending, system=wire.system, options=wire.options, speed=sent_speed(wire.speed, details),
                                       verbosity=sent_verbosity(wire.verbosity, details), fallbacks=wire.fallbacks)
         window = window_of(connection, details, sending, sizes)
         caller = Caller(record['target']['hostId'], model, sees, window.limit)
@@ -2295,9 +2310,6 @@ class ChatKind(RunKind):
         citable, apart = citations.Citable(), wire.format is None and cites(connection, details)
         asked_at, retried = None, False
         while True:
-            if search:
-                # What the model found so far is offered from here on, and counted in the request's estimate.
-                tools = finding.offering(tools, context.history())
             # The host's search where the switch is on, the model can and the run's permit let it (asked once).
             entry, ask = search_offered(app, context, connection, details, tools, caller,
                                         lambda: self._answered_before(context))
@@ -2364,15 +2376,18 @@ class ChatKind(RunKind):
         `values` are the settings by key, `reading` what the run's context is to `prepare`. Nothing is written, no
         outside server is started and no source searched. Raises, in words, what the turn would be refused for."""
         from .agent import summary as summaries  # the engine's side alone, as is this
-        from .tools import finding
+        from .agent.loop import _calls_tools
+        from .tools import finding, switched_off
         app, wire, target = self.app, settings_from_record(record).wire, record['target']
-        tools = self._tool_set(record)
-        tools = finding.searching(tools, finding.over(tools, values), chat=True)
+        chosen = self._tool_set(record)
+        tools = finding.searching(chosen, finding.over(chosen, values), chat=True)
         offered = [*(wire.tools or []), *tools.wire_tools()] or None
         attached = _attachments(files, attached_text.served_of((reading.message or {}).get('parts'), rec.EXT))
         _host, connection, sees, found = check_target(app, target, dataclasses.replace(wire, tools=offered),
                                                       attached.get('images', []), cancel, led=getattr(reading, 'led', None))
         wire, sizes = with_sizes(app, connection, target['model'], found, wire, values, cancel)
+        if _calls_tools(connection, found) and not rec.is_quick(record):
+            wire = switched_off.after(wire, switched_off.off_words(switched_off.counted(app, chosen, chat=True), chat=True))
         if host_search.NAME in tools.hosted() and connection.model_capabilities(found).web_search:
             offered = [host_search.entry(None, None, host_search.most_searches(values)), *(offered or [])]
         sending = dataclasses.replace(wire, tools=offered, speed=sent_speed(wire.speed, found),
@@ -2490,11 +2505,11 @@ class ChatKind(RunKind):
             kept = {id(call): check for call, check in manual}
             with context.keeping():
                 for call in reply.calls:
-                    name = _name_of(call)
+                    name = _name_of(called.shown(call))
                     if id(call) in kept:
                         call_id = self._call(context, parent, call, kept[id(call)])
                     else:
-                        call_id = context.tool_call(name, _arguments_text(call), parent=parent,
+                        call_id = context.tool_call(_name_of(call), _arguments_text(call), parent=parent,
                                                     metadata=ev.tureen_metadata(call=_kept_call(call)))
                     if _no_call(call):
                         context.tool_result(call_id, 'The tool call is malformed.',

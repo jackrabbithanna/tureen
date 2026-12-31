@@ -27,7 +27,7 @@ User documentation for Tureen, one page per area of the app.
 - [On the GNOME desktop](desktop.md): finding sessions in the Activities overview and its two switches, opening images and documents with Files' Open With, quick ask and its model, Continue in Tureen, and binding a key to it
 - [Command line](command-line.md): `tureen` commands from a terminal or a script, a saved agent's run and `tureen agents`, approval, JSON output, exit statuses, the activity, session links and desktop actions, the Flatpak alias, and shell completion
 - [MCP server](mcp-server.md): letting editors, assistants and other agents use Tureen's tools over the Model Context Protocol: `tureen mcp` and HTTP, what outside clients may use, letting one start an agent of yours, approval, sessions, and who is trusted
-- [Outside MCP servers](mcp-client.md): using the tools of other MCP servers in Tureen's runs: adding a server over stdio or HTTP, testing it and accepting its tools, import and export, trust levels, choosing tools in a session, a call you type, a server's questions, telling a server the agent's folders, the log, secrets, a stdio server in a sandbox and its network switch, and the Flatpak's limit
+- [Outside MCP servers](mcp-client.md): using the tools of other MCP servers in Tureen's runs: adding a server over stdio or HTTP, testing or connecting to it and accepting its tools, signing in, import and export, trust levels, choosing tools in a session, trusting a tool for chats, a call you type, a server's questions, telling a server the agent's folders, the log, secrets, a stdio server in a sandbox and its network switch, and the Flatpak's limit
 
 ## Reference
 

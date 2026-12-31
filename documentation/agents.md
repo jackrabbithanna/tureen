@@ -103,7 +103,7 @@ The side pane is at the right of the tab, as high as the tab, and shows one pane
 | **Plan** | The session's steps and its plan document, its named diagrams, and each sub-agent's steps; under these the switches **Plan tool**, **Plan first** and **Ask a Question**. While steps are left, the number under the button says how many are done, such as **2/5** | [The Plan panel](planning.md#the-plan-panel) |
 | **Changes** | The files the newest run changed, or every run of the session, each with its diff. The number says how many files the newest run changed | [The files it changed](#the-files-it-changed) |
 | **Memory** | The switch **Memory**, and the notes agents keep for the folders chosen and for the project the tab is in | [The notes in the side pane](#the-notes-in-the-side-pane) |
-| **Tools** | **Search tools**; a switch for each of Tureen's tools, **Create skills** among them; **Files and Commands**, the tools that work on files, under one switch that turns them all on or off; and each outside server's tools under its name. The number says how many are on, such as **16/18** | [Tools](#tools), [Choosing tools in a session](mcp-client.md#choosing-tools-in-a-session) |
+| **Tools** | **Search tools**; a switch for each of Tureen's tools, **Create skills** among them; **Files and Commands**, the tools that work on files, under one switch that turns them all on or off; and each outside server's tools under its name, folded until you open them. The number says how many are on, such as **16/18** | [Tools](#tools), [Choosing tools in a session](mcp-client.md#choosing-tools-in-a-session) |
 | **Skills** | **Skills**, a switch for all of them; **Search skills**, by name or description; and each skill a run would be offered, by the place it is kept in, the working folder's project first, with a choice for this session: **Off**, **Model Chooses** or **Always Loaded**. Click a skill to read it | [Choosing](skills.md#choosing) |
 | **Sub-agents** | The switch **Sub-agents**; and while that is on, **Recipes sub-agents may run** | [Switching them on](#switching-them-on) |
 | **Models** | **Roles** and **Allowed Models**, for this session | [Session settings](#session-settings) |
@@ -131,7 +131,7 @@ Choose the orchestrator's model, describe the task, and click **Run** or press E
 
 The run's turns appear above the lower part as they happen. Each turn is a heading, **Turn 1**, **Turn 2** and so on, with the orchestrator's text and a card for each tool call: its title, the role, host and model it used, its arguments (collapsed), and its result drawn as the tool's own result, such as a decision's answers, an image, a list of passages or text. A turn that showed nothing says under its heading what happened instead: the reply held only reasoning and the model was asked again, the reply was empty and the model was nudged, the reply was cut off as the model reasoned and the model was told, or the request failed.
 
-A call to **Generate Text**, **Decide** or **Generate Image** has a button to open what it asked in a tab of its own: **Open as Chat**, **Open as Decision** or **Open as Image**. The new tab holds a draft with the prompt (or the text and questions) and the model; nothing is sent. A stored result the call named by its handle, such as `{{text#1}}`, is put in as its text. One that cannot be put in is left as the agent wrote it, and the window says so. Images are not carried.
+A call to **Generate Text**, **Decide** or **Generate Image** has a button to open what it asked in a tab of its own: **Open as Chat**, **Open as Decision** or **Open as Image**. The new tab holds a draft with the prompt (or the text and questions) and the model; nothing is sent. A stored result the call named by its handle, such as `{{text#1}}`, is put in as its text. One that cannot be put in is left as the agent wrote it, and the window says so. Braces the agent meant as they are, written `{{=text#1}}`, are `{{text#1}}` in the tab, as they were in the call. Images are not carried.
 
 Clicking **Run** again in the same tab, once a run has ended, adds another run to the same session. The model is sent the earlier tasks, with their calls and results, as a chat's earlier turns are sent.
 
@@ -173,10 +173,10 @@ Each has one value for every agent. A session may have its own in its place, and
 
 ### What is sent
 
-What a model is told before the conversation is joined of up to twelve parts: Tureen's own rules, the texts above, and what comes from the folder, the project, the notes and the skills. **What Is Sent**, at the end of the **Instructions** panel, shows them as they are sent, in their order. It has two views:
+What a model is told before the conversation is joined of up to thirteen parts: Tureen's own rules, the texts above, what comes from the folder, the project, the notes and the skills, and what is said of [MCP servers](mcp-client.md#choosing-tools-in-a-session) with tools switched off or left out of the run. **What Is Sent**, at the end of the **Instructions** panel, shows them as they are sent, in their order. It has two views:
 
 - **Last Request Sent** is what the session's newest run sent its model last, word for word, with the model, since when it was sent these words, and whether the run was planning. It stays as it was, whatever you change afterwards. Where the run sent others before, or the session had earlier runs, a list under that line chooses one of them by its time, up to 50 of them.
-- **Preview Next Request** is what the next run would begin with, under the settings as they are now, before you press **Run**, in a new tab too. It is made again when you open the panel, when you press **Refresh**, and when a setting it shows changes. It starts no run, writes nothing and asks you nothing, and it asks no host anything unless you press **Refresh**.
+- **Preview Next Request** is what the next run would begin with, under the settings as they are now, before you press **Run**, in a new tab too. It is made again when you open the panel, when you press **Refresh**, and when a setting it shows changes. It starts no run and no MCP server, writes nothing and asks you nothing, and it asks no host anything unless you press **Refresh**.
 
 Each part says where it comes from and about how many tokens it takes. Open one to read its words, which can be selected and copied, and to go to where it is changed; Tureen's own rules are changed nowhere. The tools' definitions, the conversation and what tools gave back take context too, and are not shown there.
 
@@ -270,7 +270,7 @@ On an Anthropic host, a request the model declines ends the run at once, failed,
 
 So an agent may spend money on a paid host without a question: set a **Cost budget** to bound it, where the host gives a price (see [Cost and context](#cost-and-context)). A value you set in Preferences is for every kind of run, a terminal's too. In a granted folder a change is asked about by the folder's own [trust level](os-agent.md#granting-a-folder), whatever **Writing files** says; **Folder Settings…**, by the folder under the tab's task, leads to it.
 
-A call the approval settings or rules do not allow by themselves waits for you on a large card in the timeline, **Approval needed**. The card shows the tool, the question (for example **Allow Fetch Web Page to reach example.com?**), the class of the call in words (such as *reaches the network* or *uses a paid host, which may cost money*), the address, model and host where the call has them, the arguments as JSON, which cannot be edited, and the time it must be answered by (**Answer by …**). In a run with a working folder, the cards for a file's change, a command and a git operation show no arguments: they show the file and its diff, or the command whole with its folder, its time limit and where it would run (see [Files, commands and git](os-agent.md#the-tools)).
+A call the approval settings or rules do not allow by themselves waits for you on a large card in the timeline, **Approval needed**. The card shows the tool, the question (for example **Allow Fetch Web Page to reach example.com?**), the class of the call in words (such as *reaches the network* or *uses a paid host, which may cost money*), the address, model and host where the call has them, what the call puts in for a handle, the arguments as JSON, which cannot be edited, and the time it must be answered by (**Answer by …**). In a run with a working folder, the cards for a file's change, a command and a git operation show no arguments: they show the file and its diff, or the command whole with its folder, its time limit and where it would run (see [Files, commands and git](os-agent.md#the-tools)).
 
 | Button | What it does |
 | --- | --- |
@@ -285,6 +285,10 @@ A call the approval settings or rules do not allow by themselves waits for you o
 | **Stop Run** | Ends the run |
 
 A call to an address on this computer or your local network is asked about every time: its card says so and offers only **Allow Once** and **No**. Rules made with **Always Allow** and **Never Allow**, for everywhere, are listed and removed in Preferences, on the **Tools** page under **Rules**. The rules of each project are listed there too, under its name (see [Approvals in a project](#approvals-in-a-project)).
+
+**What a handle puts in** is said in a line for each, above the arguments: **Puts in text#3 (7,744 characters)**. Press the line to read the stored text. The same lines are on the call's step in the timeline, on its row in a chat and in a question on a terminal, also where nothing was asked. A handle in a call asks no question of its own: an **Always Allow** rule and **Allow for This Run** cover such a call as any other.
+
+Several calls of one outside server's tool in one reply share a card, with a line and a **No** for each (see [When Tureen asks](mcp-client.md#when-tureen-asks)).
 
 When several calls of one turn wait, each card keeps your choice (**Chosen: …**) until every question of the turn has an answer, and then they are sent together. If another window, or the command that started the run, answered first, the card shows that answer.
 
@@ -708,7 +712,7 @@ Tureen tells the desktop when something needs you or has finished. Four switches
 | **A reply finished** (`notify.reply_finished`) | Off | The same for a chat, decision or image reply |
 | **An agent sends a message** (`notify.agent_message`) | On | An agent tells you something in the middle of its work, with **Send Notification** (see [Tools](#tools)). Switched off, no agent has the tool |
 
-A question's notification, **A Run Waits for an Answer**, goes away once the question is answered or closed. Every notification has one action, **Open**, which shows the session in Tureen. Nothing is approved from a notification: the question is answered on its card. A run that waits for the window is also in the list of [the button beside the menu](chats.md#what-waits-and-what-works), whether or not a notification was sent.
+A question's notification, **A Run Waits for an Answer**, goes away once the question is answered or closed. Where more than one question waits, it gives the first and how many more there are. Every notification has one action, **Open**, which shows the session in Tureen. Nothing is approved from a notification: the question is answered on its card. A run that waits for the window is also in the list of [the button beside the menu](chats.md#what-waits-and-what-works), whether or not a notification was sent.
 
 While a window is open, the window sends the notifications. With no window open, Tureen's background service sends them, and keeps running while a question waits, until it expires. With no notification service on the desktop and no window open, a question nobody can see is closed unanswered at once.
 

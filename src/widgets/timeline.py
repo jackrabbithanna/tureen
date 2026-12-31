@@ -55,7 +55,8 @@ For the owner (WP-33, WP-35):
   (its connection lost), which `followed(task_id)` no longer says is followed live; `plan-changed(task_id)` once
   for each run an agent's plan of was written or changed in a batch, for an owner that shows the plan elsewhere.
   The timeline never calls the engine except to read and follow. `open-changes(task_id)`, from a run's line of the files
-  it changed.
+  it changed. `open-stored(handle, artifact_id)`, from a line of what was put into a call (`PutIn`).
+  `open-server(server_id)`, from the step of an outside server's start that failed.
 - `set_changes(task_id, words)`: the line of the files a run changed, its last row; '' takes it away. Kept for a run not
   in yet, until its page is.
 - The rows of an approval's card, large and small, are `approval_card.py`'s, given as `row_widgets`.
@@ -72,7 +73,7 @@ from typing import Any, Callable, Dict, List, Optional
 
 from gi.repository import Adw, Gdk, Gio, GLib, GObject, Graphene, Gtk, Pango
 
-from ..artifact_ids import URL_PREFIX
+from ..artifact_ids import URL_PREFIX, parse_artifact_url
 from ..engine import events as ev
 from ..engine import reader as rd
 from ..engine import records as rec
@@ -304,6 +305,10 @@ def web_found(ours: dict) -> Optional[WebFound]:
 # The window's action that opens Manage Models at a model's context size: (the host's id, the model, the size to put in
 # its entry, 0 for none), as `window.show_context_size` takes them.
 SET_CONTEXT_SIZE, SET_CONTEXT_SIZE_TYPE = 'win.context_size', '(ssx)'
+# The window's action that opens Preferences at an outside MCP server's page, by its id (`window.show_server`).
+SERVER_SETTINGS = 'win.server_settings'
+# The same at its tools, each with its When to Ask (WP-461).
+SERVER_TOOLS = 'win.server_tools'
 
 
 class RefusedNotice(Gtk.Box):
@@ -562,6 +567,12 @@ class RowWidget(Gtk.Box):
             for refused in found:
                 self.refused.append(RefusedNotice(refused, words))
         self.refused.set_visible(bool(found))
+
+    def open_stored(self, name: str, artifact_id: str) -> None:
+        """Ask the owner to show a stored text (`open-stored`)."""
+        timeline = self.timeline
+        if timeline is not None:
+            timeline.emit('open-stored', name, artifact_id)
 
     def said(self) -> dict:
         """What the owner's `labels` say of the row; empty without them."""
@@ -842,9 +853,61 @@ class OutputRow(RowWidget):
         return GLib.SOURCE_REMOVE
 
 
+class PutIn(Gtk.Box):
+    """What was put into a call's text for its handles (`run_words.put_in`, WP-451), a line for each: on a question's card
+    and on a call's. Pressed, a line opens the stored text (`opens(name, artifact_id)`, the row's owner's, by the
+    timeline's `open-stored`); one that names none is only read. Hidden where nothing was put in."""
+
+    def __init__(self, opens: Callable[[str, str], None]) -> None:
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, visible=False)
+        self._opens = opens
+        self.lines: List[Gtk.Button] = []  # those in use first; one no longer needed is hidden, and kept
+        self._shown: list = []
+
+    def _pressed(self, index: int) -> None:
+        if index < len(self._shown):
+            name, artifact_id = self._shown[index]
+            if artifact_id is not None:
+                self._opens(name, artifact_id)
+
+    def _line(self) -> Gtk.Button:
+        index = len(self.lines)
+        label = Gtk.Label(xalign=0, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, width_chars=WIDTH_CHARS)
+        button = Gtk.Button(child=label, css_classes=['flat', 'timeline-put-in'])
+        button.connect('clicked', lambda *_args: self._pressed(index))
+        self.append(button)
+        self.lines.append(button)
+        return button
+
+    def draw(self, facts: Any) -> None:
+        """The lines of a question's facts or a result's metadata; of None, none."""
+        found = run_words.put_in(facts)
+        entries = facts.get('putIn') if found else []
+        self._shown = []
+        for index, (words, url) in enumerate(found):
+            button = self.lines[index] if index < len(self.lines) else self._line()
+            try:
+                artifact_id = parse_artifact_url(url) if url else None
+            except ValueError:
+                artifact_id = None
+            name = plain(entries[index].get('handle')) if artifact_id is not None else ''
+            self._shown.append((name, artifact_id))
+            button.get_child().set_text(plain(words))  # a handle's path is a model's words: never markup
+            button.set_can_target(artifact_id is not None)
+            button.set_focusable(artifact_id is not None)
+            button.set_visible(True)
+        for button in self.lines[len(found):]:
+            button.set_visible(False)
+        self.set_visible(bool(found))
+
+    def texts(self) -> list:
+        """The lines shown, as they read."""
+        return [button.get_child().get_text() for button in self.lines[:len(self._shown)]]
+
+
 class ToolRow(OutputRow):
-    """A tool call: its name and state, its arguments collapsed (filled in while open), then its result; until that comes,
-    the reply it is reading from a model (`show_reply`)."""
+    """A tool call: its name and state, what was put into its text for handles (`PutIn`), its arguments collapsed (filled in
+    while open), then its result; until that comes, the reply it is reading from a model (`show_reply`)."""
     KIND = TOOL
 
     def __init__(self, timeline: 'Timeline') -> None:
@@ -863,7 +926,8 @@ class ToolRow(OutputRow):
         self.arguments.connect('notify::expanded', self._toggled)
         self.code = None
         self.result = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-        for widget in (top, self.arguments, self.result):
+        self.put_in = PutIn(self.open_stored)
+        for widget in (top, self.put_in, self.arguments, self.result):
             card.append(widget)
         self.append(card)
         self._result_key = None
@@ -909,6 +973,7 @@ class ToolRow(OutputRow):
         self.arguments.set_expanded(expanded)
         if expanded:
             self._show_arguments(fields)
+        self.put_in.draw(_ours(fields))
         self.show_reply(fields, self.card, self.arguments)
         key = (self.row.id, fields.get('resultId'), fields.get('state'))
         if key != self._result_key:
@@ -1012,6 +1077,12 @@ def server_start(fields: dict) -> Optional[dict]:
     return found if isinstance(found, dict) else None
 
 
+def open_server(widget: Gtk.Widget, server_id: str, tools: bool = False) -> None:
+    """An outside MCP server's settings in Preferences, by the window's action (`window.show_server`): what a timeline's
+    owner does at `open-server`; with `tools`, at its tools (a question's When to Ask…)."""
+    widget.activate_action(SERVER_TOOLS if tools else SERVER_SETTINGS, GLib.Variant('s', server_id))
+
+
 def server_asked(fields: dict) -> Optional[dict]:
     """What a subagent of a run keeps of an outside server's question that was put to nobody (WP-159,
     `tools.questions.KEY`): declined at once, or answered by the agent's model; else None."""
@@ -1036,8 +1107,9 @@ def server_asked_words(fields: dict) -> str:
 class SubagentRow(RowWidget):
     """The heading of a subagent, with its state; its items follow, one level in. An outside server's start for a run
     (`server_start`) is said as one, with the time it may take and, while it runs, Cancel, which the timeline's
-    `stop-subagent` signal carries. An outside server's question put to nobody (`server_asked`) is said as the
-    server's, with its words (cleaned, as outside text) and how it was answered. The owner's `labels` may say its
+    `stop-subagent` signal carries; one that failed has Server Settings…, by the timeline's `open-server`. An outside
+    server's question put to nobody (`server_asked`) is said as the server's, with its words (cleaned, as outside text) and
+    how it was answered. The owner's `labels` may say its
     `heading` (a sub-agent's name and model), its `state`, a `line` under it (its turns), and `stop`: Stop shown while it
     works, carried by the same signal."""
     KIND = SUBAGENT
@@ -1057,10 +1129,18 @@ class SubagentRow(RowWidget):
         self.time = _label(css_classes=['dim-label'], visible=False)
         self.words = _label(visible=False)  # an outside server's question's words, as outside text
         self.error = _label(css_classes=['error'])
+        self.settings = Gtk.Button(label=_('Server Settings…'), visible=False, halign=Gtk.Align.START, can_shrink=True)
+        self.settings.connect('clicked', lambda *args: self._open_server())
         self.append(top)
         self.append(self.words)
         self.append(self.time)
         self.append(self.error)
+        self.append(self.settings)
+
+    def _open_server(self) -> None:
+        timeline, start = self.timeline, server_start(self.row.fields) if self.row is not None else None
+        if timeline is not None and start is not None and isinstance(start.get('serverId'), str):
+            timeline.emit('open-server', start['serverId'])
 
     def _cancel(self):
         timeline, row = self.timeline, self.row
@@ -1099,6 +1179,12 @@ class SubagentRow(RowWidget):
         self.cancel.set_visible(running)
         self.error.set_text(plain(error or ''))
         self.error.set_visible(bool(error))
+        failed = start is not None and fields.get('state') == rd.FAILED and isinstance(start.get('serverId'), str)
+        self.settings.set_visible(failed)
+        if start is not None and failed:
+            # Translators: what the button "Server Settings…" is called where the server has to be named, as by a screen reader.
+            words = _('Settings of the MCP server {0}').format(plain(start.get('server') or ''))
+            self.settings.update_property([Gtk.AccessibleProperty.LABEL], [words])
 
     def bind(self, row: Row):
         # A row's button is fresh as it is bound: a press on another row's (a pooled widget's) is not this one's.
@@ -1653,6 +1739,10 @@ class Timeline(Gtk.Overlay):
         # A named diagram's name and the version to open it at (WP-401).
         'open-diagram': (GObject.SignalFlags.RUN_LAST, None, (str, int)),
         'open-notes': (GObject.SignalFlags.RUN_LAST, None, (object,)),
+        # A stored text a call's or a question's line names: its handle and its artifact's id (WP-451).
+        'open-stored': (GObject.SignalFlags.RUN_LAST, None, (str, str)),
+        # An outside MCP server's settings, from the step of its start that failed: the server's id (WP-456).
+        'open-server': (GObject.SignalFlags.RUN_LAST, None, (str,)),
         'open-changes': (GObject.SignalFlags.RUN_LAST, None, (str,)),
         'loaded': (GObject.SignalFlags.RUN_LAST, None, ()),
         'run-changed': (GObject.SignalFlags.RUN_LAST, None, (str,)),
@@ -2035,11 +2125,11 @@ class Timeline(Gtk.Overlay):
             self._plans_due.append(node)
             self._plans_touched[task_id or ''] = None
         elif kind == rd.CUSTOM and fields.get('name') in (ev.PLAN_GIVEN, ev.PLAN_ANSWERED, ev.PLANNING_BEGUN,
-                                                                ev.OWN_INSTRUCTIONS, ev.INSTRUCTIONS_NOT_KEPT):
+                                                                ev.OWN_INSTRUCTIONS, ev.INSTRUCTIONS_NOT_KEPT, ev.TOOLS_OFF):
             # The session's plan a run was given (WP-282), the answer to its plan's question and the mark that the run
             # began by planning (WP-285): the model's words and the run's own facts, no row of their own (the
             # question's row says the answer); nor has the person's own text for every agent (WP-373), nor instructions that
-            # could not be kept, which What Is Sent says (WP-448).
+            # could not be kept, which What Is Sent says (WP-448), nor how many outside tools are switched off (WP-456).
             row_kind = None
         elif kind == rd.CUSTOM and fields.get('name') == ev.NOTES and not run_words.notes_read(fields.get('value')):
             row_kind = None  # no note to show

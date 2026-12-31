@@ -429,11 +429,11 @@ class ToolTests(SkillsCase):
         top = self.project('sums')
         entry = {'name': 'sums', 'place': 'project', 'folder': str(top / 'sums')}
         of = project_skills.Project({'folder': self.work}, self.db.folders, tuple)
-        self.assertIn('PROJECT-BODY', skill_tools._text(entry, 100000, list, of.holds)[0])
+        self.assertIn('PROJECT-BODY', skill_tools._text(skill_tools._find(entry, list, of.holds), 100000)[0])
         shutil.move(top / 'sums', os.path.join(self.elsewhere, 'sums'))
         os.symlink(os.path.join(self.elsewhere, 'sums'), top / 'sums')
         with self.assertRaises(skill_tools._Refused) as refused:
-            skill_tools._text(entry, 100000, list, of.holds)
+            skill_tools._text(skill_tools._find(entry, list, of.holds), 100000)
         self.assertEqual(refused.exception.why, skill_tools.GONE)
 
 

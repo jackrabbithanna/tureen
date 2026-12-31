@@ -27,6 +27,7 @@ where the two differ (`planned_by_words`).
 its result's facts, and `stale_session` whose session it was where that is known. The session's title is looked up by who draws
 the step, as it is then, and is stored nowhere: what the model reads never names it."""
 from gettext import gettext as _, ngettext
+import locale
 import re
 import time
 from datetime import datetime
@@ -980,6 +981,11 @@ def saved_from_words(origin: dict) -> str:
         return _('{address}, from the MCP server {server}').format(address=origin['address'], server=origin['server'])
     if found == knowledge.FROM_DOCUMENT and origin.get('title'):
         return _('the document “{title}” of the library').format(title=origin['title'])
+    if found == knowledge.FROM_SKILL:
+        from .artifact_ids import parse_skill_file_url
+        skill, path = parse_skill_file_url(origin['address']) or ('', '')
+        # Translators: where an agent saved a document from: {path} is a file's path, {skill} the name of the skill it is in.
+        return _('the file {path} of the skill “{skill}”').format(path=path, skill=skill)
     return str(origin['address'])
 
 
@@ -989,6 +995,35 @@ def _file_size(size: int) -> str:
     if size < 1024 * 1024:
         return _('{0} KiB').format(f'{size / 1024:.1f}')
     return _('{0} MiB').format(f'{size / 1024 / 1024:.1f}')
+
+
+def grouped(number: int) -> str:
+    """A whole number with its digits grouped as the locale has them; with commas where it groups none, as in a program
+    that set none."""
+    return format(number, 'n') if locale.localeconv()['thousands_sep'] else f'{number:,}'
+
+
+def put_in(facts: Any) -> list:
+    """What was put into a call's text for its handles (`putIn`, WP-451), of the facts of its question or of its result's
+    metadata: (the line that says it, the URL of the artifact the text came from) for each, the last with None where there
+    are more than are kept; none for a call with nothing put in, or of an older log."""
+    given = facts.get('putIn') if isinstance(facts, dict) else None
+    made: list = []
+    for entry in given if isinstance(given, list) else ():
+        if not isinstance(entry, dict) or not isinstance(entry.get('handle'), str) or type(entry.get('characters')) is not int:
+            continue
+        name = entry['handle'] + (entry['path'] if isinstance(entry.get('path'), str) else '')
+        size = ngettext('{0} character', '{0} characters', entry['characters']).format(grouped(entry['characters']))
+        count = entry.get('count')
+        # Translators: {0} names a stored text (text#3) that is put into what a tool is given, {1} is "7,744 characters".
+        line = (_('Puts in {0} ({1})').format(name, size) if type(count) is not int or count < 2 else
+                ngettext('Puts in {0} ({1}), {2} time', 'Puts in {0} ({1}), {2} times', count).format(name, size, count))
+        url = entry.get('artifactUrl')
+        made.append((line, url if isinstance(url, str) else None))
+    more = facts.get('putInMore') if isinstance(facts, dict) else None
+    if made and type(more) is int and more > 0:
+        made.append((ngettext('Puts in {0} more text', 'Puts in {0} more texts', more).format(grouped(more)), None))
+    return made
 
 
 def adding_lines(facts: Any) -> list:

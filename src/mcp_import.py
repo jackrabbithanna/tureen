@@ -31,6 +31,7 @@ from typing import Any, Iterable, Optional
 # A server's name: at most 32 characters, which leaves the tool's part 30 of the 64 a provider takes, and never
 # Tureen's own, which its tools carry with no prefix (`mcp_servers` keeps the rule; the window reads it here, with no
 # store).
+NAME = re.compile(r'[A-Za-z0-9]+(?:[-_][A-Za-z0-9]+)*')
 NAME_LENGTH = 32
 RESERVED = 'tureen'
 

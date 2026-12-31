@@ -23,7 +23,8 @@ class ToolCalls(own.Part):
     def list_tools(self, params: Any = None) -> dict:
         """`tools/list`: `{tools: [{name, title, description, inputSchema, outputSchema?, annotations?, outside?}]}`
         (the annotations of a tool that only looks things up: `readOnlyHint`; for an outside MCP server's tool,
-        `outside`: its server's id and name, its own name there, and whether the server marks it read-only), in the
+        `outside`: its server's id and name, its own name there, whether the server marks it read-only, and whether a chat
+        may use it, and why (`chat`, one of `tools.types.CHAT_USES`)), in the
         order the tools were registered. With `contextId`, an agent session's tools switched on, in the order its
         settings name them, as a run of it that names none gets them (`agent.presets.session_tools`: their request's
         `tools`, else the default of the preset they name, else the one default, the file tools left out where they
@@ -56,5 +57,6 @@ class ToolCalls(own.Part):
             found: Any = registry.get(tool['name']) if registry is not None else None
             if getattr(found, 'server_id', None) is not None:
                 tool['outside'] = {'serverId': found.server_id, 'server': found.server_name,
-                                   'tool': found.real_name, 'readOnly': bool(found.read_only_hint)}
+                                   'tool': found.real_name, 'readOnly': bool(found.read_only_hint),
+                                   'chat': found.chat_use()}
         return self._out({'tools': tools})

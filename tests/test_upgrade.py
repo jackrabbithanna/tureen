@@ -29,6 +29,7 @@ from src.rule_store import INDEX as RULES_KEY
 from src.runtime import Runtime
 from src.vectors import vector_table
 from src.search_reader import SCHEMA_VERSION
+from src.tools.types import TRUSTED, UNMARKED, kept_chat_use
 from src.session_states import states_of
 from test_vectors import add_index
 import store_reads
@@ -41,8 +42,14 @@ TOOL = {'kind': 'tool', 'name': 'echo'}
 SHADOW = re.compile(r'^(title_search|message_search)_(data|idx|content|docsize|config)$')
 
 
+def before_trust(conn):
+    """Take from a database what version 64 adds to the tools of outside servers (WP-463)."""
+    conn.execute('ALTER TABLE mcp_server_tool_list DROP COLUMN trusted')
+
+
 def before_costs(conn):
-    """Take from a database what version 61 adds to the runs (WP-441), and version 62 (WP-444)."""
+    """Take from a database what version 61 adds to the runs (WP-441), version 62 (WP-444) and 64 (WP-463)."""
+    before_trust(conn)
     conn.execute('DROP TABLE run_instructions')
     conn.execute('DROP INDEX runs_of_project')
     for column in ('cost', 'cost_unknown', 'on_plan'):
@@ -337,10 +344,10 @@ class ReleaseUpgradeTests(UpgradeCase):
                     self.assertEqual([row[1] for row in master(conn) if row[0] == 'table'], ['sessions'])
         self.assertEqual(list(self.folder.glob('*.bak')), [])
 
-    def test_the_version_after_is_64(self):
-        self.assertEqual([database.version_of(index) for index in (0, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32)],
-                         [2, 16, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64])
-        self.assertEqual(len(database.MIGRATIONS), 32)
+    def test_the_version_after_is_65(self):
+        self.assertEqual([database.version_of(index) for index in (0, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33)],
+                         [2, 16, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65])
+        self.assertEqual(len(database.MIGRATIONS), 33)
         self.assertEqual(database.target_version(), SCHEMA_VERSION)
 
     def test_an_outside_server_of_version_51_has_its_resources_switched_off(self):
@@ -358,7 +365,7 @@ class ReleaseUpgradeTests(UpgradeCase):
         self.assertEqual((upgraded.upgraded_from, self.version(self.path)), (51, SCHEMA_VERSION))
         self.assertEqual(upgraded.servers.get(kept['id']), kept)
         self.assertIs(kept['resources'], False)
-        self.assertEqual(len(list(self.folder.glob('*.pre-v63-*.bak'))), 1)
+        self.assertEqual(len(list(self.folder.glob('*.pre-v64-*.bak'))), 1)
 
     def test_the_documents_of_version_52_came_from_nowhere_told_and_a_new_one_may_say(self):
         """WP-369: the table added to a database that has a document, which is kept as it was and has no origin."""
@@ -377,7 +384,7 @@ class ReleaseUpgradeTests(UpgradeCase):
         self.assertEqual((upgraded.upgraded_from, self.version(self.path)), (52, SCHEMA_VERSION))
         self.assertEqual(upgraded.knowledge.knowledge_document(document['id']), kept)
         self.assertIsNone(kept['origin'])
-        self.assertEqual(len(list(self.folder.glob('*.pre-v63-*.bak'))), 1)
+        self.assertEqual(len(list(self.folder.glob('*.pre-v64-*.bak'))), 1)
         with upgraded._get_conn() as conn:
             self.assertEqual([row['name'] for row in conn.execute('PRAGMA table_info(knowledge_origins)')],
                              ['document_id', *FIELDS])
@@ -426,7 +433,7 @@ class ReleaseUpgradeTests(UpgradeCase):
         self.assertEqual((change['after_artifact'], change['guarded']), (None, 0))
         self.assertEqual((upgraded.changes.before(change), upgraded.changes.after(change)), (b'one', None))
         self.assertIsNone(upgraded.changes.outside('r'))
-        self.assertEqual(len(list(self.folder.glob('*.pre-v63-*.bak'))), 1)
+        self.assertEqual(len(list(self.folder.glob('*.pre-v64-*.bak'))), 1)
 
     def test_a_database_of_version_54_has_room_for_notes_and_none_to_begin_with(self):
         """WP-374: the table added to a database that has a session, which keeps its own."""
@@ -441,7 +448,7 @@ class ReleaseUpgradeTests(UpgradeCase):
         db.close()
         upgraded = self.open()
         self.assertEqual((upgraded.upgraded_from, self.version(self.path)), (54, SCHEMA_VERSION))
-        self.assertEqual(len(list(self.folder.glob('*.pre-v63-*.bak'))), 1)
+        self.assertEqual(len(list(self.folder.glob('*.pre-v64-*.bak'))), 1)
         self.assertEqual((upgraded.notes.of(EVERYWHERE), upgraded.runs.get_session('s')['title']), ([], 'A'))
         first = upgraded.notes.add('One.', in_folder('/work'), 'agent', 'Reviewer', 's', 'r')
         self.assertEqual((first['id'], first['author'], first['agent']), (1, 'agent', 'Reviewer'))
@@ -463,7 +470,7 @@ class ReleaseUpgradeTests(UpgradeCase):
         db.close()
         upgraded = self.open()
         self.assertEqual((upgraded.upgraded_from, self.version(self.path)), (55, SCHEMA_VERSION))
-        self.assertEqual(len(list(self.folder.glob('*.pre-v63-*.bak'))), 1)
+        self.assertEqual(len(list(self.folder.glob('*.pre-v64-*.bak'))), 1)
         self.assertEqual((upgraded.runs.plan_document_versions('s'), upgraded.notes.of(in_folder('/work'))), (kept, [note]))
         self.assertEqual(upgraded.diagrams.listed('s'), [])
         upgraded.diagrams.write('s', 'r', 'flow', lambda _newest: ('Flow', 'flowchart LR\n  A --> B'))
@@ -492,7 +499,7 @@ class ReleaseUpgradeTests(UpgradeCase):
         db.close()
         upgraded = self.open()
         self.assertEqual((upgraded.upgraded_from, self.version(self.path)), (57, SCHEMA_VERSION))
-        self.assertEqual(len(list(self.folder.glob('*.pre-v63-*.bak'))), 1)
+        self.assertEqual(len(list(self.folder.glob('*.pre-v64-*.bak'))), 1)
         with upgraded._get_conn() as conn:
             self.assertEqual(states_of(conn, states), {'done': None, 'failed': None, 'waits': 'waiting', 'none': None})
             for session in ('done', 'none'):
@@ -521,6 +528,26 @@ class ReleaseUpgradeTests(UpgradeCase):
         self.assertEqual(len(upgraded.runs.close_interrupted()), 2)  # as the daemon does once it has opened it
         with upgraded._get_conn() as conn:
             self.assertEqual(states_of(conn, ('works', 'queued')), {'works': 'failed', 'queued': 'failed'})
+
+    def test_no_tool_of_a_database_of_version_63_is_trusted_for_chats(self):
+        """WP-463: the column added to a database that has a tool accepted, empty, and the rest of the tool kept."""
+        db = self.open()
+        server = db.servers.add({'name': 'docs', 'transport': 'stdio', 'command': 'docs-server'})['id']
+        db.servers.keep_tool_list(server, {'search': ({'name': 'search'}, 'f')})
+        db.servers.accept(server, ['search'])
+        kept = db.servers.tool_list(server)
+        with db._get_conn() as conn:
+            before_trust(conn)
+            conn.execute('PRAGMA user_version=63')
+            conn.commit()
+        db.close()
+        upgraded = self.open()
+        self.assertEqual((upgraded.upgraded_from, self.version(self.path)), (63, SCHEMA_VERSION))
+        self.assertEqual(len(list(self.folder.glob('*.pre-v64-*.bak'))), 1)
+        self.assertEqual(upgraded.servers.tool_list(server), kept)
+        self.assertEqual((kept[0]['trusted'], kept_chat_use(kept[0])), (None, UNMARKED))
+        upgraded.servers.trust_for_chats(server, 'search', 'f', True)
+        self.assertEqual(kept_chat_use(upgraded.servers.kept_tool(server, 'search')), TRUSTED)
 
     def test_a_database_from_a_newer_version_is_refused_and_left_alone(self):
         version_0_21_0(self.path)

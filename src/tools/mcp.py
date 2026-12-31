@@ -19,7 +19,11 @@ takes an earlier one's name. The tool keeps the server's own name for the call (
 **A tool's words** are the server's, cleaned as outside text (`cli.output.clean`, a lone surrogate written as its
 mark): its title (the definition's, its annotations', else its name) and its description. **Its risk** is read from
 its kept definition, which is the one the user accepted (a tool whose definition changed since is not registered),
-and never reaches the server: `network` where its annotations say `readOnlyHint`, `write` otherwise (decision 2).
+and never reaches the server: `network` where its annotations say `readOnlyHint`, `write` otherwise (decision 2). In a chat
+alone (`ToolContext.kind`), `network` too where the person trusts it as read-only for chats (step 24, WP-463).
+**Whether a chat may use it** (`OutsideTool.chat_use`, `types.chat_use`) is read from the store each time it is asked, as its
+trust level is: a change of the person's trust makes no new tool, so an agent's call of it under way goes on, and a chat's
+call that waited is refused once the trust is gone, up to the moment it is sent.
 **Its trust level** (`OutsideTool.trust`), the tool's own where the user set one, else its server's, is read from the
 store at each call; the policy puts it where `approval.*` stands for Tureen's own tools (L5, `policy`).
 
@@ -57,10 +61,14 @@ and how the run reads on from the cut (`types.how_to_read`); each image an
 `image` artifact, named to the model by its handle; an embedded text resource a `text` artifact, named by its handle;
 `structuredContent` the result's `structured`, and stored as an artifact of its own, the result's handle, when it is
 too large to give whole, so that the handle and a path into it reach it; `isError` the tool's error, in the server's
-words. Audio, resource links and binary resources are not fetched nor stored: each is described to the model in a
-line (the first `LINES`, then how many more), and kept in the call's metadata without its bytes where that is small
-enough (`executor._small_parts`). What a model reads is English and not translated; words of the server's are said as
-the server's.
+words. **A server that says the same twice** (step 24, WP-452), as the specification asks of one that gives
+`structuredContent`: where the one text part is that value (`same_twice`), the model reads it once and the text's
+artifact is the only one stored. It reads the text as the server gave it, where it fits whole; else the value as compact
+JSON, where that fits (a text written with line breaks and indents is longer); else the text cut. The result says that
+its summary is the value (`ToolResult.once`), which stays its `structured`, for the record. Audio, resource links and
+binary resources are not fetched nor stored: each is described to the model in a line (the first `LINES`, then how many
+more), and kept in the call's metadata without its bytes where that is small enough (`executor._small_parts`). What a
+model reads is English and not translated; words of the server's are said as the server's.
 
 **What a server offers to read** (step 17, WP-366), for `read_resource` (`tools.resources`) and whoever else asks:
 `readable` gives the servers that are on and whose switch for resources is on, from the store at each call, and
@@ -81,6 +89,7 @@ from functools import partial
 from gettext import gettext as _
 import json
 import logging
+import math
 import os
 import queue
 import re
@@ -95,13 +104,16 @@ from ..mcp import addresses, client
 from ..settings_registry import MCP_CALL_SECONDS, MCP_IDLE_SECONDS
 from . import paths, questions
 from .registry import OUTSIDE_JOIN, TAKEN, UNFIT, ToolRegistry
-from .types import NETWORK, READ_RESOURCE, WRITE, Tool, ToolContext, ToolResult, how_to_read, result_bytes
+from .types import (MARKED, NETWORK, READ_RESOURCE, TRUSTED, UNACCEPTED, WRITE, Tool, ToolContext, ToolResult, how_to_read,
+                    kept_chat_use, result_bytes)
 
 log = logging.getLogger(__name__)
 
 # The registry's source of a server's tools: this, then the server's id.
 SOURCE = 'mcp:'
 CALL = 'tools/call'
+# The kind of run in which a tool the person trusts for chats counts as read-only.
+CHAT = 'chat'
 # How often idle connections are looked for, at most: a quarter of the idle time, within these.
 LOOK_SECONDS = (0.05, 30.0)
 IDLE_SECONDS = 600.0
@@ -113,6 +125,9 @@ SAID = 2000
 LINE_SAID = 300
 # The parts of a result described in a line each, at most; the rest are counted.
 LINES = 20
+# The longest text of a result, in bytes as UTF-8, that is parsed to see whether it is the result's structured value
+# (`same_twice`): the client itself bounds no result.
+SAME_BYTES = 1024 * 1024
 # What of a server's progress notice reaches the run.
 PROGRESS_PARTS = ('progress', 'total', 'message')
 # Why a kept tool was left out of the registry (`mcp_servers.tool_list`'s `left_out`), as a code the window words:
@@ -190,7 +205,18 @@ class OutsideTool(Tool):
                                                                                   definition)
 
     def risk(self, args, ctx):
-        return NETWORK if self.read_only_hint else WRITE
+        """See the module: in a chat by whether it may use the tool, in any other run by its server's mark."""
+        reads = self.read_only_hint
+        if ctx is not None and ctx.kind == CHAT:
+            use = self.chat_use()
+            # One no longer accepted as it was goes by the mark it was registered with: `_called` refuses it and says why.
+            reads = use in (MARKED, TRUSTED) or (use == UNACCEPTED and reads)
+        return NETWORK if reads else WRITE
+
+    def chat_use(self) -> str:
+        """Whether a chat may use the tool now, and why (`types.chat_use`), from the store."""
+        kept = self.owner.store.kept_tool(self.server_id, self.real_name)
+        return kept_chat_use(kept) if kept is not None and kept['definition'] == self.definition else UNACCEPTED
 
     def trust(self) -> Optional[str]:
         """The tool's own trust level where the user gave it one, else its server's: read from the store at each
@@ -203,6 +229,9 @@ class OutsideTool(Tool):
             return own
         row = store.get(self.server_id)
         return row['trust'] if row is not None else None
+
+    def holds_secret(self, text: str) -> bool:
+        return self.owner.holds_secret(self.server_id, text)
 
     def run(self, args, ctx: ToolContext, cancel) -> ToolResult:
         return self.owner.call(self, args, ctx, cancel)
@@ -231,6 +260,7 @@ class OutsideTools:
         self._lock = threading.Lock()
         self._refreshing = threading.Lock()
         self._uses: dict = {}  # server id -> _Use
+        self._chat_uses: dict = {}  # server id -> {a tool's own name: whether a chat may use it, as last registered}
         self._closed = threading.Event()
         self._watching: Optional[threading.Thread] = None
         self._addresses: OrderedDict = OrderedDict()  # (server id, session, address as shown) -> the server's own
@@ -256,8 +286,10 @@ class OutsideTools:
         row = self.store.get(server_id)
         if row is None or not row['is_enabled']:
             self.registry.remove(source(server_id))
+            self._chat_uses.pop(server_id, None)
             return []
         listed = self.store.tool_list(server_id)
+        self._chat_uses[server_id] = {kept['tool']: kept_chat_use(kept) for kept in listed}
         off = {switch['tool'] for switch in self.store.tool_switches(server_id) if not switch['is_enabled']}
         tools: list = []
         why: dict = {}
@@ -287,13 +319,14 @@ class OutsideTools:
 
     def shown(self, server_id: str) -> list:
         """What a window lists of a server's registered tools, to tell whether a refresh changed it: each tool's name,
-        title, description and whether its server marks it read-only."""
+        title, description, whether its server marks it read-only, and whether a chat may use it, as when they were registered."""
         try:
             names = self.registry.names(source(server_id))
         except ValueError:
             return []
         found = [self.registry.get(name) for name in names]
-        return [(tool.name, tool.title, tool.description, tool.read_only_hint) for tool in found
+        uses = self._chat_uses.get(server_id, {})
+        return [(tool.name, tool.title, tool.description, tool.read_only_hint, uses.get(tool.real_name)) for tool in found
                 if isinstance(tool, OutsideTool)]
 
     def absent(self, name: str) -> Optional[str]:
@@ -345,6 +378,20 @@ class OutsideTools:
             except Exception:
                 log.exception('The connection to the MCP server %s could not be ended', server_id)
 
+    def holds_secret(self, server_id: str, text: str) -> bool:
+        """Whether a text has a secret value of the server's in it, or that cannot be told (`client.Servers.holds_secret`):
+        yes or no, never a value. No keyring is read for it. A server whose row marks no value secret has none."""
+        try:
+            row = self.store.get(server_id)
+            if row is None:
+                return True
+            if not client.secret_names(row):
+                return False
+            return self.servers is None or self.servers.holds_secret(row, text)
+        except Exception:
+            log.exception('Whether a text has a secret of the MCP server %s could not be told', server_id)
+            return True
+
     def abandon(self, server_id: str, started: bool = True) -> bool:
         """A run's start of the server was cancelled: its connection is ended where nothing else uses it or waits on
         it, the start itself aside where it is `started` (counted in use, as `start`'s `entered` says); otherwise it
@@ -361,6 +408,21 @@ class OutsideTools:
     def attach(self, servers: client.Servers):
         """The daemon's connections, which calls are made over (none before: a call then fails, saying why)."""
         self.servers = servers
+        if servers is not None:
+            servers.signed_in = self.signed_in
+
+    def signed_in(self, server_id: str):
+        """Somebody signed in to the server: its tools are read once, as a run's start reads them, so that the new ones
+        wait to be accepted where the window that asked is gone too. One switched off is not started; one that cannot be
+        read says so by its state."""
+        try:
+            row = self.store.get(server_id)
+            if row is not None and row['is_enabled']:
+                self.tools(row)
+        except client.ClientError as error:
+            log.info('The tools of the MCP server %s were not read after its sign-in: %s', server_id, error)
+        except Exception:
+            log.exception('The tools of the MCP server %s could not be read after its sign-in', server_id)
 
     def close(self):
         """Stop looking for idle connections: as the engine stops, before the daemon ends its servers."""
@@ -527,19 +589,27 @@ class OutsideTools:
 
     def _called(self, servers: client.Servers, tool: OutsideTool, row: dict, args: dict, ctx: ToolContext,
                 stop: threading.Event, asked, roots: Optional[Callable[[], list]] = None) -> ToolResult:
+        sent = False
         try:
             with self._using(tool.server_id) as use:
                 connection = self._connection(servers, row, use)
                 connection.tools()  # fresh, or read again and kept: the registry then says what was accepted
                 if self.registry.get(tool.name) is not tool:
                     return ToolResult(error=self._gone(tool, self.store.get(tool.server_id)) or self._changed(tool))
+                chat = tool.chat_use() if ctx.kind == CHAT else MARKED
+                if chat == UNACCEPTED:
+                    return ToolResult(error=self._gone(tool, self.store.get(tool.server_id)) or self._changed(tool))
+                if chat not in (MARKED, TRUSTED):  # the trust taken back while the server started
+                    return ToolResult(error=f'The user no longer trusts the tool {tool.name} of the MCP server '
+                                            f'{tool.server_name} as read-only in chats. It was not called.')
+                sent = True
                 result = connection.call(CALL, {'name': tool.real_name, 'arguments': args}, self._call_seconds(row),
                                          progress=_progress(ctx), stop=stop, asked=asked, roots=roots)
         except client.RequestCancelled:
             return ToolResult(error=f'The call of {tool.name} was cancelled, and the server was told so.')
         except client.RemoteError as error:
             return ToolResult(error=f'The server {tool.server_name} refused the call of {tool.real_name}: '
-                                    f'{_said(str(error))}')
+                                    f'{_said(str(error))}', arrived=sent)
         except client.ClientError as error:
             return ToolResult(error=self._gone(tool, self.store.get(tool.server_id)) or _said(str(error)))
         return result_of(result if isinstance(result, dict) else {}, tool, ctx,
@@ -770,6 +840,52 @@ def _fitted(text: str, handle: Optional[str], lines: list, ctx: ToolContext, mos
     return told, shown + _text_note(text, shown, handle, ctx)
 
 
+def _no_constant(word: str) -> Any:
+    raise ValueError(f'{word} is not JSON')
+
+
+def _equal(one: Any, other: Any) -> bool:
+    """Whether two parsed JSON values are the same as JSON: objects by their members in any order, lists in order,
+    strings letter for letter, numbers by their value (`1` is `1.0`, never `true`). A number JSON has no way to write,
+    NaN or one past a float's range, is the same as nothing."""
+    left = [(one, other)]
+    while left:
+        a, b = left.pop()
+        if isinstance(a, dict):
+            if not isinstance(b, dict) or a.keys() != b.keys():
+                return False
+            left.extend((value, b[key]) for key, value in a.items())
+        elif isinstance(a, list):
+            if not isinstance(b, list) or len(a) != len(b):
+                return False
+            left.extend(zip(a, b))
+        elif isinstance(a, (int, float)) and not isinstance(a, bool):
+            if isinstance(b, bool) or not isinstance(b, (int, float)) or a != b:
+                return False
+            if isinstance(a, float) and not math.isfinite(a):
+                return False
+        elif type(a) is not type(b) or a != b:
+            return False
+    return True
+
+
+def same_twice(texts: list, structured: Optional[dict]) -> bool:
+    """Whether a result's text parts (`texts`) say its structured value and nothing else, so that a model need read it
+    only once: there is one, not empty, and it is the value's JSON (`_equal`; parsed up to `SAME_BYTES`), or, letter for
+    letter, the string that is the value's only member, whatever the member's name."""
+    if structured is None or len(texts) != 1 or not texts[0]:
+        return False
+    text = texts[0]
+    if len(structured) == 1 and next(iter(structured.values())) == text:
+        return True
+    if not text.lstrip(' \t\r\n').startswith('{') or len(text) > SAME_BYTES or _bytes(text) > SAME_BYTES:
+        return False
+    try:
+        return _equal(json.loads(text, parse_constant=_no_constant), structured)
+    except (ValueError, RecursionError):
+        return False
+
+
 def _linked_line(part: dict, address: Any, hidden: bool, tool: OutsideTool, ctx: ToolContext) -> str:
     """The line on a resource a server linked: how to open it, where the run may (`address` is then the one shown, and
     `hidden` whether a sign-in was taken out of it)."""
@@ -851,7 +967,7 @@ def result_of(result: dict, tool: OutsideTool, ctx: ToolContext,
     if result.get('isError') is True:
         words = _said(text) if text else 'it gave no reason'
         return ToolResult(error=f'The tool {tool.real_name} of the server {tool.server_name} failed: {words}',
-                          content=content, structured=structured, facts=_given(given))
+                          content=content, structured=structured, facts=_given(given), arrived=True)
     store = ctx.store_artifact
     handle = _stored(store, 'text', text=text) if texts else None
     first = handle
@@ -885,10 +1001,18 @@ def result_of(result: dict, tool: OutsideTool, ctx: ToolContext,
         lines.append(f'Image {stored} ({_said(media, LINE_SAID)}, {len(body)} bytes).')
         first = first or stored
     most = result_bytes(ctx)
-    if structured is not None:
-        if _bytes(json.dumps(structured, ensure_ascii=False, separators=(',', ':'))) > most:
-            # Too large to give: the executor names the result's handle, which is then this value's.
-            first = _stored(store, 'text', structured=structured)
+    # Where the text could not be stored, both are given, as the value may still be.
+    once = handle is not None and same_twice(texts, structured)
+    value = json.dumps(structured, ensure_ascii=False, separators=(',', ':')) if structured is not None else ''
+    fits = _bytes(value) <= most
+    if not fits and not once:
+        # Too large to give: the executor names the result's handle, which is then this value's.
+        first = _stored(store, 'text', structured=structured)
     told, shown = _fitted(text, handle, lines, ctx, most)
+    if once and fits and not shown.startswith(text):
+        # The text would be cut and the value need not be: the shorter of the two whole, as a value that fits always is.
+        short = min(text, value, key=_bytes)
+        shown = short + _text_note(short, short, handle, ctx)
     summary = '\n'.join(piece for piece in (shown, told) if piece)
-    return ToolResult(artifact=first, content=content, structured=structured, summary=summary, facts=_given(given))
+    return ToolResult(artifact=first, content=content, structured=structured, summary=summary, facts=_given(given),
+                      once=once, arrived=True)

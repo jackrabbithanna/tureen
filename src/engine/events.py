@@ -89,6 +89,11 @@ OWN_INSTRUCTIONS = TUREEN + ':ownInstructions'
 # `project` it began in, `{id, name}`, where it began in one. Not written
 # where there is no note. The run's own, never a message to the model; a run's head says how many it read.
 NOTES = TUREEN + ':notes'
+# The name of the `CUSTOM` event by which an agent's run and a chat's turn keep, once, before their first request, how many
+# tools of outside MCP servers are switched off in them (`tools.switched_off`, step 24, WP-456): its `value` holds the
+# `servers` with any, each `{serverId, server, on, off, waiting}`, numbers alone, which the run's system prompt says in
+# words. Not written where there are none. The run's own, never a message to the model; no view shows it.
+TOOLS_OFF = TUREEN + ':toolsOff'
 # The name of the `CUSTOM` event by which an agent's run keeps, once, before its first request, the list of the skills
 # it is offered (`agent.skill_list`, step 13, WP-298): its `value` names the list's `form`, holds the `content` every
 # request of the run sends in its system prompt, how many skills are offered (`count`) and how many more were not

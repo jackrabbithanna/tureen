@@ -221,6 +221,10 @@ class GiveUpTests(PageCase):
         editor.close()
         self.assertEqual(open_page(self.opened[0]).count('Tureen is signed in.'), 1)
         pump_until(lambda: self.signs()['state'] == 'signedIn', timeout=WAIT)
+        # A sign-in that ended well has the server's tools read once, on its own thread (WP-459): the test ends when that
+        # read has, or its last write meets a storage that is closing (CI, 2026-12-31).
+        pump_until(lambda: self.engine.get_server({'id': self.id})['state']['state'] not in ('notStarted', 'starting')
+                   and self.storage.writer.idle, timeout=WAIT)
 
     def signs(self) -> dict:
         return self.engine.get_server({'id': self.id})['signIn']

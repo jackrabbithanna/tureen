@@ -228,6 +228,8 @@ OWN_ACCESS = {
     # Outside MCP servers: anyone may read the list; only the window may change it, as it does hosts.
     'servers/list': READ, 'servers/get': READ, 'servers/add': WINDOW, 'servers/update': WINDOW,
     'servers/remove': WINDOW, 'servers/accept': WINDOW, 'servers/setTool': WINDOW,
+    # That a tool may be used in chats is the person's word at the window, and nobody else's (WP-463).
+    'servers/trustTool': WINDOW,
     # A test starts the program it is given; a server's log may hold what it was given: the window's alone too.
     'servers/test': WINDOW, 'servers/log': WINDOW, 'servers/resources': WINDOW, 'servers/readResource': WINDOW,
     'servers/prompts': WINDOW, 'servers/getPrompt': WINDOW, 'servers/completePrompt': WINDOW,

@@ -291,6 +291,7 @@ class UpgradeTests(CostCase):
         expected = [(0.5, 0, 0), UNKNOWN, ON_THE_PLAN, KNOWN, (None, None, None)]
         # The file as version 60 had it.
         with self.db._get_conn() as conn:
+            conn.execute('ALTER TABLE mcp_server_tool_list DROP COLUMN trusted')
             conn.execute('DROP TABLE run_instructions')
             conn.execute('DROP INDEX runs_of_project')
             for column in ('cost', 'cost_unknown', 'on_plan'):
@@ -311,7 +312,7 @@ class UpgradeTests(CostCase):
             self.assertEqual((self.db.upgraded_from, self.db.backup_path), (None, None))
             self.assertEqual((worked_out.call_count, [self.figures(run) for run in (*runs, waits)]), (7, expected))
         self.assertEqual(len(list(Path(self.folder).glob('*.bak'))), 1)
-        self.assertEqual(database.target_version(), 63)
+        self.assertEqual(database.target_version(), 64)
 
     def test_the_runs_of_version_62_whose_cost_was_said_to_be_known_are_worked_out_again(self):
         def ran(expected, was, *args, **fields):
@@ -335,6 +336,7 @@ class UpgradeTests(CostCase):
         with self.db._get_conn() as conn:
             conn.execute("DELETE FROM hosts WHERE id='gone'")  # nothing says now that it was a plan's
             conn.executemany('UPDATE runs SET cost=?, cost_unknown=?, on_plan=? WHERE id=?', [(*was, run) for run, was, _now in made])
+            conn.execute('ALTER TABLE mcp_server_tool_list DROP COLUMN trusted')
             conn.execute('PRAGMA user_version=62')
             conn.commit()
         waits = self.begin(bare('m'))

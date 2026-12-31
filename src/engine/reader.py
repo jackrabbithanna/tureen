@@ -19,6 +19,7 @@ import logging
 import threading
 from typing import Any, Callable, Iterable, NamedTuple, Optional
 
+from .. import called
 from ..artifact_ids import URL_PREFIX
 from . import events as ev
 from . import records as rec
@@ -343,6 +344,7 @@ class RunReader:
         self._stretches = 0
         self._open: dict = {}    # (family, key) -> [item, length of its text when it (re)opened, owner]
         self._calls: dict = {}   # toolCallId -> item, across the run
+        self._through: set = set()  # the ids of the open calls written as `call_tool`'s (`called`)
         self._streamed: dict = {}  # (family, key) -> item, across the run: a closed message may open again
         self._asked: dict = {}   # interruptId -> item, of the stretch before
         self._changes: list = [Added(None, 0, self.root.plain())] if announce else []
@@ -806,6 +808,11 @@ class RunReader:
                 return
             del self._open[(family, key)]
             if family == 'call':
+                if key in self._through:  # a call through `call_tool`: from here, the tool it calls and what that is given
+                    self._through.discard(key)
+                    name, arguments = called.called(called.CALL, item.fields['arguments'])
+                    if name != called.CALL:
+                        self._set(item, name=name, arguments=arguments)
                 self._set(item, state=CALL_ENDED)
             elif family == 'message':
                 self._set(item, open=False, metadata=_merged(item.fields['metadata'], event.get('metadata')))
@@ -841,11 +848,13 @@ class RunReader:
         else:
             ours = (event.get('metadata') or {}).get(ev.TUREEN) or {}
             item = self._add(self._container(owner), Item(self._id(TOOL_CALL, key), TOOL_CALL, {
-                'name': event['toolCallName'], 'arguments': '', 'parent': event.get('parentMessageId'),
+                'name': called.of_start(event), 'arguments': '', 'parent': event.get('parentMessageId'),
                 'owner': owner, 'origin': ours.get('origin'), 'state': CALL_OPEN, 'result': None, 'resultId': None,
                 'ending': None, 'artifacts': [], 'interrupt': None, 'metadata': event.get('metadata'),
                 'encrypted': False}))
             self._calls[key] = item
+            if event['toolCallName'] == called.CALL:
+                self._through.add(key)
         self._streamed[(family, key)] = item
         self._open[(family, key)] = [item, len(item.fields[_FIELD[family]]), owner]
 

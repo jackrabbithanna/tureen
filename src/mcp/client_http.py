@@ -59,12 +59,15 @@ import threading
 import time
 from gettext import gettext as _
 from typing import Any, Callable, Iterator, Optional
-from urllib.parse import urljoin, urlsplit
+from urllib.parse import quote, unquote, unquote_plus, urljoin, urlsplit
 
 from ..engine.errors import EngineError
 from ..keys import CredentialError
 from . import client, jsonrpc
 from .client import ClientError, ConnectionLost, RemoteError, SignInNeeded, StartFailed
+
+# The fewest characters of a part of a secret header's value that is looked for by itself (`_secret_forms`).
+SECRET_PART = 6
 
 log = logging.getLogger(__name__)
 
@@ -300,6 +303,23 @@ class Events:
                     self.retry = int(value)
 
 
+def _secret_forms(value: str) -> set:
+    """What a secret header's value is known by: the whole; what follows its scheme; each part of it, between `;`, `,`, `=` and
+    spaces, of `SECRET_PART` characters or more; and the user and the password of a `Basic` one. None is empty."""
+    value = value.strip()
+    scheme, _space, rest = value.partition(' ')
+    found = {value, rest.strip(), *(part for part in re.split(r'[;,=\s]+', value) if len(part) >= SECRET_PART)}
+    if scheme.casefold() == 'basic':
+        try:
+            given = base64.b64decode(rest.strip() + '=' * (-len(rest.strip()) % 4))
+        except ValueError:
+            given = b''
+        for code in ('utf-8', 'latin-1'):
+            pair = given.decode(code, 'replace')
+            found |= {pair, *pair.partition(':')[::2]}
+    return found - {''}
+
+
 class HttpConnection(client.BaseConnection):
     """One outside MCP server at an address, over Streamable HTTP: `start`, `request`, `notify`, `close`, as a stdio
     connection. See the module."""
@@ -399,6 +419,20 @@ class HttpConnection(client.BaseConnection):
                                     'header; the server was not connected.').format(header=name, name=self.name))
             made.append((name, value))
         return made
+
+    def holds_secret(self, server: dict, text: str) -> bool:
+        """`BaseConnection.holds_secret`, by the headers this connection sends: a value of one, or what tells of it
+        (`_secret_forms`), anywhere in the text, whatever its case and whichever of the two is percent-encoded; yes too for one
+        marked secret that is not among them."""
+        marked, sent = client.secret_names(server), dict(self._headers)
+        if marked - sent.keys() or marked != client.secret_names(self.server):
+            return True
+        texts = [each.casefold() for each in (text, unquote(text), unquote_plus(text))]
+        for name in marked:
+            for form in _secret_forms(sent[name]):
+                if any(each.casefold() in found for each in (form, quote(form, safe=''), unquote(form)) for found in texts):
+                    return True
+        return False
 
     def _secret(self, header: str) -> str:
         try:

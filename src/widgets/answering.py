@@ -22,6 +22,7 @@ it again; said no to, the run waits as it did and its card is as it was. A run w
 an outside client started (WP-360) says above it whose run asks (`started_words`)."""
 from gettext import gettext as _
 import uuid
+from types import SimpleNamespace
 from typing import Any, Callable, Optional
 
 from ..agent.request import pause_answer_params
@@ -30,6 +31,7 @@ from ..engine import reader as rd
 from ..engine import records as rec
 from ..engine.errors import ProjectModelsError, TaskGenerationMismatchError
 from ..engine.names import PLAN_VERSION
+from ..asked_together import entries as group_entries, key as group_key, option_words
 from ..run_words import boxes_of, is_compact, walk
 from .approval_card import answer_payload, chosen, executors, role_chosen, role_question
 from .role_picker import Pickers, session_picker
@@ -61,6 +63,28 @@ def open_questions(reader):
     stretch = reader.root.children[-1] if reader.root.children else None
     return [item for item in (stretch.children if stretch is not None else ())
             if item.kind == rd.INTERRUPT and item.fields.get('state') == rd.OPEN and not item.fields.get('ended')]
+
+
+def group_of(reader, fields: dict) -> list:
+    """The questions of a run answered together with the one of `fields`, itself among them, in order (`asked_together`,
+    WP-461); none where it is asked alone. Answered or not: a group is the same once it no longer waits."""
+    def key(item):
+        return group_key(item.fields.get('reason'), item.fields.get('metadata'), item.fields.get('options'))
+    own = group_key(fields.get('reason'), fields.get('metadata'), fields.get('options'))
+    if own is None:
+        return []
+    for stretch in reversed(reader.root.children):
+        asked = [item for item in stretch.children if item.kind == rd.INTERRUPT]
+        if any(item.fields.get('interruptId') == fields.get('interruptId') for item in asked):
+            found = [item for item in asked if key(item) == own]
+            return found if len(found) > 1 else []
+    return []
+
+
+def follows(reader, fields: dict) -> bool:
+    """Whether a question is drawn on the card of the first of its group, and has none of its own."""
+    found = group_of(reader, fields)
+    return bool(found) and found[0].fields.get('interruptId') != fields.get('interruptId')
 
 
 def paused(reader):
@@ -117,6 +141,10 @@ class Answering:
         self.reading: set = set()
         # The options chosen for a waiting run's questions, until every question of its stretch has one.
         self.choices: dict = {}
+        # Of the questions answered together (`group_of`): the calls refused by themselves, a set of interrupt ids for each
+        # run; and the answer pressed for a group and not yet sent, by its first question's id, for each run.
+        self.refused: dict = {}
+        self.together: dict = {}
         self.answering = False
         # An answer given before the run's generation was read: (task id, the params' maker, the stale words,
         # the ids of the questions it answers, what is done once it is taken, what where the person said no to its model, the window it was given in).
@@ -193,13 +221,16 @@ class Answering:
             if waits(reader) and not self.answering:
                 self.read_generation(reader.task_id)
             if not waits(reader):
-                self.choices.pop(reader.task_id, None)
+                for kept in (self.choices, self.refused, self.together):
+                    kept.pop(reader.task_id, None)
         if self.unread_generation(reader):
             self.read_generation(reader.task_id)  # one that could not be read, or was spent by an answer
 
     def answered(self, task_id, interrupt_id, payload):
         """A question row's button: a pause carried on at once; an approval, a limit or a role's model kept until
-        every question of the stretch has its answer, then all sent as one."""
+        every question of the stretch has its answer, then all sent as one. Of a group (`group_of`), `{'refuse': bool}`
+        refuses one call by itself, or no longer, which answers nothing yet and takes back what was chosen for the group;
+        `{'optionId', 'together': True}` answers all of them in one step, those refused as refused."""
         session = self.timeline.session
         reader = session.runs.get(task_id) if session is not None else None
         if reader is None or not self.may_answer(task_id):
@@ -215,6 +246,23 @@ class Answering:
         if item.fields.get('reason') == ev.PAUSED:
             self.answer(task_id, lambda generation: pause_answer_params(task_id, interrupt_id, generation),
                         stale=_('This run has already been continued.'))
+            return
+        members = [each.fields['interruptId'] for each in group_of(reader, item.fields)]
+        if isinstance(payload, dict) and 'refuse' in payload:
+            if members:
+                refused = self.refused.setdefault(task_id, set())
+                (refused.add if payload['refuse'] else refused.discard)(interrupt_id)
+                self._take_back(task_id, members)
+            self.timeline.relabel()
+            return
+        if isinstance(payload, dict) and payload.get('together') and members:
+            option = payload.get('optionId')
+            refused = self.refused.get(task_id, set()) & set(members)
+            if not isinstance(option, str) or (len(refused) == len(members) and not option.startswith('reject')):
+                self.timeline.relabel()
+                return
+            self.together.setdefault(task_id, {})[members[0]] = option
+            self._choose(task_id, asked, group_entries(members, refused, option))
             return
         if server_question(item.fields):
             # A server's question: the action, and the form as filled in.
@@ -242,19 +290,34 @@ class Answering:
                 return
             if boxes_of(item.fields.get('metadata')):
                 option = {'optionId': option, 'ticked': list(payload.get('ticked') or [])}
+        if members:
+            self._take_back(task_id, members)  # one of a group answered by itself: the others wait for theirs
+        self._choose(task_id, asked, {interrupt_id: option})
+
+    def _take_back(self, task_id, members):
+        """What was chosen for the questions `members` of a group is chosen no longer, all of it together."""
+        for interrupt_id in members:
+            self.choices.get(task_id, {}).pop(interrupt_id, None)
+        self.together.get(task_id, {}).pop(members[0], None)
+
+    def _choose(self, task_id, asked, chosen_now):
+        """Keep the choices of `chosen_now` (by question), made in one step, and send every answer once each of the questions
+        `asked` has one; not taken, those of this step are chosen no longer, all of them together."""
         choices = self.choices.setdefault(task_id, {})
-        choices[interrupt_id] = option
+        choices.update(chosen_now)
         if any(each.fields.get('interruptId') not in choices for each in asked):
             self.timeline.relabel()
             return
         entries = [ev.resume_entry(each.fields['interruptId'], payload=answer_payload(choices[each.fields['interruptId']]))
                    for each in asked]
         self.choices.pop(task_id, None)
-        others = {key: choice for key, choice in choices.items() if key != interrupt_id}
+        others = {key: choice for key, choice in choices.items() if key not in chosen_now}
+        together = {key: option for key, option in self.together.pop(task_id, {}).items() if key not in chosen_now}
 
         def undone():
             if others:
                 self.choices.setdefault(task_id, others)  # the card pressed last is as it was, and the others keep their answers
+                self.together.setdefault(task_id, together)
         self.answer(task_id, lambda generation: rec.send_params(
             rec.resume_message(str(uuid.uuid4()), task_id, entries), if_generation_match=int(generation)),
             stale=_('This question has already been answered.'), undone=undone)
@@ -349,6 +412,25 @@ class Answering:
             return role_chosen(choice, {host['id']: host.get('name') for host in self.directory.hosts})
         return chosen(choices, row.fields.get('interruptId'), row.fields.get('options'))
 
+    def group(self, row, reader) -> dict:
+        """What a question of a group is told of it (`group_of`), {} for one asked alone: `group`, a dict for each of its
+        questions in order (`interruptId`, its `fields`, whether it is `refused` by itself); and in place of a question's own
+        `choice` and `chosen`, the group's."""
+        found = group_of(reader, row.fields)
+        if not found:
+            return {}
+        refused = self.refused.get(row.task_id, set())
+        members = [{'interruptId': item.fields['interruptId'], 'fields': item.fields,
+                    'refused': item.fields['interruptId'] in refused} for item in found]
+        option = self.together.get(row.task_id, {}).get(members[0]['interruptId'])
+        said = {'group': members, 'choice': option, 'chosen': None}
+        if option is not None:
+            left = sum(not each['refused'] for each in members)
+            names = [{**each, 'name': option_words(each.get('optionId') or '', each.get('name') or '', left)}
+                     for each in row.fields.get('options') or () if isinstance(each, dict)]
+            said.update(chosen({'': option}, '', names))
+        return said
+
     def _host_name(self, host_id):
         return (self.directory.host(host_id) or {}).get('name')
 
@@ -395,6 +477,11 @@ class Answering:
         said = {'ready': self.may_answer(row.task_id), 'note': note, **self.chosen(row)}
         if executors(row.fields):
             said.update(self.asked(row, reader))
+        together = self.group(row, reader)
+        if together:
+            for each in together['group']:
+                each['call'] = self.asked(SimpleNamespace(task_id=row.task_id, fields=each['fields']), reader)['call']
+            said.update(together)
         if plan_question(row.fields):
             said.update(self.document(row.fields))
         if row.fields.get('state') == rd.OPEN and not row.fields.get('ended'):

@@ -2958,10 +2958,67 @@ msgstr "Zana za Tureen hazikuweza kusomwa. Jaribu tena."
 msgid "Allow {0} to run?"
 msgstr "Ruhusu {0} iendeshwe?"
 
-#: src/tools/executor.py
+#: src/asked_together.py
 #, python-brace-format
 msgid "Allow {0} of the outside server {1} to run? This tool comes from outside Tureen."
 msgstr "Ruhusu {0} ya seva ya nje {1} iendeshwe? Zana hii inatoka nje ya Tureen."
+
+#: src/asked_together.py
+#, python-brace-format
+msgid "Allow {0} of the outside server {1} for {2}? This tool comes from outside Tureen."
+msgstr "Ruhusu {0} ya seva ya nje {1} kwa {2}? Zana hii inatoka nje ya Tureen."
+
+#: src/asked_together.py
+#, python-brace-format
+msgid "Allow {0} call of {1} of the outside server {2}? This tool comes from outside Tureen."
+msgid_plural "Allow {0} calls of {1} of the outside server {2}? This tool comes from outside Tureen."
+msgstr[0] "Ruhusu mwito {0} wa {1} ya seva ya nje {2}? Zana hii inatoka nje ya Tureen."
+msgstr[1] "Ruhusu miito {0} ya {1} ya seva ya nje {2}? Zana hii inatoka nje ya Tureen."
+
+#: src/asked_together.py
+#, python-brace-format
+msgid "Allow {0} Call"
+msgid_plural "Allow These {0}"
+msgstr[0] "Ruhusu mwito {0}"
+msgstr[1] "Ruhusu hii {0}"
+
+#: src/asked_together.py
+msgid "No to All"
+msgstr "Hapana kwa yote"
+
+#. Translators: a text a call is for, in quotation marks.
+#: src/asked_together.py
+#, python-brace-format
+msgid "“{0}”"
+msgstr "“{0}”"
+
+#: src/asked_together.py
+msgid "See its arguments"
+msgstr "Tazama hoja zake"
+
+#: src/widgets/approval_card.py
+msgid "When to Ask…"
+msgstr "Wakati wa kuuliza…"
+
+#: src/notifications.py
+#, python-brace-format
+msgid "{0} more question waits."
+msgid_plural "{0} more questions wait."
+msgstr[0] "Swali {0} zaidi linasubiri."
+msgstr[1] "Maswali {0} zaidi yanasubiri."
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "yes, but not {0}"
+msgstr "ndiyo, lakini si {0}"
+
+#: src/cli/approver.py
+msgid "no, none of them"
+msgstr "hapana, hata mmoja"
+
+#: src/cli/approver.py
+msgid "refuse the calls with these numbers, and allow the others once: 2 or 1 3"
+msgstr "kataa miito yenye nambari hizi na uruhusu mingine mara moja: 2 au 1 3"
 
 #: src/tools/executor.py
 #, python-brace-format
@@ -3112,6 +3169,11 @@ msgstr "Hakuna zana inayoitwa {0}."
 #, python-brace-format
 msgid "The tool {0} is from the outside MCP server {1}, which does not mark it read-only, so it may change things, which a chat does not do. Such tools run in an agent run, in the Agents section, not in a chat."
 msgstr "Zana {0} inatoka kwenye seva ya nje ya MCP {1}, ambayo haiiweki alama ya kusoma tu, kwa hivyo inaweza kubadilisha mambo, jambo ambalo gumzo halifanyi. Zana kama hizo huendeshwa katika uendeshaji wa wakala, katika sehemu ya Mawakala, si katika gumzo."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "The tool {0} is from the outside MCP server {1}, which does not mark it read-only. If you know that it changes nothing, trust it for chats in Preferences, under MCP Servers; or use it in an agent run, in the Agents section."
+msgstr "Zana {0} inatoka kwenye seva ya nje ya MCP {1}, ambayo haiiweki alama ya kusoma tu. Ikiwa unajua kwamba haibadilishi chochote, iamini kwa mazungumzo katika Mapendeleo, chini ya Seva za MCP; au itumie katika uendeshaji wa wakala, katika sehemu ya Mawakala."
 
 #: src/tools/mcp.py
 #, python-brace-format
@@ -3274,14 +3336,48 @@ msgid "Only in an agent run: its server does not mark it read-only."
 msgstr "Katika uendeshaji wa wakala tu: seva yake haiiweki alama ya kusoma tu."
 
 #: src/widgets/tool_switches.py
+msgid "The server hasn’t marked this tool read-only. Review it for chats or use it in Agents."
+msgid_plural "The server hasn’t marked these tools read-only. Review them for chats or use them in Agents."
+msgstr[0] "Seva haijaiweka zana hii alama ya kusoma tu. Ikague kwa mazungumzo au itumie katika Mawakala."
+msgstr[1] "Seva haijaziweka zana hizi alama ya kusoma tu. Zikague kwa mazungumzo au zitumie katika Mawakala."
+
+#: src/widgets/tool_switches.py
+msgid "Trusted by you for chats"
+msgstr "Umeiamini kwa mazungumzo"
+
+#: src/widgets/tool_switches.py
+msgid "Only in an agent run until you trust it for chats: its server does not mark it read-only."
+msgstr "Katika uendeshaji wa wakala tu hadi uiamini kwa mazungumzo: seva yake haiiweki alama ya kusoma tu."
+
+#: src/widgets/tool_switches.py
+msgid "Review Tools…"
+msgstr "Kagua Zana…"
+
+#: src/widgets/tool_switches.py
 #, python-brace-format
 msgid "{on} of {total} chosen"
 msgstr "{on} kati ya {total} zimechaguliwa"
 
 #: src/widgets/tool_switches.py
 #, python-brace-format
+msgid "{on} of {total} chosen for chat · {more} more in Agents"
+msgstr "{on} kati ya {total} zimechaguliwa kwa gumzo · {more} zaidi katika Mawakala"
+
+#: src/widgets/tool_switches.py
+msgid "The server hasn’t marked this tool read-only. You can use it in Agents."
+msgid_plural "The server hasn’t marked these tools read-only. You can use them in Agents."
+msgstr[0] "Seva haijaiweka zana hii alama ya kusoma tu. Unaweza kuitumia katika Mawakala."
+msgstr[1] "Seva haijaziweka zana hizi alama ya kusoma tu. Unaweza kuzitumia katika Mawakala."
+
+#: src/widgets/tool_switches.py
+#, python-brace-format
 msgid "Every tool of {0}"
 msgstr "Kila zana ya {0}"
+
+#: src/widgets/tool_switches.py
+#, python-brace-format
+msgid "All chat tools from {0}"
+msgstr "Zana zote za gumzo za {0}"
 
 #: src/widgets/tool_switches.py
 msgid "Files and Commands"
@@ -4419,7 +4515,7 @@ msgstr "Chagua folda ya kazi: mapishi haya hufanya kazi katika mojawapo ya folda
 msgid "A file tool is on, so the run needs a working folder. Choose one under the task, or switch off Files and Commands under Tools in the side pane."
 msgstr "Zana ya faili imewashwa, kwa hivyo uendeshaji unahitaji folda ya kazi. Chagua moja chini ya maelezo ya kazi, au zima Faili na Amri chini ya Zana kwenye kidirisha cha pembeni."
 
-#: src/widgets/agent_view.py
+#: src/widgets/agent_view.py src/widgets/what_is_sent.py
 msgid "Show Tools"
 msgstr "Onyesha Zana"
 
@@ -6221,7 +6317,7 @@ msgstr "Huhesabiwa kwa kila mteja wa nje katika miito yake yote, inayoendeshwa m
 msgid "Answers kept for outside clients alone. Remove one to be asked again."
 msgstr "Majibu yaliyohifadhiwa kwa wateja wa nje pekee. Ondoa moja ili uulizwe tena."
 
-#: src/preferences.py src/widgets/mcp_servers.py
+#: src/preferences.py src/widgets/mcp_servers.py src/widgets/what_is_sent.py
 msgid "MCP Servers"
 msgstr "Seva za MCP"
 
@@ -11638,8 +11734,8 @@ msgid "Servers exported, their secret values left out."
 msgstr "Seva zimehamishwa, bila thamani zao za siri."
 
 #: src/widgets/mcp_servers.py
-msgid "Each server arrives off, with no tool accepted: test it, then save it, to accept its tools."
-msgstr "Kila seva inafika ikiwa imezimwa, bila zana iliyokubaliwa: ijaribu, kisha uihifadhi, ili kukubali zana zake."
+msgid "Each server arrives off, with no tool accepted: open it, then test or connect to it, to accept its tools."
+msgstr "Kila seva inafika ikiwa imezimwa, bila zana iliyokubaliwa: ifungue, kisha uijaribu au uunganishe nayo, ili kukubali zana zake."
 
 #: src/widgets/mcp_servers.py
 #, python-brace-format
@@ -11669,6 +11765,30 @@ msgstr "Endesha Bila Sandbox?"
 #: src/widgets/mcp_servers.py
 msgid "Suggested for the server’s command."
 msgstr "Imependekezwa kwa amri ya seva."
+
+#: src/widgets/mcp_servers.py
+msgid "Add and Try Again"
+msgstr "Ongeza na Ujaribu Tena"
+
+#: src/widgets/mcp_servers.py
+msgid "Starting it in the sandbox…"
+msgstr "Inaianzisha ndani ya sandbox…"
+
+#: src/widgets/mcp_servers.py
+msgid "It started in the sandbox."
+msgstr "Ilianza ndani ya sandbox."
+
+#: src/widgets/mcp_servers.py
+msgid "It did not start in the sandbox."
+msgstr "Haikuanza ndani ya sandbox."
+
+#: src/widgets/mcp_servers.py
+msgid "A tool may still need a folder that is not shown."
+msgstr "Huenda zana bado ikahitaji folda ambayo haionyeshwi."
+
+#: src/widgets/mcp_servers.py
+msgid "The sandbox was changed after the test. Test again to accept the tools."
+msgstr "Sandbox ilibadilishwa baada ya jaribio. Jaribu tena ili kukubali zana."
 
 #: src/widgets/mcp_servers.py
 msgid "Folders in the Sandbox"
@@ -11765,6 +11885,63 @@ msgid "For each call of this server’s tools, unless a tool has a level of its 
 msgstr "Kwa kila mwito wa zana za seva hii, isipokuwa zana iwe na kiwango chake."
 
 #: src/widgets/mcp_servers.py
+msgid "This setting controls approval prompts. Choosing Allow Without Asking won’t make a tool available in chats."
+msgstr "Mpangilio huu unadhibiti maombi ya idhini. Kuchagua “Ruhusu bila kuuliza” hakufanyi zana ipatikane katika mazungumzo."
+
+#: src/widgets/mcp_servers.py
+msgid "Once accepted, tools it says nothing of can be reviewed for chats under Tools, in this server’s settings."
+msgstr "Zikishakubaliwa, zana ambazo seva haisemi lolote kuzihusu zinaweza kukaguliwa kwa mazungumzo chini ya Zana, katika mipangilio ya seva hii."
+
+#: src/widgets/mcp_servers.py
+msgid "Marked read-only by the server"
+msgstr "Imewekwa alama ya kusoma tu na seva"
+
+#: src/widgets/mcp_servers.py
+msgid "Not available in chats: the server says that it may change things, or says it in a way Tureen can’t read."
+msgstr "Haipatikani katika mazungumzo: seva inasema kwamba inaweza kubadilisha mambo, au inasema kwa njia ambayo Tureen haiwezi kusoma."
+
+#: src/widgets/mcp_servers.py
+msgid "Trust as Read-Only in Chats"
+msgstr "Iamini kuwa ya kusoma tu katika mazungumzo"
+
+#: src/widgets/mcp_servers.py
+msgid "Turn on the tool and its server first."
+msgstr "Washa zana na seva yake kwanza."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Trust {0} as read-only in chats"
+msgstr "Iamini {0} kuwa ya kusoma tu katika mazungumzo"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Only trust {server}’s {tool} if you know it won’t change anything. Tureen can’t enforce this. The tool can send data over the network."
+msgstr "Iamini {tool} ya {server} ikiwa tu unajua haitabadilisha chochote. Tureen haiwezi kulazimisha hili. Zana inaweza kutuma data kupitia mtandao."
+
+#: src/widgets/mcp_servers.py
+msgid "The server’s description, as you accepted it:"
+msgstr "Maelezo ya seva, kama ulivyoyakubali:"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "A call in a chat will normally ask you first. When to Ask is “{0}”."
+msgstr "Mwito katika mazungumzo kwa kawaida utakuuliza kwanza. “Wakati wa kuuliza” ni “{0}”."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "A call in a chat will normally run without asking you. When to Ask is “{0}”."
+msgstr "Mwito katika mazungumzo kwa kawaida utaendeshwa bila kukuuliza. “Wakati wa kuuliza” ni “{0}”."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Trust {0} as Read-Only in Chats?"
+msgstr "Uiamini {0} kuwa ya kusoma tu katika mazungumzo?"
+
+#: src/widgets/mcp_servers.py
+msgid "Trust for Chats"
+msgstr "Iamini kwa Mazungumzo"
+
+#: src/widgets/mcp_servers.py
 msgid "Required"
 msgstr "Inahitajika"
 
@@ -11830,12 +12007,92 @@ msgid "Tools found: {0}. Saving the server accepts them."
 msgstr "Zana zilizopatikana: {0}. Kuhifadhi seva kunazikubali."
 
 #: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "The server marks {count} of {total} tool read-only for chats."
+msgid_plural "The server marks {count} of {total} tools read-only for chats."
+msgstr[0] "Seva inaweka alama ya kusoma tu kwa mazungumzo kwenye {count} kati ya zana {total}."
+msgstr[1] "Seva inaweka alama ya kusoma tu kwa mazungumzo kwenye {count} kati ya zana {total}."
+
+#: src/widgets/mcp_servers.py
 msgid "The server started and offers no tools."
 msgstr "Seva ilianza na haitoi zana zozote."
 
 #: src/widgets/mcp_servers.py
 msgid "The test was cancelled, and the server ended."
 msgstr "Jaribio lilighairiwa, na seva ikamalizwa."
+
+#: src/widgets/mcp_servers.py
+msgid "Connect"
+msgstr "Unganisha"
+
+#: src/widgets/mcp_servers.py
+msgid "Connects to the server as the form has it and lists its tools. A server that asks you to sign in is saved first."
+msgstr "Huunganisha na seva kama ilivyo kwenye fomu na kuorodhesha zana zake. Seva inayokuomba uingie huhifadhiwa kwanza."
+
+#: src/widgets/mcp_servers.py
+msgid "Accept Tools"
+msgstr "Kubali Zana"
+
+#: src/widgets/mcp_servers.py
+msgid "Connecting…"
+msgstr "Inaunganisha…"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "{server} asks you to sign in"
+msgstr "{server} inakuomba uingie"
+
+#: src/widgets/mcp_servers.py
+msgid "Finish in your browser"
+msgstr "Kamilisha katika kivinjari chako"
+
+#: src/widgets/mcp_servers.py
+msgid "Signed in. Reading its tools…"
+msgstr "Umeingia. Inasoma zana zake…"
+
+#: src/widgets/mcp_servers.py
+msgid "Connecting was cancelled."
+msgstr "Kuunganisha kulighairiwa."
+
+#: src/widgets/mcp_servers.py
+msgid "Saved."
+msgstr "Imehifadhiwa."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "A sign-in to {server} is under way: finish it in the browser, or give it up."
+msgstr "Kuingia kwenye {server} kunaendelea: kukamilishe katika kivinjari, au ukuache."
+
+#: src/widgets/mcp_servers.py
+msgid "Your sign-in to it is forgotten too."
+msgstr "Kuingia kwako kwenye seva hii pia kunasahauliwa."
+
+#: src/widgets/mcp_servers.py
+msgid "The server was not saved."
+msgstr "Seva haikuhifadhiwa."
+
+#: src/widgets/mcp_servers.py
+msgid "Saved. Connect to sign in, if it asks, and to choose its tools."
+msgstr "Imehifadhiwa. Unganisha ili kuingia, ikiomba, na kuchagua zana zake."
+
+#: src/widgets/mcp_servers.py
+msgid "The other sign-in has ended. You can connect now."
+msgstr "Kuingia kwingine kumekwisha. Unaweza kuunganisha sasa."
+
+#: src/widgets/mcp_servers.py
+msgid "The server was saved."
+msgstr "Seva ilihifadhiwa."
+
+#: src/widgets/mcp_servers.py
+msgid "No tool is accepted yet: connect to the server to accept its tools."
+msgstr "Bado hakuna zana iliyokubaliwa: unganisha na seva ili kukubali zana zake."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "{count} tool found"
+msgid_plural "{count} tools found"
+msgstr[0] "Zana {count} imepatikana"
+msgstr[1] "Zana {count} zimepatikana"
 
 #: src/widgets/mcp_servers.py
 #, python-brace-format
@@ -12759,6 +13016,10 @@ msgstr "Seva {name} iliandika mistari ambayo si ujumbe wa JSON-RPC pekee, na hai
 msgid "Find Tools"
 msgstr "Tafuta zana"
 
+#: src/tools/finding.py
+msgid "Call Tool"
+msgstr "Ita zana"
+
 #: src/agent/subagents.py
 msgid "Start a Sub-agent"
 msgstr "Anzisha wakala msaidizi"
@@ -12884,6 +13145,27 @@ msgstr "Seva {name} imewekwa iendeshwe ndani ya sandbox, kwa hiyo haikuanzishwa.
 #: src/mcp/client.py
 msgid "It was started in a sandbox, which hides your home folder and Tureen’s data from it: its log may say what it could not reach. Add that folder to the server’s sandbox, or run it without the sandbox."
 msgstr "Ilianzishwa ndani ya sandbox, inayoficha folda yako ya nyumbani na data ya Tureen kutoka kwake: kumbukumbu yake inaweza kusema ni nini haikuweza kufikia. Ongeza folda hiyo kwenye sandbox ya seva, au iendeshe bila sandbox."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid ""
+"It was started in a sandbox, which hides from it what its program needs: "
+"{folders}. Add that to the server’s sandbox, read-only, or run it without "
+"the sandbox."
+msgstr ""
+"Ilianzishwa ndani ya sandbox, inayoificha kile ambacho programu yake "
+"inahitaji: {folders}. Ongeza hicho kwenye sandbox ya seva, cha kusoma tu, au "
+"iendeshe bila sandbox."
+
+#: src/mcp/client.py
+msgid ""
+"It was started in a sandbox, which hides your home folder and Tureen’s data "
+"from it. If it needs a folder there, add that folder to the server’s "
+"sandbox, or run it without the sandbox."
+msgstr ""
+"Ilianzishwa ndani ya sandbox, inayoficha folda yako ya nyumbani na data ya "
+"Tureen kutoka kwake. Ikihitaji folda iliyo humo, ongeza folda hiyo kwenye "
+"sandbox ya seva, au iendeshe bila sandbox."
 
 #: src/mcp/client_http.py
 #, python-brace-format
@@ -15132,6 +15414,20 @@ msgstr "Mipangilio ya Folda…"
 msgid "Folder Settings: {path}"
 msgstr "Mipangilio ya Folda: {path}"
 
+#: src/widgets/timeline.py
+msgid "Server Settings…"
+msgstr "Mipangilio ya Seva…"
+
+#. Translators: what the button "Server Settings…" is called where the server has to be named, as by a screen reader.
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "Settings of the MCP server {0}"
+msgstr "Mipangilio ya seva ya MCP {0}"
+
+#: src/widgets/what_is_sent.py
+msgid "Tools switched off, and servers that did not start"
+msgstr "Zana zilizozimwa, na seva ambazo hazikuanza"
+
 #: src/widgets/agent_folders.py
 msgid "Not granted"
 msgstr "Haijaruhusiwa"
@@ -15423,8 +15719,23 @@ msgstr "{path} haiwezi kupewa sandbox ya seva: ni {folder}, inaishikilia au iko 
 
 #: src/tools/contain.py
 #, python-brace-format
-msgid "The server’s command {command} lies in {folder}, which its sandbox hides; add {folder} to its sandbox, read-only, to run it there."
-msgstr "Amri ya seva {command} iko ndani ya {folder}, ambayo sandbox yake inaificha; ongeza {folder} kwenye sandbox yake, ya kusoma tu, ili kuiendesha humo."
+msgid ""
+"The server’s command {command} lies in {folder}, which its sandbox hides; "
+"add {folders} to its sandbox, read-only, to run it there."
+msgstr ""
+"Amri ya seva {command} iko ndani ya {folder}, ambayo sandbox yake inaificha; "
+"ongeza {folders} kwenye sandbox yake, ya kusoma tu, ili kuiendesha humo."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid ""
+"The server’s command {command} lies in {folder}, which its sandbox hides and "
+"which cannot be added to it. To run in a sandbox, the command must lie in a "
+"folder of its own and be given by its full path there."
+msgstr ""
+"Amri ya seva {command} iko ndani ya {folder}, ambayo sandbox yake inaificha "
+"na ambayo haiwezi kuongezwa humo. Ili iendeshwe ndani ya sandbox, amri "
+"lazima iwe ndani ya folda yake yenyewe na itolewe kwa njia yake kamili."
 
 #: src/tools/contain.py
 msgid "Whether servers can run in a sandbox here is not known yet."
@@ -18633,6 +18944,18 @@ msgstr "Kitambulisho cha mteja ni herufi, tarakimu na alama kwenye mstari mmoja,
 msgid "A client secret goes with a client id."
 msgstr "Siri ya mteja huenda na kitambulisho cha mteja."
 
+#: src/mcp_servers.py
+msgid "This tool changed since the page showed it. Look at it again before you trust it for chats."
+msgstr "Zana hii imebadilika tangu ukurasa uionyeshe. Iangalie tena kabla ya kuiamini kwa mazungumzo."
+
+#: src/mcp_servers.py
+msgid "This tool cannot be trusted for chats now: it or its server is off, it is not accepted, or Tureen cannot use it."
+msgstr "Zana hii haiwezi kuaminiwa kwa mazungumzo sasa: yenyewe au seva yake imezimwa, haijakubaliwa, au Tureen haiwezi kuitumia."
+
+#: src/mcp_servers.py
+msgid "This tool cannot be trusted for chats: its server says that it may change things, or says it in a way Tureen can’t read."
+msgstr "Zana hii haiwezi kuaminiwa kwa mazungumzo: seva yake inasema kwamba inaweza kubadilisha mambo, au inasema kwa njia ambayo Tureen haiwezi kusoma."
+
 #: src/engine/servers.py
 msgid "No secret is kept for this client id; enter it."
 msgstr "Hakuna siri iliyowekwa kwa kitambulisho hiki cha mteja; iweke."
@@ -19120,10 +19443,37 @@ msgstr "{address}, kutoka seva ya MCP {server}"
 msgid "the document “{title}” of the library"
 msgstr "hati “{title}” ya maktaba"
 
+#. Translators: where an agent saved a document from: {path} is a file's path, {skill} the name of the skill it is in.
+#: src/run_words.py
+#, python-brace-format
+msgid "the file {path} of the skill “{skill}”"
+msgstr "faili {path} ya ujuzi “{skill}”"
+
 #: src/run_words.py
 #, python-brace-format
 msgid "Embedding model: {0} on {1}"
 msgstr "Modeli ya kuunda vekta: {0} kwenye {1}"
+
+#. Translators: {0} names a stored text (text#3) that is put into what a tool is given, {1} is "7,744 characters".
+#: src/run_words.py
+#, python-brace-format
+msgid "Puts in {0} ({1})"
+msgstr "Inaweka {0} ({1})"
+
+#. Translators: {0} names a stored text (text#3) that is put into what a tool is given, {1} is "7,744 characters".
+#: src/run_words.py
+#, python-brace-format
+msgid "Puts in {0} ({1}), {2} time"
+msgid_plural "Puts in {0} ({1}), {2} times"
+msgstr[0] "Inaweka {0} ({1}), mara {2}"
+msgstr[1] "Inaweka {0} ({1}), mara {2}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Puts in {0} more text"
+msgid_plural "Puts in {0} more texts"
+msgstr[0] "Inaweka maandishi {0} zaidi"
+msgstr[1] "Inaweka maandishi {0} zaidi"
 
 #: src/run_words.py
 #, python-brace-format

@@ -24,9 +24,9 @@ result: no rule, setting, row or answer.
 
 **Never asked about** (`Risk.unasked`), and counted, limited and refused by a deny rule as any call.
 
-**Another's words.** A skill's text stands between two lines of its own (`begins`, `ends`), cleaned as `read` cleans a
-file's; a line of it that reads as either, whatever its case, its dashes and what in it shows nothing (`_squeezed`), is
-given a space before it (`_safe`), so that nothing in a skill ends its fence. What of an author's stands outside, the
+**Another's words.** A skill's text stands between two lines of its own (`skills.fence`), cleaned as `read` cleans a
+file's; a line of it that reads as either, whatever its case, its dashes and what in it shows nothing (`fence.squeezed`), is
+given a space before it (`fence.safe`), so that nothing in a skill ends its fence. What of an author's stands outside, the
 compatibility line and the paths and names of files, is one line each after words of Tureen's, without the characters
 that show nothing (`_outside`).
 
@@ -35,6 +35,17 @@ that show nothing (`_outside`).
 for a text is not loaded, in words. Offsets count characters from 0 of the file's text as it is given: decoded, its
 line breaks made `\\n`, cleaned, without the spaces the fence adds. `SKILL.md` is always read by the skills' own
 reader, so the offset a load says to go on from is the same place in `read_skill_resource`'s pages of it.
+
+**A handle for the file** (WP-455): a load says one for the skill's `SKILL.md` and a page one for its file, on a line of
+Tureen's after everything else (`STORED`), so that an agent passes the file on whole and unchanged by `{{text#3}}`. It holds
+the file's bytes as they are on the disk, whichever page was asked for: its header, its line breaks, a byte-order mark and
+what `clean` takes out are in it, and no line of Tureen's. Its media type (`types.SKILL_MEDIA`) says that it is a skill's, by
+which `read_result` gives it cleaned and fenced as a page here is. It is stored as the tool runs, since a handle has its
+number only then, and once for each file as it is (`_Skills.handle`): the same skill's file of the same path and bytes has
+the handle an earlier result of the session named, whichever run or agent it was of. A file that is empty, is no text, is
+not valid UTF-8 or is longer than is read has none, nor has one whose line leaves no room for a text; nothing is said of it
+then. A load answered as made already names the handle that load gave, or, where it gave none, the file's as it is now.
+A skill Tureen loads itself has no call, and so no handle until one of these tools is called for it.
 
 **Loaded** (`loaded`) is a skill whose text is in what the model is sent, read from the session's log: given by a
 `load_skill` call that ended well and has `LOADED` in its facts, or by Tureen (`give`), where no summary has taken that
@@ -69,6 +80,8 @@ refused; then it is followed through every link, 40 at most (`paths.follow`), an
 whether anything is there or not. A name guarded as one that may hold secrets (`tools.os.secret`), as given or as it
 ends, is refused. What is there is looked at before it is opened, and is opened one folder at a time from the root,
 never through a link (`paths.open_checked`), and looked at again: a link put there since the check fails."""
+import hashlib
+import logging
 import os
 import stat
 import threading
@@ -84,21 +97,26 @@ from ..cli.output import clean
 from ..engine import events as ev
 from ..hidden_text import hidden_character
 from ..knowledge import image_mime
+from ..skills import fence
+from ..skills.fence import begins, ends, size_of
 from ..skills.files import Files, Late, has_scripts, look
 from ..skills.places import PROJECT
-from ..skills.reading import FILE, MOST_BYTES, Skill, read_with_text
+from ..skills.reading import FILE, LOWER_FILE, MOST_BYTES, Skill, read_with_data
 from ..skills.words import place_words
 from ..structured import schema_validator
 from ..tools import finding, paths
 from ..tools.os import READ_BYTES, SNIFF, _added, _binary, _kind, _name, secret
 from ..tools.registry import ToolSet
-from ..tools.types import READ, Risk, Tool, ToolContext, ToolResult, reading_bytes, reading_factor, result_bytes
+from ..tools.types import (READ, SKILL_MEDIA, Risk, Tool, ToolContext, ToolResult, reading_bytes, reading_factor,
+                           result_bytes)
 from . import owner as owners
 from . import presets, skill_scripts
 from . import summary as summaries
 from .project_skills import Project
 from .skill_list import COUNT, NAMES, WHOLE, kept
 from .skill_list import given as told_of
+
+log = logging.getLogger(__name__)
 
 SOURCE = 'skills'
 LOAD, RESOURCE, SEARCH = presets.SKILL_TOOLS
@@ -139,6 +157,10 @@ FILES = 'Files of this skill:'
 LONG_PATH = ('The skill {0} cannot be loaded: the path of its folder is so long that no room is left for its text. Go on '
              'without it, and tell the user if the task needs it.')
 TOO_LONG = '[The file is {0} bytes: only its first {1} are read.]'
+# The handle of the file read, after all else a result says; and the longest that line can be.
+STORED = '\n({0} is stored whole as {1}: {{{{{1}}}}} in a tool\'s text gives it as it is.)'
+STORED_MOST = len(STORED.format('This file', 'text#' + '9' * 9))
+ALREADY_LOADED = 'The skill {0} is loaded already: its text is not given again.'
 NOT_LISTED = 'The skill {0} is not in this run\'s list of skills, so it is not read. Go on without it.'
 # Over skills given again after a summary, and over those Tureen loaded for a run; then those there was no room for.
 AGAIN = ('These skills were loaded earlier. Their text is given again, because the messages it was in are no longer shown '
@@ -154,60 +176,6 @@ LEFT_ALONE = 'The skill {0} is not given, for want of room. Go on without it.'
 MORE_LEFT = '{0} more could not be given.'
 
 
-def begins(name: str) -> str:
-    """The line before a skill's text."""
-    return f'----- skill {name} -----'
-
-
-def ends(name: str) -> str:
-    """The line after a skill's text."""
-    return f'----- end of skill {name} -----'
-
-
-def _size(text: str) -> int:
-    return len(text.encode('utf-8', 'replace'))
-
-
-def _squeezed(line: str) -> str:
-    """A line as a reader takes it: without case, white space, marks and characters that show nothing, each character in
-    its plain form and every dash a hyphen."""
-    if line.isascii():
-        return ''.join(line.split()).casefold()
-    made: list = []
-    for character in unicodedata.normalize('NFKD', line):
-        category = unicodedata.category(character)
-        if category == 'Pd' or character == '\u2212':
-            made.append('-')
-        elif category not in ('Mn', 'Me') and not character.isspace() and not hidden_character(character):
-            made.append(character)
-    return ''.join(made).casefold()
-
-
-def _safe(text: str, name: str) -> str:
-    """A skill's text with a space before each line that reads as a line of its fence."""
-    fence = {_squeezed(begins(name)), _squeezed(ends(name))}
-    return '\n'.join(' ' + line if _squeezed(line) in fence else line for line in text.split('\n'))
-
-
-def _fitted(text: str, offset: int, room: int, name: str) -> tuple:
-    """As much of `text` from the character `offset` as fits `room` bytes, made safe (`_safe`), ended at a line break in
-    its last half where the text goes on; and the offset it ends at, past `offset` where there is more."""
-    piece = text[offset:offset + room].encode('utf-8', 'replace')[:room].decode('utf-8', 'ignore')
-    while True:
-        if offset + len(piece) < len(text):
-            line = piece.rfind('\n', len(piece) // 2)
-            piece = piece[:line + 1] if line >= 0 else piece
-        shown = _safe(piece, name)
-        size = _size(shown)
-        if size <= room or len(piece) <= 1:
-            return shown, offset + len(piece)
-        piece = piece[:max(1, len(piece) * room // size - 1)]
-
-
-def _fenced(shown: str, name: str) -> str:
-    return f'{begins(name)}\n{shown}{"" if not shown or shown.endswith(chr(10)) else chr(10)}{ends(name)}'
-
-
 def _outside(text: str) -> str:
     """Another's words where they stand outside the fence: one line, without the characters that show nothing; a control
     is shown as one."""
@@ -217,7 +185,7 @@ def _outside(text: str) -> str:
 
 def _cut(text: str, room: int) -> str:
     """`text` within `room` bytes, with a mark where it is cut."""
-    if _size(text) <= room:
+    if size_of(text) <= room:
         return text
     return text.encode('utf-8', 'replace')[:max(room - len('…'.encode()), 0)].decode('utf-8', 'ignore') + '…'
 
@@ -234,7 +202,7 @@ def _listed(names: list, more: bool, room: int) -> str:
     room -= LAST_LINE
     for name in names[:FILES_SHOWN]:
         line = f'- {_outside(name)}'
-        room -= _size(line) + 1
+        room -= size_of(line) + 1
         if room < 0:
             break
         lines.append(line)
@@ -273,8 +241,8 @@ def _files(found: Any, beside: str, room: int) -> str:
     for none."""
     head = f'\n{FILES}\n'
     said = found if isinstance(found, str) else _listed(
-        [file.name for file in found.files if file.name != beside], found.more, room - _size(head))
-    return head + said if said and _size(head + said) <= room else ''
+        [file.name for file in found.files if file.name != beside], found.more, room - size_of(head))
+    return head + said if said and size_of(head + said) <= room else ''
 
 
 def _others(found: Any, beside: str) -> bool:
@@ -285,18 +253,19 @@ def _others(found: Any, beside: str) -> bool:
 def _needs(text: str, room: int) -> str:
     """The line of what a skill needs, its author's `compatibility`, cut to `room` bytes; empty for none."""
     said = _outside(' '.join(text.split())).strip()
-    room -= _size('\n' + NEEDS.format(''))
-    return '\n' + NEEDS.format(_cut(said, room)) if said and room >= min(_size(said), 16) else ''
+    room -= size_of('\n' + NEEDS.format(''))
+    return '\n' + NEEDS.format(_cut(said, room)) if said and room >= min(size_of(said), 16) else ''
 
 
 @dataclass(frozen=True)
 class Load:
     """A loaded skill: its name; the run whose log gives its text; the sequence of the event that does, None for a
-    summary's record; and the whole text it is in."""
+    summary's record; the whole text it is in; and the handle of its file, where the load named one."""
     name: str
     run_id: str
     sequence: Optional[int]
     text: str
+    handle: Optional[str] = None
 
 
 def _names(value: Any) -> list:
@@ -332,7 +301,7 @@ def loaded(details: dict, owner: Optional[str] = None) -> list:
             facts = ours.get('facts')
             if ours.get('ending') == ev.ENDED_OK and isinstance(facts, dict) and facts.get(LOADED) is True \
                     and isinstance(facts.get('skill'), str):
-                add(Load(facts['skill'], run_id, sequence, texts.get(event['call_id']) or ''))
+                add(Load(facts['skill'], run_id, sequence, texts.get(event['call_id']) or '', ours.get('artifact')))
         elif summaries.gives_skills(event, owner) and isinstance(ours, dict):
             for name in reversed(_names(ours)):
                 add(Load(name, run_id, sequence, str(ours.get('content') or '')))
@@ -389,10 +358,12 @@ class _Skills:
         self.searches = value['form'] in (NAMES, COUNT)
         self.context, self.store, self.project = context, store, project
         # Held by a load from its check to its end: two of one skill in one reply give it once, and one that fails is
-        # none. `given` are those this stretch loaded, by name with the call's id, until the call's result is in the log:
+        # none. `given` are those this stretch loaded, by name with the call's id and the handle it named, until the call's result is in the log:
         # from then on the log says, so that a summary made meanwhile is reckoned with.
         self.lock = threading.Lock()
         self.given: dict = {}
+        # The handles this stretch's calls named, by skill, path and sha256: a result may not be in the log yet.
+        self.handles: dict = {}
 
     def asked(self, name: str) -> dict:
         """The list's skill of exactly this name, for a call of a model's: one at `off` for the run is none, unless it is
@@ -436,9 +407,10 @@ class _Skills:
         where it is not. `lock` is held."""
         details = self.context.context_details()
         if name in self.given:
-            if not any(event['type'] == ev.TOOL_CALL_RESULT and event['call_id'] == self.given[name]
+            call_id, handle = self.given[name]
+            if not any(event['type'] == ev.TOOL_CALL_RESULT and event['call_id'] == call_id
                        for event in details['events']):
-                return Load(name, self.context.task_id, None, '')
+                return Load(name, self.context.task_id, None, '', handle)
             del self.given[name]
         return next((load for load in loaded(details, owners.of(self.context)) if load.name == name), None)
 
@@ -449,15 +421,54 @@ class _Skills:
         """Whether `load` is this run's, no earlier one's of the session."""
         return load is not None and load.run_id == self.context.task_id
 
-    def stands(self, load: Optional[Load], text: str) -> bool:
+    def stands(self, load: Optional[Load], found: '_Found', most: int) -> bool:
         """Whether a load of the skill of `load` (None, not loaded) gives nothing new: this run has it loaded, or an
-        earlier run loaded the very `text` a load gives now."""
-        return load is not None and (self.own(load) or text in load.text)
+        earlier run loaded the very text a load of `found` gives now within `most` bytes, with its handle or without."""
+        if load is None or self.own(load):
+            return load is not None
+        return _text(found, most)[0] in load.text or load.handle is not None and _text(
+            found, most, STORED.format(FILE, load.handle))[0] in load.text
+
+    def handle(self, ctx: ToolContext, name: str, path: str, data: bytes) -> Optional[str]:
+        """The handle of a file of the skill `name`, `path` as a result says it, whose bytes are `data`: the one an earlier
+        result of the session named for these bytes, or that of `data` stored now; None for a file that has none (see the
+        module). `lock` is held."""
+        if ctx.store_artifact is None or not _is_text(data):
+            return None
+        key = (name, _path(path), hashlib.sha256(data).hexdigest())
+        found = self.handles.get(key) or self._named(*key)
+        if found is None:
+            try:
+                found = ctx.store_artifact('text', data=data, media_type=SKILL_MEDIA)
+            except Exception:  # the skill's text is given all the same
+                log.warning('A file of the skill %s could not be stored', name, exc_info=True)
+                return None
+        self.handles[key] = found
+        return found
+
+    def _named(self, name: str, path: str, digest: str) -> Optional[str]:
+        """The handle a result of the session's log named for a file of these bytes, the newest; None for none."""
+        calls: dict = {}
+        seen: list = []
+        for event in self.context.context_details()['events']:
+            if event['type'] == ev.TOOL_CALL_START and event.get('name') in (LOAD, RESOURCE):
+                calls[event['call_id']] = event['name']
+            elif event['type'] == ev.TOOL_CALL_RESULT and event['call_id'] in calls and isinstance(event.get('ours'), dict):
+                handle, facts = event['ours'].get('artifact'), event['ours'].get('facts')
+                if isinstance(handle, str) and isinstance(facts, dict) and facts.get('skill') == name and _path(
+                        FILE if calls[event['call_id']] == LOAD else facts.get('path')) == path:
+                    seen.append(handle)
+        for handle in dict.fromkeys(reversed(seen)):
+            row = self.context.artifact_named(handle)
+            if row is not None and row['sha256'] == digest:
+                return handle
+        return None
 
 
 def _read(entry: dict, holds: Callable[[str], bool]) -> tuple:
-    """A skill of the list read now: the skill, the whole text of its `SKILL.md` as it is given, and its folder's real
-    path as it is opened, found once: what the rest of the call goes by. `holds` says whether a skill of the run's project
+    """A skill of the list read now: the skill, the whole text of its `SKILL.md` as it is given, its folder's real
+    path as it is opened, found once: what the rest of the call goes by; and the bytes of the `SKILL.md`, none of one longer
+    than is read. `holds` says whether a skill of the run's project
     may be at a real folder."""
     name = entry['name']
     try:
@@ -466,16 +477,32 @@ def _read(entry: dict, holds: Callable[[str], bool]) -> tuple:
         if entry['place'] == PROJECT and not holds(top):
             raise _Refused(f'The folder of the skill {name} is no longer one the project\'s skills are read from, so it '
                            'is not read. Go on without it.', GONE)
-        skill, text = read_with_text(folder, top)
+        skill, text, data = read_with_data(folder, top)
     except OSError:
-        top, skill, text = '', None, ''
+        top, skill, text, data = '', None, '', b''
     if not isinstance(skill, Skill):
         raise _Refused(f'The folder of the skill {name} no longer holds a skill, so it cannot be read. Go on without it.',
                        GONE)
     if skill.name != name:
         raise _Refused(f'The folder of the skill {name} now holds another skill, so it is not read. Go on without it.',
                        GONE)
-    return skill, clean(text), top
+    return skill, clean(text), top, b'' if skill.longer else data
+
+
+def _is_text(data: bytes) -> bool:
+    """Whether a file's bytes have a handle: some, of a text, and valid UTF-8, so that the text put in for it is the file's."""
+    if not data or image_mime(data[:SNIFF]) or _binary(data[:SNIFF]):
+        return False
+    try:
+        data.decode('utf-8')
+    except UnicodeDecodeError:
+        return False
+    return True
+
+
+def _path(path: Any) -> Any:
+    """The path of a skill's file as its handle is found by: a `skill.md` is the skill's `SKILL.md`."""
+    return FILE if path == LOWER_FILE else path
 
 
 def _where(entry: dict) -> dict:
@@ -502,33 +529,58 @@ class _SkillTool(Tool):
         raise NotImplementedError
 
 
-def _text(entry: dict, most: int, rows: Callable[[], list], holds: Callable[[str], bool] = lambda path: False) -> tuple:
-    """(what a load of a skill of the list gives, within `most` bytes; whether its text is whole in it). `rows` gives what
-    the person said of the skills, read for one that has a script; `holds` as `_read`'s."""
+@dataclass(frozen=True)
+class _Found:
+    """A skill of the list read for a load: the skill, the text of its `SKILL.md` as it is given and its bytes (`_read`),
+    its other files (`_beside`) and the first words of a load of it."""
+    name: str
+    skill: Skill
+    text: str
+    data: bytes
+    beside: Any
+    head: str
+
+
+def _find(entry: dict, rows: Callable[[], list], holds: Callable[[str], bool] = lambda path: False) -> _Found:
+    """A skill of the list, read for a load. `rows` gives what the person said of the skills, read for one that has a
+    script; `holds` as `_read`'s."""
     name = entry['name']
-    skill, text, top = _read(entry, holds)
-    begin = len(text) - len(clean(skill.body))
+    skill, text, top, data = _read(entry, holds)
     until = time.monotonic() + LOOK_SECONDS
     found, scripts = _beside(top, until)
     refused = scripts is not False and entry['place'] != PROJECT and skill_scripts.standing(
         entry, rows(), until)[0] not in (None, skill_scripts.NO_SCRIPT)
     head = WORDS.format(name, _outside(paths.real(top))) + (
         READ_FILE if _others(found, os.path.basename(skill.file)) else '') + (MAY_NOT_RUN if refused else MAY_RUN)
+    return _Found(name, skill, text, data, found, head)
 
+
+def _around(found: _Found) -> tuple:
+    """(what gives the note where a load's text goes on from an offset; the note of a file longer than is read, or '';
+    the bytes of all that stands round the text at its longest, but the skill's needs, its files' names and its handle)."""
     def note(offset):
-        return (f'\n[Its text goes on: call {RESOURCE} with skill "{name}", path "{FILE}" and offset {offset} to read '
-                'on.]')
-    longer = '\n' + TOO_LONG.format(skill.size, MOST_BYTES) if skill.longer else ''
-    room = most - _size(f'{head}\n{_fenced("", name)}\n{note(len(text))}{longer}')
+        return (f'\n[Its text goes on: call {RESOURCE} with skill "{found.name}", path "{FILE}" and offset {offset} to '
+                'read on.]')
+    longer = '\n' + TOO_LONG.format(found.skill.size, MOST_BYTES) if found.skill.longer else ''
+    return note, longer, size_of(f'{found.head}\n{fence.fenced("", found.name)}\n{note(len(found.text))}{longer}')
+
+
+def _text(found: _Found, most: int, stored: str = '') -> tuple:
+    """(what a load of a skill gives, within `most` bytes, `stored`, the line of its handle, last; whether its text is
+    whole in it)."""
+    name, skill, text = found.name, found.skill, found.text
+    begin = len(text) - len(clean(skill.body))
+    note, longer, around = _around(found)
+    room = most - around - size_of(stored)
     if room < PAGE_LEAST:
         raise _Refused(LONG_PATH.format(name), PATH)
     # What the author says it needs and the files' names have a share each of what the words and the path leave.
     needs = _needs(skill.compatibility, min(most // 8, (room - PAGE_LEAST) // 3))
-    room -= _size(needs)
-    after = _files(found, os.path.basename(skill.file), min(most // 4, (room - PAGE_LEAST) // 2))
-    shown, end = _fitted(text, begin, room - _size(after), name)
+    room -= size_of(needs)
+    after = _files(found.beside, os.path.basename(skill.file), min(most // 4, (room - PAGE_LEAST) // 2))
+    shown, end = fence.fitted(text, begin, room - size_of(after), name)
     said = note(end) if end < len(text) else longer
-    return f'{head}{needs}\n{_fenced(shown, name)}{said}{after}', end >= len(text)
+    return f'{found.head}{needs}\n{fence.fenced(shown, name)}{said}{after}{stored}', end >= len(text)
 
 
 class LoadSkill(_SkillTool):
@@ -550,15 +602,37 @@ class LoadSkill(_SkillTool):
     def made(self, args, ctx):
         entry = self.skills.asked(args['name'])
         name = entry['name']
+        most = reading_bytes(ctx, READ_BYTES, reads=True)
         with self.skills.lock:
             load = self.skills.loaded(name)
-            text = '' if self.skills.own(load) else _text(entry, reading_bytes(ctx, READ_BYTES, reads=True),
-                                                               self.skills.store.rows, self.skills.holds)[0]
-            if self.skills.stands(load, text):
-                return ToolResult(summary=f'The skill {name} is loaded already: its text is not given again.',
-                                  facts={**_where(entry), ALREADY: True})
-            self.skills.given[name] = ctx.call_id
-        return ToolResult(summary=text, facts={**_where(entry), LOADED: True})
+            if load is not None and self.skills.own(load):
+                return self._already(entry, load.handle or self._now(entry, ctx))
+            found = _find(entry, self.skills.store.rows, self.skills.holds)
+            text = _text(found, most)[0]
+            if self.skills.stands(load, found, most):
+                return self._already(entry, self.skills.handle(ctx, name, FILE, found.data))
+            handle = None
+            if most - _around(found)[2] - STORED_MOST >= PAGE_LEAST:
+                handle = self.skills.handle(ctx, name, FILE, found.data)
+            if handle is not None:
+                text = _text(found, most, STORED.format(FILE, handle))[0]
+            self.skills.given[name] = (ctx.call_id, handle)
+        return ToolResult(summary=text, artifact=handle, facts={**_where(entry), LOADED: True})
+
+    @staticmethod
+    def _already(entry: dict, handle: Optional[str]) -> ToolResult:
+        said = ALREADY_LOADED.format(entry['name']) + (STORED.format(FILE, handle) if handle is not None else '')
+        return ToolResult(summary=said, artifact=handle, facts={**_where(entry), ALREADY: True})
+
+    def _now(self, entry: dict, ctx: ToolContext) -> Optional[str]:
+        """The handle of the skill's `SKILL.md` as it is now; None where it cannot be read, or has none."""
+        if ctx.store_artifact is None:
+            return None
+        try:
+            data = _read(entry, self.skills.holds)[3]
+        except _Refused:
+            return None
+        return self.skills.handle(ctx, entry['name'], FILE, data)
 
 
 class ReadSkillResource(_SkillTool):
@@ -588,14 +662,14 @@ class ReadSkillResource(_SkillTool):
         with self.skills.lock:  # a load of the same reply that has begun is waited for
             if not self.skills.has(name):
                 raise _Refused(f'The skill {name} is not loaded. Load it first, with {LOAD}.')
-        skill, text, top = _read(entry, self.skills.holds)
+        skill, text, top, data = _read(entry, self.skills.holds)
         most = reading_bytes(ctx, READ_BYTES, reads=True)
         path = self._inside(args['path'])
         shown = _said(path)
         facts = {**_where(entry), 'path': shown}
         offset = int(args.get('offset', 0))  # the schema's integer takes 4096.0
         if path in (FILE, os.path.basename(skill.file)):
-            return self._page(name, shown, text, offset, most, facts,
+            return self._page(ctx, name, shown, text, data, offset, most, facts,
                               TOO_LONG.format(skill.size, MOST_BYTES) if skill.longer else '')
         target = self._target(top, path, shown, _added(ctx))
         fd = self._open(name, target, shown)
@@ -605,7 +679,7 @@ class ReadSkillResource(_SkillTool):
                 return self._folder(name, shown, fd, path, most, facts)
             if not stat.S_ISREG(info.st_mode):
                 raise _Refused(f'{shown} is {_kind(info.st_mode)}, not a file, so it is not read.')
-            return self._file(name, shown, fd, info.st_size, offset, most, facts)
+            return self._file(ctx, name, shown, fd, info.st_size, offset, most, facts)
         except OSError as exc:
             raise _Refused(f'{shown} cannot be read: {exc.strerror or exc}.')
         finally:
@@ -668,7 +742,8 @@ class ReadSkillResource(_SkillTool):
         return ToolResult(summary=f'{shown} is a folder of the skill {name}. Its files:\n'
                                   f'{_listed(names, found.more, room)}', facts=facts)
 
-    def _file(self, name: str, shown: str, fd: int, size: int, offset: int, most: int, facts: dict) -> ToolResult:
+    def _file(self, ctx: ToolContext, name: str, shown: str, fd: int, size: int, offset: int, most: int,
+              facts: dict) -> ToolResult:
         head = os.pread(fd, SNIFF, 0)
         kind = image_mime(head) or _binary(head)
         if kind is not None:
@@ -684,12 +759,13 @@ class ReadSkillResource(_SkillTool):
         if total > FILE_MOST:
             raise _Refused(f'{shown} is a text of {max(size, total)} bytes, more than the {FILE_MOST} that {RESOURCE} '
                            'reads, so it is not read.')
-        text = b''.join(chunks).decode('utf-8', 'replace').removeprefix('\ufeff')
-        return self._page(name, shown, clean(text.replace('\r\n', '\n').replace('\r', '\n')), offset, most, facts, '')
+        data = b''.join(chunks)
+        return self._page(ctx, name, shown, fence.given(data.decode('utf-8', 'replace')), data, offset, most, facts, '')
 
-    @staticmethod
-    def _page(name: str, shown: str, text: str, offset: int, most: int, facts: dict, longer: str) -> ToolResult:
-        """A page of a file's text from the character `offset`, within `most` bytes with all that stands around it."""
+    def _page(self, ctx: ToolContext, name: str, shown: str, text: str, data: bytes, offset: int, most: int, facts: dict,
+              longer: str) -> ToolResult:
+        """A page of a file's text from the character `offset`, within `most` bytes with all that stands around it; `data`
+        is the whole file, for its handle."""
         total = len(text)
         if not total and not offset:
             return ToolResult(summary=f'{shown} of the skill {name} is empty.', facts=facts)
@@ -701,11 +777,16 @@ class ReadSkillResource(_SkillTool):
         goes_on = '\n[More follows: call {0} again with offset {1} to go on.]'
         done = f'\n[That is the end of {shown}.]' + ('\n' + longer if longer else '')
         widest = head(f'characters {offset} to {total} of {total}')
-        around = _size(f'{widest}\n{_fenced("", name)}\n') + max(_size(goes_on.format(RESOURCE, total)), _size(done))
-        piece, end = _fitted(text, offset, max(most - around, PAGE_LEAST), name)
+        around = size_of(f'{widest}\n{fence.fenced("", name)}\n') + max(size_of(goes_on.format(RESOURCE, total)), size_of(done))
+        handle = None
+        if most - around - STORED_MOST >= PAGE_LEAST:
+            with self.skills.lock:
+                handle = self.skills.handle(ctx, name, shown, data)
+        stored = STORED.format('This file', handle) if handle is not None else ''
+        piece, end = fence.fitted(text, offset, max(most - around - size_of(stored), PAGE_LEAST), name)
         note = goes_on.format(RESOURCE, end) if end < total else done if offset or longer else ''
         part = f'all {total} characters' if not offset and end == total else f'characters {offset} to {end} of {total}'
-        return ToolResult(summary=f'{head(part)}\n{_fenced(piece, name)}{note}', facts=facts)
+        return ToolResult(summary=f'{head(part)}\n{fence.fenced(piece, name)}{note}{stored}', artifact=handle, facts=facts)
 
 
 @dataclass(frozen=True)
@@ -749,16 +830,16 @@ class SearchSkills(_SkillTool):
                 ' The best one is given: use more exact words for others.'
             return (f'{many}, the best first.{part} Each line below is a skill\'s name and what it is for, in its author\'s '
                     f'words. Call {LOAD} with a name to load it.')
-        room = result_bytes(ctx) - _size(head(10 ** 6))
+        room = result_bytes(ctx) - size_of(head(10 ** 6))
         lines: list = []
         for one in matched:
             line = f'- {one.name}: {_name(one.description)}'
-            if _size(line) + 1 > room:
+            if size_of(line) + 1 > room:
                 if not lines:
                     lines.append(line.encode('utf-8')[:max(room - 4, 0)].decode('utf-8', 'ignore') + '…')
                 break
             lines.append(line)
-            room -= _size(line) + 1
+            room -= size_of(line) + 1
         return ToolResult(summary='\n'.join([head(len(lines)), *lines]), facts=facts)
 
 
@@ -767,22 +848,22 @@ def _left(names: list, refused: list, room: int, words: str) -> tuple:
     `refused`, each (name, the words that say why, why); those named in them, as `{name, why}`; how many more)."""
     lines: list = []
     said: list = []
-    room -= _size(MORE_LEFT.format(10 ** 6)) + 1
+    room -= size_of(MORE_LEFT.format(10 ** 6)) + 1
     shown: list = []
     for name in names:
-        if _size(words.format(', '.join([*shown, name]))) > room:
+        if size_of(words.format(', '.join([*shown, name]))) > room:
             break
         shown.append(name)
     if shown:
         lines.append(words.format(', '.join(shown)))
         said += [{'name': name, 'why': ROOM} for name in shown]
-        room -= _size(lines[0]) + 1
+        room -= size_of(lines[0]) + 1
     for name, why_words, why in refused:
-        if _size(why_words) + 1 > room:
+        if size_of(why_words) + 1 > room:
             break
         lines.append(why_words)
         said.append({'name': name, 'why': why})
-        room -= _size(why_words) + 1
+        room -= size_of(why_words) + 1
     more = len(names) + len(refused) - len(said)
     if more:
         lines.append(MORE_LEFT.format(more))
@@ -791,11 +872,11 @@ def _left(names: list, refused: list, room: int, words: str) -> tuple:
 
 def _together(skills: _Skills, names: Iterable[str], named: list, most: int, words: tuple,
               fits: Callable[[dict], bool] = lambda value: True,
-              skip: Callable[[str, str], bool] = lambda name, text: False) -> Optional[dict]:
+              skip: Callable[[str, _Found, int], bool] = lambda name, found, most: False) -> Optional[dict]:
     """Several skills in one text (see the module), within `most` bytes: `names`, in their order, and `named`, only
     named; None for none of either. `words` are those over the skills given and before the names of those there was no
-    room for. `fits` may refuse what is made, for fewer to be given; a skill `skip` says of, with its text, is passed
-    over."""
+    room for. `fits` may refuse what is made, for fewer to be given; a skill `skip` says of, as it was read and with the
+    bytes a load of it has, is passed over."""
     given: list = []
     left: list = []
     refused: list = []
@@ -809,15 +890,17 @@ def _together(skills: _Skills, names: Iterable[str], named: list, most: int, wor
                 left.append(name)
                 continue
             # As a load gives it, whose measure is a result's times the run's factor.
-            text, whole = _text(entry, reading_factor(skills.context.settings) * most, skills.store.rows, skills.holds)
+            found = _find(entry, skills.store.rows, skills.holds)
+            reads = reading_factor(skills.context.settings) * most
+            text, whole = _text(found, reads)
         except _Refused as why:
             refused.append((_said(name), str(why), why.why))
             continue
-        if skip(name, text):
+        if skip(name, found, reads):
             continue
-        if whole and size + _size(text) <= most:
+        if whole and size + size_of(text) <= most:
             given.append((name, text))
-            size += _size(text)
+            size += size_of(text)
         else:
             left.append(name)
     if not (given or left or refused or named):
@@ -829,7 +912,7 @@ def _together(skills: _Skills, names: Iterable[str], named: list, most: int, wor
                                   max(most // 4, LEFT_LEAST), words[1])
         parts = [*([words[0]] if given else []), *(text for _name_, text in given), *([lines] if lines else [])]
         made = {'content': '\n\n'.join(parts), 'given': [name for name, _text_ in given], 'left': said, 'more': more}
-        if not given or (_size(made['content']) <= most and fits(made)):
+        if not given or (size_of(made['content']) <= most and fits(made)):
             return made
         left.insert(0, given.pop()[0])
 
@@ -877,7 +960,7 @@ def give(context: Any, store: Any, names: Iterable[str], most: int, project: Opt
     skills = _Skills(kept(event for _s, event in context.history()) or _NO_LIST, context, store, project)
     held = {load.name: load for load in loaded(context.context_details(), owners.of(context))}
     made = _together(skills, dict.fromkeys(names), [], most, (FOR_YOU, FOR_YOU_LEFT),
-                     skip=lambda name, text: skills.stands(held.get(name), text))
+                     skip=lambda name, found, reads: skills.stands(held.get(name), found, reads))
     if made is None:
         return None
     made['text'] = note_words(made)

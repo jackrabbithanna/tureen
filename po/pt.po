@@ -2969,10 +2969,67 @@ msgstr "Não foi possível ler as ferramentas do Tureen. Tente novamente."
 msgid "Allow {0} to run?"
 msgstr "Permitir que {0} seja executado?"
 
-#: src/tools/executor.py
+#: src/asked_together.py
 #, python-brace-format
 msgid "Allow {0} of the outside server {1} to run? This tool comes from outside Tureen."
 msgstr "Permitir que {0} do servidor externo {1} seja executado? Esta ferramenta vem de fora do Tureen."
+
+#: src/asked_together.py
+#, python-brace-format
+msgid "Allow {0} of the outside server {1} for {2}? This tool comes from outside Tureen."
+msgstr "Permitir {0} do servidor externo {1} para {2}? Esta ferramenta vem de fora do Tureen."
+
+#: src/asked_together.py
+#, python-brace-format
+msgid "Allow {0} call of {1} of the outside server {2}? This tool comes from outside Tureen."
+msgid_plural "Allow {0} calls of {1} of the outside server {2}? This tool comes from outside Tureen."
+msgstr[0] "Permitir {0} chamada de {1} do servidor externo {2}? Esta ferramenta vem de fora do Tureen."
+msgstr[1] "Permitir {0} chamadas de {1} do servidor externo {2}? Esta ferramenta vem de fora do Tureen."
+
+#: src/asked_together.py
+#, python-brace-format
+msgid "Allow {0} Call"
+msgid_plural "Allow These {0}"
+msgstr[0] "Permitir {0} chamada"
+msgstr[1] "Permitir estas {0}"
+
+#: src/asked_together.py
+msgid "No to All"
+msgstr "Não a todas"
+
+#. Translators: a text a call is for, in quotation marks.
+#: src/asked_together.py
+#, python-brace-format
+msgid "“{0}”"
+msgstr "«{0}»"
+
+#: src/asked_together.py
+msgid "See its arguments"
+msgstr "Veja os seus argumentos"
+
+#: src/widgets/approval_card.py
+msgid "When to Ask…"
+msgstr "Quando perguntar…"
+
+#: src/notifications.py
+#, python-brace-format
+msgid "{0} more question waits."
+msgid_plural "{0} more questions wait."
+msgstr[0] "Mais {0} pergunta à espera."
+msgstr[1] "Mais {0} perguntas à espera."
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "yes, but not {0}"
+msgstr "sim, mas não {0}"
+
+#: src/cli/approver.py
+msgid "no, none of them"
+msgstr "não, nenhuma delas"
+
+#: src/cli/approver.py
+msgid "refuse the calls with these numbers, and allow the others once: 2 or 1 3"
+msgstr "recusar as chamadas com estes números e permitir as outras uma vez: 2 ou 1 3"
 
 #: src/tools/executor.py
 #, python-brace-format
@@ -3123,6 +3180,11 @@ msgstr "Não há nenhuma ferramenta chamada {0}."
 #, python-brace-format
 msgid "The tool {0} is from the outside MCP server {1}, which does not mark it read-only, so it may change things, which a chat does not do. Such tools run in an agent run, in the Agents section, not in a chat."
 msgstr "A ferramenta {0} é do servidor MCP externo {1}, que não a marca como só de leitura, por isso pode mudar coisas, o que um chat não faz. Essas ferramentas funcionam numa execução de agente, na secção Agentes, não num chat."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "The tool {0} is from the outside MCP server {1}, which does not mark it read-only. If you know that it changes nothing, trust it for chats in Preferences, under MCP Servers; or use it in an agent run, in the Agents section."
+msgstr "A ferramenta {0} é do servidor MCP externo {1}, que não a marca como só de leitura. Se souber que não muda nada, confie nela para as conversas nas Preferências, em Servidores MCP; ou use-a numa execução de agente, na secção Agentes."
 
 #: src/tools/mcp.py
 #, python-brace-format
@@ -3285,14 +3347,48 @@ msgid "Only in an agent run: its server does not mark it read-only."
 msgstr "Só numa execução de agente: o seu servidor não a marca como só de leitura."
 
 #: src/widgets/tool_switches.py
+msgid "The server hasn’t marked this tool read-only. Review it for chats or use it in Agents."
+msgid_plural "The server hasn’t marked these tools read-only. Review them for chats or use them in Agents."
+msgstr[0] "O servidor não marcou esta ferramenta como só de leitura. Reveja-a para as conversas ou use-a em Agentes."
+msgstr[1] "O servidor não marcou estas ferramentas como só de leitura. Reveja-as para as conversas ou use-as em Agentes."
+
+#: src/widgets/tool_switches.py
+msgid "Trusted by you for chats"
+msgstr "Da sua confiança para as conversas"
+
+#: src/widgets/tool_switches.py
+msgid "Only in an agent run until you trust it for chats: its server does not mark it read-only."
+msgstr "Só numa execução de agente até confiar nela para as conversas: o seu servidor não a marca como só de leitura."
+
+#: src/widgets/tool_switches.py
+msgid "Review Tools…"
+msgstr "Rever ferramentas…"
+
+#: src/widgets/tool_switches.py
 #, python-brace-format
 msgid "{on} of {total} chosen"
 msgstr "{on} de {total} escolhidas"
 
 #: src/widgets/tool_switches.py
 #, python-brace-format
+msgid "{on} of {total} chosen for chat · {more} more in Agents"
+msgstr "{on} de {total} escolhidas para o chat · mais {more} em Agentes"
+
+#: src/widgets/tool_switches.py
+msgid "The server hasn’t marked this tool read-only. You can use it in Agents."
+msgid_plural "The server hasn’t marked these tools read-only. You can use them in Agents."
+msgstr[0] "O servidor não marcou esta ferramenta como só de leitura. Pode usá-la em Agentes."
+msgstr[1] "O servidor não marcou estas ferramentas como só de leitura. Pode usá-las em Agentes."
+
+#: src/widgets/tool_switches.py
+#, python-brace-format
 msgid "Every tool of {0}"
 msgstr "Todas as ferramentas de {0}"
+
+#: src/widgets/tool_switches.py
+#, python-brace-format
+msgid "All chat tools from {0}"
+msgstr "Todas as ferramentas de chat de {0}"
 
 #: src/widgets/tool_switches.py
 msgid "Files and Commands"
@@ -4428,7 +4524,7 @@ msgstr "Escolha uma pasta de trabalho: esta receita trabalha numa das pastas con
 msgid "A file tool is on, so the run needs a working folder. Choose one under the task, or switch off Files and Commands under Tools in the side pane."
 msgstr "Uma ferramenta de ficheiros está ativada, por isso a execução precisa de uma pasta de trabalho. Escolha uma por baixo da tarefa ou desative Ficheiros e comandos em Ferramentas, no painel lateral."
 
-#: src/widgets/agent_view.py
+#: src/widgets/agent_view.py src/widgets/what_is_sent.py
 msgid "Show Tools"
 msgstr "Mostrar ferramentas"
 
@@ -6230,7 +6326,7 @@ msgstr "Contado para cada cliente externo em todas as suas chamadas, que correm 
 msgid "Answers kept for outside clients alone. Remove one to be asked again."
 msgstr "Respostas guardadas só para clientes externos. Remova uma para voltar a ser perguntado."
 
-#: src/preferences.py src/widgets/mcp_servers.py
+#: src/preferences.py src/widgets/mcp_servers.py src/widgets/what_is_sent.py
 msgid "MCP Servers"
 msgstr "Servidores MCP"
 
@@ -11642,8 +11738,8 @@ msgid "Servers exported, their secret values left out."
 msgstr "Servidores exportados, sem os seus valores secretos."
 
 #: src/widgets/mcp_servers.py
-msgid "Each server arrives off, with no tool accepted: test it, then save it, to accept its tools."
-msgstr "Cada servidor chega desativado, sem ferramentas aceites: teste-o e depois guarde-o para aceitar as suas ferramentas."
+msgid "Each server arrives off, with no tool accepted: open it, then test or connect to it, to accept its tools."
+msgstr "Cada servidor chega desativado, sem ferramentas aceites: abra-o e depois teste-o ou ligue-se a ele para aceitar as suas ferramentas."
 
 #: src/widgets/mcp_servers.py
 #, python-brace-format
@@ -11673,6 +11769,32 @@ msgstr "Executar sem sandbox?"
 #: src/widgets/mcp_servers.py
 msgid "Suggested for the server’s command."
 msgstr "Sugerida para o comando do servidor."
+
+#: src/widgets/mcp_servers.py
+msgid "Add and Try Again"
+msgstr "Adicionar e tentar novamente"
+
+#: src/widgets/mcp_servers.py
+msgid "Starting it in the sandbox…"
+msgstr "A iniciá-lo no sandbox…"
+
+#: src/widgets/mcp_servers.py
+msgid "It started in the sandbox."
+msgstr "Foi iniciado no sandbox."
+
+#: src/widgets/mcp_servers.py
+msgid "It did not start in the sandbox."
+msgstr "Não foi iniciado no sandbox."
+
+#: src/widgets/mcp_servers.py
+msgid "A tool may still need a folder that is not shown."
+msgstr "Uma ferramenta pode ainda precisar de uma pasta que não está visível."
+
+#: src/widgets/mcp_servers.py
+msgid "The sandbox was changed after the test. Test again to accept the tools."
+msgstr ""
+"O sandbox foi alterado depois do teste. Teste novamente para aceitar as "
+"ferramentas."
 
 #: src/widgets/mcp_servers.py
 msgid "Folders in the Sandbox"
@@ -11769,6 +11891,63 @@ msgid "For each call of this server’s tools, unless a tool has a level of its 
 msgstr "Para cada chamada das ferramentas deste servidor, a menos que uma ferramenta tenha um nível próprio."
 
 #: src/widgets/mcp_servers.py
+msgid "This setting controls approval prompts. Choosing Allow Without Asking won’t make a tool available in chats."
+msgstr "Esta definição controla os pedidos de aprovação. Escolher «Permitir sem perguntar» não torna uma ferramenta disponível nas conversas."
+
+#: src/widgets/mcp_servers.py
+msgid "Once accepted, tools it says nothing of can be reviewed for chats under Tools, in this server’s settings."
+msgstr "Depois de aceites, as ferramentas de que nada diz podem ser revistas para as conversas em Ferramentas, nas definições deste servidor."
+
+#: src/widgets/mcp_servers.py
+msgid "Marked read-only by the server"
+msgstr "Marcada como só de leitura pelo servidor"
+
+#: src/widgets/mcp_servers.py
+msgid "Not available in chats: the server says that it may change things, or says it in a way Tureen can’t read."
+msgstr "Não disponível nas conversas: o servidor diz que pode mudar coisas, ou di-lo de uma forma que o Tureen não consegue ler."
+
+#: src/widgets/mcp_servers.py
+msgid "Trust as Read-Only in Chats"
+msgstr "Confiar como só de leitura nas conversas"
+
+#: src/widgets/mcp_servers.py
+msgid "Turn on the tool and its server first."
+msgstr "Ative primeiro a ferramenta e o seu servidor."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Trust {0} as read-only in chats"
+msgstr "Confiar em {0} como só de leitura nas conversas"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Only trust {server}’s {tool} if you know it won’t change anything. Tureen can’t enforce this. The tool can send data over the network."
+msgstr "Confie em {tool} de {server} apenas se souber que não mudará nada. O Tureen não pode garanti-lo. A ferramenta pode enviar dados pela rede."
+
+#: src/widgets/mcp_servers.py
+msgid "The server’s description, as you accepted it:"
+msgstr "A descrição do servidor, tal como a aceitou:"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "A call in a chat will normally ask you first. When to Ask is “{0}”."
+msgstr "Normalmente, uma chamada numa conversa pergunta-lhe primeiro. «Quando perguntar» é «{0}»."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "A call in a chat will normally run without asking you. When to Ask is “{0}”."
+msgstr "Normalmente, uma chamada numa conversa é executada sem lhe perguntar. «Quando perguntar» é «{0}»."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Trust {0} as Read-Only in Chats?"
+msgstr "Confiar em {0} como só de leitura nas conversas?"
+
+#: src/widgets/mcp_servers.py
+msgid "Trust for Chats"
+msgstr "Confiar para as conversas"
+
+#: src/widgets/mcp_servers.py
 msgid "Required"
 msgstr "Obrigatório"
 
@@ -11834,12 +12013,92 @@ msgid "Tools found: {0}. Saving the server accepts them."
 msgstr "Ferramentas encontradas: {0}. Guardar o servidor aceita-as."
 
 #: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "The server marks {count} of {total} tool read-only for chats."
+msgid_plural "The server marks {count} of {total} tools read-only for chats."
+msgstr[0] "O servidor marca {count} de {total} ferramenta como só de leitura para as conversas."
+msgstr[1] "O servidor marca {count} de {total} ferramentas como só de leitura para as conversas."
+
+#: src/widgets/mcp_servers.py
 msgid "The server started and offers no tools."
 msgstr "O servidor iniciou e não oferece ferramentas."
 
 #: src/widgets/mcp_servers.py
 msgid "The test was cancelled, and the server ended."
 msgstr "O teste foi cancelado e o servidor terminado."
+
+#: src/widgets/mcp_servers.py
+msgid "Connect"
+msgstr "Ligar"
+
+#: src/widgets/mcp_servers.py
+msgid "Connects to the server as the form has it and lists its tools. A server that asks you to sign in is saved first."
+msgstr "Liga-se ao servidor tal como está no formulário e lista as suas ferramentas. Um servidor que lhe pede que inicie sessão é guardado primeiro."
+
+#: src/widgets/mcp_servers.py
+msgid "Accept Tools"
+msgstr "Aceitar ferramentas"
+
+#: src/widgets/mcp_servers.py
+msgid "Connecting…"
+msgstr "A ligar…"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "{server} asks you to sign in"
+msgstr "{server} pede-lhe que inicie sessão"
+
+#: src/widgets/mcp_servers.py
+msgid "Finish in your browser"
+msgstr "Termine no navegador"
+
+#: src/widgets/mcp_servers.py
+msgid "Signed in. Reading its tools…"
+msgstr "Sessão iniciada. A ler as suas ferramentas…"
+
+#: src/widgets/mcp_servers.py
+msgid "Connecting was cancelled."
+msgstr "A ligação foi cancelada."
+
+#: src/widgets/mcp_servers.py
+msgid "Saved."
+msgstr "Guardado."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "A sign-in to {server} is under way: finish it in the browser, or give it up."
+msgstr "Está em curso um início de sessão em {server}: termine-o no navegador ou abandone-o."
+
+#: src/widgets/mcp_servers.py
+msgid "Your sign-in to it is forgotten too."
+msgstr "O seu início de sessão nele também é esquecido."
+
+#: src/widgets/mcp_servers.py
+msgid "The server was not saved."
+msgstr "O servidor não foi guardado."
+
+#: src/widgets/mcp_servers.py
+msgid "Saved. Connect to sign in, if it asks, and to choose its tools."
+msgstr "Guardado. Ligue-se para iniciar sessão, se ele o pedir, e para escolher as suas ferramentas."
+
+#: src/widgets/mcp_servers.py
+msgid "The other sign-in has ended. You can connect now."
+msgstr "O outro início de sessão terminou. Já se pode ligar."
+
+#: src/widgets/mcp_servers.py
+msgid "The server was saved."
+msgstr "O servidor foi guardado."
+
+#: src/widgets/mcp_servers.py
+msgid "No tool is accepted yet: connect to the server to accept its tools."
+msgstr "Ainda nenhuma ferramenta foi aceite: ligue-se ao servidor para aceitar as suas ferramentas."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "{count} tool found"
+msgid_plural "{count} tools found"
+msgstr[0] "{count} ferramenta encontrada"
+msgstr[1] "{count} ferramentas encontradas"
 
 #: src/widgets/mcp_servers.py
 #, python-brace-format
@@ -12763,6 +13022,10 @@ msgstr "O servidor {name} escreveu apenas linhas que não são mensagens JSON-RP
 msgid "Find Tools"
 msgstr "Encontrar ferramentas"
 
+#: src/tools/finding.py
+msgid "Call Tool"
+msgstr "Chamar ferramenta"
+
 #: src/agent/subagents.py
 msgid "Start a Sub-agent"
 msgstr "Iniciar um subagente"
@@ -12888,6 +13151,27 @@ msgstr "O servidor {name} está definido para ser executado num sandbox, por iss
 #: src/mcp/client.py
 msgid "It was started in a sandbox, which hides your home folder and Tureen’s data from it: its log may say what it could not reach. Add that folder to the server’s sandbox, or run it without the sandbox."
 msgstr "Foi iniciado num sandbox, que lhe oculta a sua pasta pessoal e os dados do Tureen: o seu registo pode dizer o que não conseguiu alcançar. Adicione essa pasta ao sandbox do servidor, ou execute-o sem o sandbox."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid ""
+"It was started in a sandbox, which hides from it what its program needs: "
+"{folders}. Add that to the server’s sandbox, read-only, or run it without "
+"the sandbox."
+msgstr ""
+"Foi iniciado num sandbox, que lhe oculta aquilo de que o seu programa "
+"precisa: {folders}. Adicione isso ao sandbox do servidor, só de leitura, ou "
+"execute-o sem o sandbox."
+
+#: src/mcp/client.py
+msgid ""
+"It was started in a sandbox, which hides your home folder and Tureen’s data "
+"from it. If it needs a folder there, add that folder to the server’s "
+"sandbox, or run it without the sandbox."
+msgstr ""
+"Foi iniciado num sandbox, que lhe oculta a sua pasta pessoal e os dados do "
+"Tureen. Se precisar de uma pasta que lá esteja, adicione essa pasta ao "
+"sandbox do servidor, ou execute-o sem o sandbox."
 
 #: src/mcp/client_http.py
 #, python-brace-format
@@ -15136,6 +15420,20 @@ msgstr "Definições da pasta…"
 msgid "Folder Settings: {path}"
 msgstr "Definições da pasta: {path}"
 
+#: src/widgets/timeline.py
+msgid "Server Settings…"
+msgstr "Definições do servidor…"
+
+#. Translators: what the button "Server Settings…" is called where the server has to be named, as by a screen reader.
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "Settings of the MCP server {0}"
+msgstr "Definições do servidor MCP {0}"
+
+#: src/widgets/what_is_sent.py
+msgid "Tools switched off, and servers that did not start"
+msgstr "Ferramentas desativadas e servidores que não iniciaram"
+
 #: src/widgets/agent_folders.py
 msgid "Not granted"
 msgstr "Não concedida"
@@ -15427,8 +15725,23 @@ msgstr "{path} não pode ser dado ao sandbox de um servidor: é, contém ou est�
 
 #: src/tools/contain.py
 #, python-brace-format
-msgid "The server’s command {command} lies in {folder}, which its sandbox hides; add {folder} to its sandbox, read-only, to run it there."
-msgstr "O comando {command} do servidor está em {folder}, que o seu sandbox oculta; adicione {folder} ao sandbox, só de leitura, para o executar lá."
+msgid ""
+"The server’s command {command} lies in {folder}, which its sandbox hides; "
+"add {folders} to its sandbox, read-only, to run it there."
+msgstr ""
+"O comando {command} do servidor está em {folder}, que o seu sandbox oculta; "
+"adicione {folders} ao sandbox, só de leitura, para o executar lá."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid ""
+"The server’s command {command} lies in {folder}, which its sandbox hides and "
+"which cannot be added to it. To run in a sandbox, the command must lie in a "
+"folder of its own and be given by its full path there."
+msgstr ""
+"O comando {command} do servidor está em {folder}, que o seu sandbox oculta e "
+"que não lhe pode ser adicionada. Para ser executado num sandbox, o comando "
+"tem de estar numa pasta própria e ser indicado pelo seu caminho completo."
 
 #: src/tools/contain.py
 msgid "Whether servers can run in a sandbox here is not known yet."
@@ -18637,6 +18950,18 @@ msgstr "Um ID de cliente são letras, algarismos e sinais numa só linha, sem es
 msgid "A client secret goes with a client id."
 msgstr "Um segredo de cliente acompanha um ID de cliente."
 
+#: src/mcp_servers.py
+msgid "This tool changed since the page showed it. Look at it again before you trust it for chats."
+msgstr "Esta ferramenta mudou desde que a página a mostrou. Veja-a de novo antes de confiar nela para as conversas."
+
+#: src/mcp_servers.py
+msgid "This tool cannot be trusted for chats now: it or its server is off, it is not accepted, or Tureen cannot use it."
+msgstr "Agora não é possível confiar nesta ferramenta para as conversas: ela ou o seu servidor está desligado, não está aceite, ou o Tureen não a pode usar."
+
+#: src/mcp_servers.py
+msgid "This tool cannot be trusted for chats: its server says that it may change things, or says it in a way Tureen can’t read."
+msgstr "Não é possível confiar nesta ferramenta para as conversas: o seu servidor diz que pode mudar coisas, ou di-lo de uma forma que o Tureen não consegue ler."
+
 #: src/engine/servers.py
 msgid "No secret is kept for this client id; enter it."
 msgstr "Não há nenhum segredo guardado para este ID de cliente; introduza-o."
@@ -19124,10 +19449,37 @@ msgstr "{address}, do servidor MCP {server}"
 msgid "the document “{title}” of the library"
 msgstr "o documento “{title}” da biblioteca"
 
+#. Translators: where an agent saved a document from: {path} is a file's path, {skill} the name of the skill it is in.
+#: src/run_words.py
+#, python-brace-format
+msgid "the file {path} of the skill “{skill}”"
+msgstr "o ficheiro {path} da competência “{skill}”"
+
 #: src/run_words.py
 #, python-brace-format
 msgid "Embedding model: {0} on {1}"
 msgstr "Modelo de embeddings: {0} em {1}"
+
+#. Translators: {0} names a stored text (text#3) that is put into what a tool is given, {1} is "7,744 characters".
+#: src/run_words.py
+#, python-brace-format
+msgid "Puts in {0} ({1})"
+msgstr "Insere {0} ({1})"
+
+#. Translators: {0} names a stored text (text#3) that is put into what a tool is given, {1} is "7,744 characters".
+#: src/run_words.py
+#, python-brace-format
+msgid "Puts in {0} ({1}), {2} time"
+msgid_plural "Puts in {0} ({1}), {2} times"
+msgstr[0] "Insere {0} ({1}), {2} vez"
+msgstr[1] "Insere {0} ({1}), {2} vezes"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Puts in {0} more text"
+msgid_plural "Puts in {0} more texts"
+msgstr[0] "Insere mais {0} texto"
+msgstr[1] "Insere mais {0} textos"
 
 #: src/run_words.py
 #, python-brace-format

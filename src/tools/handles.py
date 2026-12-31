@@ -9,12 +9,23 @@ numbered for its kind within its session. It is written two ways:
   followed into the artifact's JSON and replaced by what it reaches: a string as it is, anything else as compact
   JSON. What is put in is not read again for handles. Braces that do not hold a handle (`{{ name }}`, `{{x#y}}`) are
   left as they are.
+- **Kept as written,** `{{=text#1}}`: the braces themselves are meant, not the artifact, and one `=` is taken away, so
+  the tool gets `{{text#1}}`, and for `{{==text#1}}` it gets `{{=text#1}}`. Nothing is looked up, so there need be no
+  such artifact, and what is left is not read again. A kept form has one `=` or more straight after the two opening
+  braces and, after them, what would be a handle there, with or without a path, spaces round it allowed as in a handle
+  and kept (`{{= text#1 }}` gives `{{ text#1 }}`). Anything else is left as it is, its `=` too: `{{=name}}`, `{{=x#y}}`,
+  and `{{ =text#1}}`, with a space before the `=`. A kept form names no artifact: no reader of handles counts it as one.
 - **As a value,** `{"ref": "image#2"}`, an object with that one member: replaced by the artifact as a tool takes one
   (`ref_value`), `{"ref", "artifactId", "url", "mediaType", "size"}`. Its bytes are not in it: a tool reads them with
   `ToolContext.read_artifact(artifactId)`. An object whose `ref` is no handle is left as it is.
 
 A handle the lookup does not find, a path that leads nowhere, an artifact that is not text put into text, and one
-whose bytes cannot be read raise `HandleError`, in words a model reads (English, not translated).
+whose bytes cannot be read raise `HandleError`, in words a model reads (English, not translated). Raised for a handle in
+text (`resolve_text`), they end by naming the kept form of that handle.
+
+`replaced` is the one reading of both forms, for whoever puts texts in: a call (`resolve_text`, or `put_in`, which also
+says what was put in: each handle, its path and how many characters, never the text), a recipe's step
+(`agent.recipe.fill`) and a call opened as a tab (`widgets.agent_view`). `IN_TEXT` matches a handle alone.
 """
 import json
 import re
@@ -26,7 +37,10 @@ from ..artifact_ids import artifact_url
 HANDLE = re.compile(r'[a-z]+#[0-9]+')
 # A path into an artifact: `.name` (a member, or an item by its number) and `[n]` (an item), any number of them.
 _STEP = r'(?:\.[^\s.\[\]{}]+|\[[0-9]+\])'
-IN_TEXT = re.compile(r'\{\{\s*([a-z]+#[0-9]+)(' + _STEP + r'*)\s*\}\}')
+_NAMED = r'\s*([a-z]+#[0-9]+)(' + _STEP + r'*)\s*\}\}'
+IN_TEXT = re.compile(r'\{\{' + _NAMED)
+# A handle in text, or a kept form of one: the `=`s it has, none for a handle.
+_EITHER = re.compile(r'\{\{(=*)' + _NAMED)
 _STEPS = re.compile(r'\.([^\s.\[\]{}]+)|\[([0-9]+)\]')
 # A whole path, as a tool takes one apart from a handle (`read_result`'s `path`): its steps and nothing else.
 PATH = re.compile(_STEP + '+')
@@ -48,6 +62,17 @@ class Artifact:
 
 
 Lookup = Callable[[str], Optional[Artifact]]
+
+
+@dataclass
+class Put:
+    """A text put in for a handle: the handle, its path ('' for none), how many characters (Unicode) went in each time,
+    the id of the artifact it came from, and how many times the handle stands so in the arguments."""
+    handle: str
+    path: str
+    characters: int
+    artifact_id: str
+    count: int = 1
 
 
 def _media(artifact: Artifact) -> str:
@@ -163,18 +188,59 @@ def is_ref(value: Any) -> bool:
             and HANDLE.fullmatch(value['ref']) is not None)
 
 
-def resolve_text(value: Any, lookup: Lookup) -> Any:
-    """`value` (any JSON) with each `{{handle}}` in its strings replaced; a copy, the value itself left as it was.
-    Object keys are not read."""
+def replaced(value: Any, put: Callable[[str, str], Optional[str]]) -> Any:
+    """`value` (any JSON) with each handle in its strings replaced by what `put(handle, path)` gives, None leaving it as
+    it is written, and each kept form (`{{=text#1}}`) with one `=` less; both in one pass, so what is put in is not read
+    again. A copy, the value itself left as it was. Object keys are not read."""
+    def one(match) -> str:
+        if match.group(1):
+            return '{{' + match.group(0)[3:]
+        text = put(match.group(2), match.group(3))
+        return match.group(0) if text is None else text
     if isinstance(value, str):
-        if '{{' not in value:
-            return value
-        return IN_TEXT.sub(lambda match: text_of(_found(match.group(1), lookup), match.group(2)), value)
+        return _EITHER.sub(one, value) if '{{' in value else value
     if isinstance(value, dict):
-        return {key: resolve_text(inner, lookup) for key, inner in value.items()}
+        return {key: replaced(inner, put) for key, inner in value.items()}
     if isinstance(value, list):
-        return [resolve_text(inner, lookup) for inner in value]
+        return [replaced(inner, put) for inner in value]
     return value
+
+
+def kept(value: Any) -> Any:
+    """`value` written so that `replaced` gives it back as it is: each handle in its strings, and each kept form, with one
+    `=` more. A copy; object keys are left."""
+    if isinstance(value, str):
+        return _EITHER.sub(lambda match: '{{=' + match.group(0)[2:], value)
+    if isinstance(value, dict):
+        return {key: kept(inner) for key, inner in value.items()}
+    if isinstance(value, list):
+        return [kept(inner) for inner in value]
+    return value
+
+
+def put_in(value: Any, lookup: Lookup) -> tuple:
+    """(`value` as `resolve_text` gives it, what was put into it): a `Put` for each distinct handle with its path, in the
+    order first written. A kept form is none, and neither is a `{"ref"}`: no text was put in for it."""
+    found: dict = {}
+
+    def put(handle: str, path: str) -> str:
+        try:
+            artifact = _found(handle, lookup)
+            text = text_of(artifact, path)
+        except HandleError as exc:
+            raise HandleError(f'{exc} To send the braces themselves, write {{{{={handle}{path}}}}}.') from None
+        if (handle, path) in found:
+            found[handle, path].count += 1
+        else:
+            found[handle, path] = Put(handle, path, len(text), artifact.artifact_id)
+        return text
+    return replaced(value, put), list(found.values())
+
+
+def resolve_text(value: Any, lookup: Lookup) -> Any:
+    """`value` (any JSON) with each `{{handle}}` in its strings replaced by the artifact's text and each kept form with
+    one `=` less (`replaced`). The error of a handle that cannot be put in says how its braces are kept."""
+    return put_in(value, lookup)[0]
 
 
 def resolve_refs(value: Any, lookup: Lookup) -> Any:
@@ -189,5 +255,5 @@ def resolve_refs(value: Any, lookup: Lookup) -> Any:
     return value
 
 
-__all__ = ['Artifact', 'HANDLE', 'HandleError', 'IN_TEXT', 'Lookup', 'PATH', 'follow', 'is_ref', 'ref_value',
-           'resolve_refs', 'resolve_text', 'text_of', 'value_at']
+__all__ = ['Artifact', 'HANDLE', 'HandleError', 'IN_TEXT', 'Lookup', 'PATH', 'Put', 'follow', 'is_ref', 'kept', 'put_in',
+           'ref_value', 'replaced', 'resolve_refs', 'resolve_text', 'text_of', 'value_at']

@@ -418,7 +418,7 @@ class PathTests(ToolCase):
         real = os.path.join(self.root, 'real')
         os.rename(self.folder, real)
         os.symlink(real, self.folder)
-        reader = skill_tools.read_with_text
+        reader = skill_tools.read_with_data
 
         def flip():
             os.unlink(self.folder)
@@ -440,7 +440,7 @@ class PathTests(ToolCase):
                     self.log.events.clear()
                     if asked is not None:
                         self.load()
-                    with patch.object(skill_tools, 'read_with_text', read):
+                    with patch.object(skill_tools, 'read_with_data', read):
                         result = self.call(LOAD, name='sums') if asked is None else self.read(asked)
                     self.assertEqual(os.readlink(self.folder), other)
                     self.assertEqual(result.error, words)
@@ -451,7 +451,7 @@ class PathTests(ToolCase):
     def test_a_folder_of_the_real_path_put_elsewhere_gives_nothing_of_there(self):
         """No link before: the folder itself is moved and a link put in its place."""
         other = write_skill(self.root, 'home', {'name': 'sums', 'description': 'Adds.'}, 'OUTSIDE-TEXT\n')
-        reader = skill_tools.read_with_text
+        reader = skill_tools.read_with_data
         for before in (True, False):
             def read(folder, top, before=before):
                 made = None if before else reader(folder, top)
@@ -463,7 +463,7 @@ class PathTests(ToolCase):
                     self.log.events.clear()
                     if asked is not None:
                         self.load()
-                    with patch.object(skill_tools, 'read_with_text', read):
+                    with patch.object(skill_tools, 'read_with_data', read):
                         result = self.call(LOAD, name='sums') if asked is None else self.read(asked)
                     self.assertNotIn('OUTSIDE', result.error or result.summary)
                     if before or asked not in ('SKILL.md', None):
@@ -546,7 +546,7 @@ class PathTests(ToolCase):
             (inside / 'table.md').write_text('| 40 |\n')
             self.assertEqual(between(self.read(f'c40/{chain(inside, 40, "table.md")}').summary), '| 40 |')
         with patch.object(paths, 'FOLLOW_SECONDS', -1.0), patch.object(
-                skill_tools, '_read', return_value=(SimpleNamespace(file='SKILL.md'), '', str(self.folder))):
+                skill_tools, '_read', return_value=(SimpleNamespace(file='SKILL.md'), '', str(self.folder), b'')):
             self.refused(self.read('references/table.md'), 'could not be followed in time')
         self.refused(self.read('a/' * 3000), 'cannot be read: File name too long.')
 
@@ -745,7 +745,7 @@ class LoadTests(ToolCase):
         folder = self.skill()
         (folder / 'a.md').write_text('FILE-TEXT')
         tools, results = self.set(), {}
-        reader, begun, go_on = skill_tools.read_with_text, threading.Event(), threading.Event()
+        reader, begun, go_on = skill_tools.read_with_data, threading.Event(), threading.Event()
 
         def slowly(*given):
             begun.set()
@@ -756,7 +756,7 @@ class LoadTests(ToolCase):
             results[name] = tools.get(name).run(args, self.ctx, None)
         threads = [threading.Thread(target=one, args=given, daemon=True) for given in
                    ((LOAD, {'name': 'sums'}), (RESOURCE, {'skill': 'sums', 'path': 'a.md'}))]
-        with patch.object(skill_tools, 'read_with_text', slowly):
+        with patch.object(skill_tools, 'read_with_data', slowly):
             threads[0].start()
             self.assertTrue(begun.wait(30))
             threads[1].start()
@@ -924,7 +924,7 @@ class SearchTests(ToolCase):
         self.assertEqual((none.summary, none.facts['matched']), ('No skill matched those words. Try other words.', 0))
         # One switched off since is not found, and no file is read for any.
         self.said = [{'place': 'library', 'path': '', 'name': 'trips', 'is_on': False}]
-        with patch.object(skill_tools, 'read_with_text') as read:
+        with patch.object(skill_tools, 'read_with_data') as read:
             self.assertNotIn('trips', self.call(SEARCH, query='journey report').summary)
         read.assert_not_called()
 
@@ -1071,7 +1071,8 @@ class RunTests(RunCase):
         self.assertEqual(task['status']['state'], rec.COMPLETED)
         self.assertEqual(found_[0], 'The skill sums is not loaded. Load it first, with load_skill.')
         self.assertIn('BODY-TEXT', found_[1])
-        self.assertEqual(found_[2], 'The skill sums is loaded already: its text is not given again.')
+        self.assertEqual(found_[2], 'The skill sums is loaded already: its text is not given again.\n'
+                                    "(SKILL.md is stored whole as text#1: {{text#1}} in a tool's text gives it as it is.)")
         for words in found_[3:5]:
             self.assertIn('not an absolute one and with no .. in it.', words)
         self.assertEqual(found_[5], 'out/x leads out of the skill\'s folder, so it is not read.')
@@ -1186,11 +1187,11 @@ class RunTests(RunCase):
         self.done_run(tools=[], folder=False)
         self.assertEqual(self.offered(1), [LOAD, RESOURCE])
 
-    def test_over_the_most_outside_tools_find_tools_stays_last(self):
+    def test_over_the_most_outside_tools_the_two_that_find_and_call_stay_last(self):
         self.add('sums')
         with patch.object(finding, 'over', return_value=True):
             self.done_run()
-        self.assertEqual(self.offered()[-3:], [LOAD, RESOURCE, finding.NAME])
+        self.assertEqual(self.offered()[-4:], [LOAD, RESOURCE, finding.NAME, finding.CALL])
 
     def test_the_run_of_a_recipe_that_names_none_has_none(self):
         self.add('sums')

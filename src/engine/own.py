@@ -1043,18 +1043,22 @@ SERVER = {'id': ID, 'name': NAME, 'transport': {'enum': list(SERVER_TRANSPORTS)}
 SERVER_SIGN_IN = {'signIn': _object({'state': {'enum': ['signedOut', 'signedIn', 'again', None]}, 'waiting': FLAG},
                                     {'why': {'enum': ['ended', 'moved', 'rights']}, 'site': TEXT,
                                      'failed': _object({'code': ID, 'words': TEXT})})}
-# What a window shows of a tool: its title and description, cleaned, and whether the server marks it read-only.
-SERVER_TOOL_WORDS = {'title': TEXT, 'description': TEXT, 'readOnly': FLAG}
+# Whether a chat may use an outside tool, and why (`tools.types.CHAT_USES`; WP-463).
+CHAT_USE = {'enum': ['marked', 'trusted', 'unmarked', 'refused', 'unaccepted']}
+# What a window shows of a tool: its title and description, cleaned, whether the server marks it read-only, and whether a
+# chat may use it; in a test's result, as it would be once accepted.
+SERVER_TOOL_WORDS = {'title': TEXT, 'description': TEXT, 'readOnly': FLAG, 'chat': CHAT_USE}
 SERVER_GIVEN = {'name': NAME, 'transport': {'enum': list(SERVER_TRANSPORTS)}, **SERVER_FIELDS,
                 'environment': SERVER_VALUES_IN, 'headers': SERVER_VALUES_IN, 'clientSecret': CLIENT_SECRET_IN}
 DEFS.update({
     'Server': _object(SERVER, SERVER_SIGN_IN),
     # `leftOut`: why the registry left the tool out, as `tools.mcp.LEFT_OUT` codes it, for the window to word.
+    # `fingerprint`: that of the definition accepted, null for none, which `servers/trustTool` takes.
     # `changes`: what of a changed tool differs from what was accepted, and `acceptedDescription` the description then.
     'ServerTool': _object({'name': NAME, 'mark': {'enum': ['new', 'changed', None]},
                            'leftOut': {'enum': ['definition', 'unfit', 'taken', None]},
                            'isEnabled': {'type': ['boolean', 'null']}, 'trust': {'enum': [*SERVER_TRUST, None]},
-                           **SERVER_TOOL_WORDS},
+                           'fingerprint': {'oneOf': [{'type': 'null'}, ID]}, **SERVER_TOOL_WORDS},
                           {'changes': {'type': 'array', 'items': {'enum': ['name', 'description', 'inputSchema',
                                                                             'annotations']}},
                            'acceptedDescription': TEXT}),
@@ -1077,7 +1081,10 @@ DEFS.update({
     'servers/update#result': _object({'server': _ref('Server'), 'reset': FLAG}),
     'servers/remove#params': _object({'id': ID}),
     'servers/remove#result': _object({'removed': FLAG}),
-    # A test: the server as given (with `id`, a secret kept is that server's), as a job whose result is `tools`.
+    # A test: the server as given (with `id`, a secret kept is that server's), as a job whose result is `tools`; failed for
+    # want of a sign-in, its `errorData` is `{code}`: `signIn`, or `header` (given an `Authorization` header, it is never
+    # signed in to); in a sandbox that does not show what its program needs, `{code: 'folders', folders}`, those to add
+    # (`SERVER_FOLDERS`, WP-460).
     'servers/test#params': _object({'transport': {'enum': list(SERVER_TRANSPORTS)}},
                                    {'id': ID, **{name: value for name, value in SERVER_GIVEN.items()
                                                  if name != 'transport'}}),
@@ -1090,6 +1097,10 @@ DEFS.update({
     'servers/setTool#params': _object({'id': ID, 'tool': NAME, 'isEnabled': FLAG},
                                       {'trust': {'enum': [*SERVER_TRUST, None]}}),
     'servers/setTool#result': _object({}),
+    # A tool trusted as read-only in chats, or no longer (WP-463): `fingerprint` is the one `servers/get` gave with the
+    # definition the person looked at; to take the trust back it is not compared.
+    'servers/trustTool#params': _object({'id': ID, 'tool': NAME, 'fingerprint': ID, 'trusted': FLAG}),
+    'servers/trustTool#result': _object({}),
     'servers/log#params': _object({'id': ID}),
     'servers/log#result': _object({'text': TEXT, 'cut': FLAG}),
     # What servers offer to read, for a person at the window (WP-367): the servers alone, or one's entries as they are
@@ -1396,7 +1407,8 @@ DEFS.update({
     'McpTool': _object({'name': NAME, 'title': TEXT, 'description': TEXT, 'inputSchema': {'type': 'object'}},
                        {'outputSchema': {'type': 'object'},
                         'annotations': _object({}, {'readOnlyHint': {'type': 'boolean'}}),
-                        'outside': _object({'serverId': ID, 'server': TEXT, 'tool': TEXT, 'readOnly': FLAG})}),
+                        'outside': _object({'serverId': ID, 'server': TEXT, 'tool': TEXT, 'readOnly': FLAG,
+                                            'chat': CHAT_USE})}),
     'tools/list#params': _object({}, {'contextId': ID, 'preset': ID, 'clients': FLAG}),
     'tools/list#result': _object({'tools': {'type': 'array', 'items': _ref('McpTool')}}),
 })
@@ -1593,7 +1605,8 @@ CALLS = {
     'skillsmp/status': 'skillsmp_status', 'skillsmp/setToken': 'set_skillsmp_token', 'skillsmp/search': 'search_skillsmp',
     'servers/list': 'list_servers', 'servers/get': 'get_server', 'servers/add': 'add_server',
     'servers/update': 'update_server', 'servers/remove': 'remove_server', 'servers/test': 'test_server',
-    'servers/accept': 'accept_server_tools', 'servers/setTool': 'set_server_tool', 'servers/log': 'server_log',
+    'servers/accept': 'accept_server_tools', 'servers/setTool': 'set_server_tool',
+    'servers/trustTool': 'trust_server_tool', 'servers/log': 'server_log',
     'servers/resources': 'list_server_resources', 'servers/readResource': 'read_server_resource',
     'servers/prompts': 'list_server_prompts', 'servers/getPrompt': 'get_server_prompt',
     'servers/completePrompt': 'complete_server_prompt',

@@ -10,6 +10,7 @@ saved from, told apart by which column is set and by the address's form (`knowle
 - a web page: `address`, the page's own at the end;
 - a resource of an outside MCP server: `server` and `address`, as they are shown;
 - a page of a document of the library: `address`, `tureen:document/<id>`;
+- a file of a skill a tool gave: `address`, `tureen:skill/<skill>/<path>`, the path in the skill's folder;
 - any other result of the run: `address`, its handle (`text#2`);
 - a file: `path`, as resolved against the run's folders;
 - the agent's own words: none of the three.

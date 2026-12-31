@@ -16,8 +16,9 @@ from typing import Any, Iterable, List, Optional, Tuple
 
 from .store_common import Repository
 
-RULES, SUBAGENTS, ROLES, FOLDER, AGENTS_FILE, OWN, PROJECT, NOTES, COLLECTIONS, SKILLS, PLANNING, AGENT = KINDS = (
-    'rules', 'subagents', 'roles', 'folder', 'agentsFile', 'own', 'project', 'notes', 'collections', 'skills', 'planning', 'agent')
+RULES, SUBAGENTS, ROLES, FOLDER, AGENTS_FILE, OWN, PROJECT, NOTES, COLLECTIONS, SKILLS, SERVERS, PLANNING, AGENT = KINDS = (
+    'rules', 'subagents', 'roles', 'folder', 'agentsFile', 'own', 'project', 'notes', 'collections', 'skills', 'servers', 'planning',
+    'agent')
 # Whether the run was planning as a prompt was first sent.
 PHASES = PLANNED, WORKED = ('planning', 'working')
 # The kinds of a run that sends such a prompt: an agent's and a prompt recipe's. A compact between runs asks with words of its
@@ -118,5 +119,5 @@ class InstructionsDatabase(Repository):
 
 
 __all__ = ['AGENT', 'AGENTS_FILE', 'COLLECTIONS', 'FOLDER', 'InstructionsDatabase', 'KINDS', 'MIGRATION', 'MOST_EARLIER', 'NOTES',
-           'OWN', 'PHASES', 'PLANNED', 'PLANNING', 'PROJECT', 'Prompt', 'ROLES', 'RULES', 'RUN_KINDS', 'SKILLS', 'SUBAGENTS',
+           'OWN', 'PHASES', 'PLANNED', 'PLANNING', 'PROJECT', 'Prompt', 'ROLES', 'RULES', 'RUN_KINDS', 'SERVERS', 'SKILLS', 'SUBAGENTS',
            'WORKED']

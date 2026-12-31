@@ -51,7 +51,7 @@ from test_chat_run import REPLAYED
 from src.engine.feed import LOST
 from src.engine.connection import ConnectionClosed
 from test_timeline import Log, shown
-from tool_kit import KitTool, Roled, asks, kit_tools
+from tool_kit import Keep, KitTool, Roled, asks, kit_tools
 from src.tools import NETWORK, Risk
 from src.tools.executor import Executor
 from urllib.parse import urlsplit
@@ -227,8 +227,21 @@ class ViewCase(unittest.TestCase):
         if popover is not None and isinstance(popover.get_parent(), Gtk.MenuButton) and not popover.get_visible():
             pump_until(popover.get_parent().get_mapped, timeout=WAIT)
             popover.get_parent().popup()
+        began = time.monotonic()
+
+        def met():
+            if button.get_mapped() and button.get_sensitive():
+                return True
+            # A row of the timeline that is drawn and not on the screen (CI's display lays the window out, and a question
+            # under a long chat was below what it shows, 2026-12-31): scrolled to, as the person would, once it has not
+            # come into view by itself.
+            if not button.get_mapped() and time.monotonic() - began > 2:
+                held = button.get_ancestor(tl.RowWidget)
+                if held is not None and held.row is not None and held.timeline is not None and not held.get_mapped():
+                    held.timeline.show_row(held.row.id)
+            return False
         try:
-            pump_until(lambda: button.get_mapped() and button.get_sensitive(), timeout=WAIT)
+            pump_until(met, timeout=WAIT)
         except AssertionError:
             chain, widget = [], button
             while widget is not None:
@@ -3574,6 +3587,34 @@ class ToolCardTests(ToolCase):
         self.assertEqual(len(self.cards(tab)), 1)
         # The reply that only made the call has no bubble of its own: the card is it.
         self.assertEqual(len(self.shown(tab, tl.ASSISTANT)), 1)
+
+    def test_what_was_put_in_for_a_handle_stands_on_the_card_and_opens_the_stored_text(self):
+        self.runtime.context.tools.register('keep', [Keep()])
+        self.context.directory.apply_tools(self.runtime.engine.list_tools())
+        window, tab = self.window()
+        keep = {'function': {'name': 'kit_store', 'arguments': {'kind': 'text', 'text': 'https://example.org/'}}}
+        self.turn(tab, 'Fetch it', calls(keep), calls(fetch('{{text#1}}')), answer('Fetched.'),
+                  names=('kit_store', 'kit_network'))
+        self.waiting(tab)
+        card = self.card(tab, 'kit_network')
+        said = [_('Puts in {0} ({1})').format('text#1', '20 characters')]
+        pump_until(lambda: card.put_in.get_mapped() and card.put_in.texts() == said, timeout=WAIT)
+        self.assertIs(card.put_in.get_next_sibling(), card.arguments)
+        # One that is gone opens nothing, and says so in the log alone.
+        with patch.object(chat_view, 'read_image', side_effect=KeyError('gone')), \
+                self.assertLogs('src.widgets.tool_view', 'WARNING') as logged:
+            self.click(card.put_in.lines[0])
+            pump_until(lambda: logged.records, timeout=WAIT)
+        self.assertIsNone(tab.stored_dialog)
+        self.click(self.button(card, _('Allow Once')))
+        self.reach(tab, rec.COMPLETED)
+        self.reply(tab, 'Fetched.')
+        self.state(card, _('Done'))
+        self.assertEqual(card.put_in.texts(), said)  # of its result now
+        self.click(card.put_in.lines[0])
+        pump_until(lambda: tab.stored_dialog is not None and tab.stored_dialog.loaded, timeout=WAIT)
+        self.assertEqual(tab.stored_dialog.text, 'https://example.org/')
+        tab.stored_dialog.force_close()
 
     def test_the_card_may_be_answered_before_the_generation_is_read_and_the_answer_is_held(self):
         # The chat answers through the shared code (WP-222), as the Agents tab and the Activity window do: its card

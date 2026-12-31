@@ -162,7 +162,8 @@ MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', '
             'skillsmp_status', 'set_skillsmp_token', 'search_skillsmp',
             # On outside MCP servers.
             'list_servers', 'get_server', 'add_server', 'update_server', 'remove_server', 'test_server',
-            'accept_server_tools', 'set_server_tool', 'server_log', 'list_server_resources',
+            'accept_server_tools', 'set_server_tool', 'trust_server_tool', 'server_log',
+            'list_server_resources',
             'read_server_resource', 'list_server_prompts', 'get_server_prompt', 'complete_server_prompt',
             'sign_in_server', 'give_up_sign_in', 'sign_out_server',
             # On the folders granted to the agent.
@@ -731,6 +732,9 @@ class EngineClient:
 
     def set_server_tool(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('servers/setTool', params, timeout)
+
+    def trust_server_tool(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('servers/trustTool', params, timeout)
 
     def server_log(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('servers/log', params, timeout)

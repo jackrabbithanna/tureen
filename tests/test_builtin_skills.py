@@ -64,11 +64,12 @@ class Tools:
                 made = {name: registry.get(name).input_schema for name in registry.names()}
             finally:
                 runtime.stop()
-        # The loop's own, which no registry holds: the search among outside tools, and the tools of skills as a run whose
+        # The loop's own, which no registry holds: the search among outside tools and the call of one found, and the tools of skills as a run whose
         # list was cut to names is offered them, which is every one of them.
         value = {'form': skill_list.NAMES, 'skills': []}
         skills = skill_tools.offering(ToolSet([], {}), value, None, None)
-        return cls({**made, finding.NAME: finding.FindTools([]).input_schema,
+        finder = finding.FindTools([])
+        return cls({**made, finding.NAME: finder.input_schema, finding.CALL: finding.CallTool(finder).input_schema,
                     **{name: skills.get(name).input_schema for name in skills.names()}})
 
     def wrong(self, text: str, own: Path, others=frozenset()) -> list:

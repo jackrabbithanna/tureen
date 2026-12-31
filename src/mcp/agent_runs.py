@@ -48,6 +48,7 @@ import uuid
 from gettext import gettext as _
 from typing import Any, Callable, Iterator, Optional
 
+from .. import called
 from ..agent import allowance, laying
 from ..cli.output import clean
 from ..engine import events as ev
@@ -488,7 +489,7 @@ class AgentRuns:
         if kind == ev.RUN_STARTED:
             said = 'started'
         elif kind == ev.TOOL_CALL_START:
-            said = f'calling {_shown(event.get("toolCallName"), 100)}'
+            said = f'calling {_shown(called.of_start(event), 100)}'
         elif kind == ev.TOOL_CALL_RESULT:
             said = 'reading what a tool gave'
         elif kind == ev.TEXT_MESSAGE_START:

@@ -242,6 +242,10 @@ class CheckTests(Fixture):
         self.refused(steps((read, {'key': 'k'}), (take, {'prompt': '{{decision#1.answers}}'})), 'steps[2].args',
                      'decision#1')
         self.refused(steps((take, {'image': {'ref': 'attachment#1'}}),), 'steps[1].args', 'attachment#1')
+        # A kept form names no result, and the step is checked with the text it sends: 40 characters, one under its 41.
+        kept = '{{=text#7}}' + 'x' * 30
+        self.assertEqual(self.found(steps((take, {'prompt': kept}))), [])
+        self.refused(steps((take, {'prompt': kept + 'x'})), 'steps[1].args', 'do not fit kit_take')
         # A step that makes images may make several: they are not counted.
         self.assertEqual(self.found(steps((draw, {'prompt': 'a cat'}), (take, {'images': [
             {'ref': 'image#1'}, {'ref': 'image#4'}]}))), [])
@@ -583,6 +587,21 @@ class FillTests(unittest.TestCase):
         # Text alone stays text, whatever it holds.
         self.assertEqual(recipe.fill('{{age}}', self.VALUES), '6')
         self.assertEqual(args['count'], '{{age}}')  # a copy
+
+    def test_a_kept_form_loses_one_equals_sign_where_handles_are_put_in_and_stays_where_they_are_shown(self):
+        args = {'a': '{{=text#1}}', 'b': ['{{==text#1.x}} {{text#1}} {{age}} {{=age}}'], 'c': '{{topic}}', 'd': '{{text#1}}'}
+        values = dict(self.VALUES, topic='{{=text#1}}')
+        asked = []
+
+        def handle(text):
+            asked.append(text)
+            return 'got {{=text#2}}'
+        self.assertEqual(recipe.fill(args, values, handle), {
+            'a': '{{text#1}}', 'b': ['{{=text#1.x}} got {{=text#2}} 6 {{=age}}'], 'c': '{{=text#1}}',
+            'd': 'got {{=text#2}}'})
+        self.assertEqual(asked, ['text#1', 'text#1'])
+        self.assertEqual(recipe.fill(args, values), dict(args, b=['{{==text#1.x}} {{text#1}} 6 {{=age}}'],
+                                                         c='{{=text#1}}'))
 
     def test_a_placeholder_with_no_value_names_its_variable(self):
         with self.assertRaises(recipe.RecipeError) as raised:

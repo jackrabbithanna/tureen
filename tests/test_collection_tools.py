@@ -277,6 +277,10 @@ class SourceTests(Keeping, product_tests.TureenCase):
         self.refused('text holds a {{handle}}', text='See {{text#1}}.')
         self.refused('title is empty', title='  ', text='W')
 
+    def test_a_handle_s_kept_form_is_a_text_s_own_words_and_stays_as_written(self):
+        self.kept(title='Handles', text='Write {{=text#1}} for the braces.')
+        self.assertEqual(self.document_of('Handles')['text'], 'Write {{=text#1}} for the braces.')
+
     def test_a_handle_of_another_session_or_of_nothing_is_no_source(self):
         self.in_session('read_document', {'document': 'Reference'}, str(uuid.uuid4()))
         before = self.library_state()
@@ -540,6 +544,8 @@ class OriginTests(unittest.TestCase):
                  'from the document Birds (tureen:document/d)'),
                 ({'address': 'tureen:document/d'}, 'tureen:document/d',
                  'from a document no longer in the library (tureen:document/d)'),
+                ({'address': 'tureen:skill/sums/a/b.md'}, 'the file a/b.md of the skill “sums”',
+                 'from the file a/b.md of the skill sums'),
                 ({'address': 'text#2'}, 'a result of this run', 'from a result of its run'),
                 ({'path': '/work/a\nb.md'}, '/work/a\nb.md', 'from the file /work/a b.md')):
             with self.subTest(given=given):

@@ -28,6 +28,7 @@ import json
 import math
 from typing import Any, Optional
 
+from .. import called
 from ..artifact_ids import artifact_url
 from ..chat_run import trimmed_results
 from ..engine import events as ev
@@ -73,7 +74,7 @@ def find(context, details, found: Optional[summaries.Summary], task_id: str, who
         if not owners.mine(event, owner):
             continue
         if event['type'] == ev.TOOL_CALL_START:
-            names[event['call_id']] = event['name']
+            names[event['call_id']] = called.of_kept(event['name'], (event.get('ours') or {}).get('call'))
         elif event['type'] == ev.TOOL_CALL_RESULT and isinstance((event.get('ours') or {}).get('artifact'), str):
             held[event['call_id']] = event['ours']
         elif event['type'] == ev.CUSTOM and event.get('name') == ev.TRIMMED:

@@ -34,15 +34,32 @@ On the **MCP Servers** page, **Add Server** opens a form:
 
 An environment value or a header can be marked **Secret**: see [Secrets](#secrets). An environment value that changes which program runs or how it loads, such as `LD_PRELOAD`, `PYTHONPATH` or `NODE_OPTIONS`, is refused when the server is saved. `PATH` is allowed.
 
-**Test** starts the server as the form has it, without saving it, lists the tools it offers, and ends it. It runs as a task with **Cancel**. When it fails, it says why: the command was not found (with the `PATH` that was searched), the server ended before it finished starting, the address did not answer, the token was refused, and so on.
+The form then has one of two buttons: **Test** for a program on this computer, and **Connect** for an address.
 
-**Save** keeps the server. **Saving after a test accepts the tools the test found** (see [New and changed tools](#new-and-changed-tools)). A server saved without a test has no tool accepted yet, and its row says so: **No tool is accepted yet: test the server, then save it, to accept its tools.** Test it and save it again to accept them.
+**Test** starts the program as the form has it, without saving it, lists the tools it offers, and ends it. It runs as a task with **Cancel**. When it fails, it says why: the command was not found (with the `PATH` that was searched), the server ended before it finished starting, and so on. A test proves that the program starts and lists its tools, not that each tool works.
+
+**Test uses the sandbox the form shows** (see [In a sandbox](#in-a-sandbox)), for a new server too. A test made in another sandbox than the one the server is saved with accepts nothing: **The sandbox was changed after the test. Test again to accept the tools.**
+
+**Connect** takes you from the address to the accepted tools without leaving the page, and one row says where it stands:
+
+1. **Connecting…** Tureen looks at the name first, then tries the server. When that fails, the row says why: the address did not answer, the token was refused, and so on.
+2. **… asks you to sign in**, for a server that does. Tureen saves the server and says which site your browser will open; **Open Browser** opens it (see [Signing in to a server](#signing-in-to-a-server)). Once you are signed in, Tureen reads the server's tools by itself.
+3. **Tools found**, with their number and the list. **Accept Tools** accepts them, saves the server and closes the page.
+
+If you give the sign-in up, or it fails, the row says so. The server stays saved, signed out, and what you typed stays: press **Connect** again, or **Remove Server**. If you leave the page while your browser is open, the sign-in goes on, and the server's row in the list then says **Tools to look at:** with their number.
+
+**Which of the tools found a chat can use** is said above their list, after **Test** and **Connect** alike, unless the server marks every one read-only: **The server marks 31 of 66 tools read-only for chats.** It is what the server says of its tools, before you accept any (see [Choosing tools in a session](#choosing-tools-in-a-session)). Where the server says nothing of some, the line adds: **Once accepted, tools it says nothing of can be reviewed for chats under Tools, in this server’s settings.** (see [Trusting a tool for chats](#trusting-a-tool-for-chats)).
+
+**Save** keeps the server. **Saving after a test, or after Connect found tools, accepts those tools** (see [New and changed tools](#new-and-changed-tools)). Otherwise no tool is accepted yet, and the server's row says so:
+
+- **A program:** **No tool is accepted yet: test the server, then save it, to accept its tools.**
+- **An address:** **No tool is accepted yet: connect to the server to accept its tools.** Saving a new one leaves its page open, so that you can connect at once: **Saved. Connect to sign in, if it asks, and to choose its tools.**
 
 Each server's row on the page says how it is: **Off**, **Not started**, **Starting…**, **Connected**, **Asks you to sign in** or **Failed:** with why; and **Tools to look at:** with a count when some wait for you. Its switch turns the server off or on; its log button shows its log (see [The log](#the-log)). The row opens the server's settings, with its tools listed below them, and **Remove Server**, which removes its rules, its tools and its secret values with it.
 
 ### Changing a server
 
-A server's name, trust level, folder, environment, headers, time limits and switches can be changed at any time. **Changing its command, arguments or address makes it another program.** Before such a change is saved, Tureen asks, **Remove Its Rules and Tools?**: the rules made for it, the tools accepted of it and each tool's own switch and trust level are removed when it is saved, and its tools must be tested and accepted again.
+A server's name, trust level, folder, environment, headers, time limits and switches can be changed at any time. **Changing its command, arguments or address makes it another program.** Before such a change is saved, Tureen asks, **Remove Its Rules and Tools?**: the rules made for it, the tools accepted of it and each tool's own switch and trust level are removed when it is saved, and its tools must be found and accepted again. If you are signed in to the server, the question says that the sign-in is forgotten too. **Connect** asks the same before it saves another address.
 
 A server that is switched off, removed, or changed in how it is reached (a secret value included) is ended at once, and a call waiting on it fails, saying so.
 
@@ -50,7 +67,7 @@ A server that is switched off, removed, or changed in how it is reached (a secre
 
 **Import Servers** reads a file in the forms other programs write: the `mcpServers` of Claude Desktop and Claude Code, the `servers` of VS Code's `mcp.json` or settings, and goose's `extensions` (its YAML). It shows what the file holds before anything is kept:
 
-- **Each server arrives off, with no tool accepted.** Test it, then save it, to accept its tools.
+- **Each server arrives off, with no tool accepted.** Open it, then test or connect to it, to accept its tools.
 - **A name that is taken**, or that Tureen cannot use, is offered another, which you can change.
 - **A value that looks like a secret** (a header named `Authorization`, or an environment value whose name ends in `KEY`, `TOKEN` or `SECRET`) is offered as secret: **Looks like a secret: kept in the keyring and never shown again. Off, it is kept as plain text.**
 - **A variable the other program fills in**, such as VS Code's `${input:…}` or Claude Code's `${VAR}`, is not filled: an environment value or a header that holds one is left out, and one in a command, an argument, a folder or an address is kept as written. Each is said.
@@ -108,7 +125,7 @@ arrives off, its `Authorization` header offered as secret. Kept as secret, it is
 
 Some servers over HTTP, many hosted ones among them, ask you to sign in, in your browser, instead of taking a token in a header (MCP's authorization, which is OAuth). Tureen learns that a server does when it first connects to it: the server's row on the **MCP Servers** page then says **Asks you to sign in**.
 
-**Save the server first, then open it from the list.** Below its headers, a row says how your sign-in is:
+**Connect signs you in as you add the server** (see [Adding a server](#adding-a-server)). For later, a saved server's page has a row below its headers that says how your sign-in is:
 
 | The row says | What it means | Its button |
 | --- | --- | --- |
@@ -118,16 +135,18 @@ Some servers over HTTP, many hosted ones among them, ask you to sign in, in your
 | **Signed in** | You are signed in, at the site named | **Sign Out** |
 | **Sign in again** | Your sign-in has ended, the server now signs in at another site, or it asks for more rights than you gave | **Sign In…** |
 
-**Only you start a sign-in,** with that button. No run, command, test of a server or opening of the page starts one, and no command signs in or out.
+**Only you start a sign-in,** with **Connect** or **Sign In…**. No run, command, test of a server or opening of the page starts one, and no command signs in or out.
 
-### What Sign In… does
+### What a sign-in does
+
+**Connect** and **Sign In…** sign you in the same way:
 
 1. **Tureen finds where to sign in,** by asking the server and the sign-in site it names. This takes up to 30 seconds, and **Cancel** ends it. Nothing in what is sent names you.
-2. **It says which site your browser will open,** and, where that site signs in for another, which one. **Cancel** gives the sign-in up.
+2. **It says which site your browser will open,** and, where that site signs in for another, which one. After **Connect**, it also says that the server was saved. **Cancel** gives the sign-in up.
 3. **Open Browser** opens it, and you sign in there as that site asks. Tureen sees nothing of what you type. Where the browser cannot be opened, Tureen shows the address with **Copy Address**, to open yourself. It is for you alone.
-4. **Your browser comes back to Tureen,** at an address on this computer, with a page that says whether it worked. The server is then signed in to, and its next call uses it.
+4. **Your browser comes back to Tureen,** at an address on this computer, with a page that says whether it worked. The server is then signed in to, and its next call uses it. Tureen reads the server's tools once, unless the server is switched off, so that new ones wait for you to accept them.
 
-One sign-in is made at a time. It waits 10 minutes for you to finish in the browser, whether or not Tureen's window stays open, and is then given up. Where one fails, the row says why.
+One sign-in is made at a time. It waits 10 minutes for you to finish in the browser, whether or not Tureen's window stays open, and is then given up. While one is under way for another server, **Connect** says which server it is for, and can be pressed again once it has ended. Where one fails, the row says why.
 
 **The way back is one of three ports of this computer:** 21837, 21838 or 21839, the first that is free, on `127.0.0.1`, open only while a sign-in waits. When other programs hold all three, no sign-in can begin, and Tureen says so: close one of those programs and try again.
 
@@ -150,27 +169,27 @@ One sign-in is made at a time. It waits 10 minutes for you to finish in the brow
 A few sign-in sites take only programs they know, and a sign-in to such a server fails, saying to enter a client id. To give it one:
 
 1. Register a program at that site, in its settings for developers, under any name. Give it these three addresses to come back to: `http://127.0.0.1:21837/callback`, `http://127.0.0.1:21838/callback` and `http://127.0.0.1:21839/callback`.
-2. Under the server's **Sign-in client**, enter the **Client ID** the site gave you, and the **Client Secret** if it gave one, and save. The secret is kept in the keyring and never shown again. Left empty, the one kept stays, unless the id is changed.
-3. **Sign In…** again.
+2. Under the server's **Sign-in client**, enter the **Client ID** the site gave you, and the **Client Secret** if it gave one. The secret is kept in the keyring and never shown again. Left empty, the one kept stays, unless the id is changed.
+3. **Connect** again, which saves the id and goes on with the sign-in.
 
 ### A server signed out, in a run
 
-A run that chose the tools of a server you are not signed in to meets it as a server that did not start (see [Starting a server for a run](#starting-a-server-for-a-run)): the run goes on without its tools, or fails where the server is **Required**. A server that Tureen already knows to speak MCP's newer form is asked nothing as it starts: there, the run's first call of its tool fails instead, and the run goes on. Either way the words say what to do: **The server example asks you to sign in. Sign in to it in Preferences, under MCP Servers.** The run's model may read them too, and can tell you; it cannot sign in.
+A run that chose the tools of a server you are not signed in to meets it as a server that did not start (see [Starting a server for a run](#starting-a-server-for-a-run)): the run goes on without its tools, or fails where the server is **Required**. A server that Tureen already knows to speak MCP's newer form is asked nothing as it starts: there, the run's first call of its tool fails instead, and the run goes on. Either way the words say what to do: **The server example asks you to sign in. Sign in to it in Preferences, under MCP Servers.** The run's model is told that the server asks you to sign in, and can tell you; it cannot sign in.
 
 ### A server with a token of its own
 
-A server that you give an `Authorization` header is never signed in to: that header is sent as it is, and the page says **A server given an Authorization header is not signed in to.** To sign in instead, remove the header and save.
+A server that you give an `Authorization` header is never signed in to: that header is sent as it is, and the page says **A server given an Authorization header is not signed in to.** Where the server asks for a sign-in all the same, **Connect** says so and opens no browser. To sign in instead, remove the header and connect.
 
 ## New and changed tools
 
 **A tool you have not looked at stays off.** A server's tools are offered to runs only once you have accepted them, and only as they were when you accepted them:
 
-- **Saving a server after a test** accepts every tool the test found.
+- **Accept Tools**, after **Connect**, accepts every tool that was found. So does **saving a server after a test**.
 - **A new tool**, one the server lists that you never accepted, is listed under the server marked **New: not yet accepted.**, and off.
 - **A changed tool**, whose description, input schema or read-only and other hints differ from what you accepted, is marked **Changed since it was accepted.**, and off. A changed description is shown beside the one you accepted, under **Accepted** and **Now**.
 - **Turning a tool's switch on accepts it** as it is now. **Accept All**, with the count of tools that wait, accepts every marked tool and leaves each switch as it was: a tool you switched off stays off.
 
-Tureen sees a change when it reads the server's tool list again: each time it starts the server, when the server says its list changed, and, for a server of the newer protocol form, once the time the server gave for its list has passed. A tool that changed is no longer offered, and a call of it, even one a run was about to make, is refused: "… is no longer the one the user accepted". It comes back once you accept it.
+Tureen sees a change when it reads the server's tool list again: each time it starts the server, when the server says its list changed, and, for a server of the newer protocol form, once the time the server gave for its list has passed. A tool that changed is no longer offered, and a call of it, even one a run was about to make, is refused: "… is no longer the one the user accepted". It comes back once you accept it. If you had trusted it for chats, that is over with its first change, and stays over even if the old tool comes back: [trust it again](#trusting-a-tool-for-chats) once you have looked at it.
 
 Each tool also has a switch and a trust level of its own. A tool Tureen cannot use, for example one whose input schema it cannot read, is listed with why it was left out, and the server's other tools still work.
 
@@ -186,24 +205,58 @@ An outside tool's call is checked as any tool's call is, with one difference: **
 
 A tool can have a level of its own, which wins over its server's; **The Server's Level** is the default. A **Never Allow** rule, a tool switched off, the models allowed and the limits on a run come before the trust level, as for any tool, and **Always Allow** rules and **Allow for This Run** come after it.
 
-**Read-only.** A tool the server marks read-only (MCP's `readOnlyHint`) counts as a call that reaches the network; any other tool, one with no marks included, counts as one that changes things. That is the server's own claim, read from the definition you accepted: a server that changes it changes the tool, which then waits for you again.
+**The level decides about asking alone.** **Allow Without Asking** does not make a tool available in chats: that goes by the server's read-only mark, or by [your own trust](#trusting-a-tool-for-chats) where the server gives none.
 
-**The card.** A call that is asked about waits on the same card as Tureen's own tools' calls (see [Approvals](agents.md#approvals)), worded as the server's: **Allow echo of the outside server example to run? This tool comes from outside Tureen.** It offers **Allow Once**, **Allow for This Run**, **Always Allow**, **No** and **Never Allow**. **Always Allow** and **Never Allow** keep a rule for that server's tool, listed in Preferences on the **Tools** page under **Rules**, with the server's name; `tureen rules list` lists it too.
+**Read-only.** A tool the server marks read-only (MCP's `readOnlyHint`) counts as a call that reaches the network; any other tool, one with no marks included, counts as one that changes things: in an agent's run, and where its level is set, it is a tool that writes, so **Ask for Writes** asks about it. That is the server's own claim, read from the definition you accepted: a server that changes it changes the tool, which then waits for you again. In a chat alone, a tool you trust as read-only counts as one that reaches the network too: **Ask Every Time** still asks about it, and **Ask for Writes** does not.
 
-**What comes back.** A tool's text becomes a handle such as `text#1`, an image one such as `image#1`, and a structured value the call's structured result, as Tureen's own tools' results do. Audio and links to resources are not fetched: the model is told, in a line, what the server gave, and for a link, where the server's **Resources and Prompts** is on and the agent has **Read Resource**, how to open it. An error the tool gives is the call's error, in the server's words. A tool's description and result are the server's text, not Tureen's: a result may hold words aimed at the model, and it cannot change what a run may do.
+**The card.** A call that is asked about waits on the same card as Tureen's own tools' calls (see [Approvals](agents.md#approvals)), worded as the server's, and says what the call is for: **Allow fetch of the outside server example for www.pbs.org? This tool comes from outside Tureen.** What it names comes from the call's own arguments, never from what the server says of its tool: the site of the one argument that is a web address, where the tool declares that argument, nothing else in the call reads as an address and the tool requires no other text; or else the one text the tool requires, in quotation marks, on one line and cut where it is long; or else nothing, and the question is **Allow echo of the outside server example to run?** Hidden characters in a text, and quotation marks that could end it early, are shown as their codes, and an address that holds one is not named. Where Tureen cannot be sure that what it would name holds none of the server's [secrets](#secrets), it names nothing: a server run as a program with a secret environment value is always asked about without it. It is there to read, and changes nothing about what your answer covers. The card offers **Allow Once**, **Allow for This Run**, **Always Allow**, **No** and **Never Allow**. **Always Allow** and **Never Allow** keep a rule for that server's tool, listed in Preferences on the **Tools** page under **Rules**, with the server's name; `tureen rules list` lists it too. **When to Ask…** on the card opens the server's page at its tools, where each tool's level is set; it answers nothing.
+
+**Several calls at once.** When a model calls one outside tool several times in one reply, the calls are asked about together: **Allow 4 calls of fetch of the outside server example?** The card has a line for each call with what it is for, its arguments and a **No** of its own, which refuses that call alone; press it again to take it back. **Allow These 4** runs the calls you did not refuse, once. **Allow for This Run** and **Always Allow** run them too, and cover the later calls of the tool that they cover on the card of one call, whatever those are for: **Always Allow** keeps one rule. **No to All** refuses them all. In a chat each call keeps its own row and its **No**, and the last row has the buttons for all of them. Calls of another tool, or of another sub-agent, are a question of their own. On a terminal the calls are numbered under one question (see [Approval](command-line.md#approval)).
+
+**What comes back.** A tool's text becomes a handle such as `text#1`, an image one such as `image#1`, and a structured value the call's structured result, as Tureen's own tools' results do. Many servers send one result twice, as text and as a structured value: where both say the same, the model is given it once. Where the call put a stored text in by its handle, the model is told after the result which text that was and how long, so that it sees a wrong handle (see [Approvals](agents.md#approvals)). Audio and links to resources are not fetched: the model is told, in a line, what the server gave, and for a link, where the server's **Resources and Prompts** is on and the agent has **Read Resource**, how to open it. An error the tool gives is the call's error, in the server's words. A tool's description and result are the server's text, not Tureen's: a result may hold words aimed at the model, and it cannot change what a run may do.
 
 ## Choosing tools in a session
 
 **No outside tool is chosen to begin with,** in any kind of session: a server with eighty tools would cost context in every request.
 
-- **Agents:** **Tools** in the tab's side pane lists Tureen's tools, then each server's under a heading of its own, sorted by name. A heading has a switch for all its tools and says how many are chosen, **2 of 9 chosen**, over a switch for each tool; nothing opens or closes. **Search tools** shows only the tools whose title holds the words typed.
-- **Chats:** the composer's **Tools** page groups them the same way. A chat runs only tools that read or reach the network, so a tool its server does not mark read-only is listed and cannot be turned on: **Only in an agent run: its server does not mark it read-only.**
+- **Agents:** **Tools** in the tab's side pane lists Tureen's tools, then each server's under a heading of its own, sorted by name. A heading has a switch for all its tools and says how many are chosen, **2 of 9 chosen**. Each server's tools are folded under its heading at first: click the heading, or press Enter or Space on it, to open them, a switch for each tool, and again to fold them. Folding switches no tool. A server you opened stays open while its tab is open. **Search tools** shows only the tools whose title holds the words typed, in folded servers too.
+- **Chats:** the composer's **Tools** page groups them the same way. A chat runs only tools that read or reach the network, so a tool its server says may change things is listed and cannot be turned on: **Only in an agent run: its server does not mark it read-only.** Where the server says nothing of a tool, you can [trust it for chats](#trusting-a-tool-for-chats) yourself: until then its row says **Only in an agent run until you trust it for chats: its server does not mark it read-only.**, and **Trusted by you for chats** once you do. **Review Tools…**, the first row under such a server, opens its page in Preferences at its tools; the chat and what you typed stay as they are. What a server's folded row says goes by which tools a chat can use:
+  - **Every tool:** how many are chosen, as in an agent's panel, and a switch for all of them.
+  - **Some:** **3 of 31 chosen for chat · 35 more in Agents**. The switch turns on the 31 a chat can use.
+  - **None:** **The server hasn’t marked these tools read-only. Review them for chats or use them in Agents.**, or, where the server says of each that it may change things, **You can use them in Agents.** in its place. There is no switch; the row still opens to show the tools.
 - **Commands:** `tureen run --tools` and `tureen chat --tool` name outside tools by their `server__tool` names; `tureen run --tools all` names every tool `tureen tools list` gives, outside ones included. Without `--tools`, `tureen run` has Tureen's own tools only. `tureen tools list` lists the tools you accepted and left on.
 - **Recipes:** a recipe's `tools` may name outside tools. One that names an outside tool that is off, not accepted or gone says which, and why.
 
+**Tools left off.** An agent is told how many tools of each server are switched off in its session, never which, so that it can say when a task needs one: **The server example has 7 more tools that are switched off. If the task needs one, say so: the user can switch it on in the Tools panel.** It is told apart how many wait in Preferences, to be accepted or switched on. A chat is told the same after its system prompt, of the tools a chat may use, where its model calls tools. The numbers are those of the run's beginning; a tool switched on counts from the next run. A server with every tool on is not mentioned. In an agent's session, **What Is Sent** shows these words (see [What is sent](agents.md#what-is-sent)). A run started by [a program outside Tureen](mcp-server.md) is told nothing about your servers.
+
 The record says where a call went: in the timeline, the Activity window and `tureen history show`, an outside tool's call says **From outside Tureen: the server example, its tool echo**.
 
-**Many tools.** A run sends the model at most 40 outside tools' definitions (the setting `mcp_client.max_tools`, not shown in Preferences). With more chosen, the tool list says so: **Tools of outside servers chosen: 52. With more than 40, the model is not sent them all: it searches among them for the ones it needs.** Such a run starts with none of their definitions and one more tool of Tureen's, `find_tools` (**Find Tools**): the model gives it words, and it gives back the best matches among the tools chosen, at most five at a time, matched by words in their names and descriptions, with no model and no network. A tool found is offered for the rest of the run. In a chat it finds only tools their servers mark read-only, and each new turn starts again with `find_tools`. At or under the limit, nothing changes.
+**Many tools.** A run sends the model at most 40 outside tools' definitions (the setting `mcp_client.max_tools`, not shown in Preferences). With more chosen, the tool list says so: **Tools of outside servers chosen: 52. With more than 40, the model is not sent them all: it searches among them for the ones it needs.** Such a run is sent none of their definitions, and two more tools of Tureen's. With `find_tools` (**Find Tools**) the model gives words, or a tool's name, and gets back the best matches among the tools chosen, at most five at a time, each with its description and parameters, matched by their names and the words of their descriptions, with no model and no network. With `call_tool` (**Call Tool**) it calls a tool it found, by its name. Such a call is the outside tool's own: the same questions, answers, rules and limits hold, and the timeline, a recipe saved from the run and `tureen history show` show the tool that was called. A definition too long for the model to be given whole is kept under a handle, for it to read a page at a time with **Read Stored Result**. In a chat, the model finds and calls only the tools a chat may use. At or under the limit, nothing changes.
+
+The list of tools a run sends stays the same from its first request to its last, whatever the model finds. The list stands before the conversation, and many hosts read what they were sent before from a cache, faster and at a lower price: a tool added to the list would make them read the whole conversation anew. What the model found stays in the conversation, so it need not search for it again, in a later turn of the chat either.
+
+### Trusting a tool for chats
+
+Some servers say nothing of whether their tools change anything, so a chat can use none of them. If you know that such a tool only reads, you can say so yourself, one tool at a time:
+
+1. **Open the server's tools.** In a chat, press **Review Tools…** under the server on the composer's **Tools** page; or open the server on the **MCP Servers** page of Preferences, and go to **Tools**.
+2. **Turn on Trust as Read-Only in Chats** below the tool. It is off to begin with, and is there for a tool you accepted. Tureen asks first, naming the tool and its server, with the description you accepted and whether a call will ask: **Only trust ddg’s search if you know it won’t change anything. Tureen can’t enforce this. The tool can send data over the network.** Press **Trust for Chats**, or **Cancel**.
+3. **Choose the tool in the chat,** on its **Tools** page, or name it with `tureen chat --tool`. Trusting a tool turns it on nowhere. With one of three trusted, the server's row in a chat says **0 of 1 chosen for chat · 2 more in Agents**.
+4. **To take the trust back,** turn the switch off. Nothing is asked. It holds at once, also for a call that waits for your answer, which is refused. A call already sent to the server cannot be called back. You can do so while the tool or its server is off.
+
+Whether a tool can be trusted goes by what its server says of it:
+
+| The server says | In chats | On the tool's row |
+| --- | --- | --- |
+| That it is read-only | It can be chosen | **Marked read-only by the server** |
+| Nothing of it | It can be chosen once you trust it | **Trusted by you for chats**, once you do |
+| That it is not read-only, that it destroys something, or a hint that is not a yes or a no | Never | **Not available in chats: the server says that it may change things, or says it in a way Tureen can’t read.** |
+
+- **No switch for a whole server.** **Accept All** trusts none of its tools either.
+- **Everything else still holds:** a **Never Allow** rule, the limits, the tool's own switch, and **When to Ask**: at **Ask Every Time** a chat's call of it asks, at **Ask for Writes** it does not.
+- **A question about it in a chat** can be allowed once or for the run; a lasting answer is given by its **When to Ask** level.
+- **Chats alone.** In an agent's run, a recipe and a call you type, the tool stays one that may change things.
+- **It lasts until the tool changes.** It is for the tool as you accepted it, and is gone with its first change, with the server, and with a change of the server's command, arguments or address. Accept the changed tool, then trust it again. No export has it.
 
 ## Starting a server for a run
 
@@ -220,6 +273,10 @@ A server is closed after 10 minutes with no call (`mcp_client.idle_seconds`), an
 - **A required server** that does not start fails the run before the model is asked anything: **The MCP server example is required, and it did not start: …**
 - **A server that is not required** has its tools left out of the run, and the run goes on without them: **The MCP server example did not start, so its tools are left out of this run: …**
 - **A start that ran out of time** asks first, where somebody can answer: **Try Again With 120 Seconds**, twice the time, for that start alone (at most an hour), or, for a server that is not required, **Go On Without Its Tools**.
+
+**Server Settings…** on the step of a start that failed opens the server's page in Preferences, or the list of servers where it was removed.
+
+**What the model is told.** An agent and a chat are told that a server was left out, with how many of its tools the run now lacks, so that the answer can say so: that it did not start, did not start in time, asks you to sign in, or was stopped by you as it started. The reason in full, which may name folders and hold the server's own words, stays on the step and is not sent.
 
 ## A call you type
 
@@ -316,16 +373,35 @@ A value marked **Secret**, an environment value or a header, is kept in your des
 
 ### In a sandbox
 
-**Run in a Sandbox**, on the settings of a server started over stdio, runs it in a sandbox made with bubblewrap, as an [agent's commands](os-agent.md#contained) are. It is off unless you switch it on, and turning it on asks nothing. In the sandbox:
+**Run in a Sandbox**, on the settings of a server started over stdio, runs it in a sandbox made with bubblewrap, as an [agent's commands](os-agent.md#contained) are. It is off unless you switch it on, and turning it on asks nothing: Tureen [tries the server in it](#trying-the-sandbox) at once. In the sandbox:
 
 - **Your home folder and Tureen's data are hidden from the server,** and so are `/tmp`, `/run` and `/var/snap`. The rest of the system is seen read-only.
-- **It can change only its working folder** and the folders you add under **Folders in the Sandbox** (**Add Folder…**), each **Read Only** or **Read and Write**, at most 16. With no working folder, it starts in the sandbox's own empty `/tmp`. The whole file system, your home folder, Tureen's own folders, a hidden or system folder and a `.git` folder cannot be added. Tureen suggests folders the server's command needs, such as where `npx` keeps its packages, each with **Add**; nothing is added until you add it.
+- **It can change only its working folder** and the folders you add under **Folders in the Sandbox** (**Add Folder…**), each **Read Only** or **Read and Write**, at most 16. With no working folder, it starts in the sandbox's own empty `/tmp`. The whole file system, your home folder, Tureen's own folders, `/tmp`, `/run`, `/proc`, `/dev`, `/sys` and `/var/snap` themselves, and a `.git` folder cannot be added; a folder in your home folder whose name begins with a dot, such as `~/.npm`, can. Tureen suggests folders the server's command needs, such as where `npx` keeps its packages, each with **Add**; nothing is added until you add it.
 - **Network**, shown under the sandbox's switch while it is on, is on to begin with, and turning it either way asks nothing. **On: the server can reach the network, and services on this computer.** No port list and no other rule of an agent's run narrows it. **Off: the server cannot reach the network, nor services on this computer.**
 - Files that may hold secrets are not covered, and `.git` is not made read-only.
 
-**It never runs outside the sandbox by itself.** Where the sandbox cannot start on this computer, the server is not started, and says why: **The server example is set to run in a sandbox, so it was not started.** A command that lies in a folder the sandbox hides, such as `~/.local/bin`, is not started either: the words name the folder to add, read-only. A server that starts in the sandbox and then fails says: **It was started in a sandbox, which hides your home folder and Tureen’s data from it: its log may say what it could not reach. Add that folder to the server’s sandbox, or run it without the sandbox.** **Run Without Sandbox**, beside it, switches the sandbox off, asked first: **Outside the sandbox the server can read and change every file you can, Tureen’s data among them.**
+**It never runs outside the sandbox by itself.** Where the sandbox cannot start on this computer, the server is not started, and says why: **The server example is set to run in a sandbox, so it was not started.** A command that lies in a folder the sandbox hides, such as `~/.local/bin`, is not started either: the words name the folders to add, read-only. A server that starts in the sandbox and then fails names the folders its program needs, where Tureen knows of any, or says: **It was started in a sandbox, which hides your home folder and Tureen’s data from it: its log may say what it could not reach. Add that folder to the server’s sandbox, or run it without the sandbox.** **Run Without Sandbox**, beside it, switches the sandbox off, asked first: **Outside the sandbox the server can read and change every file you can, Tureen’s data among them.**
 
-Servers run in their sandbox wherever it can start, whatever **Contain commands** on the **Folders** page says. Changing **Run in a Sandbox**, its folders or its **Network** ends a running server, and it starts again as changed at its next call; its accepted tools stay accepted, since the program is the same.
+Servers run in their sandbox wherever it can start, whatever **Contain commands** on the **Folders** page says. Changing **Run in a Sandbox**, its folders or its **Network** ends a running server. While the sandbox is on, Tureen then tries the server as changed, and ends it again; the server itself starts at its next call. Its accepted tools stay accepted, since the program is the same.
+
+#### Trying the sandbox
+
+When you switch **Run in a Sandbox** on for a saved server, or change its folders or its **Network** while it is on, Tureen starts the server in the sandbox, as it is saved, and ends it. A row says how that went:
+
+- **Starting it in the sandbox…** Another change, or leaving the page, cancels it.
+- **It started in the sandbox.** This proves the start, not every tool: **A tool may still need a folder that is not shown.**
+- **It did not start in the sandbox.** The row says why. Where Tureen knows which folders are missing, **Add and Try Again** lists them, adds them, each **Read Only**, and tries again. Nothing is added unless you choose it, and the sandbox stays on.
+
+A new server is tried by **Test** alone, which offers **Add and Try Again** too.
+
+#### Which folders a program needs
+
+- **In a Python virtual environment,** the environment's folder, the one with `pyvenv.cfg` in it.
+- **Its Python,** where that lies in your home folder, as one from `uv` or `pyenv` does: the folder of that one version, or the folder that holds the versions where the environment names one through a link beside them.
+- **Installed with `pipx`, `uv tool` or `npm`:** the folder of the command, and the folder of its environment or its package.
+- **Any other program:** the folder it lies in.
+
+Your home folder itself, `~/.local` and `~/.local/share` are never suggested. A program that lies right in one of them cannot run in a sandbox there: move it to a folder of its own, and give its full path.
 
 ## In the Flatpak
 

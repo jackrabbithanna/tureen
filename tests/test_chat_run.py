@@ -1843,6 +1843,20 @@ class LoopAskTests(LoopCase):
         wire_checked(self, self.given())
         self.assertWellFormed(task['id'])
 
+    def test_a_question_in_a_chat_and_its_result_say_what_was_put_in_and_the_model_is_told_no_more(self):
+        task = self.turn([piece(calls=[call('kit_store', kind='text', text='https://example.org/a')]), done()],
+                         [piece(calls=[call('kit_network', url='{{text#1}}')]), done()],
+                         names=('kit_store', 'kit_network'))
+        item, = self.closing(task['id'])['outcome']['interrupts']
+        entry, = self.ours(item)['putIn']
+        self.assertEqual((entry['handle'], entry['characters'], entry['count']), ('text#1', 21, 1))
+        self.script.append(answering(piece('Seen.'), done()))
+        task = self.respond(task['id'], 'allow_once')
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.ours(self.stored_of(task['id'], ev.TOOL_CALL_RESULT)[-1])['putIn'], [entry])
+        self.assertNotIn('put in for', self.given()[-1]['content'])
+        self.assertWellFormed(task['id'])
+
     def test_a_no_with_a_message_is_read_by_the_model_which_answers(self):
         task = self.turn([piece(calls=[call('kit_network', url='https://example.org')]), done()], names=('kit_network',))
         self.script.append(answering(piece('As you wish.'), done()))

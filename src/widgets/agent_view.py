@@ -130,7 +130,7 @@ from ..sending import check_target
 from ..settings_policy import PLAN_FIRST, WRITE_ASKING
 from ..settings_registry import AGENT_PROMPT, DELEGATING_INSTRUCTIONS, OWN_INSTRUCTIONS, PLANNING_INSTRUCTIONS
 from . import timeline as tl
-from .answering import Answering, compacting, newest, paused
+from .answering import Answering, compacting, follows, group_of, newest, paused
 from .agent_folders import FolderPicker, failed_words
 from .folder_notes import FolderNotes
 from .given_words import OwnWords, ProjectWords, default_line, text_field
@@ -164,7 +164,7 @@ from .reverting import FILE_TOOLS, Reverting
 from .notes_read import GONE, THERE, Forgetting, NotesRead
 from .session_guards import ASKING, GuardPanel
 from .tool_switches import AgentSwitches, ToolSwitches, boxed
-from .tool_view import figures, text_result, tool_renderers
+from .tool_view import figures, show_stored, text_result, tool_renderers
 
 # How a reply's end says what the next turn is to do (`agent.loop.AGAIN`, `REASONED`, `EMPTY`, `CUT`, `CUT_REASONED`),
 # that a stuck loop's warning went with its request (`agent.stuck.WARNED`), and its request's size against the model's
@@ -218,7 +218,8 @@ def _arguments(fields):
 
 
 def _handles_in(value) -> list:
-    """Each handle written in the text of a JSON value's strings (`handles.IN_TEXT`), as (handle, path), in order."""
+    """Each handle written in the text of a JSON value's strings (`handles.IN_TEXT`), as (handle, path), in order; no kept
+    form (`{{=text#1}}`), which names nothing to read."""
     if isinstance(value, str):
         return [match.groups() for match in handles.IN_TEXT.finditer(value)]
     inner = value.values() if isinstance(value, dict) else value if isinstance(value, list) else ()
@@ -227,14 +228,9 @@ def _handles_in(value) -> list:
 
 def _put_in(value, texts: dict):
     """A copy of `value` with each handle in its text replaced by its text of `texts`; one with none there is left as
-    it is written. What is put in is not read again for handles, and an object's keys are not read, as in a call."""
-    if isinstance(value, str):
-        return handles.IN_TEXT.sub(lambda match: texts.get(match.groups(), match.group(0)), value)
-    if isinstance(value, dict):
-        return {key: _put_in(inner, texts) for key, inner in value.items()}
-    if isinstance(value, list):
-        return [_put_in(inner, texts) for inner in value]
-    return value
+    it is written. The rest as in a call (`handles.replaced`): a kept form loses one `=`, what is put in is not read
+    again, and an object's keys are not read."""
+    return handles.replaced(value, lambda handle, path: texts.get((handle, path)))
 
 
 def _held(session) -> dict:
@@ -518,6 +514,9 @@ def run_note(reader):
             last = item
     if last is None:
         return None
+    if last.kind == rd.INTERRUPT:
+        together = group_of(reader, last.fields)
+        last = together[0] if together else last  # the others have no card of their own (WP-461)
     if last.kind == rd.INTERRUPT and last.fields.get('reason') == ev.LIMIT:
         said = [figures for figures in said if not figures.get('limit')]  # its question's title says it
     notes = [figures['note'] for figures in said] + planned
@@ -667,6 +666,7 @@ class AgentRows:
         # Forget beside a step that saved a note, and what a run was sent of them, opened from its head (WP-375).
         self.forgetting = Forgetting(engine, directory, self.call, self._relabel, lambda: self.timeline)
         self.notes_dialog: Any = None  # the notes a run was sent, shown last, for tests
+        self.stored_dialog: Any = None  # the stored text a line of what was put in opened last, for tests
         self.changes_read: Optional[Callable[[], None]] = None
         # The window of the session's plan document (WP-332), while it is open.
         self.plan_window: Any = None
@@ -747,6 +747,10 @@ class AgentRows:
         self.timeline.connect('open-diagram', lambda _timeline, name, version: self.open_diagram(name, version))
         self.timeline.connect('open-changes', lambda _timeline, run_id: self.open_changes(run_id))
         self.timeline.connect('open-notes', lambda _timeline, fields: self.show_notes(fields))
+        self.timeline.connect('open-stored', lambda timeline, name, artifact_id: show_stored(
+            timeline, name, artifact_id, lambda found: read_image(self.engine, found), self.submit,
+            lambda dialog: setattr(self, 'stored_dialog', dialog)))
+        self.timeline.connect('open-server', tl.open_server)
         self.timeline.connect_after('answer', lambda *_args: self.plan_moved())  # once the owner has taken it
         return self.timeline
 
@@ -876,6 +880,9 @@ class AgentRows:
             # no second heading, its rows simply follow; after a summary it has its heading again.
             reader = self.reader_of(row)
             return reader is not None and _same_steps(reader, row.id, row.fields)[:1] != [row.id]
+        if row.kind == tl.INTERRUPT:
+            reader = self.reader_of(row)
+            return reader is not None and follows(reader, row.fields)  # drawn on the card of its group's first (WP-461)
         return row.kind == tl.ASSISTANT and (row.id in self.quiet or _quiet(row.fields))
 
     def runs_changed(self) -> None:
@@ -1367,7 +1374,7 @@ class AgentTab(Gtk.Box):
         self.folders.connect('listed', lambda *_args: (self._show_skills_folder(), self._look_at_folders(),
                                                                self._changed()))
         # The tools: a search, Tureen's own (`tools_list`), then each group (`tool_groups`): the file tools', then each
-        # outside server's.
+        # outside server's, folded at first.
         self.tool_search = Gtk.SearchEntry(placeholder_text=_('Search tools'))
         self.tool_search.update_property([Gtk.AccessibleProperty.LABEL], [_('Search tools')])
         self.tool_search.connect('search-changed', lambda entry: self.switches.filter(entry.get_text()))
@@ -3136,8 +3143,8 @@ class AgentTab(Gtk.Box):
             section.field.grab_focus()
         elif kind == sent_parts.AGENT:
             self.instructions.grab_focus()
-        elif kind in (sent_parts.ROLES, sent_parts.NOTES):
-            self.side.show_panel('models' if kind == sent_parts.ROLES else 'memory')
+        elif kind in (sent_parts.ROLES, sent_parts.NOTES, sent_parts.SERVERS):
+            self.side.show_panel({sent_parts.ROLES: 'models', sent_parts.NOTES: 'memory'}.get(kind, 'tools'))
         elif kind == sent_parts.OWN:
             window.show_own_instructions()
         elif kind == sent_parts.SKILLS:
@@ -3742,7 +3749,7 @@ class AgentTab(Gtk.Box):
 
     def _run_calls(self, reader):
         """The calls of a run a recipe's steps are saved from (`agent.saving.Call`): each that ended `ok`, in order;
-        a subagent's, the engine's own and the loop's own (the plan, the tools of sub-agents and of skills, a skill written) are not
+        a subagent's, the engine's own and the loop's own (the plan, the tools of sub-agents and of skills, a search for a tool, a skill written) are not
         steps."""
         from ..agent.saving import Call, made_by, takes_role
         calls = []
@@ -3750,7 +3757,7 @@ class AgentTab(Gtk.Box):
             fields = item.fields
             if (item.kind != rd.TOOL_CALL or fields.get('owner') or fields.get('origin') == ev.ENGINE
                     or fields.get('ending') != ev.ENDED_OK or not fields.get('name')
-                    or fields['name'] in (*presets.LOOP_TOOLS, *presets.SKILL_TOOLS)):
+                    or fields['name'] in (*presets.LOOP_TOOLS, *presets.SKILL_TOOLS, *presets.FINDING_TOOLS)):
                 continue
             ours = _ours(fields)
             made, stored = made_by(ours)
@@ -4123,7 +4130,7 @@ class AgentTab(Gtk.Box):
             return None
         named = Counter([] if filled else _handles_in(asked))
         if not named:
-            return self._open_draft(mode, values(asked))
+            return self._open_draft(mode, values(asked if filled else _put_in(asked, {})))
 
         def finish():
             self._openings.pop(row_id, None)

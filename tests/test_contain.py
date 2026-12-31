@@ -1142,6 +1142,172 @@ class ServerProfileTests(Tree):
             contain.Check(contain.ASK_BY_RULE, contain.APPARMOR)))
 
 
+class ServerNeedsTests(Tree):
+    """The folders a server's program needs shown (WP-460): one rule for what is suggested, for a refused start's words
+    and for what a failed start lacked, over layouts made by hand of files and links."""
+    PATH = '/usr/bin:/bin'
+
+    def setUp(self):
+        super().setUp()
+        self.home = self.folder('home')
+        self.own = (self.folder('data'),)
+
+    def at(self, *parts):
+        return os.path.join(self.home, *parts)
+
+    def program(self, *parts, text='#!/bin/sh\n'):
+        path = self.file('home', *parts, text=text)
+        os.chmod(path, 0o755)
+        return path
+
+    def link(self, target, *parts):
+        path = self.at(*parts)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        os.symlink(target, path)
+        return path
+
+    def interpreter(self, *top):
+        """An installation of Python in the home folder, its libraries beside its `bin`; its program."""
+        self.folder('home', *top, 'lib', 'python3.12')
+        return self.program(*top, 'bin', 'python3.12')
+
+    def environment(self, *top, python='/usr/bin/python3', config='', name='server'):
+        """A virtual environment in the home folder, `python` a link; its program, a script."""
+        self.file('home', *top, 'pyvenv.cfg', text=config)
+        if python is not None:
+            self.link(python, *top, 'bin', 'python')
+        return self.program(*top, 'bin', name, text=f"#!{self.at(*top, 'bin', 'python')}\nimport server\n")
+
+    def suggested(self, command, shown=(), search=PATH, own=None):
+        found = contain.server_suggestions(command, search, self.home, shown, own=self.own if own is None else own)
+        self.assertTrue(all(not item['write'] for item in found), found)
+        self.assertEqual(found, contain.server_missing(command, search, self.home, self.own if own is None else own, shown))
+        return [os.path.relpath(item['path'], self.home) for item in found]
+
+    def refused(self, program, folders=(), own=None):
+        with self.assertRaises(contain.Refused) as raised:
+            contain.server_arguments(None, [{'path': path, 'write': False} for path in folders], self.home,
+                                     self.own if own is None else own, program, search=self.PATH)
+        self.assertEqual(raised.exception.reason, contain.UNSEEN)
+        return raised.exception
+
+    def test_a_program_of_a_virtual_environment_needs_the_environment_and_not_its_bin(self):
+        program = self.environment('proj', '.venv')
+        self.assertEqual(self.suggested(program), ['proj/.venv'])
+        folder = self.at('proj', '.venv')
+        refused = self.refused(program)
+        self.assertIn(f'command {program} lies in {folder}, which its sandbox hides; add {folder} to its sandbox',
+                      refused.sentence)
+        self.assertEqual(refused.folders, [{'path': folder, 'write': False}])
+        contain.server_arguments(None, refused.folders, self.home, self.own, program)
+        self.assertEqual(self.suggested(program, [folder]), [])
+        # With its `bin` alone the program is seen and is started; what it lacks is still known.
+        contain.server_arguments(None, [{'path': os.path.join(folder, 'bin'), 'write': False}], self.home, self.own, program)
+        self.assertEqual(self.suggested(program, [os.path.join(folder, 'bin')]), ['proj/.venv'])
+
+    def test_a_bin_with_no_environment_above_it_is_suggested_as_it_was(self):
+        self.assertEqual(self.suggested(self.program('proj', 'bin', 'server')), ['proj/bin'])
+
+    def test_an_interpreter_in_a_hidden_folder_is_suggested_beside_the_environment(self):
+        python = self.interpreter('.pyenv', 'versions', '3.12.4')
+        program = self.environment('a', python=python)
+        self.assertEqual(self.suggested(program), ['a', '.pyenv/versions/3.12.4'])
+        refused = self.refused(program)
+        self.assertIn(f"add {self.at('a')}, {self.at('.pyenv/versions/3.12.4')} to its sandbox", refused.sentence)
+        self.assertEqual(len(refused.folders), 2)
+        # One version of uv's, of several, and not all that uv keeps.
+        self.interpreter('.local', 'share', 'uv', 'python', 'cpython-3.11.9')
+        program = self.environment('b', python=self.interpreter('.local', 'share', 'uv', 'python', 'cpython-3.12.1'))
+        self.assertEqual(self.suggested(program), ['b', '.local/share/uv/python/cpython-3.12.1'])
+        # By a link of the minor version's name, beside it: the folder that holds both, since no link can be bound.
+        self.link('cpython-3.12.1', '.local', 'share', 'uv', 'python', 'cpython-3.12')
+        program = self.environment('c', python=self.at('.local/share/uv/python/cpython-3.12/bin/python3.12'))
+        self.assertEqual(self.suggested(program), ['c', '.local/share/uv/python'])
+
+    def test_an_interpreter_that_cannot_be_followed_is_found_by_the_environment_s_home_line(self):
+        python = self.interpreter('pythons', 'one')
+        config = f'include-system-site-packages = false\nhome = {os.path.dirname(python)}\n'
+        self.assertEqual(self.suggested(self.environment('gone', python='/nonexistent/python', config=config)),
+                         ['gone', 'pythons/one'])
+        copied = self.environment('copied', python=None, config=config)
+        self.program('copied', 'bin', 'python')
+        self.assertEqual(self.suggested(copied), ['copied', 'pythons/one'])
+
+    def test_an_environment_reached_by_a_link_needs_the_link_s_place_too(self):
+        self.environment('proj', 'env')
+        self.link(self.at('proj', 'env'), 'links', 'current')
+        self.assertEqual(self.suggested(self.at('links', 'current', 'bin', 'server')), ['links', 'proj/env'])
+        self.link('../proj/env/bin/server', 'bin', 'server')
+        self.assertEqual(self.suggested(self.at('bin', 'server')), ['bin', 'proj/env'])
+
+    def test_a_program_no_folder_may_show_is_said_to_need_a_folder_of_its_own(self):
+        """Never the home folder, `~/.local` or `~/.local/share`, wherever Tureen's own data is."""
+        config = self.environment()  # an environment that is the home folder itself
+        cases = [(config, self.home), (self.program('server'), self.home),
+                 (self.program('.local', 'server'), self.at('.local')),
+                 (self.program('.local', 'share', 'server'), self.at('.local', 'share'))]
+        self.environment('.local')
+        cases.append((self.at('.local', 'bin', 'server'), self.at('.local')))
+        for program, folder in cases:
+            with self.subTest(program=program):
+                self.assertEqual(self.suggested(program, own=()), [])
+                refused = self.refused(program, own=())
+                self.assertIn(f'command {program} lies in {folder}, which its sandbox hides and which cannot be added to it',
+                              refused.sentence)
+                self.assertIn('must lie in a folder of its own', refused.sentence)
+                self.assertEqual(refused.folders, [])
+        kept = self.file('data', 'tool')
+        self.assertEqual(self.suggested(kept), [])
+        self.assertEqual(self.refused(kept).folders, [])
+        self.assertEqual(self.refused(self.at('no', 'tool')).sentence, f"There is no folder at {self.at('no')}.")
+
+    def test_a_script_s_first_line_names_what_runs_it(self):
+        python = self.interpreter('pythons', 'one')
+        cases = [(f'#!{python} -s\n', ['tools', 'pythons/one']),
+                 ('#!/usr/bin/env python3.12\n', ['tools', 'pythons/one']),
+                 ('#!/usr/bin/env -S A=b python3.12 -u\n', ['tools', 'pythons/one']),
+                 (f'#!{python}', ['tools', 'pythons/one']),  # no line's end, and no more of it
+                 ('#!/usr/bin/env nothing-of-this-name\n', ['tools']), ('#!\n', ['tools']), ('', ['tools']),
+                 ('#!python3.12\n', ['tools']),
+                 (f"#!{python} {'x' * contain.FIRST_LINE}\n", ['tools'])]  # longer than the bound
+        for text, folders in cases:
+            with self.subTest(text=text[:60]):
+                program = self.program('tools', 'server', text=text)
+                self.assertEqual(self.suggested(program, search=os.path.dirname(python)), folders)
+        for data in (b'#!' + os.fsencode(python) + b'\xff\n', b'#!' + os.fsencode(python) + b'\0x\n', bytes(300)):
+            Path(program).write_bytes(data)
+            self.assertEqual(self.suggested(program), ['tools'])
+        os.unlink(program)
+        os.mkfifo(program)  # never waited on: only a regular file is read
+        self.assertEqual(self.suggested(program), ['tools'])
+
+    def test_what_pipx_uv_tool_and_npm_with_a_prefix_lay_out(self):
+        uv = self.interpreter('.local', 'share', 'uv', 'python', 'cpython-3.12.1')
+        for tool, python in ((('.local', 'share', 'pipx', 'venvs', 'one'), '/usr/bin/python3'),
+                             (('.local', 'share', 'uv', 'tools', 'two'), uv)):
+            self.link(self.environment(*tool, python=python, name=tool[-1]), '.local', 'bin', tool[-1])
+        self.assertEqual(self.suggested(self.at('.local/bin/one')), ['.local/bin', '.local/share/pipx/venvs/one'])
+        self.assertEqual(self.suggested(self.at('.local/bin/two')),
+                         ['.local/bin', '.local/share/uv/python/cpython-3.12.1', '.local/share/uv/tools/two'])
+        for package in ('three', '@scope/four'):
+            self.program('npm', 'lib', 'node_modules', package, 'dist', 'index.js', text='#!/usr/bin/env node\n')
+            name = os.path.basename(package)
+            self.link(f'../lib/node_modules/{package}/dist/index.js', 'npm', 'bin', name)
+            self.assertEqual(self.suggested(self.at('npm', 'bin', name)), ['npm/bin', f'npm/lib/node_modules/{package}'])
+
+    def test_a_toolchain_s_program_needs_the_toolchain_s_folder_as_before(self):
+        self.folder('home', '.nvm', 'versions', 'node', 'v22', 'lib', 'node_modules')
+        node = self.program('.nvm', 'versions', 'node', 'v22', 'bin', 'node')
+        self.assertEqual(self.suggested(node), ['.nvm/versions'])
+        self.assertEqual(self.suggested(self.program('.nvm', 'versions', 'node', 'v22', 'bin', 'server',
+                                                     text='#!/usr/bin/env node\n'), search=os.path.dirname(node)),
+                         ['.nvm/versions'])
+        self.assertEqual(self.suggested(self.program('.pyenv', 'shims', 'python3')), ['.pyenv'])
+        # Another place's script it runs needs the one version.
+        self.assertEqual(self.suggested(self.program('js', 'server', text='#!/usr/bin/env node\n'),
+                                        search=os.path.dirname(node)), ['js', '.nvm/versions/node/v22'])
+
+
 class LandlockTests(unittest.TestCase):
     """The Landlock rules under bubblewrap with the network on (WP-192), as data: the launcher in the arguments by
     ABI, the spec, the interpreter chosen or refused, the record and the words in each case."""

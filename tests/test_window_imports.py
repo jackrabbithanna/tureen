@@ -37,12 +37,12 @@ LATE = {
 # The modules the application's start imports, and the window's: its entry point, then the view side whole.
 STARTS = ['src.main', 'src.window_context', 'src.window_link', 'src.engine.client', 'src.startup']
 # What opening quick ask loads that the application's start has not: its own module and `chat_run`, whose request it
-# sends, with what that imports (the run's kinds, the tools' targets and questions, the command line's output for a
-# tool's words: the start has the command line's package already, for its names, `cli.names`; and the model's context,
+# sends, with what that imports (the run's kinds, the tools' targets and questions, what an outside tool's question names
+# (`subject`), the command line's output for a tool's words: the start has the command line's package already, for its names, `cli.names`; and the model's context,
 # `agent.context`, for the model manager's row of it, WP-323); no tab of the main window's and no view.
 QUICK_ASK_LOADS = ['src.chat_run', 'src.cli.output', 'src.engine.run', 'src.quick_ask', 'src.quick_model',
                    'src.run_derived', 'src.tools.executor', 'src.tools.questions', 'src.tools.running', 'src.tools.shared',
-                   'src.tools.target', 'src.tools.tureen']
+                   'src.tools.subject', 'src.tools.target', 'src.tools.tureen']
 
 SCRIPT = r'''
 import importlib, importlib.abc, json, sys, traceback

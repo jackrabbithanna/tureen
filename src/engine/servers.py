@@ -68,13 +68,18 @@ or changed so as to be on, nor tested, and one that is on all the same is `faile
 
 **Test** (`servers/test`, the window's): a job (`jobs`, cancelled by `jobs/cancel`) that starts the server as the
 call gives it, without keeping it, reads its tools, and ends it; its result is the tools found, its failure the
-server's error in words. Its log is its own, removed as it ends. A secret value is given as to `servers/add`, or
+server's error in words, and beside them, where a sign-in is what the server asks for, `errorData`'s `code`: `signIn`, or
+`header` for a server given an `Authorization` header, which is never signed in to (the words then say so); or `folders`,
+for a server in a sandbox that does not show what its program needs, with those `folders`, each `{path, write}` as
+`containedFolders` takes it (WP-460). Its log is its own, removed as it ends. A secret value is given as to `servers/add`, or
 `{"secret": true}` for one the server of `id` keeps, sent only while the test is of that server's own command and
 arguments, or address. Nothing is kept of the test but its list, in memory, for `servers/accept` to take:
 **accepting** (`servers/accept`) a test's list keeps it as the server's own and accepts every tool of it, only for the
-server tested (`id`) and while it is still what was tested (`_tried`: how it is reached, with what, and with which
-values, a secret one by its name alone); accepting tools by name accepts them as last read. Accepting leaves each
-tool's switch as it is; turning a tool on (`servers/setTool`) accepts it. **The log** (`servers/log`, the window's)
+server tested (`id`) and while it is still what was tested (`_tried`: how it is reached, in which sandbox, with what, and
+with which values, a secret one by its name alone); accepting tools by name accepts them as last read. Accepting leaves each
+tool's switch as it is; turning a tool on (`servers/setTool`) accepts it. **A tool trusted for chats** (`servers/trustTool`,
+the window's; WP-463) is one its server says nothing of and the person knows to change nothing: the call takes the
+fingerprint of what the person looked at, and accepts nothing. **The log** (`servers/log`, the window's)
 gives the end of a server's standard-error log as text, never its path (no call takes or returns a file path)."""
 import hashlib
 import json
@@ -93,15 +98,17 @@ from ..mcp import client as mcp_client
 from ..knowledge import image_mime
 from ..flatpak import in_flatpak, stdio_refused
 from ..mcp_servers import (CLIENT, NAME, NAME_LENGTH, PROGRAM, RESERVED, SECRET, TOKENS, ServerNotFound, ServerRefused,
-                           check, secret_names)
+                           TrustRefused, check, secret_names)
 from ..mcp import addresses
 from ..sent_files import PDF, is_pdf
 from ..tools import contain
 from ..tools.paths import home_folder, own_folders
+from ..tools.types import UNACCEPTED, chat_use, kept_chat_use
 from . import own
 from . import records as rec
 from .errors import (CredentialRefusedError, ServerNotFoundError, ServerReadError, SignInRefusedError,
-                     invalid)
+                     ToolTrustRefusedError, invalid)
+from .jobs import JobFailed
 
 log = logging.getLogger(__name__)
 
@@ -179,8 +186,9 @@ def _changes(kept: dict) -> list:
 def tools(listed: list, switches: list) -> list:
     """A server's tools as last read, and any the user set apart that the list no longer has, by name: each with its
     mark (`new`, `changed` or null), why the registry left it out (a code of `tools.mcp.LEFT_OUT`, or null), the
-    user's switch and trust level for it (null where the server's apply), what it says (`described`), and for a
-    changed one what changed (`changes`) and the description accepted (`acceptedDescription`)."""
+    user's switch and trust level for it (null where the server's apply), what it says (`described`), whether a chat may
+    use it, and why (`chat`, `tools.types.chat_use`), the `fingerprint` accepted, or null, and for a changed one what
+    changed (`changes`) and the description accepted (`acceptedDescription`)."""
     own_settings = {row['tool']: row for row in switches}
     found = {row['tool']: row for row in listed}
     made = []
@@ -189,7 +197,9 @@ def tools(listed: list, switches: list) -> list:
         one = {'name': name, 'mark': kept['mark'] if kept else None,
                'leftOut': kept['left_out'] if kept else None,
                'isEnabled': setting['is_enabled'] if setting else None,
-               'trust': setting['trust'] if setting else None}
+               'trust': setting['trust'] if setting else None,
+               'chat': kept_chat_use(kept) if kept else UNACCEPTED,
+               'fingerprint': kept['accepted'] if kept else None}
         one.update(described(kept['definition'] if kept else {'name': name}))
         changes = _changes(kept) if kept is not None else []
         if kept is not None and changes:
@@ -200,10 +210,11 @@ def tools(listed: list, switches: list) -> list:
 
 
 def _tried(row: dict) -> dict:
-    """What a test tried, as `servers/accept` compares it with the server (D2): how the server is reached and with
-    what, each environment value and header by its name, and by whether it is secret or else its value's SHA-256; a
+    """What a test tried, as `servers/accept` compares it with the server (D2): how the server is reached, its sandbox,
+    whose folders and network count only while it is on, and with what, each environment value and header by its name, and by whether it is secret or else its value's SHA-256; a
     secret value is never in it."""
     made = {field: row.get(field) for field in TRIED}
+    made.update({field: row.get(field) if row.get('contained') else None for field in SANDBOX})
     for part in SERVER_PARTS:
         made[part] = {name: 'secret' if value == SECRET
                       else hashlib.sha256(str(value).encode('utf-8', 'surrogatepass')).hexdigest()
@@ -305,7 +316,8 @@ class ServerCalls(own.Part):
         shown = [item['path'] for item in row['contained_folders']] + ([row['working_folder']]
                                                                      if row['working_folder'] else [])
         try:
-            return contain.server_suggestions(row['command'], search, self._places()[0], shown)
+            home, own = self._places()
+            return contain.server_suggestions(row['command'], search, home, shown, own=own)
         except OSError:
             log.exception('The folders to suggest for the server %s could not be found', row['id'])
             return []
@@ -584,7 +596,7 @@ class ServerCalls(own.Part):
                                         'command or address; enter its value to test this one.').format(name=name),
                                       (part, name))
         holder = self._holder()
-        trial_id = f'{kept_id or uuid.uuid4()}.test'  # its own log, never the held connection's
+        trial_id = f'{uuid.uuid4()}.test'  # its own log: never the held connection's, nor another trial's
         row = dict(made, id=trial_id, protocol_form=None, protocol_probed_at=None)
         secrets = _Secrets(self.storage.credentials, kept_id if same else None, given)
         tried = _tried(made)
@@ -608,6 +620,15 @@ class ServerCalls(own.Part):
                 found = {name: (definition, mcp_client.fingerprint(definition))
                          for name, definition in connection.tools().items()}
                 revision = connection.revision if connection.probed else None
+            except mcp_client.SignInNeeded as error:
+                from ..mcp.sign_in import header_words, signable
+                if signable(made):
+                    raise JobFailed(str(error), {'code': 'signIn'}) from None
+                raise JobFailed(header_words(made['name']), {'code': 'header'}) from None
+            except mcp_client.StartFailed as error:
+                if not error.folders:
+                    raise
+                raise JobFailed(str(error), {'code': 'folders', 'folders': error.folders}) from None
             finally:
                 if handler:
                     job.cancel.disconnect(handler)
@@ -620,8 +641,8 @@ class ServerCalls(own.Part):
                 tests[job.id] = (kept_id, tried, found, revision)
                 while len(tests) > TESTS_KEPT:
                     tests.popitem(last=False)
-            return {'tools': [dict(described(definition), name=name)
-                              for name, (definition, _fingerprint) in sorted(found.items())]}
+            return {'tools': [dict(described(definition), name=name, chat=chat_use(definition, mark, mark, None))
+                              for name, (definition, mark) in sorted(found.items())]}
         title = _('Testing the server {name}').format(name=made['name'])
         return self._out({'jobId': self.start_job(TEST_JOB, title, work)})
 
@@ -679,6 +700,23 @@ class ServerCalls(own.Part):
             self.write(change)
         except ServerNotFound:
             raise ServerNotFoundError(_('This server was removed.'), {'id': server_id}) from None
+        self._server_told(server_id)
+        return self._out({})
+
+    def trust_server_tool(self, params: Any) -> dict:
+        """`servers/trustTool`: trust a tool as read-only in chats, or no longer (`trusted`; WP-463), where its server says
+        nothing of it. `fingerprint` is that of the definition the person looked at, as `servers/get` gave it. It accepts
+        nothing and changes neither the tool's switch nor its trust level. ToolTrustRefusedError, in words, for one that cannot
+        be trusted; to take the trust back is never refused."""
+        params = own.params('servers/trustTool', self._in(params))
+        server_id = params['id']
+        store = self.server_store
+        try:
+            self.write(lambda: store.trust_for_chats(server_id, params['tool'], params['fingerprint'], params['trusted']))
+        except ServerNotFound:
+            raise ServerNotFoundError(_('This server was removed.'), {'id': server_id}) from None
+        except TrustRefused as refused:
+            raise ToolTrustRefusedError(str(refused), {'id': server_id, 'code': refused.code}) from None
         self._server_told(server_id)
         return self._out({})
 
@@ -902,7 +940,10 @@ class ServerCalls(own.Part):
         try:
             begun = sign_ins.start(row)
         except SignInFailed as failed:
-            raise SignInRefusedError(str(failed), {'id': server_id, 'code': failed.code}) from None
+            data = {'id': server_id, 'code': failed.code}
+            if failed.other is not None:
+                data['server'] = failed.other
+            raise SignInRefusedError(str(failed), data) from None
         return self._out({'site': begun.site, 'opens': begun.address})
 
     def give_up_sign_in(self, params: Any) -> dict:

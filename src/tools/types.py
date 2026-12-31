@@ -209,6 +209,10 @@ READ_DOCUMENT = 'read_document'
 # of an answer about it name beside the server, a name no tool of a server's is taken by (`executor._facts`).
 READ_RESOURCE = 'read_resource'
 RESOURCE_RULE = 'tureen:read_resource'
+# The two that give a skill's text, an agent's run's alone (`agent.skill_tools`, WP-299), and the media type of a skill's file
+# they store (WP-455): a text like any other to whoever puts it in, and another author's to who shows it to a model.
+LOAD_SKILL, READ_SKILL_FILE = 'load_skill', 'read_skill_resource'
+SKILL_MEDIA = 'text/plain; tureen=skill'
 # The two that keep something in the library (`tools.collections`, WP-370).
 CREATE_COLLECTION, ADD_TO_COLLECTION = 'create_collection', 'add_to_collection'
 # The one that sends the person a desktop notification (`tools.notify`, WP-372).
@@ -219,6 +223,9 @@ REMEMBER, RECALL, FORGET = 'remember', 'recall', 'forget'
 CREATE_SKILL = 'create_skill'
 # Tureen's own tools that no outside MCP client's run has, an agent's that one started among them, whatever its record names.
 NEVER_OUTSIDE = (READ_RESOURCE, CREATE_COLLECTION, ADD_TO_COLLECTION, NOTIFY, REMEMBER, RECALL, FORGET, CREATE_SKILL)
+# The tools whose arguments are their own text (`Tool.as_written`) that a step of a recipe may name, by name, for a window
+# that saves a run's calls as steps (`agent.saving`).
+AS_WRITTEN = (CREATE_COLLECTION, ADD_TO_COLLECTION, NOTIFY)
 # Where each resource `read_resource` stored came from, by its handle, in the result's `facts`: `{handle: {server, address}}`,
 # both as a person is shown them.
 STORED_FROM = 'storedFrom'
@@ -245,7 +252,7 @@ CARRIED_SCHEMA = dict(object_schema({
 
 @dataclass
 class ToolResult:
-    """The one result every tool returns. The model sees `summary` and `structured`, the timeline `content`
+    """The one result every tool returns. The model sees `summary` and `structured` (unless `once`), the timeline `content`
     (MCP content parts), an MCP client `content`, `structured` and whether there is an `error`. `facts` are what the
     record keeps of the call beside its words, in the result's metadata as they are, whatever its ending, and no model
     reads them (`shell`'s exit code and where it ran)."""
@@ -264,6 +271,12 @@ class ToolResult:
     # the summary already gives what fits of a structured part too large to give whole, with its handle and how to
     # read the rest (`search_collection`): the executor adds no note of its own
     told: bool = False
+    # the summary already is the structured value, whole, or cut with its handle and how to read on (`tools.mcp`, a server
+    # that gave the same as text and as data): the executor adds no copy of the value, and the record keeps it
+    once: bool = False
+    # an outside server answered the call, with a result or an error of its own, so what was put into its text reached it
+    # (`tools.mcp`): the executor then says to the model what that was
+    arrived: bool = False
 
 
 # The mark a result keeps in its `facts` when its call only waited and nothing it waited for came (`wait_agent` whose
@@ -424,6 +437,51 @@ class Caller:
     plan_search: bool = False  # the host's search permit needs the plan's terms
 
 
+# Whether a chat may use an outside server's tool, and why (`chat_use`): its server marks it read-only; its server says
+# nothing of it and the person trusts it as read-only for chats. Or why not: its server says nothing and the person has not
+# trusted it, which they may; its server says it is not read-only or that it destroys, or says it in no form Tureen reads,
+# which nobody may override; it is not accepted as it now is.
+MARKED, TRUSTED, UNMARKED, REFUSED, UNACCEPTED = 'marked', 'trusted', 'unmarked', 'refused', 'unaccepted'
+CHAT_USES = (MARKED, TRUSTED, UNMARKED, REFUSED, UNACCEPTED)
+
+
+def chat_use(definition: Any, fingerprint: Optional[str], accepted: Optional[str], trusted: Optional[str]) -> str:
+    """Whether a chat may use an outside tool, and why (one of `CHAT_USES`), from its `definition` as last read, that
+    definition's `fingerprint`, the one the person `accepted` and the one they `trusted` for chats (step 24, WP-463). The
+    one place that decides it. A null says nothing, as `client.fingerprint` has it."""
+    if fingerprint is None or accepted != fingerprint:
+        return UNACCEPTED
+    annotations = definition.get('annotations') if isinstance(definition, Mapping) else False
+    if annotations is None:
+        annotations = {}
+    if not isinstance(annotations, Mapping):
+        return REFUSED
+    reads, destroys = annotations.get('readOnlyHint'), annotations.get('destructiveHint')
+    if reads is not None:
+        return MARKED if reads is True else REFUSED
+    if destroys is not None and destroys is not False:
+        return REFUSED
+    return TRUSTED if trusted == accepted else UNMARKED
+
+
+def kept_chat_use(kept: Mapping, accepted: bool = False) -> str:
+    """`chat_use` of a tool as the server list keeps it (`McpServerDatabase.tool_list`); with `accepted`, as it would be were
+    it accepted as it now is."""
+    return chat_use(kept['definition'], kept['fingerprint'], kept['fingerprint'] if accepted else kept['accepted'],
+                    kept['trusted'])
+
+
+def chat_may_choose(tool: Any) -> bool:
+    """Whether a chat may choose `tool`, a registered tool or its entry in `tools/list`: any of Tureen's own, and an outside
+    server's only as `chat_use` says, asked of the store now for a tool (`tools.mcp.OutsideTool.chat_use`) and given in the
+    entry (`outside.chat`). What a chat's request is refused for, its switches, what it is offered and `find_tools` finds in
+    it, what it is told is switched off and the class of its calls go by it."""
+    if isinstance(tool, Mapping):
+        outside = tool.get('outside')
+        return not isinstance(outside, Mapping) or outside.get('chat') in (MARKED, TRUSTED)
+    return getattr(tool, 'server_id', None) is None or tool.chat_use() in (MARKED, TRUSTED)
+
+
 @dataclass
 class ToolContext:
     """What a tool is handed for a call. Each part may be absent, as in a test.
@@ -456,6 +514,9 @@ class ToolContext:
     place of the one before and is kept for a tool of `Tool.live_output` alone. With a reply go `thinking`, whether the
     model has only reasoned so far, and `last` on its end. It may be called from any thread, and as often as the tool
     likes: what reaches the run's log is thinned.
+
+    `kind` is the run's kind (`chat`, `agent`, `recipe`, `tool`): an outside tool's class in a chat goes by whether a chat
+    may use it, and in any other run by its server's mark alone (`tools.mcp.OutsideTool.risk`).
 
     `folders` are the run's folders (`paths.Folders`): its working folder, the granted folders it may reach with their
     trust levels, and Tureen's own folders; `folders.where(path)` says where a path lies. The executor fills it from
@@ -527,6 +588,7 @@ class ToolContext:
     commands: Any = None  # the run's kept commands as this agent reaches them (`tools.running.Commands`)
     reads_results: bool = False  # the run has `read_result` on
     reads_resources: bool = False  # the run has `read_resource` on
+    kind: Optional[str] = None  # the run's kind
     result_bytes: Optional[int] = None  # the most the calling model reads of one result, in bytes
     context_known: bool = False  # `result_bytes` follows a context the calling model is known to be loaded with
     planning: bool = False  # the run plans first and its plan is not approved (WP-285): commands hold its folders read-only
@@ -631,7 +693,8 @@ class Tool:
     a function, and a call of it is never run. `unasked` marks a tool of an agent's loop's own that changes nothing but
     the run's own record (`update_plan`, WP-265; `write_plan`, WP-330; `draw_diagram`, WP-401; `ask_user`, WP-290): the policy lets its call
     run unasked, before the limits (`policy.BY_OWN`), and the executor does not count it toward Maximum tool calls. `as_written` marks a tool
-    whose arguments are its own text (`create_skill`, WP-312): no `{{handle}}` in them is replaced, so that what the log
+    whose arguments are its own text (`create_skill`, WP-312): no `{{handle}}` in them is replaced and no kept form
+    (`{{=text#1}}`) loses its `=`, so that what the log
     has of a call, which a question's card shows, is what the tool gets. `declined`, where given, is what the model reads
     of a call a person answered no to, in place of the executor's words. `withheld` marks a tool that is never offered,
     though a call of it is known and ends in the tool's own words (a sub-agent's `write_plan`, WP-330). `in_turn` marks a

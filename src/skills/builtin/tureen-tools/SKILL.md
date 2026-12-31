@@ -27,6 +27,7 @@ You may have some of these tools and not others. Use only those among your tools
 | Tell the person something before you are done | `notify` |
 | Read on in a result that was too large | `read_result` |
 | Find a tool of an outside server that is not listed | `find_tools` |
+| Call a tool that `find_tools` found | `call_tool` |
 
 Do yourself what you can do yourself. Another model costs time, and on a paid host money.
 
@@ -90,7 +91,7 @@ Say in your answer which document a fact came from.
 
 ## Find an outside tool
 
-If you have `find_tools`, some tools of outside servers are not listed, because there are many. Say in `find_tools.query` what the tool is to do, in a few words, such as "create an issue". The tools it finds are among your tools from your next step, to be called by their names. It matches words only: when nothing is found, try others.
+If you have `find_tools`, some tools of outside servers are too many to list. Give in `find_tools.query` the tool's name, or a few words on what it is to do, such as "create an issue". It gives each tool's name, description and parameters. Call the tool through `call_tool`: its name in `call_tool.name`, and in `call_tool.arguments` an object with what its parameters ask for. A tool found stays found: do not search for it again. Its result comes once, also where its server sent it both as text and as data.
 
 ## Pass results on
 
@@ -98,6 +99,7 @@ What a tool makes is kept for the whole session under a handle: a kind and a num
 
 - **As text:** `{{text#1}}` inside any text argument. The whole text takes its place.
 - **Part of a result:** a path after the handle, such as `{{text#1.title}}`, `{{decision#2.answers.urgent.answer}}` or `{{passages#4.hits[0].text}}`.
+- **The braces themselves:** `{{=text#1}}`, with a path or without. It arrives as `{{text#1}}` and nothing is put in. Write it so in a text that explains handles.
 - **As a file:** `{"ref": "image#3"}`, where the argument takes an image. An image cannot be put into text.
 
 A result too large for you is stored whole, and a note says how to read on. Then:
@@ -105,6 +107,8 @@ A result too large for you is stored whole, and a note says how to read on. Then
 1. If only another tool needs it, pass the handle on and do not read it.
 2. If you need part of it, call `read_result` with the handle in `read_result.result`. For stored JSON, name the part in `read_result.path`, such as "hits[3].text"; for text, begin at `read_result.offset`. Each page that is not the last gives the offset to go on from.
 3. If you do not have `read_result`, have another model summarize it: put the handle in `generate_text.prompt`.
+
+A skill you loaded has a handle too, and so has each file of it you read: `{{text#1}}` passes the whole file on unchanged, the braces in it too.
 
 A handle is not a file's path: no tool that reads files takes it.
 

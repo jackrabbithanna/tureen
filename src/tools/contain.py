@@ -154,8 +154,16 @@ keeps the network and, with it, services on this computer, unless its switch is 
 hides, a `.git`) is refused, in words, as it is
 saved and again as the server starts; so is a command that would not be seen inside, under a hidden folder that no
 folder of the server's shows, before anything is started. `server_suggestions` offers, for the user to confirm, the
-folder a command under the home folder lies in and the folders its toolchain keeps in the home folder
+folders the command's program needs and the folders its toolchain keeps in the home folder
 (`SERVER_BIND_BACKS`, by `BIND_BACKS`' names and the caches each writes); nothing is bound until confirmed.
+*What a program needs* (`server_needs`, WP-460) is one rule, for what is suggested, for the words of a refused start and
+for what a failed one lacked (`server_missing`). Every link on the way to the program is looked at, and where the way
+ends: a program in a virtual environment (a `bin` beside a `pyvenv.cfg`) needs the environment's folder, one in a
+toolchain's folder that folder, one in an npm package the package's folder, any other its own. So is what runs it: the
+environment's `python`, or the program a script's first line names (`FIRST_LINE` bytes at most), needs its installation's
+folder, the one with its libraries. A link to a folder needs the folder it lies in, since a link's own path cannot be
+bound. Never the home folder, `~/.local` or `~/.local/share` (`NEVER_WHOLE`), nor what `server_folder_fault` refuses: a
+program only such a folder would show cannot run in a sandbox where it lies, and the words say so.
 `server_sandbox_words` says, in words, why servers cannot run contained here, where the start-up check found so.
 
 What the model reads is English; what a person reads is translated.
@@ -308,6 +316,11 @@ BIND_BACKS = (
 )
 
 
+# Never shown whole for the sake of a program in them: these under the home folder, and the home folder itself.
+NEVER_WHOLE = ('.local', '.local/share')
+# The most read of a script's first line, as the kernel reads it, and of a `pyvenv.cfg`; the most links followed.
+FIRST_LINE, CONFIG_BYTES, MOST_LINKS = 256, 4096, 40
+PYTHONS = re.compile(r'(python|pypy)[0-9.]*t?')
 # Where a contained server with no working folder starts: the sandbox's own empty `/tmp`.
 SERVER_CWD = '/tmp'
 # What a server's command needs from the home folder (C32, for servers): (the commands, by name; the names in
@@ -369,11 +382,12 @@ class Rules(NamedTuple):
 class Refused(Exception):
     """A folder in which commands cannot be contained: the words, in English, are for the model and the log;
     `sentence` is a person's, translated; `reason` is one of `NO_FOLDER`, `TOO_LARGE`, `TOO_LINKED`, `STOPPED`,
-    `HIDES`, `GIT`, `OWN`, `CHANGED`, `UNREADABLE`, `SOCKETS`, `TOO_GUARDED`."""
+    `HIDES`, `GIT`, `OWN`, `CHANGED`, `UNREADABLE`, `SOCKETS`, `TOO_GUARDED`, `UNSEEN`; `folders`, for a server's
+    program that would not be seen, those to add to its sandbox (`server_missing`)."""
 
-    def __init__(self, words: str, reason: str, sentence: str = ''):
+    def __init__(self, words: str, reason: str, sentence: str = '', folders: Iterable[dict] = ()):
         super().__init__(words)
-        self.reason, self.sentence = reason, sentence or words
+        self.reason, self.sentence, self.folders = reason, sentence or words, list(folders)
 
 
 @dataclass(frozen=True)
@@ -459,6 +473,33 @@ class System:
 
     def real_path(self, path: str) -> str:
         return os.path.realpath(path)
+
+    def link(self, path: str) -> Optional[str]:
+        """What the link at `path` says; None where there is no link."""
+        try:
+            return os.readlink(path)
+        except OSError:
+            return None
+
+    def names(self, path: str) -> list:
+        """What the folder `path` holds; nothing where it cannot be listed."""
+        try:
+            return os.listdir(path)
+        except OSError:
+            return []
+
+    def start(self, path: str, most: int) -> bytes:
+        """The first `most` bytes of the regular file at `path`; none of anything else."""
+        try:
+            fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK | os.O_CLOEXEC)
+        except (OSError, ValueError):
+            return b''
+        try:
+            return os.read(fd, most) if stat.S_ISREG(os.fstat(fd).st_mode) else b''
+        except OSError:
+            return b''
+        finally:
+            os.close(fd)
 
     def landlock_abi(self) -> int:
         """The kernel's Landlock ABI, by Landlock's own call for it (it makes nothing); 0 where the kernel, or a
@@ -657,25 +698,164 @@ def _toolchain_folders(home: str) -> list:
             for _commands, names, caches in SERVER_BIND_BACKS for name in (*names, *caches)]
 
 
-def _holder(path: str, home: str) -> str:
-    """The folder to show for a program at `path` under the home folder: a toolchain's that holds it, else its own."""
-    return next((folder for folder in _toolchain_folders(home) if paths.within(path, folder)), os.path.dirname(path))
+class Place(NamedTuple):
+    """A path met on the way to a program: a link, or where the way ends. `through`: a link to a folder on the way."""
+    path: str
+    through: bool = False
+
+
+class Needs(NamedTuple):
+    """What a server's program needs shown (`server_needs`): `folders`, read-only; `hidden`, the first of its places the
+    sandbox hides and none of its folders shows, and `barred`, the first of those whose folder may not be given, with
+    that folder."""
+    folders: list
+    hidden: Optional[str]
+    barred: Optional[tuple]
+
+
+def _way(path: str, system: System) -> list:
+    """Each link met on the way to `path`, at its own place, and last where the way ends."""
+    met: list = []
+    at, left = '/', path.split('/')
+    while left and len(met) < MOST_LINKS:
+        part = left.pop(0)
+        if part in ('', '.', '..'):
+            at = os.path.dirname(at) if part == '..' else at
+            continue
+        at = os.path.join(at, part)
+        target = system.link(at)
+        if target is not None:
+            met.append(Place(at, any(left)))
+            at, left = '/' if target.startswith('/') else os.path.dirname(at), target.split('/') + left
+    return [*met, Place(system.real_path(path))]
+
+
+def _environment(path: str, system: System) -> Optional[str]:
+    """The folder of the Python virtual environment whose program `path` is, or None."""
+    folder = os.path.dirname(path)
+    top = os.path.dirname(folder)
+    inside = os.path.basename(folder) in ('bin', 'Scripts') and system.exists(os.path.join(top, 'pyvenv.cfg'))
+    return top if inside else None
+
+
+def _installation(path: str, system: System) -> Optional[str]:
+    """The folder of the one installation the interpreter at `path` is of: that of its `bin`, where its libraries lie
+    beside it; None for any other program."""
+    folder = os.path.dirname(path)
+    top = os.path.dirname(folder)
+    if os.path.basename(folder) != 'bin':
+        return None
+    held = [name for lib in ('lib', 'lib64') for name in system.names(os.path.join(top, lib))]
+    return top if any(name == 'node_modules' or PYTHONS.fullmatch(name) for name in held) else None
+
+
+def _package(path: str) -> Optional[str]:
+    """The folder of the npm package installed on its own that holds `path`: the outermost `node_modules/NAME`, or
+    `node_modules/@SCOPE/NAME`, where its own packages lie too."""
+    above, inside, rest = path.partition('/node_modules/')
+    names = rest.split('/')
+    count = 2 if names[0].startswith('@') else 1
+    return above + inside + '/'.join(names[:count]) if inside and len(names) > count else None
+
+
+def _script_runner(path: str, search: str, system: System) -> Optional[str]:
+    """The program the first line of the script at `path` names, one named to `env` looked for in `search`; None where
+    there is no such line, it is longer than `FIRST_LINE` or is not text."""
+    data = system.start(path, FIRST_LINE)
+    line, ended, _rest = data.partition(b'\n')
+    if not line.startswith(b'#!') or not ended and len(data) == FIRST_LINE:
+        return None
+    try:
+        words = line[2:].decode('utf-8').split()
+    except UnicodeDecodeError:
+        return None
+    if words and os.path.basename(words[0]) == 'env':
+        named = next((word for word in words[1:] if not word.startswith('-') and '=' not in word), None)
+        found = command_path(named, search) if named and '\0' not in named else None
+    else:
+        found = words[0] if words else None
+    return found if found and os.path.isabs(found) and '\0' not in found else None
+
+
+def _python_of(folder: str, system: System) -> str:
+    """The interpreter of the virtual environment `folder`: its `python`, or, where that leads nowhere or is a copy of
+    its own, one in the folder the `home` line of its `pyvenv.cfg` names."""
+    python = os.path.join(folder, 'bin', 'python')
+    real = system.real_path(python)
+    if not paths.within(real, folder) and system.runnable(real):
+        return python
+    for line in system.start(os.path.join(folder, 'pyvenv.cfg'), CONFIG_BYTES).decode('utf-8', 'replace').splitlines():
+        name, _equals, value = line.partition('=')
+        if name.strip().lower() == 'home' and os.path.isabs(value.strip()) and '\0' not in value:
+            return os.path.join(value.strip(), 'python')
+    return python
+
+
+def server_needs(program: str, search: str, home: str, own: Iterable[str], shown: Iterable[str] = (),
+                 system: Optional[System] = None) -> Needs:
+    """What the program at `program` needs of what a server's sandbox hides (see the module): its folders, each that may
+    be given, none inside another, whether or not the server's folders `shown` show it. `search` is the server's `PATH`."""
+    system = system or System()
+    own, shown = tuple(own), tuple(shown)
+    hides = (home, '/tmp', '/run', SNAP_DATA, *own)
+    never = (home, *(os.path.join(home, under) for under in NEVER_WHOLE))
+
+    def may(folder: str) -> bool:
+        return folder not in never and server_folder_fault(folder, home, own) is None
+
+    def holder(place: Place, runner: bool) -> str:
+        environment = _environment(place.path, system)
+        if environment is not None:
+            return environment
+        if runner and place.through:
+            return os.path.dirname(place.path)
+        installation = _installation(place.path, system) if runner and system.link(place.path) is None else None
+        if installation is not None and may(installation):
+            return installation
+        toolchain = next((folder for folder in _toolchain_folders(home) if paths.within(place.path, folder)), None)
+        return toolchain or _package(place.path) or os.path.dirname(place.path)
+    made: list = []
+    hidden = barred = None
+    way = _way(program, system)
+    for place in way:
+        if not _under(place.path, hides):
+            continue
+        folder = holder(place, PYTHONS.fullmatch(os.path.basename(way[-1].path)) is not None)
+        if may(folder):
+            made.append(folder)
+        if not _under(place.path, shown) or _under(place.path, own):
+            hidden = hidden or place.path
+            barred = barred or (None if may(folder) else (place.path, folder))
+    runners = [_script_runner(way[-1].path, search, system)]
+    found = [_environment(place.path, system) for place in (*way, *(_way(runners[0], system) if runners[0] else ()))]
+    runners += [_python_of(folder, system) for folder in dict.fromkeys(found) if folder is not None]
+    for path in dict.fromkeys(runners):
+        made += [folder for place in (_way(path, system) if path else ()) if _under(place.path, hides)
+                 for folder in (holder(place, True),) if may(folder)]
+    return Needs(_tops(made), hidden, barred)
+
+
+def server_missing(program: str, search: str, home: str, own: Iterable[str], shown: Iterable[str] = (),
+                   system: Optional[System] = None) -> list:
+    """The folders the program at `program` needs (`server_needs`) that none of `shown` shows, each `{"path", "write"}`,
+    read-only."""
+    shown = tuple(shown)
+    needs = server_needs(program, search, home, own, shown, system)
+    return [{'path': path, 'write': False} for path in needs.folders if not _under(path, shown)]
 
 
 def server_suggestions(command: str, search: str, home: str, folders: Iterable[str] = (),
-                       system: Optional[System] = None) -> list:
+                       system: Optional[System] = None, own: Iterable[str] = ()) -> list:
     """The folders to suggest for a server's sandbox, each `{"path", "write"}`, that exist and that none of its
-    `folders` already shows: for a `command` (looked for in `search`, a `PATH`) that lies under the home folder, the
-    folder it lies in, read-only (a toolchain's, where one holds it); and for a command `SERVER_BIND_BACKS` names, its
-    toolchain's folders, read-only, and the folders it writes its downloads to, writable."""
+    `folders` already shows: those the program of its `command` (looked for in `search`, a `PATH`) needs, read-only
+    (`server_needs`); and for a command `SERVER_BIND_BACKS` names, its toolchain's folders, read-only, and the folders it
+    writes its downloads to, writable. None that Tureen's `own` folders bar."""
     system = system or System()
     kept = [path for path in folders]
     found = command_path(command, search)
     made: list = []
     if found is not None and os.path.isabs(found):
-        for path in dict.fromkeys((found, system.real_path(found))):
-            if paths.within(path, home) and path != home:
-                made.append((_holder(path, home), False))
+        made += [(path, False) for path in server_needs(found, search, home, own, kept, system).folders]
     names = {os.path.basename(command), *([os.path.basename(found)] if found else [])}
     named = {name: under for name, _markers, under in BIND_BACKS}
     for commands, programs, caches in SERVER_BIND_BACKS:
@@ -683,21 +863,24 @@ def server_suggestions(command: str, search: str, home: str, folders: Iterable[s
             made += [(os.path.join(home, named[name]), False) for name in programs]
             made += [(os.path.join(home, cache), True) for cache in caches]
     suggested: dict = {}
+    read = [path for path, write in made if not write]
     for path, write in made:
-        if path not in suggested and system.is_dir(path) and not _under(path, kept):
+        if path not in suggested and system.is_dir(path) and not _under(path, kept) and (
+                write or not _under(path, [other for other in read if other != path and system.is_dir(other)])):
             suggested[path] = write
     return [{'path': path, 'write': write} for path, write in suggested.items()]
 
 
 def server_arguments(working: Optional[str], folders: Iterable[dict], home: str, own: Iterable[str],
-                     program: str, system: Optional[System] = None, network: bool = True) -> list:
+                     program: str, system: Optional[System] = None, network: bool = True, search: str = '') -> list:
     """The arguments that start a stdio MCP server contained (see the module), its program and arguments to follow:
     its `working` folder (resolved; None for none, then it starts in `SERVER_CWD`) writable, its further `folders`
     (`{"path", "write"}`, resolved) as each says, `home` hidden, Tureen's `own` folders hidden, the network on unless
     `network` is off (the server's switch, WP-224: then `--unshare-net`, and `/etc/resolv.conf`'s target is not bound).
     Refused, in words for a person (`Refused.sentence`), for a folder that may not be given (`server_folder_fault`,
     then `fit`), a folder that a link now stands in place of, or a `program` (as it is found, and as its links lead)
-    that the sandbox would hide, before anything is started."""
+    that the sandbox would hide, before anything is started: with the folders to add, all it needs, where some may be
+    (`Refused.folders`; `search` is the server's `PATH`)."""
     system = system or System()
     own = tuple(own)
     grants = [paths.Grant(working, 'trusted')] if working else []
@@ -712,13 +895,21 @@ def server_arguments(working: Optional[str], folders: Iterable[dict], home: str,
     except Refused as refused:
         raise Refused(refused.sentence, refused.reason, refused.sentence) from None
     shown = [grant.path for grant in grants]
-    hidden = [home, '/tmp', '/run', SNAP_DATA, *own]
-    for path in dict.fromkeys((program, system.real_path(program))):
-        if _under(path, hidden) and (not _under(path, shown) or _under(path, own)):
-            folder = _holder(path, home) if paths.within(path, home) else os.path.dirname(path)
-            words = _('The server’s command {command} lies in {folder}, which its sandbox hides; add {folder} to its '
-                      'sandbox, read-only, to run it there.').format(command=path, folder=folder)
-            raise Refused(words, UNSEEN, words)
+    needs = server_needs(program, search, home, own, shown, system)
+    if needs.barred is not None:
+        path, folder = needs.barred
+        words = _('There is no folder at {path}.').format(path=folder) if not os.path.isdir(folder) else \
+            _('The server’s command {command} lies in {folder}, which its sandbox hides and which cannot be added to it. '
+              'To run in a sandbox, the command must lie in a folder of its own and be given by its full path there.'
+              ).format(command=path, folder=folder)
+        raise Refused(words, UNSEEN, words)
+    if needs.hidden is not None:
+        missing = [path for path in needs.folders if not _under(path, shown)]
+        folder = next(path for path in needs.folders if paths.within(needs.hidden, path))
+        words = _('The server’s command {command} lies in {folder}, which its sandbox hides; add {folders} to its '
+                  'sandbox, read-only, to run it there.').format(command=needs.hidden, folder=folder,
+                                                                 folders=', '.join(missing))
+        raise Refused(words, UNSEEN, words, [{'path': path, 'write': False} for path in missing])
     try:
         _still(call, [], Scan())
     except Refused as refused:

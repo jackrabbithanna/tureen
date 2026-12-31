@@ -771,9 +771,8 @@ class Missing(contain.System):
         return False if path == contain.BWRAP else super().exists(path)
 
 
-class ServerTests(RealCase):
-    """The scripted MCP server run contained (WP-188): its pipes through bubblewrap, what it sees, and its ending.
-    Every server here ends by itself within its script's `life`, and its child within its own."""
+class ServerCase(RealCase):
+    """The scripted MCP server run contained. Every server ends by itself within its script's `life`."""
 
     def setUp(self):
         super().setUp()
@@ -806,6 +805,11 @@ class ServerTests(RealCase):
             if len(lines) >= least or time.monotonic() > deadline:
                 return lines
             time.sleep(0.05)
+
+
+class ServerTests(ServerCase):
+    """The scripted MCP server run contained (WP-188): its pipes through bubblewrap, what it sees, and its ending, that of
+    a child of its own among it."""
 
     def test_it_answers_initialize_its_list_and_a_call_through_the_sandbox(self):
         tools = [{'name': 'echo', 'description': 'Says hello.', 'inputSchema': {'type': 'object'}}]
@@ -919,6 +923,114 @@ class ServerTests(RealCase):
             connection.start()
         self.assertIn('ended before it finished starting (exit status 3)', str(failed.exception))
         self.assertIn('It was started in a sandbox', str(failed.exception))
+
+
+class LayoutTests(ServerCase):
+    """What a server's program needs shown (WP-460), in the real sandbox: the scripted server started from layouts made by
+    hand, as an environment, `pipx`, `uv tool` and npm with a prefix make them, with the folders the rule names alone.
+    Nothing is installed: an environment is a `pyvenv.cfg`, a `bin` and a module in its `site-packages`."""
+
+    def written(self, path, text, runs=False) -> str:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        Path(path).write_text(text)
+        if runs:
+            os.chmod(path, 0o755)
+        return path
+
+    def environment(self, *parts, python=PYTHON) -> str:
+        """A virtual environment in the stand-in home folder; its program, which runs a module of its own."""
+        top = os.path.join(self.home, *parts)
+        self.written(os.path.join(top, 'pyvenv.cfg'), f'home = {os.path.dirname(python)}\n')
+        version = os.path.basename(os.path.realpath(PYTHON))
+        self.written(os.path.join(top, 'lib', version, 'site-packages', 'scripted_module.py'),
+                     f'import runpy\nrunpy.run_path({SCRIPT!r}, run_name="__main__")\n')
+        os.makedirs(os.path.join(top, 'bin'))
+        os.symlink(python, os.path.join(top, 'bin', 'python'))
+        return self.written(os.path.join(top, 'bin', 'server'),
+                            f'#!{top}/bin/python\nimport scripted_module\n', True)
+
+    def interpreter(self, *parts) -> str:
+        """A stand-in for an interpreter installed in the home folder: it runs nothing where its libraries are missing, and
+        the script it is given with that script's environment."""
+        top = os.path.join(self.home, *parts)
+        self.written(os.path.join(top, 'lib', 'python3.12', 'os.py'), '')
+        return self.written(os.path.join(top, 'bin', 'python3.12'), f'#!/bin/sh\n[ -e {top}/lib/python3.12/os.py ] || '
+                            f'{{ echo no libraries >&2; exit 9; }}\n'
+                            'export PYTHONPATH="$(dirname "$(readlink -f "$1")")"/../lib/'
+                            f'{os.path.basename(os.path.realpath(PYTHON))}/site-packages\nexec {PYTHON} "$@"\n', True)
+
+    def linked(self, target, *parts) -> str:
+        path = os.path.join(self.home, *parts)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        os.symlink(target, path)
+        return path
+
+    def tried(self, command, *folders):
+        """The server started with these folders of the home folder alone; what its failure names, None where it started."""
+        shown = [{'path': os.path.join(self.home, folder), 'write': False} for folder in folders]
+        connection = self.connect(self.server({}, command=command, arguments=[json.dumps({'life': 15})],
+                                              contained_folders=shown))
+        try:
+            connection.start()
+        except mcp_client.StartFailed as failed:
+            self.assertTrue(all(not item['write'] for item in failed.folders))
+            return [os.path.relpath(item['path'], self.home) for item in failed.folders]
+        finally:
+            connection.close()
+        return None
+
+    def log(self) -> str:
+        return Path(mcp_client.log_path(self.data, 'scripted')).read_text()
+
+    def test_an_environment_s_program_runs_with_the_environment_shown_and_not_with_its_bin_alone(self):
+        program = self.environment('proj', '.venv')
+        self.assertEqual(self.tried(program), ['proj/.venv'])  # refused before it started
+        self.assertEqual(self.tried(program, 'proj/.venv/bin'), ['proj/.venv'])  # started, and failed inside
+        self.assertIn("No module named 'scripted_module'", self.log())
+        self.assertIsNone(self.tried(program, 'proj/.venv'))
+
+    def test_an_environment_s_program_runs_with_its_hidden_interpreter_s_installation_shown(self):
+        program = self.environment('env', python=self.interpreter('.pyenv', 'versions', '3.12.4'))
+        needed = ['env', '.pyenv/versions/3.12.4']
+        self.assertEqual(self.tried(program), needed)
+        self.assertEqual(self.tried(program, 'env'), needed[1:])
+        self.assertEqual(self.tried(program, 'env', '.pyenv/versions/3.12.4/bin'), needed[1:])
+        self.assertIn('no libraries', self.log())
+        self.assertIsNone(self.tried(program, *needed))
+
+    def test_what_pipx_makes_runs_with_the_folders_named(self):
+        self.linked(self.environment('.local', 'share', 'pipx', 'venvs', 'one'), '.local', 'bin', 'one')
+        needed = self.tried(os.path.join(self.home, '.local', 'bin', 'one'))
+        self.assertEqual(needed, ['.local/bin', '.local/share/pipx/venvs/one'])
+        self.assertIsNone(self.tried(os.path.join(self.home, '.local', 'bin', 'one'), *needed))
+
+    def test_what_uv_tool_makes_runs_with_the_folders_named(self):
+        """Its interpreter is reached by the minor version's link, as `uv` makes it: the version's folder alone is not
+        enough, since the link lies beside it."""
+        self.interpreter('.local', 'share', 'uv', 'python', 'cpython-3.12.1')
+        link = self.linked('cpython-3.12.1', '.local', 'share', 'uv', 'python', 'cpython-3.12')
+        self.linked(self.environment('.local', 'share', 'uv', 'tools', 'two', python=f'{link}/bin/python3.12'),
+                    '.local', 'bin', 'two')
+        command = os.path.join(self.home, '.local', 'bin', 'two')
+        needed = self.tried(command)
+        self.assertEqual(needed, ['.local/bin', '.local/share/uv/python', '.local/share/uv/tools/two'])
+        self.assertEqual(self.tried(command, needed[0], needed[2], '.local/share/uv/python/cpython-3.12.1'), [needed[1]])
+        self.assertIsNone(self.tried(command, *needed))
+
+    def test_what_npm_with_a_prefix_makes_runs_with_the_package_shown_and_not_with_the_program_s_folder_alone(self):
+        package = os.path.join(self.home, 'npm', 'lib', 'node_modules', 'three')
+        self.written(os.path.join(package, 'package.json'), '{}')
+        self.written(os.path.join(package, 'node_modules', 'other', 'index.js'), '')
+        self.written(os.path.join(package, 'dist', 'index.js'), f'#!{PYTHON}\nimport os, runpy\n'
+                     'top = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))\n'
+                     'open(top + "/package.json").close()\nopen(top + "/node_modules/other/index.js").close()\n'
+                     f'runpy.run_path({SCRIPT!r}, run_name="__main__")\n', True)
+        command = self.linked('../lib/node_modules/three/dist/index.js', 'npm', 'bin', 'three')
+        needed = self.tried(command)
+        self.assertEqual(needed, ['npm/bin', 'npm/lib/node_modules/three'])
+        self.assertEqual(self.tried(command, 'npm/bin', 'npm/lib/node_modules/three/dist'), needed[1:])
+        self.assertIn('package.json', self.log())
+        self.assertIsNone(self.tried(command, *needed))
 
 
 if __name__ == '__main__':

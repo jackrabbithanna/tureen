@@ -2970,10 +2970,67 @@ msgstr "Δεν ήταν δυνατή η ανάγνωση των εργαλείω
 msgid "Allow {0} to run?"
 msgstr "Να επιτραπεί η εκτέλεση του {0};"
 
-#: src/tools/executor.py
+#: src/asked_together.py
 #, python-brace-format
 msgid "Allow {0} of the outside server {1} to run? This tool comes from outside Tureen."
 msgstr "Να επιτραπεί η εκτέλεση του {0} του εξωτερικού διακομιστή {1}; Αυτό το εργαλείο προέρχεται από έξω από το Tureen."
+
+#: src/asked_together.py
+#, python-brace-format
+msgid "Allow {0} of the outside server {1} for {2}? This tool comes from outside Tureen."
+msgstr "Να επιτραπεί το {0} του εξωτερικού διακομιστή {1} για {2}; Αυτό το εργαλείο προέρχεται από έξω από το Tureen."
+
+#: src/asked_together.py
+#, python-brace-format
+msgid "Allow {0} call of {1} of the outside server {2}? This tool comes from outside Tureen."
+msgid_plural "Allow {0} calls of {1} of the outside server {2}? This tool comes from outside Tureen."
+msgstr[0] "Να επιτραπεί {0} κλήση του {1} του εξωτερικού διακομιστή {2}; Αυτό το εργαλείο προέρχεται από έξω από το Tureen."
+msgstr[1] "Να επιτραπούν {0} κλήσεις του {1} του εξωτερικού διακομιστή {2}; Αυτό το εργαλείο προέρχεται από έξω από το Tureen."
+
+#: src/asked_together.py
+#, python-brace-format
+msgid "Allow {0} Call"
+msgid_plural "Allow These {0}"
+msgstr[0] "Να επιτραπεί {0} κλήση"
+msgstr[1] "Να επιτραπούν αυτές οι {0}"
+
+#: src/asked_together.py
+msgid "No to All"
+msgstr "Όχι σε όλες"
+
+#. Translators: a text a call is for, in quotation marks.
+#: src/asked_together.py
+#, python-brace-format
+msgid "“{0}”"
+msgstr "«{0}»"
+
+#: src/asked_together.py
+msgid "See its arguments"
+msgstr "Δείτε τα ορίσματά της"
+
+#: src/widgets/approval_card.py
+msgid "When to Ask…"
+msgstr "Πότε να ρωτάει…"
+
+#: src/notifications.py
+#, python-brace-format
+msgid "{0} more question waits."
+msgid_plural "{0} more questions wait."
+msgstr[0] "Περιμένει {0} ακόμη ερώτηση."
+msgstr[1] "Περιμένουν {0} ακόμη ερωτήσεις."
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "yes, but not {0}"
+msgstr "ναι, αλλά όχι {0}"
+
+#: src/cli/approver.py
+msgid "no, none of them"
+msgstr "όχι, καμία από αυτές"
+
+#: src/cli/approver.py
+msgid "refuse the calls with these numbers, and allow the others once: 2 or 1 3"
+msgstr "απόρριψη των κλήσεων με αυτούς τους αριθμούς και άδεια στις υπόλοιπες μία φορά: 2 ή 1 3"
 
 #: src/tools/executor.py
 #, python-brace-format
@@ -3124,6 +3181,11 @@ msgstr "Δεν υπάρχει εργαλείο με το όνομα {0}."
 #, python-brace-format
 msgid "The tool {0} is from the outside MCP server {1}, which does not mark it read-only, so it may change things, which a chat does not do. Such tools run in an agent run, in the Agents section, not in a chat."
 msgstr "Το εργαλείο {0} προέρχεται από τον εξωτερικό διακομιστή MCP {1}, που δεν το σημειώνει ως μόνο για ανάγνωση, οπότε μπορεί να αλλάξει πράγματα, κάτι που μια συνομιλία δεν κάνει. Τέτοια εργαλεία εκτελούνται σε εκτέλεση πράκτορα, στην ενότητα Πράκτορες, όχι σε συνομιλία."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "The tool {0} is from the outside MCP server {1}, which does not mark it read-only. If you know that it changes nothing, trust it for chats in Preferences, under MCP Servers; or use it in an agent run, in the Agents section."
+msgstr "Το εργαλείο {0} προέρχεται από τον εξωτερικό διακομιστή MCP {1}, που δεν το σημειώνει ως μόνο για ανάγνωση. Αν ξέρετε ότι δεν αλλάζει τίποτα, εμπιστευτείτε το για συνομιλίες στις Προτιμήσεις, στους «Διακομιστές MCP»· ή χρησιμοποιήστε το σε εκτέλεση πράκτορα, στην ενότητα Πράκτορες."
 
 #: src/tools/mcp.py
 #, python-brace-format
@@ -3286,14 +3348,48 @@ msgid "Only in an agent run: its server does not mark it read-only."
 msgstr "Μόνο σε εκτέλεση πράκτορα: ο διακομιστής του δεν το σημειώνει ως μόνο για ανάγνωση."
 
 #: src/widgets/tool_switches.py
+msgid "The server hasn’t marked this tool read-only. Review it for chats or use it in Agents."
+msgid_plural "The server hasn’t marked these tools read-only. Review them for chats or use them in Agents."
+msgstr[0] "Ο διακομιστής δεν έχει σημειώσει αυτό το εργαλείο ως μόνο για ανάγνωση. Εξετάστε το για συνομιλίες ή χρησιμοποιήστε το στους «Πράκτορες»."
+msgstr[1] "Ο διακομιστής δεν έχει σημειώσει αυτά τα εργαλεία ως μόνο για ανάγνωση. Εξετάστε τα για συνομιλίες ή χρησιμοποιήστε τα στους «Πράκτορες»."
+
+#: src/widgets/tool_switches.py
+msgid "Trusted by you for chats"
+msgstr "Το εμπιστεύεστε για συνομιλίες"
+
+#: src/widgets/tool_switches.py
+msgid "Only in an agent run until you trust it for chats: its server does not mark it read-only."
+msgstr "Μόνο σε εκτέλεση πράκτορα μέχρι να το εμπιστευτείτε για συνομιλίες: ο διακομιστής του δεν το σημειώνει ως μόνο για ανάγνωση."
+
+#: src/widgets/tool_switches.py
+msgid "Review Tools…"
+msgstr "Εξέταση εργαλείων…"
+
+#: src/widgets/tool_switches.py
 #, python-brace-format
 msgid "{on} of {total} chosen"
 msgstr "{on} από {total} επιλεγμένα"
 
 #: src/widgets/tool_switches.py
 #, python-brace-format
+msgid "{on} of {total} chosen for chat · {more} more in Agents"
+msgstr "{on} από {total} επιλεγμένα για συνομιλία · {more} ακόμη στους «Πράκτορες»"
+
+#: src/widgets/tool_switches.py
+msgid "The server hasn’t marked this tool read-only. You can use it in Agents."
+msgid_plural "The server hasn’t marked these tools read-only. You can use them in Agents."
+msgstr[0] "Ο διακομιστής δεν έχει σημειώσει αυτό το εργαλείο ως μόνο για ανάγνωση. Μπορείτε να το χρησιμοποιήσετε στους «Πράκτορες»."
+msgstr[1] "Ο διακομιστής δεν έχει σημειώσει αυτά τα εργαλεία ως μόνο για ανάγνωση. Μπορείτε να τα χρησιμοποιήσετε στους «Πράκτορες»."
+
+#: src/widgets/tool_switches.py
+#, python-brace-format
 msgid "Every tool of {0}"
 msgstr "Όλα τα εργαλεία του {0}"
+
+#: src/widgets/tool_switches.py
+#, python-brace-format
+msgid "All chat tools from {0}"
+msgstr "Όλα τα εργαλεία συνομιλίας του {0}"
 
 #: src/widgets/tool_switches.py
 msgid "Files and Commands"
@@ -4436,7 +4532,7 @@ msgstr "Επιλέξτε φάκελο εργασίας: αυτή η συνταγ
 msgid "A file tool is on, so the run needs a working folder. Choose one under the task, or switch off Files and Commands under Tools in the side pane."
 msgstr "Ένα εργαλείο αρχείων είναι ενεργό, οπότε η εκτέλεση χρειάζεται φάκελο εργασίας. Επιλέξτε έναν κάτω από την εργασία ή απενεργοποιήστε τα Αρχεία και εντολές στα Εργαλεία του πλευρικού πλαισίου."
 
-#: src/widgets/agent_view.py
+#: src/widgets/agent_view.py src/widgets/what_is_sent.py
 msgid "Show Tools"
 msgstr "Εμφάνιση εργαλείων"
 
@@ -6247,7 +6343,7 @@ msgstr "Μετριέται για κάθε εξωτερικό πελάτη σε 
 msgid "Answers kept for outside clients alone. Remove one to be asked again."
 msgstr "Απαντήσεις που κρατήθηκαν μόνο για εξωτερικούς πελάτες. Αφαιρέστε μία για να ερωτηθείτε ξανά."
 
-#: src/preferences.py src/widgets/mcp_servers.py
+#: src/preferences.py src/widgets/mcp_servers.py src/widgets/what_is_sent.py
 msgid "MCP Servers"
 msgstr "Διακομιστές MCP"
 
@@ -11676,8 +11772,8 @@ msgid "Servers exported, their secret values left out."
 msgstr "Οι διακομιστές εξήχθησαν, χωρίς τις μυστικές τιμές τους."
 
 #: src/widgets/mcp_servers.py
-msgid "Each server arrives off, with no tool accepted: test it, then save it, to accept its tools."
-msgstr "Κάθε διακομιστής φτάνει ανενεργός, χωρίς αποδεκτά εργαλεία: δοκιμάστε τον και μετά αποθηκεύστε τον για να αποδεχτείτε τα εργαλεία του."
+msgid "Each server arrives off, with no tool accepted: open it, then test or connect to it, to accept its tools."
+msgstr "Κάθε διακομιστής φτάνει ανενεργός, χωρίς αποδεκτά εργαλεία: ανοίξτε τον και μετά δοκιμάστε τον ή συνδεθείτε με αυτόν για να αποδεχτείτε τα εργαλεία του."
 
 #: src/widgets/mcp_servers.py
 #, python-brace-format
@@ -11707,6 +11803,32 @@ msgstr "Εκτέλεση χωρίς sandbox;"
 #: src/widgets/mcp_servers.py
 msgid "Suggested for the server’s command."
 msgstr "Προτείνεται για την εντολή του διακομιστή."
+
+#: src/widgets/mcp_servers.py
+msgid "Add and Try Again"
+msgstr "Προσθήκη και νέα δοκιμή"
+
+#: src/widgets/mcp_servers.py
+msgid "Starting it in the sandbox…"
+msgstr "Εκκίνηση στο sandbox…"
+
+#: src/widgets/mcp_servers.py
+msgid "It started in the sandbox."
+msgstr "Ξεκίνησε στο sandbox."
+
+#: src/widgets/mcp_servers.py
+msgid "It did not start in the sandbox."
+msgstr "Δεν ξεκίνησε στο sandbox."
+
+#: src/widgets/mcp_servers.py
+msgid "A tool may still need a folder that is not shown."
+msgstr "Ένα εργαλείο ίσως χρειάζεται ακόμη έναν φάκελο που δεν εμφανίζεται."
+
+#: src/widgets/mcp_servers.py
+msgid "The sandbox was changed after the test. Test again to accept the tools."
+msgstr ""
+"Το sandbox άλλαξε μετά τη δοκιμή. Δοκιμάστε ξανά για να αποδεχτείτε τα "
+"εργαλεία."
 
 #: src/widgets/mcp_servers.py
 msgid "Folders in the Sandbox"
@@ -11803,6 +11925,63 @@ msgid "For each call of this server’s tools, unless a tool has a level of its 
 msgstr "Για κάθε κλήση των εργαλείων αυτού του διακομιστή, εκτός αν ένα εργαλείο έχει δικό του επίπεδο."
 
 #: src/widgets/mcp_servers.py
+msgid "This setting controls approval prompts. Choosing Allow Without Asking won’t make a tool available in chats."
+msgstr "Αυτή η ρύθμιση ελέγχει τα αιτήματα έγκρισης. Η επιλογή «Να επιτρέπεται χωρίς ερώτηση» δεν κάνει ένα εργαλείο διαθέσιμο στις συνομιλίες."
+
+#: src/widgets/mcp_servers.py
+msgid "Once accepted, tools it says nothing of can be reviewed for chats under Tools, in this server’s settings."
+msgstr "Αφού γίνουν αποδεκτά, τα εργαλεία για τα οποία δεν λέει τίποτα μπορούν να εξεταστούν για συνομιλίες στα «Εργαλεία», στις ρυθμίσεις αυτού του διακομιστή."
+
+#: src/widgets/mcp_servers.py
+msgid "Marked read-only by the server"
+msgstr "Σημειωμένο από τον διακομιστή ως μόνο για ανάγνωση"
+
+#: src/widgets/mcp_servers.py
+msgid "Not available in chats: the server says that it may change things, or says it in a way Tureen can’t read."
+msgstr "Μη διαθέσιμο στις συνομιλίες: ο διακομιστής λέει ότι μπορεί να αλλάξει πράγματα ή το λέει με τρόπο που το Tureen δεν μπορεί να διαβάσει."
+
+#: src/widgets/mcp_servers.py
+msgid "Trust as Read-Only in Chats"
+msgstr "Εμπιστοσύνη ως μόνο για ανάγνωση στις συνομιλίες"
+
+#: src/widgets/mcp_servers.py
+msgid "Turn on the tool and its server first."
+msgstr "Ενεργοποιήστε πρώτα το εργαλείο και τον διακομιστή του."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Trust {0} as read-only in chats"
+msgstr "Εμπιστοσύνη στο {0} ως μόνο για ανάγνωση στις συνομιλίες"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Only trust {server}’s {tool} if you know it won’t change anything. Tureen can’t enforce this. The tool can send data over the network."
+msgstr "Εμπιστευτείτε το {tool} του {server} μόνο αν ξέρετε ότι δεν θα αλλάξει τίποτα. Το Tureen δεν μπορεί να το επιβάλει. Το εργαλείο μπορεί να στείλει δεδομένα μέσω του δικτύου."
+
+#: src/widgets/mcp_servers.py
+msgid "The server’s description, as you accepted it:"
+msgstr "Η περιγραφή του διακομιστή, όπως την αποδεχτήκατε:"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "A call in a chat will normally ask you first. When to Ask is “{0}”."
+msgstr "Μια κλήση σε συνομιλία κανονικά θα σας ρωτά πρώτα. Το «Πότε να ρωτάει» είναι «{0}»."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "A call in a chat will normally run without asking you. When to Ask is “{0}”."
+msgstr "Μια κλήση σε συνομιλία κανονικά θα εκτελείται χωρίς να σας ρωτά. Το «Πότε να ρωτάει» είναι «{0}»."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Trust {0} as Read-Only in Chats?"
+msgstr "Να θεωρείται το {0} έμπιστο ως μόνο για ανάγνωση στις συνομιλίες;"
+
+#: src/widgets/mcp_servers.py
+msgid "Trust for Chats"
+msgstr "Εμπιστοσύνη για συνομιλίες"
+
+#: src/widgets/mcp_servers.py
 msgid "Required"
 msgstr "Απαιτείται"
 
@@ -11868,12 +12047,92 @@ msgid "Tools found: {0}. Saving the server accepts them."
 msgstr "Εργαλεία που βρέθηκαν: {0}. Η αποθήκευση του διακομιστή τα αποδέχεται."
 
 #: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "The server marks {count} of {total} tool read-only for chats."
+msgid_plural "The server marks {count} of {total} tools read-only for chats."
+msgstr[0] "Ο διακομιστής σημειώνει {count} από {total} εργαλείο ως μόνο για ανάγνωση για συνομιλίες."
+msgstr[1] "Ο διακομιστής σημειώνει {count} από {total} εργαλεία ως μόνο για ανάγνωση για συνομιλίες."
+
+#: src/widgets/mcp_servers.py
 msgid "The server started and offers no tools."
 msgstr "Ο διακομιστής ξεκίνησε και δεν προσφέρει εργαλεία."
 
 #: src/widgets/mcp_servers.py
 msgid "The test was cancelled, and the server ended."
 msgstr "Η δοκιμή ακυρώθηκε και ο διακομιστής τερματίστηκε."
+
+#: src/widgets/mcp_servers.py
+msgid "Connect"
+msgstr "Σύνδεση με τον διακομιστή"
+
+#: src/widgets/mcp_servers.py
+msgid "Connects to the server as the form has it and lists its tools. A server that asks you to sign in is saved first."
+msgstr "Συνδέεται με τον διακομιστή όπως είναι στη φόρμα και εμφανίζει τα εργαλεία του. Ένας διακομιστής που σας ζητά να συνδεθείτε με λογαριασμό αποθηκεύεται πρώτα."
+
+#: src/widgets/mcp_servers.py
+msgid "Accept Tools"
+msgstr "Αποδοχή εργαλείων"
+
+#: src/widgets/mcp_servers.py
+msgid "Connecting…"
+msgstr "Επικοινωνία με τον διακομιστή…"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "{server} asks you to sign in"
+msgstr "Ο {server} σας ζητά να συνδεθείτε"
+
+#: src/widgets/mcp_servers.py
+msgid "Finish in your browser"
+msgstr "Ολοκληρώστε στον περιηγητή σας"
+
+#: src/widgets/mcp_servers.py
+msgid "Signed in. Reading its tools…"
+msgstr "Συνδεθήκατε. Ανάγνωση των εργαλείων του…"
+
+#: src/widgets/mcp_servers.py
+msgid "Connecting was cancelled."
+msgstr "Η σύνδεση με τον διακομιστή ακυρώθηκε."
+
+#: src/widgets/mcp_servers.py
+msgid "Saved."
+msgstr "Αποθηκεύτηκε."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "A sign-in to {server} is under way: finish it in the browser, or give it up."
+msgstr "Μια σύνδεση στον {server} βρίσκεται σε εξέλιξη: ολοκληρώστε την στον περιηγητή ή εγκαταλείψτε την."
+
+#: src/widgets/mcp_servers.py
+msgid "Your sign-in to it is forgotten too."
+msgstr "Ξεχνιέται και η σύνδεσή σας σε αυτόν."
+
+#: src/widgets/mcp_servers.py
+msgid "The server was not saved."
+msgstr "Ο διακομιστής δεν αποθηκεύτηκε."
+
+#: src/widgets/mcp_servers.py
+msgid "Saved. Connect to sign in, if it asks, and to choose its tools."
+msgstr "Αποθηκεύτηκε. Πατήστε «Σύνδεση με τον διακομιστή» για να συνδεθείτε, αν το ζητήσει, και για να επιλέξετε τα εργαλεία του."
+
+#: src/widgets/mcp_servers.py
+msgid "The other sign-in has ended. You can connect now."
+msgstr "Η άλλη σύνδεση τελείωσε. Μπορείτε τώρα να συνδεθείτε με τον διακομιστή."
+
+#: src/widgets/mcp_servers.py
+msgid "The server was saved."
+msgstr "Ο διακομιστής αποθηκεύτηκε."
+
+#: src/widgets/mcp_servers.py
+msgid "No tool is accepted yet: connect to the server to accept its tools."
+msgstr "Δεν έχει γίνει ακόμη αποδεκτό κανένα εργαλείο: συνδεθείτε με τον διακομιστή για να αποδεχτείτε τα εργαλεία του."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "{count} tool found"
+msgid_plural "{count} tools found"
+msgstr[0] "Βρέθηκε {count} εργαλείο"
+msgstr[1] "Βρέθηκαν {count} εργαλεία"
 
 #: src/widgets/mcp_servers.py
 #, python-brace-format
@@ -12797,6 +13056,10 @@ msgstr "Ο διακομιστής {name} έγραψε μόνο γραμμές π
 msgid "Find Tools"
 msgstr "Εύρεση εργαλείων"
 
+#: src/tools/finding.py
+msgid "Call Tool"
+msgstr "Κλήση εργαλείου"
+
 #: src/agent/subagents.py
 msgid "Start a Sub-agent"
 msgstr "Έναρξη υποπράκτορα"
@@ -12922,6 +13185,27 @@ msgstr "Ο διακομιστής {name} έχει ρυθμιστεί να εκτ
 #: src/mcp/client.py
 msgid "It was started in a sandbox, which hides your home folder and Tureen’s data from it: its log may say what it could not reach. Add that folder to the server’s sandbox, or run it without the sandbox."
 msgstr "Ξεκίνησε σε sandbox, που του κρύβει τον προσωπικό σας φάκελο και τα δεδομένα του Tureen: το αρχείο καταγραφής του ίσως λέει τι δεν μπόρεσε να φτάσει. Προσθέστε αυτόν τον φάκελο στο sandbox του διακομιστή ή εκτελέστε τον χωρίς sandbox."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid ""
+"It was started in a sandbox, which hides from it what its program needs: "
+"{folders}. Add that to the server’s sandbox, read-only, or run it without "
+"the sandbox."
+msgstr ""
+"Ξεκίνησε σε sandbox, που του κρύβει όσα χρειάζεται το πρόγραμμά του: "
+"{folders}. Προσθέστε τα στο sandbox του διακομιστή, μόνο για ανάγνωση, ή "
+"εκτελέστε τον χωρίς sandbox."
+
+#: src/mcp/client.py
+msgid ""
+"It was started in a sandbox, which hides your home folder and Tureen’s data "
+"from it. If it needs a folder there, add that folder to the server’s "
+"sandbox, or run it without the sandbox."
+msgstr ""
+"Ξεκίνησε σε sandbox, που του κρύβει τον προσωπικό σας φάκελο και τα δεδομένα "
+"του Tureen. Αν χρειάζεται έναν φάκελο εκεί, προσθέστε αυτόν τον φάκελο στο "
+"sandbox του διακομιστή ή εκτελέστε τον χωρίς sandbox."
 
 #: src/mcp/client_http.py
 #, python-brace-format
@@ -15170,6 +15454,20 @@ msgstr "Ρυθμίσεις φακέλου…"
 msgid "Folder Settings: {path}"
 msgstr "Ρυθμίσεις φακέλου: {path}"
 
+#: src/widgets/timeline.py
+msgid "Server Settings…"
+msgstr "Ρυθμίσεις διακομιστή…"
+
+#. Translators: what the button "Server Settings…" is called where the server has to be named, as by a screen reader.
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "Settings of the MCP server {0}"
+msgstr "Ρυθμίσεις του διακομιστή MCP {0}"
+
+#: src/widgets/what_is_sent.py
+msgid "Tools switched off, and servers that did not start"
+msgstr "Απενεργοποιημένα εργαλεία και διακομιστές που δεν ξεκίνησαν"
+
 #: src/widgets/agent_folders.py
 msgid "Not granted"
 msgstr "Δεν έχει παραχωρηθεί"
@@ -15461,8 +15759,25 @@ msgstr "Το {path} δεν μπορεί να δοθεί στο sandbox ενός 
 
 #: src/tools/contain.py
 #, python-brace-format
-msgid "The server’s command {command} lies in {folder}, which its sandbox hides; add {folder} to its sandbox, read-only, to run it there."
-msgstr "Η εντολή {command} του διακομιστή βρίσκεται στο {folder}, που το sandbox του κρύβει· προσθέστε το {folder} στο sandbox του, μόνο για ανάγνωση, για να εκτελείται εκεί."
+msgid ""
+"The server’s command {command} lies in {folder}, which its sandbox hides; "
+"add {folders} to its sandbox, read-only, to run it there."
+msgstr ""
+"Η εντολή {command} του διακομιστή βρίσκεται στο {folder}, που το sandbox του "
+"κρύβει· προσθέστε το {folders} στο sandbox του, μόνο για ανάγνωση, για να "
+"εκτελείται εκεί."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid ""
+"The server’s command {command} lies in {folder}, which its sandbox hides and "
+"which cannot be added to it. To run in a sandbox, the command must lie in a "
+"folder of its own and be given by its full path there."
+msgstr ""
+"Η εντολή {command} του διακομιστή βρίσκεται στο {folder}, που το sandbox του "
+"κρύβει και που δεν μπορεί να προστεθεί σε αυτό. Για να εκτελεστεί σε "
+"sandbox, η εντολή πρέπει να βρίσκεται σε δικό της φάκελο και να δοθεί με την "
+"πλήρη διαδρομή της εκεί."
 
 #: src/tools/contain.py
 msgid "Whether servers can run in a sandbox here is not known yet."
@@ -18671,6 +18986,18 @@ msgstr "Ένα αναγνωριστικό πελάτη είναι γράμματ
 msgid "A client secret goes with a client id."
 msgstr "Ένα μυστικό πελάτη συνοδεύει ένα αναγνωριστικό πελάτη."
 
+#: src/mcp_servers.py
+msgid "This tool changed since the page showed it. Look at it again before you trust it for chats."
+msgstr "Αυτό το εργαλείο άλλαξε από τότε που το έδειξε η σελίδα. Δείτε το ξανά πριν το εμπιστευτείτε για συνομιλίες."
+
+#: src/mcp_servers.py
+msgid "This tool cannot be trusted for chats now: it or its server is off, it is not accepted, or Tureen cannot use it."
+msgstr "Αυτό το εργαλείο δεν μπορεί να γίνει έμπιστο για συνομιλίες τώρα: αυτό ή ο διακομιστής του είναι ανενεργός, δεν έχει γίνει αποδεκτό ή το Tureen δεν μπορεί να το χρησιμοποιήσει."
+
+#: src/mcp_servers.py
+msgid "This tool cannot be trusted for chats: its server says that it may change things, or says it in a way Tureen can’t read."
+msgstr "Αυτό το εργαλείο δεν μπορεί να γίνει έμπιστο για συνομιλίες: ο διακομιστής του λέει ότι μπορεί να αλλάξει πράγματα ή το λέει με τρόπο που το Tureen δεν μπορεί να διαβάσει."
+
 #: src/engine/servers.py
 msgid "No secret is kept for this client id; enter it."
 msgstr "Δεν φυλάσσεται μυστικό για αυτό το αναγνωριστικό πελάτη· εισαγάγετέ το."
@@ -19158,10 +19485,37 @@ msgstr "{address}, από τον διακομιστή MCP {server}"
 msgid "the document “{title}” of the library"
 msgstr "το έγγραφο «{title}» της βιβλιοθήκης"
 
+#. Translators: where an agent saved a document from: {path} is a file's path, {skill} the name of the skill it is in.
+#: src/run_words.py
+#, python-brace-format
+msgid "the file {path} of the skill “{skill}”"
+msgstr "το αρχείο {path} της δεξιότητας «{skill}»"
+
 #: src/run_words.py
 #, python-brace-format
 msgid "Embedding model: {0} on {1}"
 msgstr "Μοντέλο ενσωματώσεων: {0} στο {1}"
+
+#. Translators: {0} names a stored text (text#3) that is put into what a tool is given, {1} is "7,744 characters".
+#: src/run_words.py
+#, python-brace-format
+msgid "Puts in {0} ({1})"
+msgstr "Εισάγει το {0} ({1})"
+
+#. Translators: {0} names a stored text (text#3) that is put into what a tool is given, {1} is "7,744 characters".
+#: src/run_words.py
+#, python-brace-format
+msgid "Puts in {0} ({1}), {2} time"
+msgid_plural "Puts in {0} ({1}), {2} times"
+msgstr[0] "Εισάγει το {0} ({1}), {2} φορά"
+msgstr[1] "Εισάγει το {0} ({1}), {2} φορές"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Puts in {0} more text"
+msgid_plural "Puts in {0} more texts"
+msgstr[0] "Εισάγει {0} ακόμη κείμενο"
+msgstr[1] "Εισάγει {0} ακόμη κείμενα"
 
 #: src/run_words.py
 #, python-brace-format

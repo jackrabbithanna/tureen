@@ -2939,10 +2939,67 @@ msgstr "Tureen'in araçları okunamadı. Yeniden deneyin."
 msgid "Allow {0} to run?"
 msgstr "{0} çalıştırılsın mı?"
 
-#: src/tools/executor.py
+#: src/asked_together.py
 #, python-brace-format
 msgid "Allow {0} of the outside server {1} to run? This tool comes from outside Tureen."
 msgstr "Harici sunucu {1} üzerindeki {0} çalıştırılsın mı? Bu araç Tureen dışından geliyor."
+
+#: src/asked_together.py
+#, python-brace-format
+msgid "Allow {0} of the outside server {1} for {2}? This tool comes from outside Tureen."
+msgstr "{2} için harici sunucu {1} üzerindeki {0} aracına izin verilsin mi? Bu araç Tureen dışından geliyor."
+
+#: src/asked_together.py
+#, python-brace-format
+msgid "Allow {0} call of {1} of the outside server {2}? This tool comes from outside Tureen."
+msgid_plural "Allow {0} calls of {1} of the outside server {2}? This tool comes from outside Tureen."
+msgstr[0] "Harici sunucu {2} üzerindeki {1} için {0} çağrıya izin verilsin mi? Bu araç Tureen dışından geliyor."
+msgstr[1] "Harici sunucu {2} üzerindeki {1} için {0} çağrıya izin verilsin mi? Bu araç Tureen dışından geliyor."
+
+#: src/asked_together.py
+#, python-brace-format
+msgid "Allow {0} Call"
+msgid_plural "Allow These {0}"
+msgstr[0] "{0} çağrıya izin ver"
+msgstr[1] "Bu {0} çağrıya izin ver"
+
+#: src/asked_together.py
+msgid "No to All"
+msgstr "Hepsine hayır"
+
+#. Translators: a text a call is for, in quotation marks.
+#: src/asked_together.py
+#, python-brace-format
+msgid "“{0}”"
+msgstr "“{0}”"
+
+#: src/asked_together.py
+msgid "See its arguments"
+msgstr "Bağımsız değişkenlerine bakın"
+
+#: src/widgets/approval_card.py
+msgid "When to Ask…"
+msgstr "Ne zaman sorulacağı…"
+
+#: src/notifications.py
+#, python-brace-format
+msgid "{0} more question waits."
+msgid_plural "{0} more questions wait."
+msgstr[0] "{0} soru daha bekliyor."
+msgstr[1] "{0} soru daha bekliyor."
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "yes, but not {0}"
+msgstr "evet, ama {0} hariç"
+
+#: src/cli/approver.py
+msgid "no, none of them"
+msgstr "hayır, hiçbiri"
+
+#: src/cli/approver.py
+msgid "refuse the calls with these numbers, and allow the others once: 2 or 1 3"
+msgstr "bu numaralı çağrıları reddet, diğerlerine bir kez izin ver: 2 veya 1 3"
 
 #: src/tools/executor.py
 #, python-brace-format
@@ -3093,6 +3150,11 @@ msgstr "{0} adlı bir araç yok."
 #, python-brace-format
 msgid "The tool {0} is from the outside MCP server {1}, which does not mark it read-only, so it may change things, which a chat does not do. Such tools run in an agent run, in the Agents section, not in a chat."
 msgstr "{0} aracı, onu salt okunur olarak işaretlemeyen harici MCP sunucusu {1} kaynaklıdır; bu yüzden bir şeyleri değiştirebilir, bu da bir sohbetin yapmadığı bir şeydir. Bu tür araçlar sohbette değil, Ajanlar bölümündeki bir ajan çalıştırmasında çalışır."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "The tool {0} is from the outside MCP server {1}, which does not mark it read-only. If you know that it changes nothing, trust it for chats in Preferences, under MCP Servers; or use it in an agent run, in the Agents section."
+msgstr "{0} aracı, onu salt okunur olarak işaretlemeyen harici MCP sunucusu {1} kaynaklıdır. Hiçbir şeyi değiştirmediğini biliyorsanız Tercihler’de MCP Sunucuları altında ona sohbetler için güvenin; ya da onu Ajanlar bölümündeki bir ajan çalıştırmasında kullanın."
 
 #: src/tools/mcp.py
 #, python-brace-format
@@ -3255,14 +3317,48 @@ msgid "Only in an agent run: its server does not mark it read-only."
 msgstr "Yalnızca bir ajan çalıştırmasında: sunucusu onu salt okunur olarak işaretlemiyor."
 
 #: src/widgets/tool_switches.py
+msgid "The server hasn’t marked this tool read-only. Review it for chats or use it in Agents."
+msgid_plural "The server hasn’t marked these tools read-only. Review them for chats or use them in Agents."
+msgstr[0] "Sunucu bu aracı salt okunur olarak işaretlemedi. Onu sohbetler için inceleyin ya da Ajanlar bölümünde kullanın."
+msgstr[1] "Sunucu bu araçları salt okunur olarak işaretlemedi. Onları sohbetler için inceleyin ya da Ajanlar bölümünde kullanın."
+
+#: src/widgets/tool_switches.py
+msgid "Trusted by you for chats"
+msgstr "Sohbetler için sizin güvendiğiniz"
+
+#: src/widgets/tool_switches.py
+msgid "Only in an agent run until you trust it for chats: its server does not mark it read-only."
+msgstr "Sohbetler için güvenene kadar yalnızca bir ajan çalıştırmasında: sunucusu onu salt okunur olarak işaretlemiyor."
+
+#: src/widgets/tool_switches.py
+msgid "Review Tools…"
+msgstr "Araçları İncele…"
+
+#: src/widgets/tool_switches.py
 #, python-brace-format
 msgid "{on} of {total} chosen"
 msgstr "{total} araçtan {on} tanesi seçildi"
 
 #: src/widgets/tool_switches.py
 #, python-brace-format
+msgid "{on} of {total} chosen for chat · {more} more in Agents"
+msgstr "Sohbet için {total} araçtan {on} tanesi seçildi · Ajanlar bölümünde {more} tane daha"
+
+#: src/widgets/tool_switches.py
+msgid "The server hasn’t marked this tool read-only. You can use it in Agents."
+msgid_plural "The server hasn’t marked these tools read-only. You can use them in Agents."
+msgstr[0] "Sunucu bu aracı salt okunur olarak işaretlemedi. Onu Ajanlar bölümünde kullanabilirsiniz."
+msgstr[1] "Sunucu bu araçları salt okunur olarak işaretlemedi. Onları Ajanlar bölümünde kullanabilirsiniz."
+
+#: src/widgets/tool_switches.py
+#, python-brace-format
 msgid "Every tool of {0}"
 msgstr "{0} sunucusunun tüm araçları"
+
+#: src/widgets/tool_switches.py
+#, python-brace-format
+msgid "All chat tools from {0}"
+msgstr "{0} sunucusunun tüm sohbet araçları"
 
 #: src/widgets/tool_switches.py
 msgid "Files and Commands"
@@ -4394,7 +4490,7 @@ msgstr "Bir çalışma klasörü seçin: bu tarif izin verilen klasörlerden bir
 msgid "A file tool is on, so the run needs a working folder. Choose one under the task, or switch off Files and Commands under Tools in the side pane."
 msgstr "Bir dosya aracı açık, bu yüzden çalıştırmanın bir çalışma klasörüne ihtiyacı var. Görevin altında bir tane seçin ya da yan bölmede Araçlar altında Dosyalar ve Komutlar seçeneğini kapatın."
 
-#: src/widgets/agent_view.py
+#: src/widgets/agent_view.py src/widgets/what_is_sent.py
 msgid "Show Tools"
 msgstr "Araçları Göster"
 
@@ -6187,7 +6283,7 @@ msgstr "Her dış istemci için tüm çağrıları boyunca sayılır; çağrıla
 msgid "Answers kept for outside clients alone. Remove one to be asked again."
 msgstr "Yalnızca dış istemciler için saklanan yanıtlar. Yeniden sorulması için birini kaldırın."
 
-#: src/preferences.py src/widgets/mcp_servers.py
+#: src/preferences.py src/widgets/mcp_servers.py src/widgets/what_is_sent.py
 msgid "MCP Servers"
 msgstr "MCP Sunucuları"
 
@@ -11599,8 +11695,8 @@ msgid "Servers exported, their secret values left out."
 msgstr "Sunucular dışa aktarıldı, gizli değerleri hariç."
 
 #: src/widgets/mcp_servers.py
-msgid "Each server arrives off, with no tool accepted: test it, then save it, to accept its tools."
-msgstr "Her sunucu kapalı ve kabul edilmiş araç olmadan gelir: araçlarını kabul etmek için test edin, sonra kaydedin."
+msgid "Each server arrives off, with no tool accepted: open it, then test or connect to it, to accept its tools."
+msgstr "Her sunucu kapalı ve kabul edilmiş araç olmadan gelir: araçlarını kabul etmek için sunucuyu açın, sonra test edin veya bağlanın."
 
 #: src/widgets/mcp_servers.py
 #, python-brace-format
@@ -11630,6 +11726,32 @@ msgstr "Korumalı Alan Olmadan Çalıştırılsın mı?"
 #: src/widgets/mcp_servers.py
 msgid "Suggested for the server’s command."
 msgstr "Sunucunun komutu için önerildi."
+
+#: src/widgets/mcp_servers.py
+msgid "Add and Try Again"
+msgstr "Ekle ve Yeniden Dene"
+
+#: src/widgets/mcp_servers.py
+msgid "Starting it in the sandbox…"
+msgstr "Korumalı alanda başlatılıyor…"
+
+#: src/widgets/mcp_servers.py
+msgid "It started in the sandbox."
+msgstr "Korumalı alanda başladı."
+
+#: src/widgets/mcp_servers.py
+msgid "It did not start in the sandbox."
+msgstr "Korumalı alanda başlamadı."
+
+#: src/widgets/mcp_servers.py
+msgid "A tool may still need a folder that is not shown."
+msgstr "Bir araç, görünmeyen bir klasöre yine de gereksinim duyabilir."
+
+#: src/widgets/mcp_servers.py
+msgid "The sandbox was changed after the test. Test again to accept the tools."
+msgstr ""
+"Korumalı alan testten sonra değişti. Araçları kabul etmek için yeniden test "
+"edin."
 
 #: src/widgets/mcp_servers.py
 msgid "Folders in the Sandbox"
@@ -11726,6 +11848,63 @@ msgid "For each call of this server’s tools, unless a tool has a level of its 
 msgstr "Bu sunucunun araçlarının her çağrısı için; bir aracın kendi düzeyi yoksa."
 
 #: src/widgets/mcp_servers.py
+msgid "This setting controls approval prompts. Choosing Allow Without Asking won’t make a tool available in chats."
+msgstr "Bu ayar onay isteklerini denetler. “Sormadan izin ver” seçeneği bir aracı sohbetlerde kullanılabilir yapmaz."
+
+#: src/widgets/mcp_servers.py
+msgid "Once accepted, tools it says nothing of can be reviewed for chats under Tools, in this server’s settings."
+msgstr "Kabul edildikten sonra, sunucunun hakkında bir şey söylemediği araçlar bu sunucunun ayarlarında Araçlar altında sohbetler için incelenebilir."
+
+#: src/widgets/mcp_servers.py
+msgid "Marked read-only by the server"
+msgstr "Sunucu tarafından salt okunur olarak işaretlendi"
+
+#: src/widgets/mcp_servers.py
+msgid "Not available in chats: the server says that it may change things, or says it in a way Tureen can’t read."
+msgstr "Sohbetlerde kullanılamaz: sunucu onun bir şeyleri değiştirebileceğini söylüyor ya da bunu Tureen’in okuyamadığı bir biçimde söylüyor."
+
+#: src/widgets/mcp_servers.py
+msgid "Trust as Read-Only in Chats"
+msgstr "Sohbetlerde Salt Okunur Olarak Güven"
+
+#: src/widgets/mcp_servers.py
+msgid "Turn on the tool and its server first."
+msgstr "Önce aracı ve sunucusunu açın."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Trust {0} as read-only in chats"
+msgstr "Sohbetlerde {0} aracına salt okunur olarak güven"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Only trust {server}’s {tool} if you know it won’t change anything. Tureen can’t enforce this. The tool can send data over the network."
+msgstr "{server} sunucusunun {tool} aracına yalnızca hiçbir şeyi değiştirmeyeceğini biliyorsanız güvenin. Tureen bunu zorunlu kılamaz. Araç ağ üzerinden veri gönderebilir."
+
+#: src/widgets/mcp_servers.py
+msgid "The server’s description, as you accepted it:"
+msgstr "Sunucunun açıklaması, kabul ettiğiniz haliyle:"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "A call in a chat will normally ask you first. When to Ask is “{0}”."
+msgstr "Bir sohbetteki çağrı normalde önce size sorar. “Ne zaman sorulacağı”: “{0}”."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "A call in a chat will normally run without asking you. When to Ask is “{0}”."
+msgstr "Bir sohbetteki çağrı normalde size sormadan çalışır. “Ne zaman sorulacağı”: “{0}”."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Trust {0} as Read-Only in Chats?"
+msgstr "Sohbetlerde {0} aracına salt okunur olarak güvenilsin mi?"
+
+#: src/widgets/mcp_servers.py
+msgid "Trust for Chats"
+msgstr "Sohbetler İçin Güven"
+
+#: src/widgets/mcp_servers.py
 msgid "Required"
 msgstr "Gerekli"
 
@@ -11791,12 +11970,92 @@ msgid "Tools found: {0}. Saving the server accepts them."
 msgstr "Bulunan araçlar: {0}. Sunucuyu kaydetmek onları kabul eder."
 
 #: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "The server marks {count} of {total} tool read-only for chats."
+msgid_plural "The server marks {count} of {total} tools read-only for chats."
+msgstr[0] "Sunucu, {total} araçtan {count} tanesini sohbetler için salt okunur olarak işaretliyor."
+msgstr[1] "Sunucu, {total} araçtan {count} tanesini sohbetler için salt okunur olarak işaretliyor."
+
+#: src/widgets/mcp_servers.py
 msgid "The server started and offers no tools."
 msgstr "Sunucu başladı ve hiç araç sunmuyor."
 
 #: src/widgets/mcp_servers.py
 msgid "The test was cancelled, and the server ended."
 msgstr "Test iptal edildi ve sunucu sonlandırıldı."
+
+#: src/widgets/mcp_servers.py
+msgid "Connect"
+msgstr "Bağlan"
+
+#: src/widgets/mcp_servers.py
+msgid "Connects to the server as the form has it and lists its tools. A server that asks you to sign in is saved first."
+msgstr "Sunucuya formdaki haliyle bağlanır ve araçlarını listeler. Oturum açmanızı isteyen bir sunucu önce kaydedilir."
+
+#: src/widgets/mcp_servers.py
+msgid "Accept Tools"
+msgstr "Araçları Kabul Et"
+
+#: src/widgets/mcp_servers.py
+msgid "Connecting…"
+msgstr "Bağlanılıyor…"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "{server} asks you to sign in"
+msgstr "{server} oturum açmanızı istiyor"
+
+#: src/widgets/mcp_servers.py
+msgid "Finish in your browser"
+msgstr "Tarayıcınızda tamamlayın"
+
+#: src/widgets/mcp_servers.py
+msgid "Signed in. Reading its tools…"
+msgstr "Oturum açıldı. Araçları okunuyor…"
+
+#: src/widgets/mcp_servers.py
+msgid "Connecting was cancelled."
+msgstr "Bağlanma iptal edildi."
+
+#: src/widgets/mcp_servers.py
+msgid "Saved."
+msgstr "Kaydedildi."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "A sign-in to {server} is under way: finish it in the browser, or give it up."
+msgstr "{server} için bir oturum açma sürüyor: onu tarayıcıda tamamlayın veya vazgeçin."
+
+#: src/widgets/mcp_servers.py
+msgid "Your sign-in to it is forgotten too."
+msgstr "Bu sunucudaki oturumunuz da unutulur."
+
+#: src/widgets/mcp_servers.py
+msgid "The server was not saved."
+msgstr "Sunucu kaydedilmedi."
+
+#: src/widgets/mcp_servers.py
+msgid "Saved. Connect to sign in, if it asks, and to choose its tools."
+msgstr "Kaydedildi. İsterse oturum açmak ve araçlarını seçmek için bağlanın."
+
+#: src/widgets/mcp_servers.py
+msgid "The other sign-in has ended. You can connect now."
+msgstr "Diğer oturum açma sona erdi. Şimdi bağlanabilirsiniz."
+
+#: src/widgets/mcp_servers.py
+msgid "The server was saved."
+msgstr "Sunucu kaydedildi."
+
+#: src/widgets/mcp_servers.py
+msgid "No tool is accepted yet: connect to the server to accept its tools."
+msgstr "Henüz kabul edilmiş araç yok: araçlarını kabul etmek için sunucuya bağlanın."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "{count} tool found"
+msgid_plural "{count} tools found"
+msgstr[0] "{count} araç bulundu"
+msgstr[1] "{count} araç bulundu"
 
 #: src/widgets/mcp_servers.py
 #, python-brace-format
@@ -12720,6 +12979,10 @@ msgstr "{name} sunucusu yalnızca JSON-RPC iletisi olmayan satırlar yazdı ve {
 msgid "Find Tools"
 msgstr "Araç bul"
 
+#: src/tools/finding.py
+msgid "Call Tool"
+msgstr "Araç çağır"
+
 #: src/agent/subagents.py
 msgid "Start a Sub-agent"
 msgstr "Alt aracı başlat"
@@ -12845,6 +13108,27 @@ msgstr "{name} sunucusu korumalı alanda çalışacak şekilde ayarlı, bu yüzd
 #: src/mcp/client.py
 msgid "It was started in a sandbox, which hides your home folder and Tureen’s data from it: its log may say what it could not reach. Add that folder to the server’s sandbox, or run it without the sandbox."
 msgstr "Ev klasörünüzü ve Tureen’in verilerini ondan gizleyen bir korumalı alanda başlatıldı: neye erişemediği günlüğünde yazıyor olabilir. O klasörü sunucunun korumalı alanına ekleyin ya da onu korumalı alan olmadan çalıştırın."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid ""
+"It was started in a sandbox, which hides from it what its program needs: "
+"{folders}. Add that to the server’s sandbox, read-only, or run it without "
+"the sandbox."
+msgstr ""
+"Programının gereksinim duyduğu şeyleri ondan gizleyen bir korumalı alanda "
+"başlatıldı: {folders}. Bunu sunucunun korumalı alanına salt okunur olarak "
+"ekleyin ya da onu korumalı alan olmadan çalıştırın."
+
+#: src/mcp/client.py
+msgid ""
+"It was started in a sandbox, which hides your home folder and Tureen’s data "
+"from it. If it needs a folder there, add that folder to the server’s "
+"sandbox, or run it without the sandbox."
+msgstr ""
+"Ev klasörünüzü ve Tureen’in verilerini ondan gizleyen bir korumalı alanda "
+"başlatıldı. Oradaki bir klasöre gereksinimi varsa o klasörü sunucunun "
+"korumalı alanına ekleyin ya da onu korumalı alan olmadan çalıştırın."
 
 #: src/mcp/client_http.py
 #, python-brace-format
@@ -15093,6 +15377,20 @@ msgstr "Klasör Ayarları…"
 msgid "Folder Settings: {path}"
 msgstr "Klasör Ayarları: {path}"
 
+#: src/widgets/timeline.py
+msgid "Server Settings…"
+msgstr "Sunucu Ayarları…"
+
+#. Translators: what the button "Server Settings…" is called where the server has to be named, as by a screen reader.
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "Settings of the MCP server {0}"
+msgstr "{0} MCP sunucusunun ayarları"
+
+#: src/widgets/what_is_sent.py
+msgid "Tools switched off, and servers that did not start"
+msgstr "Kapatılmış araçlar ve başlamayan sunucular"
+
 #: src/widgets/agent_folders.py
 msgid "Not granted"
 msgstr "İzin verilmedi"
@@ -15384,8 +15682,24 @@ msgstr "{path} bir sunucunun korumalı alanına verilemez: korumalı alanın sun
 
 #: src/tools/contain.py
 #, python-brace-format
-msgid "The server’s command {command} lies in {folder}, which its sandbox hides; add {folder} to its sandbox, read-only, to run it there."
-msgstr "Sunucunun {command} komutu, korumalı alanının gizlediği {folder} içinde; orada çalıştırmak için {folder} klasörünü korumalı alana salt okunur olarak ekleyin."
+msgid ""
+"The server’s command {command} lies in {folder}, which its sandbox hides; "
+"add {folders} to its sandbox, read-only, to run it there."
+msgstr ""
+"Sunucunun {command} komutu, korumalı alanının gizlediği {folder} içinde; "
+"orada çalıştırmak için {folders} klasörünü korumalı alana salt okunur olarak "
+"ekleyin."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid ""
+"The server’s command {command} lies in {folder}, which its sandbox hides and "
+"which cannot be added to it. To run in a sandbox, the command must lie in a "
+"folder of its own and be given by its full path there."
+msgstr ""
+"Sunucunun {command} komutu, korumalı alanının gizlediği ve ona eklenemeyen "
+"{folder} içinde. Korumalı alanda çalışması için komutun kendine ait bir "
+"klasörde olması ve oradaki tam yoluyla verilmesi gerekir."
 
 #: src/tools/contain.py
 msgid "Whether servers can run in a sandbox here is not known yet."
@@ -18594,6 +18908,18 @@ msgstr "İstemci kimliği tek satırda harf, rakam ve işaretlerden oluşur; ba�
 msgid "A client secret goes with a client id."
 msgstr "İstemci gizli anahtarı bir istemci kimliğiyle birlikte olur."
 
+#: src/mcp_servers.py
+msgid "This tool changed since the page showed it. Look at it again before you trust it for chats."
+msgstr "Bu araç, sayfada gösterildiğinden beri değişti. Sohbetler için güvenmeden önce ona yeniden bakın."
+
+#: src/mcp_servers.py
+msgid "This tool cannot be trusted for chats now: it or its server is off, it is not accepted, or Tureen cannot use it."
+msgstr "Bu araca şu anda sohbetler için güvenilemez: kendisi ya da sunucusu kapalı, kabul edilmemiş ya da Tureen onu kullanamıyor."
+
+#: src/mcp_servers.py
+msgid "This tool cannot be trusted for chats: its server says that it may change things, or says it in a way Tureen can’t read."
+msgstr "Bu araca sohbetler için güvenilemez: sunucusu onun bir şeyleri değiştirebileceğini söylüyor ya da bunu Tureen’in okuyamadığı bir biçimde söylüyor."
+
 #: src/engine/servers.py
 msgid "No secret is kept for this client id; enter it."
 msgstr "Bu istemci kimliği için saklanan gizli anahtar yok; girin."
@@ -19081,10 +19407,37 @@ msgstr "{address}, MCP sunucusu {server} kaynağından"
 msgid "the document “{title}” of the library"
 msgstr "kitaplıktaki “{title}” belgesi"
 
+#. Translators: where an agent saved a document from: {path} is a file's path, {skill} the name of the skill it is in.
+#: src/run_words.py
+#, python-brace-format
+msgid "the file {path} of the skill “{skill}”"
+msgstr "“{skill}” becerisinin {path} dosyası"
+
 #: src/run_words.py
 #, python-brace-format
 msgid "Embedding model: {0} on {1}"
 msgstr "Gömme modeli: {1} üzerinde {0}"
+
+#. Translators: {0} names a stored text (text#3) that is put into what a tool is given, {1} is "7,744 characters".
+#: src/run_words.py
+#, python-brace-format
+msgid "Puts in {0} ({1})"
+msgstr "{0} metnini ekler ({1})"
+
+#. Translators: {0} names a stored text (text#3) that is put into what a tool is given, {1} is "7,744 characters".
+#: src/run_words.py
+#, python-brace-format
+msgid "Puts in {0} ({1}), {2} time"
+msgid_plural "Puts in {0} ({1}), {2} times"
+msgstr[0] "{0} metnini ekler ({1}), {2} kez"
+msgstr[1] "{0} metnini ekler ({1}), {2} kez"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Puts in {0} more text"
+msgid_plural "Puts in {0} more texts"
+msgstr[0] "{0} metin daha ekler"
+msgstr[1] "{0} metin daha ekler"
 
 #: src/run_words.py
 #, python-brace-format

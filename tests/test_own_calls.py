@@ -114,6 +114,7 @@ SOME = {
     'servers/update': {'id': 'x', 'trust': 'ask'}, 'servers/remove': {'id': 'x'},
     'servers/test': {'transport': 'stdio'}, 'servers/accept': {'id': 'x', 'tools': ['t']},
     'servers/setTool': {'id': 'x', 'tool': 't', 'isEnabled': True}, 'servers/log': {'id': 'x'},
+    'servers/trustTool': {'id': 'x', 'tool': 't', 'fingerprint': 'f', 'trusted': False},
     # What servers offer to read (`test_server_resources` makes them work).
     'servers/resources': {}, 'servers/readResource': {'id': 'x', 'address': 'doc://x'},
     # Their prompts (`test_server_prompts`).
@@ -169,7 +170,7 @@ WINDOW_CALLS = {'hosts/status', 'hosts/signIn', 'hosts/finishSignIn',
                 'sessions/deleteAll', 'sessions/countTokens', 'hosts/address', 'hosts/add', 'hosts/update', 'hosts/delete', 'models/delete',
                 'settings/set', 'settings/clear', 'rules/delete', 'rules/addNever', 'documents/fetch', 'notices/get', 'notices/settle', 'notices/answer', 'storage/retry',
                 'servers/add', 'servers/update', 'servers/remove', 'servers/test', 'servers/accept', 'servers/setTool',
-                'servers/log', 'servers/resources', 'servers/readResource', 'servers/prompts',
+                'servers/trustTool', 'servers/log', 'servers/resources', 'servers/readResource', 'servers/prompts',
                 'servers/getPrompt', 'servers/completePrompt', 'servers/signIn', 'servers/giveUpSignIn',
                 'servers/signOut',
                 'folders/add', 'folders/update', 'folders/remove', 'folders/workers',

@@ -2865,10 +2865,64 @@ msgstr "Tureen의 도구를 읽을 수 없습니다. 다시 시도하세요."
 msgid "Allow {0} to run?"
 msgstr "{0}을(를) 실행하도록 허용할까요?"
 
-#: src/tools/executor.py
+#: src/asked_together.py
 #, python-brace-format
 msgid "Allow {0} of the outside server {1} to run? This tool comes from outside Tureen."
 msgstr "외부 서버 {1}의 {0}을(를) 실행하도록 허용할까요? 이 도구는 Tureen 외부에서 왔습니다."
+
+#: src/asked_together.py
+#, python-brace-format
+msgid "Allow {0} of the outside server {1} for {2}? This tool comes from outside Tureen."
+msgstr "{2}에 대해 외부 서버 {1}의 {0}을(를) 허용할까요? 이 도구는 Tureen 외부에서 왔습니다."
+
+#: src/asked_together.py
+#, python-brace-format
+msgid "Allow {0} call of {1} of the outside server {2}? This tool comes from outside Tureen."
+msgid_plural "Allow {0} calls of {1} of the outside server {2}? This tool comes from outside Tureen."
+msgstr[0] "외부 서버 {2}의 {1} 호출 {0}개를 허용할까요? 이 도구는 Tureen 외부에서 왔습니다."
+
+#: src/asked_together.py
+#, python-brace-format
+msgid "Allow {0} Call"
+msgid_plural "Allow These {0}"
+msgstr[0] "이 {0}개 허용"
+
+#: src/asked_together.py
+msgid "No to All"
+msgstr "모두 아니요"
+
+#. Translators: a text a call is for, in quotation marks.
+#: src/asked_together.py
+#, python-brace-format
+msgid "“{0}”"
+msgstr "“{0}”"
+
+#: src/asked_together.py
+msgid "See its arguments"
+msgstr "인수를 확인하세요"
+
+#: src/widgets/approval_card.py
+msgid "When to Ask…"
+msgstr "물어볼 때…"
+
+#: src/notifications.py
+#, python-brace-format
+msgid "{0} more question waits."
+msgid_plural "{0} more questions wait."
+msgstr[0] "질문 {0}개가 더 기다립니다."
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "yes, but not {0}"
+msgstr "예, {0} 제외"
+
+#: src/cli/approver.py
+msgid "no, none of them"
+msgstr "아니요, 모두 허용 안 함"
+
+#: src/cli/approver.py
+msgid "refuse the calls with these numbers, and allow the others once: 2 or 1 3"
+msgstr "이 번호의 호출은 거부하고 나머지는 한 번 허용: 2 또는 1 3"
 
 #: src/tools/executor.py
 #, python-brace-format
@@ -3016,6 +3070,11 @@ msgstr "{0}(이)라는 도구가 없습니다."
 #, python-brace-format
 msgid "The tool {0} is from the outside MCP server {1}, which does not mark it read-only, so it may change things, which a chat does not do. Such tools run in an agent run, in the Agents section, not in a chat."
 msgstr "도구 {0}은(는) 외부 MCP 서버 {1}의 도구로, 읽기 전용으로 표시되지 않아 무언가를 바꿀 수 있으며, 이는 채팅이 하지 않는 일입니다. 이런 도구는 채팅이 아니라 에이전트 섹션의 에이전트 실행에서 실행됩니다."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "The tool {0} is from the outside MCP server {1}, which does not mark it read-only. If you know that it changes nothing, trust it for chats in Preferences, under MCP Servers; or use it in an agent run, in the Agents section."
+msgstr "도구 {0}은(는) 외부 MCP 서버 {1}의 도구로, 읽기 전용으로 표시되지 않았습니다. 아무것도 바꾸지 않는다는 것을 안다면 기본 설정의 MCP 서버에서 채팅용으로 신뢰하거나, 에이전트 섹션의 에이전트 실행에서 사용하세요."
 
 #: src/tools/mcp.py
 #, python-brace-format
@@ -3176,14 +3235,46 @@ msgid "Only in an agent run: its server does not mark it read-only."
 msgstr "에이전트 실행에서만: 서버가 읽기 전용으로 표시하지 않습니다."
 
 #: src/widgets/tool_switches.py
+msgid "The server hasn’t marked this tool read-only. Review it for chats or use it in Agents."
+msgid_plural "The server hasn’t marked these tools read-only. Review them for chats or use them in Agents."
+msgstr[0] "서버가 이 도구들을 읽기 전용으로 표시하지 않았습니다. 채팅용으로 검토하거나 “에이전트”에서 사용하세요."
+
+#: src/widgets/tool_switches.py
+msgid "Trusted by you for chats"
+msgstr "채팅용으로 사용자가 신뢰함"
+
+#: src/widgets/tool_switches.py
+msgid "Only in an agent run until you trust it for chats: its server does not mark it read-only."
+msgstr "채팅용으로 신뢰하기 전까지는 에이전트 실행에서만: 서버가 읽기 전용으로 표시하지 않습니다."
+
+#: src/widgets/tool_switches.py
+msgid "Review Tools…"
+msgstr "도구 검토…"
+
+#: src/widgets/tool_switches.py
 #, python-brace-format
 msgid "{on} of {total} chosen"
 msgstr "{total}개 중 {on}개 선택됨"
 
 #: src/widgets/tool_switches.py
 #, python-brace-format
+msgid "{on} of {total} chosen for chat · {more} more in Agents"
+msgstr "채팅용 {total}개 중 {on}개 선택됨 · “에이전트”에 {more}개 더 있음"
+
+#: src/widgets/tool_switches.py
+msgid "The server hasn’t marked this tool read-only. You can use it in Agents."
+msgid_plural "The server hasn’t marked these tools read-only. You can use them in Agents."
+msgstr[0] "서버가 이 도구들을 읽기 전용으로 표시하지 않았습니다. “에이전트”에서 사용할 수 있습니다."
+
+#: src/widgets/tool_switches.py
+#, python-brace-format
 msgid "Every tool of {0}"
 msgstr "{0}의 모든 도구"
+
+#: src/widgets/tool_switches.py
+#, python-brace-format
+msgid "All chat tools from {0}"
+msgstr "{0}의 모든 채팅용 도구"
 
 #: src/widgets/tool_switches.py
 msgid "Files and Commands"
@@ -4290,7 +4381,7 @@ msgstr "작업 폴더를 선택하세요. 이 레시피는 허용된 폴더 중 
 msgid "A file tool is on, so the run needs a working folder. Choose one under the task, or switch off Files and Commands under Tools in the side pane."
 msgstr "파일 도구가 켜져 있으므로 실행에는 작업 폴더가 필요합니다. 작업 아래에서 하나를 선택하거나 사이드 창의 도구에서 파일 및 명령을 끄세요."
 
-#: src/widgets/agent_view.py
+#: src/widgets/agent_view.py src/widgets/what_is_sent.py
 msgid "Show Tools"
 msgstr "도구 표시"
 
@@ -6038,7 +6129,7 @@ msgstr "외부 클라이언트마다 모든 호출에 걸쳐 셉니다. 호출�
 msgid "Answers kept for outside clients alone. Remove one to be asked again."
 msgstr "외부 클라이언트 전용으로 기억된 답입니다. 하나를 제거하면 다시 묻습니다."
 
-#: src/preferences.py src/widgets/mcp_servers.py
+#: src/preferences.py src/widgets/mcp_servers.py src/widgets/what_is_sent.py
 msgid "MCP Servers"
 msgstr "MCP 서버"
 
@@ -11409,8 +11500,8 @@ msgid "Servers exported, their secret values left out."
 msgstr "서버를 내보냈습니다. 비밀 값은 제외했습니다."
 
 #: src/widgets/mcp_servers.py
-msgid "Each server arrives off, with no tool accepted: test it, then save it, to accept its tools."
-msgstr "각 서버는 꺼진 상태로, 승인된 도구 없이 추가됩니다: 테스트한 다음 저장하면 도구가 승인됩니다."
+msgid "Each server arrives off, with no tool accepted: open it, then test or connect to it, to accept its tools."
+msgstr "각 서버는 꺼진 상태로, 승인된 도구 없이 추가됩니다: 서버를 연 다음 테스트하거나 연결하여 도구를 승인하세요."
 
 #: src/widgets/mcp_servers.py
 #, python-brace-format
@@ -11440,6 +11531,30 @@ msgstr "샌드박스 없이 실행할까요?"
 #: src/widgets/mcp_servers.py
 msgid "Suggested for the server’s command."
 msgstr "서버의 명령에 맞춰 제안되었습니다."
+
+#: src/widgets/mcp_servers.py
+msgid "Add and Try Again"
+msgstr "추가하고 다시 시도"
+
+#: src/widgets/mcp_servers.py
+msgid "Starting it in the sandbox…"
+msgstr "샌드박스에서 시작하는 중…"
+
+#: src/widgets/mcp_servers.py
+msgid "It started in the sandbox."
+msgstr "샌드박스에서 시작되었습니다."
+
+#: src/widgets/mcp_servers.py
+msgid "It did not start in the sandbox."
+msgstr "샌드박스에서 시작되지 않았습니다."
+
+#: src/widgets/mcp_servers.py
+msgid "A tool may still need a folder that is not shown."
+msgstr "도구에 표시되지 않은 폴더가 아직 필요할 수 있습니다."
+
+#: src/widgets/mcp_servers.py
+msgid "The sandbox was changed after the test. Test again to accept the tools."
+msgstr "테스트 후에 샌드박스가 변경되었습니다. 도구를 승인하려면 다시 테스트하세요."
 
 #: src/widgets/mcp_servers.py
 msgid "Folders in the Sandbox"
@@ -11536,6 +11651,63 @@ msgid "For each call of this server’s tools, unless a tool has a level of its 
 msgstr "이 서버 도구의 각 호출에 적용됩니다. 도구에 자체 수준이 있는 경우는 제외합니다."
 
 #: src/widgets/mcp_servers.py
+msgid "This setting controls approval prompts. Choosing Allow Without Asking won’t make a tool available in chats."
+msgstr "이 설정은 승인 요청을 제어합니다. “묻지 않고 허용”을 선택해도 도구를 채팅에서 사용할 수 있게 되지는 않습니다."
+
+#: src/widgets/mcp_servers.py
+msgid "Once accepted, tools it says nothing of can be reviewed for chats under Tools, in this server’s settings."
+msgstr "승인한 뒤에는 서버가 아무 말도 하지 않은 도구를 이 서버 설정의 “도구”에서 채팅용으로 검토할 수 있습니다."
+
+#: src/widgets/mcp_servers.py
+msgid "Marked read-only by the server"
+msgstr "서버가 읽기 전용으로 표시함"
+
+#: src/widgets/mcp_servers.py
+msgid "Not available in chats: the server says that it may change things, or says it in a way Tureen can’t read."
+msgstr "채팅에서 사용할 수 없음: 서버가 무언가를 바꿀 수 있다고 하거나, Tureen이 읽을 수 없는 방식으로 말합니다."
+
+#: src/widgets/mcp_servers.py
+msgid "Trust as Read-Only in Chats"
+msgstr "채팅에서 읽기 전용으로 신뢰"
+
+#: src/widgets/mcp_servers.py
+msgid "Turn on the tool and its server first."
+msgstr "먼저 도구와 해당 서버를 켜세요."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Trust {0} as read-only in chats"
+msgstr "채팅에서 {0} 도구를 읽기 전용으로 신뢰"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Only trust {server}’s {tool} if you know it won’t change anything. Tureen can’t enforce this. The tool can send data over the network."
+msgstr "{server}의 {tool} 도구는 아무것도 바꾸지 않는다는 것을 아는 경우에만 신뢰하세요. Tureen은 이를 강제할 수 없습니다. 이 도구는 네트워크로 데이터를 보낼 수 있습니다."
+
+#: src/widgets/mcp_servers.py
+msgid "The server’s description, as you accepted it:"
+msgstr "사용자가 승인한 서버의 설명:"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "A call in a chat will normally ask you first. When to Ask is “{0}”."
+msgstr "채팅에서의 호출은 보통 먼저 물어봅니다. “물어볼 때”는 “{0}”입니다."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "A call in a chat will normally run without asking you. When to Ask is “{0}”."
+msgstr "채팅에서의 호출은 보통 묻지 않고 실행됩니다. “물어볼 때”는 “{0}”입니다."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Trust {0} as Read-Only in Chats?"
+msgstr "채팅에서 {0} 도구를 읽기 전용으로 신뢰할까요?"
+
+#: src/widgets/mcp_servers.py
+msgid "Trust for Chats"
+msgstr "채팅용으로 신뢰"
+
+#: src/widgets/mcp_servers.py
 msgid "Required"
 msgstr "필수"
 
@@ -11601,12 +11773,90 @@ msgid "Tools found: {0}. Saving the server accepts them."
 msgstr "찾은 도구: {0}. 서버를 저장하면 승인됩니다."
 
 #: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "The server marks {count} of {total} tool read-only for chats."
+msgid_plural "The server marks {count} of {total} tools read-only for chats."
+msgstr[0] "서버가 도구 {total}개 중 {count}개를 채팅용 읽기 전용으로 표시합니다."
+
+#: src/widgets/mcp_servers.py
 msgid "The server started and offers no tools."
 msgstr "서버가 시작되었지만 도구를 제공하지 않습니다."
 
 #: src/widgets/mcp_servers.py
 msgid "The test was cancelled, and the server ended."
 msgstr "테스트가 취소되었고 서버가 종료되었습니다."
+
+#: src/widgets/mcp_servers.py
+msgid "Connect"
+msgstr "연결"
+
+#: src/widgets/mcp_servers.py
+msgid "Connects to the server as the form has it and lists its tools. A server that asks you to sign in is saved first."
+msgstr "양식에 있는 대로 서버에 연결하고 도구를 나열합니다. 로그인을 요청하는 서버는 먼저 저장됩니다."
+
+#: src/widgets/mcp_servers.py
+msgid "Accept Tools"
+msgstr "도구 승인"
+
+#: src/widgets/mcp_servers.py
+msgid "Connecting…"
+msgstr "연결 중…"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "{server} asks you to sign in"
+msgstr "{server}이(가) 로그인을 요청합니다"
+
+#: src/widgets/mcp_servers.py
+msgid "Finish in your browser"
+msgstr "브라우저에서 마치세요"
+
+#: src/widgets/mcp_servers.py
+msgid "Signed in. Reading its tools…"
+msgstr "로그인했습니다. 도구를 읽는 중…"
+
+#: src/widgets/mcp_servers.py
+msgid "Connecting was cancelled."
+msgstr "연결이 취소되었습니다."
+
+#: src/widgets/mcp_servers.py
+msgid "Saved."
+msgstr "저장했습니다."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "A sign-in to {server} is under way: finish it in the browser, or give it up."
+msgstr "{server}에 대한 로그인이 진행 중입니다: 브라우저에서 마치거나 그만두세요."
+
+#: src/widgets/mcp_servers.py
+msgid "Your sign-in to it is forgotten too."
+msgstr "이 서버에 대한 로그인도 잊힙니다."
+
+#: src/widgets/mcp_servers.py
+msgid "The server was not saved."
+msgstr "서버가 저장되지 않았습니다."
+
+#: src/widgets/mcp_servers.py
+msgid "Saved. Connect to sign in, if it asks, and to choose its tools."
+msgstr "저장했습니다. 요청하는 경우 로그인하고 도구를 선택하려면 연결하세요."
+
+#: src/widgets/mcp_servers.py
+msgid "The other sign-in has ended. You can connect now."
+msgstr "다른 로그인이 끝났습니다. 이제 연결할 수 있습니다."
+
+#: src/widgets/mcp_servers.py
+msgid "The server was saved."
+msgstr "서버를 저장했습니다."
+
+#: src/widgets/mcp_servers.py
+msgid "No tool is accepted yet: connect to the server to accept its tools."
+msgstr "아직 승인된 도구가 없습니다. 도구를 승인하려면 서버에 연결하세요."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "{count} tool found"
+msgid_plural "{count} tools found"
+msgstr[0] "도구 {count}개를 찾음"
 
 #: src/widgets/mcp_servers.py
 #, python-brace-format
@@ -12528,6 +12778,10 @@ msgstr "서버 {name}이(가) JSON-RPC 메시지가 아닌 줄만 썼고 {second
 msgid "Find Tools"
 msgstr "도구 찾기"
 
+#: src/tools/finding.py
+msgid "Call Tool"
+msgstr "도구 호출"
+
 #: src/agent/subagents.py
 msgid "Start a Sub-agent"
 msgstr "하위 에이전트 시작"
@@ -12653,6 +12907,25 @@ msgstr "서버 {name}은(는) 샌드박스에서 실행하도록 설정되어 �
 #: src/mcp/client.py
 msgid "It was started in a sandbox, which hides your home folder and Tureen’s data from it: its log may say what it could not reach. Add that folder to the server’s sandbox, or run it without the sandbox."
 msgstr "홈 폴더와 Tureen의 데이터를 숨기는 샌드박스에서 시작되었습니다. 접근하지 못한 것이 로그에 있을 수 있습니다. 그 폴더를 서버의 샌드박스에 추가하거나 샌드박스 없이 실행하세요."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid ""
+"It was started in a sandbox, which hides from it what its program needs: "
+"{folders}. Add that to the server’s sandbox, read-only, or run it without "
+"the sandbox."
+msgstr ""
+"프로그램에 필요한 것을 숨기는 샌드박스에서 시작되었습니다: {folders}. 이를 읽기 전용으로 서버의 샌드박스에 추가하거나 샌드박스 "
+"없이 실행하세요."
+
+#: src/mcp/client.py
+msgid ""
+"It was started in a sandbox, which hides your home folder and Tureen’s data "
+"from it. If it needs a folder there, add that folder to the server’s "
+"sandbox, or run it without the sandbox."
+msgstr ""
+"홈 폴더와 Tureen의 데이터를 숨기는 샌드박스에서 시작되었습니다. 그곳의 폴더가 필요하면 그 폴더를 서버의 샌드박스에 추가하거나 "
+"샌드박스 없이 실행하세요."
 
 #: src/mcp/client_http.py
 #, python-brace-format
@@ -14875,6 +15148,20 @@ msgstr "폴더 설정…"
 msgid "Folder Settings: {path}"
 msgstr "폴더 설정: {path}"
 
+#: src/widgets/timeline.py
+msgid "Server Settings…"
+msgstr "서버 설정…"
+
+#. Translators: what the button "Server Settings…" is called where the server has to be named, as by a screen reader.
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "Settings of the MCP server {0}"
+msgstr "MCP 서버 {0}의 설정"
+
+#: src/widgets/what_is_sent.py
+msgid "Tools switched off, and servers that did not start"
+msgstr "꺼진 도구와 시작되지 않은 서버"
+
 #: src/widgets/agent_folders.py
 msgid "Not granted"
 msgstr "허용되지 않음"
@@ -15166,8 +15453,22 @@ msgstr "{path}은(는) 서버의 샌드박스에 줄 수 없습니다. 이 폴�
 
 #: src/tools/contain.py
 #, python-brace-format
-msgid "The server’s command {command} lies in {folder}, which its sandbox hides; add {folder} to its sandbox, read-only, to run it there."
-msgstr "서버의 명령 {command}은(는) 샌드박스가 숨기는 {folder}에 있습니다. 그 안에서 실행하려면 {folder}을(를) 읽기 전용으로 샌드박스에 추가하세요."
+msgid ""
+"The server’s command {command} lies in {folder}, which its sandbox hides; "
+"add {folders} to its sandbox, read-only, to run it there."
+msgstr ""
+"서버의 명령 {command}은(는) 샌드박스가 숨기는 {folder}에 있습니다. 그 안에서 실행하려면 {folders}을(를) 읽기 "
+"전용으로 샌드박스에 추가하세요."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid ""
+"The server’s command {command} lies in {folder}, which its sandbox hides and "
+"which cannot be added to it. To run in a sandbox, the command must lie in a "
+"folder of its own and be given by its full path there."
+msgstr ""
+"서버의 명령 {command}은(는) 샌드박스가 숨기며 추가할 수도 없는 {folder}에 있습니다. 샌드박스에서 실행하려면 명령이 "
+"별도의 폴더에 있어야 하고 그곳의 전체 경로로 지정해야 합니다."
 
 #: src/tools/contain.py
 msgid "Whether servers can run in a sandbox here is not known yet."
@@ -18345,6 +18646,18 @@ msgstr "클라이언트 ID는 한 줄의 문자, 숫자, 기호이며 앞뒤에 
 msgid "A client secret goes with a client id."
 msgstr "클라이언트 시크릿에는 클라이언트 ID가 있어야 합니다."
 
+#: src/mcp_servers.py
+msgid "This tool changed since the page showed it. Look at it again before you trust it for chats."
+msgstr "페이지에 표시된 뒤 이 도구가 바뀌었습니다. 채팅용으로 신뢰하기 전에 다시 살펴보세요."
+
+#: src/mcp_servers.py
+msgid "This tool cannot be trusted for chats now: it or its server is off, it is not accepted, or Tureen cannot use it."
+msgstr "지금은 이 도구를 채팅용으로 신뢰할 수 없습니다: 도구나 서버가 꺼져 있거나, 승인되지 않았거나, Tureen이 사용할 수 없습니다."
+
+#: src/mcp_servers.py
+msgid "This tool cannot be trusted for chats: its server says that it may change things, or says it in a way Tureen can’t read."
+msgstr "이 도구는 채팅용으로 신뢰할 수 없습니다: 서버가 무언가를 바꿀 수 있다고 하거나, Tureen이 읽을 수 없는 방식으로 말합니다."
+
 #: src/engine/servers.py
 msgid "No secret is kept for this client id; enter it."
 msgstr "이 클라이언트 ID에 보관된 시크릿이 없습니다. 입력하세요."
@@ -18825,10 +19138,35 @@ msgstr "{address}, MCP 서버 {server}에서"
 msgid "the document “{title}” of the library"
 msgstr "라이브러리의 문서 “{title}”"
 
+#. Translators: where an agent saved a document from: {path} is a file's path, {skill} the name of the skill it is in.
+#: src/run_words.py
+#, python-brace-format
+msgid "the file {path} of the skill “{skill}”"
+msgstr "스킬 “{skill}”의 파일 {path}"
+
 #: src/run_words.py
 #, python-brace-format
 msgid "Embedding model: {0} on {1}"
 msgstr "임베딩 모델: {1}의 {0}"
+
+#. Translators: {0} names a stored text (text#3) that is put into what a tool is given, {1} is "7,744 characters".
+#: src/run_words.py
+#, python-brace-format
+msgid "Puts in {0} ({1})"
+msgstr "{0}을(를) 넣습니다({1})"
+
+#. Translators: {0} names a stored text (text#3) that is put into what a tool is given, {1} is "7,744 characters".
+#: src/run_words.py
+#, python-brace-format
+msgid "Puts in {0} ({1}), {2} time"
+msgid_plural "Puts in {0} ({1}), {2} times"
+msgstr[0] "{0}을(를) 넣습니다({1}), {2}번"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Puts in {0} more text"
+msgid_plural "Puts in {0} more texts"
+msgstr[0] "텍스트 {0}개를 더 넣습니다"
 
 #: src/run_words.py
 #, python-brace-format

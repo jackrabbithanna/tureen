@@ -191,7 +191,7 @@ class WhatIsSentTests(WordsCase):
                     self.click(view.rows[kind].lead)
                     told.assert_called_once_with(*{folder: ['f'], project: ['p']}.get(told, []))
                     told.reset_mock()
-        for kind, panel in (('roles', 'models'), ('notes', 'memory')):
+        for kind, panel in (('roles', 'models'), ('notes', 'memory'), ('servers', 'tools')):
             with self.subTest(kind=kind):
                 self.click(view.rows[kind].lead)
                 self.assertEqual(tab.side.chosen, panel)

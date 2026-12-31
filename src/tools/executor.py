@@ -34,6 +34,9 @@ How a reply's calls are settled, each step read from the run's log and from noth
    included, as the chat writes a call it leaves to the user: under a new id of the log's own, unique in the session,
    with the model's call as it came (its own id among it) under Tureen's key as `call`, and the reply's mark as
    `round`. Models give ids such as `call_0` again in every turn; a context is built from the model's call kept there.
+   A call made through `call_tool` (`tools.finding`, WP-454) is in the log as the model wrote it, and is from here on
+   the outside tool's own call: `Written` holds that tool's name and arguments (`called`), and what the model wrote apart
+   (`through`), so that everything below is as in a call by its name, in this stretch and in one that reads it back.
 2. `settle` checks each call's name and arguments, gets its risk, gathers the facts and runs the policy check on each
    in order before any tool starts. A verdict of `Ask` makes the call wait for an approval interrupt, with the
    options the policy named and the facts of the call (`tool`, `alwaysAsk`, `site`, `hostId`, `model`, and
@@ -87,10 +90,11 @@ call asked about is checked again without the answers of the stretch now open, w
 on the cards.
 
 What a result is in the log: its `content` is the text the model reads (the tool's summary, then its structured
-result as compact JSON; or the words of a refusal or an error). Its `metadata`, under Tureen's key, says how the
+result as compact JSON, but where the summary already is that value, `ToolResult.once`; or the words of a refusal or an
+error). Its `metadata`, under Tureen's key, says how the
 call ended (`ending`, one of `events.ENDINGS`; `code` for a refusal or a fault) and carries what the tool gave
 beside it: `allowedBy`, `answer` (the option a person chose), `risk`, `site`, `alwaysAsk` (on a refused call that
-is asked about every time), `artifact` (the handle of what the tool stored, `text#1`) with `artifactUrl` (its
+is asked about every time), `putIn` (what was put into its text for handles, see "Artifacts and handles"), `artifact` (the handle of what the tool stored, `text#1`) with `artifactUrl` (its
 `tureen:artifact/<id>`), `artifactUrls` (the URL of every artifact the tool stored, in order), `structured`, small `content` parts with no bytes, `host`, `model`, `namedModel` (the name the call gave its model where the model asked is another, `Risk.named`), `cost`, `usage` (the tokens a model the tool asked used), `facts` (what a tool keeps for the record alone, on any ending: `shell`'s exit code), `elapsedSeconds`, `limit`. What the
 tools of a stretch spent is not the stretch's until the kind says so: `spent_by` adds it up for the kind's close.
 
@@ -100,14 +104,26 @@ gives the handle, numbered for its kind in the session by the artifact store as 
 storage writer: unique when a reply's tools store at once, and kept across a restart. What a tool stores is whole; the
 log's copy of a result is not (see above), so a kind that needs a result's bytes or a large structured value after a
 wait reads them from the artifact. Nothing is stored for a tool that stores nothing itself. Handles in a call's
-arguments (`tools.handles`) are replaced each time the call is checked, from its arguments as the log keeps them:
-text first, then the schema, then the values; the risk and the policy see the arguments as the tool will get them, the
-log and the approval keep them as the model wrote them, and a handle that no longer fits when an answer arrives ends
-the call `invalid` then. A handle names an artifact of the run's session alone; in a `tool` run and a recipe's run of
+arguments (`tools.handles`) are replaced each time the call is checked, from its arguments as the log keeps them (so a
+kept form, `{{=text#1}}`, loses one `=` for the tool however often the call is checked): text first, then the schema,
+then the values; the risk and the policy see the arguments as the tool will get them, the log and the approval keep
+them as the model wrote them, and a handle that no longer fits when an answer arrives ends the call `invalid` then. A handle names an artifact of the run's session alone; in a `tool` run and a recipe's run of
 fixed steps (its record marked `namesAttachments`), `attachment#k` names the k-th artifact the run's message names
 instead (`attachments_named`). A call
 whose writer filled its arguments already (a recipe's step: `write_calls(filled=True)`, kept as `filled` on its start)
 has no `{{handle}}` in its text replaced, so that a filled text that holds one is not read again; its values are.
+
+What was put in is said (step 24, WP-451), never the text itself, which the artifact holds: `putIn`, a list of `{handle,
+path, characters, count, artifactUrl}`, one for each distinct handle with its path (`path` only where there is one), in the
+order first written, `characters` those that went in each time and `count` how often it stands in the arguments; the first
+`PUT_IN_MOST`, and how many more there are in `putInMore`, a path cut at `PUT_IN_PATH` characters, so that it stays well within
+`LOG_BYTES`. It is worked out at each check (`_check`) and stands in the facts of the call's approval and in the metadata of
+its result, whatever its ending, but for `invalid`: such a call got nothing. A call with no handle in its text has no such
+member, as a call of an older log has none; a kept form and a `{"ref"}` are none of it. A call that waits on its server's
+question keeps it in that interrupt too, as it is not checked again. The policy does not look at it. The model reads it for a
+call an outside server answered alone (`ToolResult.arrived`), a line for each after the result's words (`_said_put_in`), whose
+room is taken from what the tool may give before it runs (`_start`), so that the lines are not cut and take no result past its
+bound.
 
 A recipe's run resolves the roles and the allowed models of its calls with its recipe's layer, which the daemon keeps
 in its record (`recipeLayer`, `recipe_layer`), as it resolved its settings when it started.
@@ -308,13 +324,16 @@ from ..agent import context as contexts
 from ..agent import owner as owners
 from ..agent import presets
 from ..artifact_ids import URL_PREFIX, artifact_url, parse_artifact_url
+from ..called import CALL, NAME as CALLED, called as called_as, fault as form_fault, gone as gone_words
 from ..cli.output import MARK, clean
 from ..engine import events as ev
 from .. import project_words
+from ..asked_together import question_words
 from ..model_summary import amount as _amount
 from ..settings_registry import MAX_RESULT, MCP_TOOLS, RESULT_SHARE
 from . import commands, handles, paths, policy, questions, running
 from .registry import OS, ToolSet
+from .subject import subject_of
 from .types import (ARTIFACT_KINDS, INFO, NAMED, NETWORK, NEVER_OUTSIDE, READ, READ_FILE, READ_RESOURCE, READ_RESULT, RESOURCE_BYTES, RESOURCE_RULE, RISKS,
                     SENT, WRITE, Asking,
                     Caller, Look, Preview, Risk, RoleUnbound, Tool, ToolContext, ToolError, ToolResult, as_risk, beginning,
@@ -467,6 +486,11 @@ GIT = 'git'
 # figure; past it, the summary and where the whole is, stored by the executor where the tool stored nothing
 # (`_too_large`, `_keep_whole`).
 LOG_BYTES = 16 * 1024
+# What was put into a call's text for handles, as the log keeps it (`putIn`): so many entries at most, how many more there
+# are in a member beside it, and so many characters of a path.
+PUT_IN, PUT_IN_MORE = 'putIn', 'putInMore'
+PUT_IN_MOST = 20
+PUT_IN_PATH = 100
 # The most of an address a question's sentence says; its card shows the whole.
 ADDRESS_SHOWN = 300
 # How long the calls still running are waited for once they are told to stop (the run stopped, or a write was
@@ -549,7 +573,9 @@ class Written:
     number of the search/replace block of the reply's text it was made for (WP-181), None for a call the model made.
     `check`: the call is a recipe's check (WP-231, `write_calls(check=True)`), which its question says. `permit`: the call
     Tureen makes to ask once for a run whether a model's host may run its tool (`permit`, WP-254). `owner`: the agent
-    of the run whose call it is, as its start says (`agent.owner`; None for the run's first)."""
+    of the run whose call it is, as its start says (`agent.owner`; None for the run's first). `through`: the arguments
+    of `call_tool` as the model wrote them, where the call was made through it; `name` and `arguments` are then those of
+    the tool it calls (`called.called`), or its own where it names none it can."""
     call_id: str
     name: str
     arguments: str
@@ -560,6 +586,15 @@ class Written:
     check: bool = False
     permit: bool = False
     owner: Optional[str] = None
+    through: Optional[str] = None
+
+    @classmethod
+    def of(cls, call_id: str, name: str, text: str, *more) -> 'Written':
+        """The call written under `name` with the arguments `text`, read as what it calls; `more`, its other fields."""
+        meant, arguments = called_as(name, text)
+        made = cls(call_id, meant, arguments, *more)
+        made.through = text if name == CALL else None
+        return made
 
 
 @dataclass
@@ -640,6 +675,8 @@ class _Call:
     own: Optional[ToolContext] = None  # the context its tool ran with: what the note on its result goes by
     earlier: Optional[tuple] = None  # a permit's: (the option a person chose in an earlier turn, that turn's run)
     gone_by: Optional[str] = None  # that run, once the call went by its answer in place of asking
+    put_in: dict = field(default_factory=dict)  # what was put into its text for handles (`_put_in`); {} for nothing
+    said_put_in: str = ''  # the same as the model reads it after an outside server's result (`_said_put_in`)
 
 
 @dataclass
@@ -720,6 +757,44 @@ def _example(value: Any) -> Optional[str]:
         first = next(iter(value))
         return first if handles.PATH.fullmatch('.' + first) else None
     return None
+
+
+def _put_in(found: Iterable[handles.Put]) -> dict:
+    """What was put into a call's text (`handles.put_in`) as the log keeps it: `PUT_IN`, and `PUT_IN_MORE` where there are
+    more than are kept; {} for nothing."""
+    entries = [{'handle': put.handle, **({'path': _cut_path(put.path)} if put.path else {}), 'characters': put.characters,
+                'count': put.count, 'artifactUrl': artifact_url(put.artifact_id)} for put in found]
+    more = len(entries) - PUT_IN_MOST
+    return {} if not entries else {PUT_IN: entries[:PUT_IN_MOST], **({PUT_IN_MORE: more} if more > 0 else {})}
+
+
+def _cut_path(path: str) -> str:
+    return path if len(path) <= PUT_IN_PATH else path[:PUT_IN_PATH - 1] + '…'
+
+
+def _kept_put_in(facts: dict) -> dict:
+    """What an interrupt's facts keep of what was put in (`_put_in`)."""
+    return {key: facts[key] for key in (PUT_IN, PUT_IN_MORE) if key in facts}
+
+
+def _said_put_in(put_in: dict, most: int) -> str:
+    """What a model reads of what was put into its call to an outside server (`_put_in`): a line for each handle, whole and
+    in order, within a quarter of the `most` bytes it reads of a result, then how many more there are; '' for nothing."""
+    entries = put_in.get(PUT_IN) or []
+    more = put_in.get(PUT_IN_MORE, 0)
+    lines: list = []
+    for entry in entries:
+        name = entry['handle'] + entry.get('path', '')
+        characters, count = entry['characters'], entry['count']
+        line = (f'{name} ({characters:,} character{"" if characters == 1 else "s"}) was put in for {{{{{name}}}}}'
+                f'{f", {count} times" if count > 1 else ""}.')
+        if len('\n'.join([*lines, line]).encode('utf-8', 'replace')) > most // 4:
+            break
+        lines.append(line)
+    more += len(entries) - len(lines)
+    if more:
+        lines.append(f'{more}{" more" if lines else ""} text{" was" if more == 1 else "s were"} put in for handles.')
+    return '\n'.join(lines)
 
 
 def _too_large(summary: str, size: int, artifact: Optional[str], ctx: Optional[ToolContext], value: Any,
@@ -880,6 +955,30 @@ def _chosen(entry: Optional[dict], offered: Iterable[str]) -> tuple:
     if option not in offered:
         return None, None
     return option, message if isinstance(message, str) and message.strip() else None
+
+
+def _unread(written: Written, tools: ToolSet) -> Optional[tuple]:
+    """Why a call made through `call_tool` is no call of an outside tool of the run: (the words its model reads, the
+    code), or None where it is one. The run need not be offered `call_tool`, which goes by how many outside tools are on
+    as each stretch starts: a call that names an outside tool of the set is that tool's all the same, and only one that names
+    none is then an unknown tool's. Its own arguments that are no object are a malformed call, as any tool's."""
+    outer = _parsed(written.through or '')
+    if not isinstance(outer, dict):
+        return tools.check_call({'function': {'name': CALL, 'arguments': outer}}).error, MALFORMED
+    given = outer.get(CALLED)
+    name = given.strip() if isinstance(given, str) else ''
+    found: Any = tools.get(tools.repaired(name)) if name else None
+    if found is None or found.server_id is None or written.name == CALL:
+        server = tools.server_without(name) if found is None else None
+        if server is not None:
+            return gone_words(name, server), UNKNOWN
+        if CALL not in tools:
+            return tools.check_call({'function': {'name': CALL, 'arguments': outer}}).error, UNKNOWN
+        if name:
+            caller: Any = tools.get(CALL)
+            return caller.refused(name, found is not None), UNKNOWN if found is None else ARGUMENTS
+    words = form_fault(outer)
+    return None if words is None else (words, ARGUMENTS)
 
 
 def _as_written(tools: ToolSet, name: str) -> bool:
@@ -1512,8 +1611,8 @@ class Executor:
                                                                     check=True if check else None,
                                                                     closing=closing if check else None,
                                                                     permit=True if permit else None,
-                                                                    outside=outside_of(tools, name)))
-            written.append(Written(call_id, name, text, model_id, round_id, filled, number, check, permit))
+                                                                    outside=outside_of(tools, called_as(name, text)[0])))
+            written.append(Written.of(call_id, name, text, model_id, round_id, filled, number, check, permit))
         return written
 
     def open_calls(self, context) -> list:
@@ -1884,7 +1983,8 @@ class Executor:
         found.planning = self._planning(context, found)
         found.documents = found.planning and documents is not None and documents()
         tool_context = ToolContext(plan_access=getattr(context, 'plan_access', None), led=getattr(context, 'led', None),
-                                   profile=context.profile, session_id=context.context_id, run_id=context.task_id,
+                                   profile=context.profile, kind=context.kind, session_id=context.context_id,
+                                   run_id=context.task_id,
                                    settings=dict(context.settings), services=self.services,
                                    store_artifact=_storer(context), read_artifact=context.read_artifact,
                                    is_allowed=lambda host_id, model: self._allowed(context, session, host_id, model),
@@ -2087,6 +2187,8 @@ class Executor:
         written = call.written
         arguments = _parsed(written.arguments)
         name = tools.repaired(written.name)
+        if written.through is not None and _unread(written, tools) is not None:
+            return None
         try:
             if name in tools and isinstance(arguments, dict) and not written.filled and not _as_written(tools, name):
                 arguments = handles.resolve_text(arguments, lookup)
@@ -2106,7 +2208,8 @@ class Executor:
         The handles in the arguments are replaced here, each time the call is checked (so again when an answer
         arrives, from the arguments as the log keeps them, as the model wrote them): `{{handle}}` in text first, so
         that the schema is checked against the text the tool will get; then each `{"ref": handle}`, which the schema
-        describes as written, once the schema has passed it. The risk is worked out from the arguments as the tool
+        describes as written, once the schema has passed it. What was put into the text is kept with the call
+        (`_Call.put_in`). The risk is worked out from the arguments as the tool
         will get them. A handle that cannot be put in ends the call `invalid`, with the code `arguments`. A risk that
         cannot be had ends it `error` with the code `risk`: in the tool's own words when it raised `ToolError`, else
         saying it could not say what the call may do. A role with no model the run may use (`RoleUnbound`) is asked
@@ -2116,13 +2219,22 @@ class Executor:
         (`policy.SWITCHED_OFF`); a name the set does not hold is an unknown tool, but for an outside tool's
         `server.tool`, read as the set's tool of that server and own name (`ToolSet.repaired`). A call its writer filled (`Written.filled`) has no handle in its text
         replaced: what was put in is not read again. The tool is given the call's id (`ToolContext.call_id`), by which
-        a tool that asks a model remembers what its check of a model's name asked of a host (WP-276)."""
+        a tool that asks a model remembers what its check of a model's name asked of a host (WP-276). A call made
+        through `call_tool` is checked as the tool it calls, whose schema its model reads with what does not fit it where
+        `find_tools` would give it that tool; one that cannot be read so ends `invalid` first (`_unread`)."""
         written = call.written
         arguments = _parsed(written.arguments)
+        put_in: list = []
+        call.put_in = {}
+        if written.through is not None:
+            unread = _unread(written, tools)
+            if unread is not None:
+                call.settled = self._ended(call, ev.ENDED_INVALID, unread[0], code=unread[1])
+                return
         name = tools.repaired(written.name)  # an outside tool's `server.tool`, as a model may write it
         if name in tools and isinstance(arguments, dict) and not written.filled and not _as_written(tools, name):
             try:
-                arguments = handles.resolve_text(arguments, lookup)
+                arguments, put_in = handles.put_in(arguments, lookup)
             except handles.HandleError as exc:
                 call.settled = self._ended(call, ev.ENDED_INVALID, str(exc), code=ARGUMENTS)
                 return
@@ -2134,8 +2246,11 @@ class Executor:
                 code = UNKNOWN
             else:
                 code = MALFORMED
-            call.settled = self._ended(call, ev.ENDED_INVALID, checked.error or 'The tool call is malformed.',
-                                       code=code)
+            words = checked.error or 'The tool call is malformed.'
+            caller: Any = tools.get(CALL)
+            if written.through is not None and checked.tool is not None and caller is not None:
+                words = caller.schema(checked.tool, words, tool_context)
+            call.settled = self._ended(call, ev.ENDED_INVALID, words, code=code)
             return
         try:
             resolved = handles.resolve_refs(checked.arguments, lookup)
@@ -2149,6 +2264,7 @@ class Executor:
             call.settled = self._ended(call, ev.ENDED_INVALID, called(), code=HOSTED)
             return
         call.tool, call.arguments, call.source = checked.tool, resolved, tools.source(name)
+        call.put_in = _put_in(put_in)
         call.off = (tools.is_off(name) or outside_off(tool_context, name)
                     or only_ours and (checked.tool.server_id is not None or call.source == OS))
         try:
@@ -2349,10 +2465,12 @@ class Executor:
         server_id = call.tool.server_id
         risk = verdict.risk
         where = risk.where if risk is not None else None
+        subject: Optional[dict] = None  # what an outside tool's call is for (`subject.subject_of`), as the question names it
         notes: list = []  # sentences after the question, each a line of its own on the card (`notes`: {kind, text})
         if server_id is not None:
-            message = _('Allow {0} of the outside server {1} to run? This tool comes from outside Tureen.').format(
-                title, _server_name(call.tool))
+            subject = subject_of(call.arguments, call.tool.input_schema,
+                                 getattr(call.tool, 'holds_secret', None) or (lambda _text: True))
+            message = question_words(title, _server_name(call.tool), {'subject': subject})
         elif risk is not None and risk.reads is not None:
             server, address = clean(risk.reads.server), risk.reads.address
             if address is None:
@@ -2430,6 +2548,10 @@ class Executor:
                 facts['prefix'] = list(verdict.prefix) if verdict.prefix else None
         if server_id is not None:  # the server and the tool in the server's own words, cleaned
             facts.update({'serverId': server_id, 'server': _server_name(call.tool), 'serverTool': _own_name(call.tool)})
+            # What the question names, compared with nothing; and the reply, by which the calls of one are answered together
+            # (`asked_together`).
+            facts.update({**({'subject': subject} if subject is not None else {}),
+                          **({'round': call.written.round_id} if call.written.round_id else {})})
         if call.confirmed:
             facts['confirmed'] = True  # asked on the risk its tool confirmed
         if call.written.check:
@@ -2453,6 +2575,7 @@ class Executor:
                                                   'in the sandbox or not and with the network or not.')})
         if boxes:
             facts['boxes'] = boxes
+        facts.update(call.put_in)
         if notes:
             facts['notes'] = notes
             message = ' '.join([message, *(each['text'] for each in notes)])
@@ -2478,7 +2601,7 @@ class Executor:
     def _elicitation(self, context, call: _Call) -> dict:
         """The `tureen:elicitation` interrupt of a call whose server asks a question (engine-protocol, "A server's
         question"), the question held for the next stretch. Beside the protocol's members its metadata keeps what let
-        the call run (`allowedBy`, `answer`), which its result says once it goes on."""
+        the call run (`allowedBy`, `answer`) and what was put into its text (`putIn`), which its result says once it goes on."""
         question = call.question
         assert question is not None
         questions.hold(context.task_id, call.written.call_id, question)
@@ -2489,6 +2612,7 @@ class Executor:
             facts['allowedBy'] = call.allowed_by
         if call.answer is not None:
             facts['answer'] = call.answer
+        facts.update(call.put_in)
         message = _named_by(context, message, facts)
         return context.interrupt(ev.ELICITATION, message, call.written.call_id,
                                  questions.response_schema(question.schema), None,
@@ -2574,6 +2698,7 @@ class Executor:
         since; or, with none held (the daemon restarted meanwhile), the call ends saying so."""
         facts = _ours(item)
         call.allowed_by, call.answer = facts.get('allowedBy'), facts.get('answer')
+        call.put_in = _kept_put_in(facts)
         if facts.get('risk') in RISKS:
             call.risk = Risk(facts['risk'])
         question = questions.take(context.task_id, call.written.call_id)
@@ -2718,7 +2843,8 @@ class Executor:
 
         An answer in this project (WP-439) writes the same rule for the project its question kept (`IN_PROJECT`), never for
         everywhere and never for where the session is by now, and an allowance for a command with the folders the
-        question named. Where that is not the project the run began in, or it is gone, none is written."""
+        question named. Where that is not the project the run began in, or it is gone, none is written. Nor is an allowance
+        answered in a chat for a tool the person trusts for chats alone (`policy.lasting_allow`): the call runs this once."""
         option, facts, of = asked.option, asked.facts, {}
         if option in policy.IN_PROJECT.values():
             kept, now = facts.get(IN_PROJECT), self.rules_project(context)
@@ -2740,6 +2866,10 @@ class Executor:
         tool = facts.get('tool') or call.written.name
         assert call.tool is not None
         server_id = call.tool.server_id
+        if effect == 'allow' and not policy.lasting_allow(context.kind, call.tool):
+            log.info('No rule is written for %s in run %s: the tool is trusted for chats alone', call.written.name,
+                     context.task_id)
+            return
         if server_id is not None or facts.get('serverId') is not None:
             if (server_id, _own_name(call.tool)) != (facts.get('serverId'), facts.get('serverTool')):
                 log.info('No rule is written for %s in run %s: the tool is not the outside tool that was asked about',
@@ -2774,6 +2904,7 @@ class Executor:
         """A call a person answered no to, or that nobody answered, as the refusal the model reads."""
         name = call.written.name
         if asked.option is None:
+            call.put_in = _kept_put_in(asked.facts)  # not checked again: what its question said
             return self._ended(call, ev.ENDED_REFUSED, f'Nobody answered the request to run {name}, so it was not '
                                                        'run.', code=UNANSWERED)
         self._remember(context, call, asked)
@@ -2790,7 +2921,7 @@ class Executor:
                            code=OVER_LIMIT, limit=key)
 
     def _ended(self, call: _Call, ending: str, words: str, result: Optional[ToolResult] = None, **fields) -> Settled:
-        ours: dict = {'ending': ending, **fields}
+        ours: dict = {'ending': ending, **fields, **call.put_in}
         if call.confirmed and call.allowed_by is None:
             ours['confirmed'] = True  # its tool may have reached the network for it: it counts as made
         if call.allowed_by is not None:
@@ -2951,8 +3082,13 @@ class Executor:
                       ticked=call.asked.ticked if call.asked is not None else (), reply=call.reply,
                       seen=self._seen(context, call, calls),
                       commands=None if call.written.check else tool_context.commands)  # a check is never kept
-        call.own = own
         following = call.question
+        if call.put_in and (following is not None or getattr(call.tool, 'server_id', None) is not None):
+            # Room for the lines that say what was put in, after the words of a server's result (`_said_put_in`).
+            most = result_bytes(tool_context)
+            call.said_put_in = _said_put_in(call.put_in, most)
+            own = replace(own, result_bytes=most - len(call.said_put_in.encode('utf-8', 'replace')) - 1)
+        call.own = own
 
         def work():
             began = call.began = call.began or time.monotonic()
@@ -3074,7 +3210,13 @@ class Executor:
             ending = ev.ENDED_CANCELLED if call.cancel.is_cancelled() else ev.ENDED_ERROR
             if outcome.code is not None:
                 figures['code'] = outcome.code
-            return self._ended(call, ending, str(outcome.error), outcome, **figures)
+            words = str(outcome.error)
+            if outcome.arrived and call.said_put_in:
+                most = result_bytes(call.own)
+                if len(words.encode('utf-8', 'replace')) > most:
+                    words = _start_of(words, most - 3) + '…'
+                words = f'{words}\n{call.said_put_in}'
+            return self._ended(call, ending, words, outcome, **figures)
         words = outcome.summary or ''
         if outcome.structured is not None:
             structured = _compact(outcome.structured)
@@ -3082,13 +3224,18 @@ class Executor:
             if size <= LOG_BYTES:
                 figures['structured'] = outcome.structured
             # The structured value is given after the summary unless it alone passes what a model reads; past it, the
-            # summary and where the whole is, unless the tool's summary says so itself (`ToolResult.told`).
-            if size <= result_bytes(call.own):
+            # summary and where the whole is, unless the tool's summary says so itself (`ToolResult.told`). A summary that
+            # already is the value (`ToolResult.once`) stands alone.
+            if outcome.once:
+                pass
+            elif size <= result_bytes(call.own):
                 words = f'{words}\n{structured}' if words else structured
             elif not (outcome.told and outcome.artifact):
                 words = _too_large(words, size, outcome.artifact, call.own, outcome.structured, structured)
         elif not words:
             words = ''.join(part.get('text', '') for part in parts or () if part.get('type') == 'text')
+        if outcome.arrived and call.said_put_in:
+            words = f'{words}\n{call.said_put_in}' if words else call.said_put_in
         ending = ev.ENDED_CANCELLED if call.cancel.is_cancelled() else ev.ENDED_OK
         return self._ended(call, ending, words, outcome, **figures)
 
@@ -3167,7 +3314,7 @@ class Executor:
                 given = kept.get('id') if isinstance(kept, dict) else None
                 mark = ours.get('round')
                 block = ours.get('block')
-                found.starts[event['toolCallId']] = Written(event['toolCallId'], event['toolCallName'],
+                found.starts[event['toolCallId']] = Written.of(event['toolCallId'], event['toolCallName'],
                                                             row['content'] or '',
                                                             given if isinstance(given, str) and given else None,
                                                             mark if isinstance(mark, str) else None,
