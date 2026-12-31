@@ -53,6 +53,7 @@ from gettext import gettext as _
 from typing import Any, Callable, Optional
 from urllib.parse import urlsplit
 
+from ..hidden_text import visible_line
 from ..knowledge import DEFAULT_RAG, NothingFound, passage
 from ..lanes import model_key
 from ..providers import ProviderError, RequestCancelled, supports, thinking_values
@@ -252,13 +253,15 @@ def _origins(hits: list) -> Optional[dict]:
 
 
 def collection_named(app, settings, named: str, profile: Optional[str]) -> tuple:
-    """(The collection, None), or (None, the error a model reads): by its id, else by its name, case aside, among those a
-    run of `profile` may see alone (`tools.shared`)."""
+    """(The collection, None), or (None, the error a model reads): by its id, else by its name, case aside, else by
+    its name as one line, which a model is told of a project's (`ProjectDatabase.collections_told`), among those a run of `profile`
+    may see alone (`tools.shared`)."""
     rows = shared.collections(app, settings, profile)
     found = [row for row in rows if row['id'] == named]
     if not found:
         wanted = named.strip().casefold()
-        found = [row for row in rows if row['name'].strip().casefold() == wanted]
+        found = [row for row in rows if row['name'].strip().casefold() == wanted] \
+            or [row for row in rows if visible_line(row['name'].strip()).casefold() == wanted]
     if len(found) == 1:
         return found[0], None
     if found:
@@ -457,7 +460,7 @@ class ListModels(Tool):
         if kind == 'collections':
             if args.get('host') is not None:
                 return ToolResult(error='Collections have no host: list_models with kind "collections" takes none.')
-            return self._collections(args, list_bytes(ctx), ctx.profile)
+            return self._collections(args, list_bytes(ctx), ctx.profile, ctx.project_collections)
         empty = {'kind': kind, 'count': 0, 'listed': 0, 'hosts': []}
         words = 'No models are allowed for this run.'
         none = ToolResult(structured=empty, summary=f'{words} {OUTSIDE_MODELS}' if ctx.profile == 'mcp' else words)
@@ -570,14 +573,17 @@ class ListModels(Tool):
                     'questionLimit': capabilities.decision_question_limit or None}
         return {'settings': asdict(connection.image_parameters(entry))}
 
-    def _collections(self, args: dict, most: int, profile: Optional[str]) -> ToolResult:
+    def _collections(self, args: dict, most: int, profile: Optional[str], project: tuple = ()) -> ToolResult:
         """The collections the run may see (`tools.shared`) whose name holds the query's words: the first `limit` of them,
-        as many as fit in `most` bytes."""
+        as many as fit in `most` bytes. Those of the run's `project`, by id, come first, each marked, but for an outside client,
+        which is told of no project."""
+        ours = set(project) if profile != shared.OUTSIDE else set()
         query = targets.words(args.get('query'))
         seen = shared.collections(self.app, self.settings, profile)
-        rows = [row for row in seen if targets.holds(row['name'], query)]
+        rows = sorted((row for row in seen if targets.holds(row['name'], query)), key=lambda row: row['id'] not in ours)
         collections = [{'name': row['name'], 'id': row['id'], 'documents': row['documents'],
-                        'ready': bool(row['documents']) and row['ready'] == row['documents']} for row in rows]
+                        'ready': bool(row['documents']) and row['ready'] == row['documents'],
+                        **({'project': True} if row['id'] in ours else {})} for row in rows]
         count = len(collections)
         top = min(count, args.get('limit') or count)
 
@@ -596,6 +602,10 @@ class ListModels(Tool):
             summary = f'{listed} of {count} collections{where} are listed' + \
                 (f'. A larger limit lists more; to find others, give query with {more} of the name.' if listed == top
                  else f'. To find others, give query with {more} of the name.')
+        marked = sum(row['id'] in ours for row in rows[:listed])
+        if marked:
+            summary += (' The first, marked project, is' if marked == 1 else f' The first {marked}, marked project, are') + \
+                ' of the project this session is of.'
         return ToolResult(structured=made(listed), summary=summary)
 
 
@@ -953,6 +963,9 @@ def cannot_send(reason: str, model: str, host_name: Optional[str], role: Optiona
         return f'{who} cannot see images, so it cannot be sent them.'
     if reason == chat_run.NO_DOCUMENTS:
         return f'{who} cannot read PDF documents, so it cannot be sent them.'
+    if reason == chat_run.NOT_AGREED:
+        return (f'{who} is on a host that was changed since the user chose it, and the user has not agreed to it, so it '
+                'was not asked. Tell the user, who is asked with the next message.')
     return f'{who} cannot be asked.'
 
 
@@ -1057,6 +1070,9 @@ class _AsksAModel(Tool):
             return  # `risk` says so
         if ctx.plan_access and host_id in ctx.plan_access.hosts:
             return
+        host = self.app.storage.get_host(host_id) if ctx.led is not None else None
+        if host is not None and ctx.led is not None and ctx.led(host, named['name']) is not None:
+            return  # its project's default did not mean it: `checked` says so, and the host is asked nothing
         found = self._listing(host_id)
         if found is None:
             return
@@ -1149,6 +1165,12 @@ class _AsksAModel(Tool):
         host = self.app.storage.get_host(risk.host_id)
         if host is None:
             raise ToolError(f'The host of {risk.model} no longer exists.')
+        refused = ctx.led(host, risk.model) if ctx.led is not None else None
+        if refused is not None:
+            if ctx.caller is None:  # the one call of a command's run: the person reads it, in the words a chat's run has
+                raise ToolError(refused)
+            from .. import chat_run  # late: chat_run imports this module
+            raise ToolError(cannot_send(chat_run.NOT_AGREED, risk.model, host['name'], None, _named_of(ctx)))
         try:
             reserved = model_key(host, risk.model) in self.app.services.models.reserved
         except (ProviderError, ValueError):  # an address that is not one: the request to it says so
@@ -1272,7 +1294,7 @@ class GenerateText(_AsksAModel):
         try:
             _found, connection, sees, details = chat_run.check_target(self.app, {'hostId': host_id, 'model': model},
                                                                       wire, False, cancel, access=ctx.plan_access,
-                                                                      action='tool')
+                                                                      action='tool', led=ctx.led)
         except RequestCancelled:
             return self.stopped(host, model, ctx)
         except chat_run.CannotSend as exc:

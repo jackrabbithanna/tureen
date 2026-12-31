@@ -99,6 +99,29 @@ def outside_heading() -> str:
     return _('Changed by a command, by git or by something else')
 
 
+def changed_by(answer: dict) -> dict:
+    """The other session known to have changed each file, `{path: contextId}`: its file tool did while the run worked, which
+    does not say that it alone did. A path that is not in it has nobody known."""
+    return {each['path']: each['contextId'] for each in (answer.get('outside') or {}).get('changedBy') or ()}
+
+
+def also_changed_words(title: Optional[str]) -> str:
+    """The line of such a file, by the session's title as it is now; None for one that is gone."""
+    return _('Also changed by “{session}”').format(session=title) if title else _('Also changed by another session')
+
+
+def unknown_words(answer: dict, most: Optional[int] = None) -> str:
+    """That nobody is known of the files with no such line, once for them all; '' where each has one. `most` is how many of
+    the paths are listed, None for all: where none of those names a session, the words are of them all."""
+    outside = answer.get('outside') or {}
+    known = changed_by(answer)
+    if not outside.get('more') and all(path in known for path in outside.get('paths') or ()):
+        return ''
+    if any(path in known for path in (outside.get('paths') or [])[:most]):
+        return _('Where no session is named, Tureen cannot tell who changed the file.')
+    return _('Tureen cannot tell who changed these files.')
+
+
 def more_words(count: int) -> str:
     """How many files are not named, past those listed."""
     return ngettext('{n} more', '{n} more', count).format(n=count)
@@ -122,5 +145,5 @@ def shortened(path: str, folder: Optional[str]) -> str:
     return path[len(base):] if folder and path.startswith(base) and len(path) > len(base) else path
 
 
-__all__ = ['ASK', 'PUT_BACK', 'counts', 'lines_words', 'more_words', 'not_shown_words', 'others', 'outcome_words', 'outside_heading', 'outside_notes',
-           'revert_words', 'shortened', 'since_words', 'state_words', 'totals_words']
+__all__ = ['ASK', 'PUT_BACK', 'also_changed_words', 'changed_by', 'counts', 'lines_words', 'more_words', 'not_shown_words', 'others', 'outcome_words', 'outside_heading', 'outside_notes',
+           'revert_words', 'shortened', 'since_words', 'state_words', 'totals_words', 'unknown_words']

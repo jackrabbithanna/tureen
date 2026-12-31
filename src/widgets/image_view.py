@@ -7,11 +7,12 @@ the artifact store on a worker when it is shown (and kept only as a small textur
 """
 from gettext import gettext as _
 import base64
+from functools import partial
 from types import SimpleNamespace
 from gi.repository import Gtk, GObject, GLib
 from ..comparison import EngineTargets
 from ..drafts import DraftController, attach, read_draft, read_image
-from ..engine.errors import EngineError, TaskNotCancelableError
+from ..engine.errors import EngineError, ProjectModelsError, TaskNotCancelableError
 from ..engine.reader import MESSAGE, Follower, SessionReader, find
 from ..engine import records as rec
 from ..image_run import prepare, run_from_tree, send_params
@@ -19,7 +20,11 @@ from ..records import ImageSettings, ModelTarget
 from .chat_input import ChatInput
 from .image_results import ImageRunView
 from .image_settings import ImageSettingsForm
+from .host_look import HostLook
 from .model_target import TargetPicker
+from .project_button import ProjectButton
+from .project_defaults import PickerTab
+from .queued_run import QueuedRun, last_run
 
 # Runs read from the log at a time.
 PAGE = 50
@@ -31,7 +36,7 @@ def asking(reader):
     return bool(reader.root.fields['request'] and find(reader.tree(), MESSAGE, role='user'))
 
 
-class ImageTab(Gtk.Box):
+class ImageTab(PickerTab, Gtk.Box):
     __gsignals__ = {'chat-updated': (GObject.SignalFlags.RUN_FIRST, None, (str, str)),
                     'request-changed': (GObject.SignalFlags.RUN_FIRST, None, ())}
     title = GObject.Property(type=str, default='')
@@ -66,6 +71,11 @@ class ImageTab(Gtk.Box):
         self._references = False
         self.draft = DraftController(engine, self.mode, self.read_draft, id=draft['id'] if draft else None,
                                      chat_id=saved['id'] if saved else None)
+        # Which project the tab is in, over everything else, which changes as a run is made and scrolls.
+        self.project = ProjectButton(self, saved)
+        for side in ('start', 'end', 'top'):
+            self.project.set_property('margin-' + side, 12 if side != 'top' else 6)
+        self.prepend(self.project)
         self.draft.restoring = True
         # What the editor holds when it has no draft: a session's last run, or nothing.
         self._saved = (ImageSettings(), '', [])
@@ -73,8 +83,11 @@ class ImageTab(Gtk.Box):
                           margin_start=12, margin_end=12, margin_top=12, margin_bottom=12)
         self.scroll = Gtk.ScrolledWindow(child=content, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER)
         self.append(self.scroll)
-        self.picker = TargetPicker(context, self._target_changed, kind='image')
+        self.host_look = HostLook(self)
+        self.picker = TargetPicker(context, self._target_changed, kind='image', look=self.host_look)
+        self.project.giving.watch(self.picker.panel, self.picker.input)
         content.append(self.picker)
+        content.append(self.project.giving.note)
 
         content.append(Gtk.Label(label=_('Prompt'), xalign=0, css_classes=['heading']))
         # The prompt. Its host and model controls are the picker's, and Generate is this tab's own.
@@ -105,6 +118,9 @@ class ImageTab(Gtk.Box):
         content.append(self.form)
         self.notice = Gtk.Label(wrap=True, xalign=0, selectable=True, visible=False)
         content.append(self.notice)
+        self.queued = QueuedRun(engine, context.services.control.submit, lambda: last_run(self.session),
+                                lambda: self.strategy.chat_id)
+        content.append(self.queued)
         actions = Gtk.Box(spacing=6)
         self.run_button = Gtk.Button(css_classes=['suggested-action'])
         self.run_button.connect('clicked', self.run_or_stop)
@@ -126,7 +142,7 @@ class ImageTab(Gtk.Box):
         # An image being read holds a run back until it is attached.
         self.chat_input.connect('attachments-ready', lambda *args: self._changed())
         self.chat_input.entry.connect('activate', self.run)
-        self.form.connect('changed', self._edited)
+        self.form.connect('changed', lambda *_args: (self.draft.chose(), self._edited()))
         self._load(*self._saved)
         if saved:
             self._open()
@@ -224,7 +240,7 @@ class ImageTab(Gtk.Box):
         if value['model'] and value != self._target and not self.picker.input.pending_model_selection:
             chosen, self._target = self._target is not None, value
             if chosen:
-                self.draft.changed()
+                self.draft.chose()
         self._changed()
 
     def _edited(self, *args):
@@ -249,7 +265,7 @@ class ImageTab(Gtk.Box):
         return ''
 
     def _ready(self):
-        return bool(not self.closing and not self.loading and self.picker.input.get_selected_model()
+        return bool(not self.closing and not self.loading and not self.project.giving.taking and self.picker.input.get_selected_model()
                     and not self.chat_input.pending_imports and self.prompt().strip())
 
     def run_or_stop(self, *args):
@@ -265,32 +281,42 @@ class ImageTab(Gtk.Box):
         settings, prompt, references = self.settings(), self.prompt(), self.references()
         self.draft.flush()
         session, draft_id, revision = self.strategy.chat_id, self.draft.id, self.draft.revision
+        project = self.project.begins()
         request = self.request = SimpleNamespace(task_id=None, follower=None, stop=False)
+        target = settings.target
+        says = request.says = self.project.giving.says(session, target.host_id if target else None, target.model if target else None)
         self.error = ''
         self._changed()
 
         def work():
             # Whatever happens here is handed back, so the tab is never left sending.
-            sent = SimpleNamespace(task=None, attached=[], error='', title=None, host=None)
+            sent = SimpleNamespace(task=None, attached=[], error='', title=None, host=None, params=None, asked=None)
             try:
                 if session and self.engine.get_session({'contextId': session}) is None:
                     raise ValueError(_('Conversation no longer exists.'))
                 self.draft.settle()  # the draft's writes asked before are stored first
                 sent.attached = attach(self.engine, references, session, draft_id)
                 # The run consumes the draft it was written in, in the transaction that stores it.
-                sent.task = self.engine.send(send_params(settings, prompt, sent.attached, session,
-                                                         draft=(draft_id, revision)))
-                made = self.engine.get_session({'contextId': sent.task['contextId']})
-                sent.title = made['title'] if made else None
                 host = self.context.engine.get_host({'id': settings.target.host_id}) if settings.target else None
                 sent.host = host['name'] if host else None
+                sent.params = send_params(settings, prompt, sent.attached, session,
+                                          draft=(draft_id, revision), project_id=project)
+                sent.task = self.engine.send(says.of(sent.params))
+                made = self.engine.get_session({'contextId': sent.task['contextId']})
+                sent.title = made['title'] if made else None
             except Exception as exc:
+                sent.asked = exc if isinstance(exc, ProjectModelsError) else None
                 sent.error = str(exc) or _('Error occurred.')
             finally:
                 GLib.idle_add(self._sent, request, settings, prompt, references, sent, draft_id, revision)
         self.context.services.control.submit(work)
 
     def _sent(self, request, settings, prompt, references, sent, draft_id, revision):
+        if sent.asked is not None and not self._disposed and not request.stop:
+            # Nothing of it is stored: the person is asked first, and the tab stays sending until they have answered.
+            self.project.giving.ask_models(sent, request.says, partial(
+                self._sent, request, settings, prompt, references, sent, draft_id, revision))
+            return False
         task = sent.task
         if task is None:
             self.request, self.error = None, sent.error
@@ -325,6 +351,8 @@ class ImageTab(Gtk.Box):
         if task['status']['state'] == rec.REJECTED:
             said = task['status'].get('message') or {}
             self.error = ''.join(part.get('text', '') for part in said.get('parts', []))
+        else:
+            self.project.giving.sent(request.says)
         self.emit('chat-updated', session, self.title)
         return False
 
@@ -365,6 +393,7 @@ class ImageTab(Gtk.Box):
     def _changed(self):
         if self._disposed:
             return
+        self.queued.look()
         busy = self.request is not None
         problem = '' if busy else self._problem()
         text = problem or self.error
@@ -590,5 +619,6 @@ class ImageTab(Gtk.Box):
             def complete():
                 callback, self._close_callback = self._close_callback, None
                 self._disposed = True
+                self.project.close()
                 callback()
             self.draft.after(complete)  # once the draft's writes asked so far are stored

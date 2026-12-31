@@ -326,7 +326,9 @@ class AttachedTests(Case):
         self.assertEqual([each['mediaType'] for each in kept['attachments']], ['text/plain', 'image/png'])
         self.restart()
         found = drafts.read_draft(self.engine, made.id)
-        self.assertEqual((found['images'], found['settings'], found['text']), (held, {'model': 'one'}, 'Later'))
+        # The draft's own mark that no setting was chosen in it (WP-436) is kept with its settings.
+        self.assertEqual((found['images'], found['settings'], found['text']),
+                         (held, {'model': 'one', drafts.AS_OPENED: True}, 'Later'))
         attached = drafts.attach(self.engine, held, None, made.id)
         self.assertEqual([artifact for artifact, _media in attached], [each['artifactId'] for each in kept['attachments']])
 

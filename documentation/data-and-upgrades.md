@@ -9,7 +9,7 @@ Tureen keeps conversations, drafts, decision and image sessions, host records, a
 
 API keys are not in the database; they are in the desktop keyring, as are the other secrets and tokens you save (see [API keys](hosts-and-providers.md#api-keys)). Knowledge imports keep extracted text, not copies of the original files.
 
-The [notes agents keep](agents.md#memory) are in the database too, and so is what each file held [before and after a run changed it](os-agent.md#what-a-run-changed). Deleting a session removes what its runs' changes kept, so they can no longer be shown or put back. The notes saved in it stay, until you forget them.
+The [notes agents keep](agents.md#memory) are in the database too, and so is what each file held [before and after a run changed it](os-agent.md#what-a-run-changed). Deleting a session removes what its runs' changes kept, so they can no longer be shown or put back. The notes saved in it stay, until you forget them. Deleting a project deletes the notes kept for it, once you confirm; archiving it deletes none.
 
 Beside the database, the folder `skills` is Tureen's library of [skills](skills.md#what-is-kept-where), a folder for each one you add, and `skill-imports` holds those that wait for your review; it is emptied as Tureen's background service starts. What you said of each skill is in the database.
 
@@ -21,11 +21,11 @@ Tureen does not read data from Gnollama, its former name. Gnollama's database an
 
 ## Moving to another computer
 
-[The settings file](settings-file.md) carries your settings, rules, allowed models, roles, hosts, outside MCP servers and granted folders to another computer, without any key or other secret: export it in Preferences, on the **General** page, or with `tureen settings export`, and import it there. Sessions, the notes agents keep, the knowledge library and keys are not in it. A [recipe](recipes.md#import-and-export) moves in a file of its own, and so does a [saved agent](agents.md#export-and-import).
+[The settings file](settings-file.md) carries your settings, rules, allowed models, roles, hosts, outside MCP servers and granted folders to another computer, without any key or other secret: export it in Preferences, on the **General** page, or with `tureen settings export`, and import it there. Sessions, [projects](projects.md) with their approval rules, the notes agents keep, the knowledge library and keys are not in it. A [recipe](recipes.md#import-and-export) moves in a file of its own, and so does a [saved agent](agents.md#export-and-import).
 
 ## Database upgrades
 
-The current release uses database schema version 56.
+The current release uses database schema version 63.
 
 **Upgrading from 0.21.0 or earlier.** This version keeps sessions in a new way, and sessions from earlier versions are not carried over: chats, comparisons, model conversations, decisions, images, and unsent drafts. Hosts, the knowledge library (documents, embeddings, and collections), and API keys are kept. On the first start after the upgrade, Tureen says so once and names the backup file, which still holds the earlier sessions. Tureen keeps that file until you remove it. Older versions of Tureen cannot open the upgraded database.
 
@@ -51,7 +51,7 @@ A value you set stays, and so does one a saved agent or a recipe names. To have 
 
 Upgrades run automatically on startup, with progress and a recoverable error screen. If you close Tureen during an upgrade, it waits for the database operation to finish.
 
-- **Backups.** Before upgrading an existing database, Tureen saves a consistent, timestamped backup beside it, named like `tureen.db.pre-v56-<timestamp>.bak`, and reports its location. Keep that file until you have verified the upgrade; then it can be archived or removed.
+- **Backups.** Before upgrading an existing database, Tureen saves a consistent, timestamped backup beside it, named like `tureen.db.pre-v63-<timestamp>.bak`, and reports its location. Keep that file until you have verified the upgrade; then it can be archived or removed.
 - **Safety.** Failed migrations roll back, and incompatible or damaged vectors are never silently discarded.
 - **Versions.** Databases from newer app versions are refused. Don't open an upgraded database with an older app version.
 - **Size.** SQLite reuses pages freed by a migration, so the database file may not shrink right away.
@@ -78,5 +78,12 @@ Upgrades run automatically on startup, with progress and a recoverable error scr
 | 54 | Keeps what the agent's `write` and `edit` wrote to a file beside what it held before, until the session is deleted, and, for an agent's run in a git repository, the names of the files that commands or git changed: nothing for the changes there are |
 | 55 | Adds the notes agents keep between sessions (see [Memory](agents.md#memory)): none to begin with. No session's deletion takes one away |
 | 56 | Adds the diagrams an agent draws under a name (see [Named diagrams](diagrams.md#named-diagrams)), with their versions, kept until the session is deleted: none to begin with |
+| 57 | Adds [projects](projects.md), and the project each session, run, draft and collection is in: no project to begin with, and nothing in one |
+| 58 | Adds when each session's tab was last in view, for the sidebars to say what is not read yet: every session there is counts as read, but one whose run was at work or queued at the upgrade: that run is cut off, and shows as failed until you open the session |
+| 59 | Adds the project a [note agents keep](agents.md#memory) may be for: every note there is stays for its folder, or for every folder, as it was |
+| 60 | Adds the project an [approval rule](projects.md#approval-rules-of-a-project) may be for, and the folders an allowance of a command was given for: every rule there is stays, for everywhere, as it was |
+| 61 | Adds what each run cost, kept as the run ends, for the [Spending](projects.md#what-spending-counts) of a project's page: worked out once, by the upgrade, for the runs there are, which takes some seconds where there are many thousands |
+| 62 | Adds the [instructions each agent's run sent](agents.md#what-is-sent), kept from then on: the runs there are have none, and the panel says so |
+| 63 | Works out again what each run cost where nothing of it was said to be not known. A model's reply that came with no figures from its host was counted as costing nothing; it is now a [cost that is not known](projects.md#what-spending-counts). It takes some seconds where there are many thousands of runs |
 
 Versions 15 and 16 don't change existing chats or documents. In a benchmark with 50,000 vectors, the one-time version 7 migration and backup took about 68 seconds.

@@ -328,6 +328,7 @@ class Draft:
     settings: dict = field(default_factory=dict)
     targets: list[dict] = field(default_factory=list)
     revision: int = 0
+    project_id: str | None = None  # a session's draft has none: it is in its session's
 
 
 def has_saved_work(draft=None):

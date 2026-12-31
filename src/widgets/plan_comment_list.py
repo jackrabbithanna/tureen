@@ -305,6 +305,19 @@ class CommentRow(Gtk.ListBoxRow):
         self.update_property([Gtk.AccessibleProperty.LABEL], [said])
 
 
+def emptied(rows: Gtk.ListBox, to: Gtk.Widget) -> None:
+    """Take every row out of `rows`, the keyboard's focus handed to `to` first where it is in one of them (to nothing where
+    `to` cannot take it). A focused row that is removed is left for GTK to move the focus from after the next frame, and
+    GTK 4.22 then reads that row once it is freed where the next widget forward is a label that can be selected or that has
+    links (`gtk_label_grab_focus` keeps the old focus without a reference of its own): it ended test runs at a fault."""
+    root = rows.get_root()
+    focus = root.get_focus() if isinstance(root, Gtk.Window) else None
+    if focus is not None and (focus is rows or focus.is_ancestor(rows)):
+        if not (to.get_mapped() and to.grab_focus()):
+            root.set_focus(None)
+    rows.remove_all()
+
+
 class CommentList(Gtk.Box):
     """Comments (n), in the side column: the list, Comment on the Whole Plan, and the one button that sends them. `go(each)`
     brings a comment's passage into view, `edit(each)` opens the form (None: on the whole plan), `remove(each)` takes one
@@ -334,7 +347,7 @@ class CommentList(Gtk.Box):
         self.rows: List[CommentRow] = []
 
     def draw(self, comments: List[dict], version: int, drawn: str) -> None:
-        self.list.remove_all()
+        emptied(self.list, self.whole)
         self.rows = [CommentRow(each, version, plan_comments.missing(each, version, drawn), self._edit, self._remove)
                      for each in comments]
         for row in self.rows:

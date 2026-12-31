@@ -21,7 +21,11 @@ its first agent's plan not finished (`plan_at_end`, WP-286) says so in the same 
 **A run's models** (WP-289): where a run plans first with a model bound to the role planner, its log says the model of
 each stretch that is not the run's record's (`stretch_model`); every view says each reply under its own model
 (`model_at`, `first_model`), the note where the orchestrator's takes over (`took_over_words`), and the card's line
-where the two differ (`planned_by_words`)."""
+where the two differ (`planned_by_words`).
+
+**A file that is not what its agent last saw** (step 23, WP-440): `stale_words` says to a person why a call wrote nothing, from
+its result's facts, and `stale_session` whose session it was where that is known. The session's title is looked up by who draws
+the step, as it is then, and is stored nowhere: what the model reads never names it."""
 from gettext import gettext as _, ngettext
 import re
 import time
@@ -62,6 +66,12 @@ _MARKS = {COMPLETED: '[x]', IN_PROGRESS: '[>]', PENDING: '[ ]'}
 # orchestrator's, taking over at the plan's approval; and any later change (a role bound to another model while the
 # run goes on), which has no note.
 BY_PLANNER, AT_APPROVAL, CHANGED = 'planning', 'approved', 'changed'
+
+
+# Why a `write` or an `export_diagram` wrote nothing (`tools.types.STALE`, `tools.os_write.AGENT` and the others, WP-440), named
+# here so that a view loads nothing of the tools'.
+STALE = 'stale'
+STALE_WHY = ('agent', 'session', 'changed', 'deleted', 'made')
 
 
 def when(value) -> str:
@@ -109,6 +119,21 @@ def state_words(fields: dict) -> str:
     return _('under way')
 
 
+def session_state_words(state: Optional[str]) -> str:
+    """A session's state (`names.SESSION_STATES`) in words; empty for none."""
+    from .engine import names
+    return {names.SESSION_WAITING: _('Waiting for you'), names.SESSION_PAUSED: _('Paused'), names.SESSION_WORKING: _('Working'),
+            names.SESSION_QUEUED: _('Queued'), names.SESSION_FAILED: _('Failed'),
+            names.SESSION_FINISHED: _('Finished')}.get(state or '', '')
+
+
+def session_state_tip(state: Optional[str]) -> str:
+    """The same as a tooltip has it: of the two that last until the session is looked at, that it was not yet."""
+    from .engine import names
+    return {names.SESSION_FAILED: _('Failed, not read yet'),
+            names.SESSION_FINISHED: _('Finished, not read yet')}.get(state or '') or session_state_words(state)
+
+
 def ending_words(fields: dict) -> str:
     """How a call ended, in words: from the reader's fields of the call."""
     from .engine import events as ev
@@ -154,6 +179,23 @@ def walk(node):
     for child in node.children:
         yield child
         yield from walk(child)
+
+
+def instructions_number(reader) -> Any:
+    """The number of the instructions the run's first agent was sent last, as its newest reply that has ended says it
+    (`agent.loop.INSTRUCTIONS`); where the log says after it that a request's could not be kept
+    (`events.INSTRUCTIONS_NOT_KEPT`, WP-448), the id of the last such item, a text; None for neither."""
+    from .engine import events as ev
+    from .engine import reader as rd
+
+    def replies(node):
+        for child in node.children:
+            if child.kind != rd.SUBAGENT:  # its own, of the same run
+                yield child
+                yield from replies(child)
+    found = [ours(item.fields).get('instructions') if item.kind == rd.MESSAGE else item.id for item in replies(reader.root)
+             if item.kind == rd.MESSAGE or item.kind == rd.CUSTOM and item.fields.get('name') == ev.INSTRUCTIONS_NOT_KEPT]
+    return next((number for number in reversed(found) if number is not None), None)
 
 
 def _cost(given: dict):
@@ -371,6 +413,15 @@ def compact_requests_words(count: int) -> str:
                     count).format(f'{count:,}')
 
 
+def compact_unasked_words(refused: bool = False) -> str:
+    """Why it is not said how many: the host of the model that writes has changed. `refused`, for a command, which cannot say yes."""
+    if refused:
+        return _('The host of the model that writes the summary is not what it was. Nothing is asked of it, and the compact is refused here, so it is '
+                 'not known how many requests it takes.')
+    return _('The host of the model that writes the summary is not what it was. Nothing is asked of it until you say yes, so it is not known how many '
+             'requests this takes.')
+
+
 def marker_words(value: dict) -> str:
     """What the marker of a chat's summary (its record) says above the first turn still sent word for word."""
     tokens = value.get('tokens') or {}
@@ -390,6 +441,28 @@ def cost_words(known, unknown: bool) -> str:
     spent = amount(Decimal(str(known)))
     # Translators: what a run cost, in US dollars.
     return _('${0}, and some cost not known').format(spent) if unknown else _('${0}').format(spent)
+
+
+def spending_words(figures: dict) -> str:
+    """What a project's runs cost for a time, of the figures `projects/overview` gives for it: what is known, in US dollars
+    and never rounded above a cent; how many runs have a part that is not; and on a line of its own how many were on a ChatGPT plan, which has no price.
+    What a run on a plan cost is not nothing: with no other run, that line alone is said."""
+    from .model_summary import amount
+    unknown, on_plan = figures['unknown'], figures['onPlan']
+    lines = []
+    if unknown and not figures['known']:
+        lines.append(ngettext('Not known: its {n} run gave no cost', 'Not known: its {n} runs gave no cost', unknown).format(n=unknown))
+    elif figures['known'] or not on_plan:
+        known = Decimal(str(figures['cost']))
+        said = amount(known, digits=max(4, known.adjusted() + 3)) if known else '0'
+        cost = _('${0}').format(said if '.' in said else said + '.00')
+        # Translators: {cost} is an amount, "$1.23".
+        lines.append(ngettext('{cost}, and {n} run whose cost is not known', '{cost}, and {n} runs whose cost is not known',
+                              unknown).format(cost=cost, n=unknown) if unknown else cost)
+    if on_plan:
+        lines.append(ngettext('{n} run on a ChatGPT plan, which has no price', '{n} runs on a ChatGPT plan, which have no price',
+                              on_plan).format(n=on_plan))
+    return '\n'.join(lines)
 
 
 def _parts(node) -> tuple:
@@ -949,8 +1022,9 @@ def note_lines(facts: Any) -> list:
     note = facts.get('note') if isinstance(facts, dict) else None
     if not isinstance(note, dict):
         return []
-    folder = note.get('folder')
-    lines = [_('For this folder: {folder}').format(folder=folder) if folder else _('For every folder')]
+    folder, project = note.get('folder'), note.get('project')
+    lines = [_('For the project {project}').format(project=project) if project is not None else
+             _('For this folder: {folder}').format(folder=folder) if folder else _('For every folder')]
     if note.get('was') is None:
         lines.append(_('Note: {words}').format(words=note.get('words') or ''))
     elif note.get('words') is None:
@@ -963,26 +1037,35 @@ def note_lines(facts: Any) -> list:
 
 def notes_read(value: Any) -> list:
     """The notes of earlier sessions a run was sent, from the value its log keeps of them (`events.NOTES`), each `{id, day,
-    here, words}`, and of a further folder's `folder`."""
+    here, words}`, of a project's its name (`project`), and of a further folder's `folder`."""
     found = value.get('notes') if isinstance(value, dict) else None
     return [note for note in found if isinstance(note, dict) and isinstance(note.get('words'), str)] \
         if isinstance(found, list) else []
 
 
+# Where a note a run was sent belongs: the run's own folder, the project it began in, a further folder, everywhere.
+HERE, OF_PROJECT, OF_FOLDER, EVERYWHERE = 'here', 'project', 'folder', 'everywhere'
+
+
 def notes_by_place(notes: list) -> list:
-    """The notes a run was sent (`notes_read`) by where they belong, each `(here, folder, notes)`: those of its own folder
-    (`here`), those of each further folder, by its path, in the order they came, and those for every folder (neither)."""
-    places: dict = {(True, None): []}
-    everywhere = []
+    """The notes a run was sent (`notes_read`) by where they belong, each `(place, name, notes)`, in the order they are sent: those
+    of its own folder (`HERE`), those of its project (`OF_PROJECT`), by its name, those of each further folder (`OF_FOLDER`), by its
+    path, in the order they came, and those for every folder (`EVERYWHERE`). `name` is None for the first and the last."""
+    places: dict = {}
     for note in notes:
-        folder = note.get('folder')
-        if note.get('here') is True:
-            places[True, None].append(note)
-        elif isinstance(folder, str):
-            places.setdefault((False, folder), []).append(note)
-        else:
-            everywhere.append(note)
-    return [(here, folder, found) for (here, folder), found in [*places.items(), ((False, None), everywhere)] if found]
+        folder, project = note.get('folder'), note.get('project')
+        place = ((HERE, None) if note.get('here') is True else (OF_PROJECT, project) if isinstance(project, str) else
+                 (OF_FOLDER, folder) if isinstance(folder, str) else (EVERYWHERE, None))
+        places.setdefault(place, []).append(note)
+    order = (HERE, OF_PROJECT, OF_FOLDER, EVERYWHERE)
+    return [(*place, places[place]) for place in sorted(places, key=lambda place: order.index(place[0]))]
+
+
+def project_title(name: str, archived: bool) -> str:
+    """What heads a project's notes, which no folder's path and no Everywhere reads as, whatever the project's name."""
+    from .hidden_text import visible_line
+    name = visible_line(name)
+    return _('Project: {project}').format(project=_('{project} (archived)').format(project=name) if archived else name)
 
 
 def notes_read_words(count: int) -> str:
@@ -1017,3 +1100,34 @@ def origin_words(origin: Any) -> str:
         return _('Saved by an agent: {source}').format(source=source)
     return _('From the MCP server {server}: {address}').format(server=origin.get('server') or '',
                                                                address=origin.get('address') or '')
+
+
+def _stale(facts) -> dict:
+    found = facts.get(STALE) if isinstance(facts, dict) else None
+    return found if isinstance(found, dict) and found.get('why') in STALE_WHY else {}
+
+
+def stale_session(facts) -> Optional[str]:
+    """The session another agent of which is known to have changed or made the file a call would have replaced; None for none."""
+    found = _stale(facts).get('contextId')
+    return found if isinstance(found, str) and found else None
+
+
+def stale_words(facts, title: Optional[str] = None) -> Optional[str]:
+    """Why a call wrote nothing, for a person, where the file is not what its agent last saw; None for any other call. `title`
+    is that of `stale_session` as it is now, made visible by the caller; None where it is not known, or gone."""
+    why = _stale(facts).get('why')
+    if why is None:
+        return None
+    if why == 'session':
+        return (_('“{session}” changed the file since this agent read it. Nothing was written.').format(session=title) if title
+                else _('Another session changed the file since this agent read it. Nothing was written.'))
+    if why == 'made':
+        if title:
+            return _('“{session}” made a file here since this agent looked. Nothing was written.').format(session=title)
+        return (_('Another session made a file here since this agent looked. Nothing was written.') if stale_session(facts)
+                else _('A file was made here since this agent looked. Nothing was written.'))
+    return {'agent': _('Another agent of this run changed the file since this agent read it. Nothing was written.'),
+            'changed': _('The file changed since this agent read it, and Tureen does not know who changed it. Nothing was '
+                         'written.'),
+            'deleted': _('The file was deleted since this agent read it. Nothing was written.')}[why]

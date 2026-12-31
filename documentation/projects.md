@@ -1,0 +1,323 @@
+# Projects
+
+A *project* keeps together what belongs to one piece of work: its sessions, its folders, what a new session begins with, its collections, its notes and its approval rules. **Projects** is the first section in the header. Tureen makes no project by itself, and with none everything works without them.
+
+## What a project is
+
+| A project has | What it does |
+| --- | --- |
+| **A name and a description** | The name is one no other project has, whatever its case. The description is for you: no model is sent it (see [Privacy](#privacy)) |
+| **Folders** | A main folder and further ones, or none. A new agent begins with them |
+| **Defaults** | The agent, and the models for chats, decisions and images, that a new session begins with |
+| **Instructions** | What every new chat and agent of the project is told |
+| **Collections** | Collections of the [knowledge library](knowledge.md), offered first in its chats and named to its agents. A collection can be in several projects |
+| **Notes** | What its agents keep for later sessions of the project |
+| **Approval rules** | What its runs may do without asking, or may never do |
+| **Sessions** | Chats, comparisons, model conversations, decisions, images, and agents' and recipes' sessions. A session is in one project or in none |
+
+A [quick ask](desktop.md#quick-ask) and what a [program outside Tureen](mcp-server.md) does are in no project.
+
+What a project is not:
+
+- **It grants nothing.** A folder of a project is asked about like any other, and is used only once you [grant it](os-agent.md#granting-a-folder). What an agent may do without asking comes from your settings, the folder's trust level and the rules you made.
+- **It is no wall between projects.** An agent of one project can search every collection, read any folder you chose for it, and read whatever else its tools may reach, what belongs to other projects among it. To keep two clients' work apart, a project is not enough.
+
+A folder's own `AGENTS.md` and skills, which other pages call the project's, belong to that folder and not to a project here: see [The project's instructions file](os-agent.md#the-projects-instructions-file) and [A project's skills](skills.md#a-projects-skills).
+
+## Making and changing a project
+
+**New Project**, the **+** over the list, asks for a name, and, if you like, a **Description**, a **Main Folder** and **Further Folders**. A name is one line of at most 100 characters, a description has at most 2,000 characters, and a project at most 32 further folders. A folder you choose that is not granted yet can be granted there, or left as it is. **Edit…** on the project's page opens the same dialog.
+
+**From Folders You Used…**, on the empty page and in the menu over the list, makes projects of the folders your agents already work in. It lists the working folders of the agents' sessions that are in no project, the 200 used last, each with how many sessions it has and a name you can change. Nothing is ticked to begin with. **Make Projects** makes a project of each folder you tick and moves those sessions into it. A session that is in a project stays where it is.
+
+The list has the project used last first, and says how many of its sessions wait for you, or else how many work. **Search projects** finds one by its name.
+
+### Archiving
+
+**Archive**, in the page's menu, puts a finished project under **Archived**. You can archive one at any time, also while a run works in it: the run goes on.
+
+- No new session is started in it, no session is moved into it, and it has no group in the sidebars.
+- Its sessions stay, and you can go on with them. They are on its page, and a search finds them.
+- It keeps its notes and its approval rules, and its sessions still go by them.
+
+**Unarchive** makes it active again.
+
+### Deleting
+
+**Delete…** says what goes and what stays, with how many of each, before anything is deleted:
+
+- **Deleted with it:** its notes and its approval rules, for good, and its description, defaults and instructions. None of them comes to hold everywhere.
+- **Kept:** its sessions and drafts, which are then in no project; its collections, which stay in the library; and everything in its folders. A session keeps the settings and the instructions it took from the project. A draft not sent yet loses the project's instructions, which its tab says when you open it, and keeps the rest; a chat's **System prompt** that you changed is yours and stays.
+
+A project made later under the same name begins with nothing of the old one.
+
+**A project that cannot be deleted yet.** While a run that began in the project is not finished, one that is queued, works, waits for you or is paused, the project is not deleted, wherever that run's session is now. **Project Not Deleted** lists those runs, each with **Open**, and offers **Archive Instead**.
+
+## The project's page
+
+The page of the project you choose says where the work stands. At the top are its name, **New**, **Edit…** and a menu, then the description and the folders. **New** starts a chat, a decision, an image or an agent in the project. A folder that is **Not granted** has **Grant…** beside it, and one that is gone says **Not there any more**.
+
+Under them are these parts, in this order. A part with nothing to show is left out.
+
+| Part | What it shows |
+| --- | --- |
+| **Repository** | The branch the main folder is on, and how many files are not committed |
+| **Defaults** | The agent and the models a new session begins with, each with **Clear**, and the instructions, with **Edit…** |
+| **Needs attention** | The sessions that wait for you, then those whose run failed and is not read yet |
+| **In progress** | The sessions that work, are queued or are paused |
+| **Unfinished Plans** | The sessions whose agent has a step of its plan not done |
+| **Recent Sessions** | The other sessions, the pinned ones first and then the newest, ten at a time |
+| **Knowledge** | The project's collections, each with **Use in Chat** and **Remove**, which takes it out of the project and not out of the library. **Add Collection…** is here and in the menu |
+| **Approval Rules** | How many rules the project has, how many of them allow and how many refuse, and **Add Never…** |
+| **Spending** | What the project's runs cost |
+
+The page follows by itself as sessions, runs, folders and collections change. The repository does not.
+
+- **Repository** is there when the main folder is a git repository. Open the row for the names of the files that are not committed, at most 50. Tureen looks as you open the page, when the main folder changes and after you grant a folder on the page, not on its own while you stay. **Refresh** looks again. It looks with the agents' git tool, so it refuses what that tool refuses, such as a folder that is not granted, and says why. If you leave the page while it looks, it stops looking.
+- **Unfinished Plans** looks at the project's 20 agent sessions last active, and says how many steps of each plan are done. Click one to open the session at its plan.
+
+A session that a command made is among the sessions: see [From a terminal](#from-a-terminal).
+
+### What Spending counts
+
+**Spending** says what the project's runs cost in the last 30 days and in all, in US dollars, as their hosts reported it. Each run counts for the project it began in, also after its session is moved to another project. What an agent's sub-agents and tools cost counts in its run. A run counts once it has ended.
+
+- **A cost that is not known** is said beside the sum, never counted as nothing. That is every chat, comparison and model conversation, whose cost Tureen does not keep, every run on a host that reports no cost, one on your own computer among them, and a run that was stopped, failed or was cut off before its host said what it cost.
+- **A run that asked no model** cost nothing: one that was refused or stopped before its host was asked.
+- **A run on a ChatGPT plan** has no price, and is counted on a line of its own.
+- **A session you delete** takes its cost with it, and so does one removed from the [activity](command-line.md#the-activity).
+
+## Sessions in a project
+
+### The project's button in a tab
+
+Every tab says which project it is in, on a button with the project's name, or a symbol alone where it is in none (**No project**). Its menu has **Move to Project…** and, in a project, **Open Project**, which shows the project's page, **New Session in Project** and **Remove from Project**.
+
+### In the sidebars
+
+In the sidebars of Chats, Decisions, Images and Agents, each project has a group of its own under **Drafts** and **Pinned**, headed by its name. The categories below them then hold the sessions that are in no project.
+
+- **Which projects:** the five used last in that section, pinned sessions aside, the one used last first, and every other one with a session there that waits for you. The others are under **Projects** in the header, and so is an archived project, which has no group.
+- **Its heading** folds the group when you click it, or press Enter on it, and opens it again. Tureen keeps what you folded, for each section by itself, also when you close it. Folded, the heading says how many of its sessions wait for you; open, it does so while one of them is not among the rows under it.
+- **+** on the heading starts a new session of that section in the project; in Chats, a new chat.
+- **Show more** lists up to 50 of its sessions, and 50 more each time, until all are there; **Show less** then returns to five.
+- **A pinned session** stays in **Pinned**, with its project's name under its title.
+- **A search** finds the sessions of every project, whether its group is shown, folded or neither: see [Search](chats.md#search).
+
+### Moving a session
+
+**Move to Project…** is in the menu of a session's row, in the menu a right click on a draft opens, and in the tab's button. It offers the active projects, **No Project** and **New Project…**. A single response is kept in no project.
+
+Most moves are made at once, with **Undo** for a moment. There is no **Undo** for a move out of an archived project, which takes nothing back. Where a move changes what the session's next runs use, Tureen asks first, and says each of these only where it is true:
+
+| What the question says | When |
+| --- | --- |
+| **This session keeps its folders, model, tools and instructions.** | An agent's session |
+| **Its next runs use the collections of …**, or **no longer use** them | An agent's session that may search collections, where the project has some |
+| **Its next runs are sent the notes of …**, or **are no longer sent** them | An agent's session with **Memory** on, where the project has some |
+| **Its next runs go by the approval rules of …**, or **no longer go by** them | A chat or an agent's session, where the project has some |
+| **The run under way goes on with what it began with.** | While a run of the session is not finished |
+
+A decision or an image moves with no question, since none of this reaches it.
+
+**What a session keeps** from the project it began in is what it copied: its folders, its agent and model, and the instructions. A move changes none of them, and neither does a later change of the project. **What follows the project** a session is in is asked for as each run begins: the notes and the names of the collections. The approval rules are asked for at each call, for the project the run began in.
+
+## What a project gives a new session
+
+A session made in a project, with **New** on its page, **New Session in Project** or the **+** of its group in the sidebar, begins with what the project gives. It copies it: a later change of the project reaches new sessions alone.
+
+| New session | What it takes |
+| --- | --- |
+| **Agent** | The folders, the agent with its settings, and the instructions. Its runs are also sent the project's notes and the names of its collections |
+| **Chat** | The model for chats, and the instructions as its **System prompt**, yours to change from there |
+| **Decision**, **Image** | The model for decisions, or for images |
+| **Comparison**, **model conversation** | Nothing |
+| **Recipe** | Nothing as it begins. Its runs are told the names of the collections, where they may search them |
+
+For an agent:
+
+- **The folders:** the main one is the working folder, the others are further folders. One that is not granted is chosen all the same, **Run** stays off, and the line under the task says so, with **Grant…**, which asks you as **Choose Folder…** does. One that is not there any more is said to be gone.
+- **No folder in the project:** **Files and Commands** is off, so that **Run** works at once. If you choose a folder later, the switches stay as they are, and the line under the task says where to switch them on.
+- **The agent** is a built-in or a [saved one](agents.md#saved-agents), with the settings that were different when it was kept: the model, the tools, the skills, the limits and the rest.
+
+**Whose setting wins.** What you choose in the tab comes before the project's default, and the project's default before your own settings in Preferences. There is one exception:
+
+**A project's agent never has a new session ask you less than your own settings do.** Of what it says about asking first, **Plan first** and when each kind of tool asks, a stricter value is taken and a looser one is left out, and so is another model for **Compact** than your own. A line in the tab names what was left out. The saved agent itself is not changed, and chosen by hand in a tab it gives all its settings, as anywhere.
+
+A step of a run opened in a tab of its own takes what the step gives it, not the project's defaults.
+
+### Setting the defaults
+
+Set up a tab in the project as you want it and choose **Save as Project Defaults**: under **More Actions** in an agent or a chat, and in the menu of the project's button in a decision or an image. Where the project has one already, Tureen names it and asks first.
+
+- **An agent's tab** keeps the agent with its settings, not the folders, the task or the instructions of the project, and nothing about what is asked first. Where **Files and Commands** is off only because the project has no folder, the file tools are kept as switched on.
+- **A chat, a decision or an image** keeps the tab's model for its kind.
+
+The project's page lists what is kept under **Defaults**, with **Clear** for each.
+
+### A tab moved in or out before it has begun
+
+A tab moved into a project before its first message or run takes what a new one would, if you changed no setting in it. If you did, Tureen asks **Use the settings of “…”?** and names what would be replaced: **Keep My Settings** or **Use the Project’s**. What you wrote and attached stays either way, and so does the move. **Use the Project’s** leaves the tools' switches as they are where the project names none.
+
+A tab that leaves a project before its first run gives back that project's instructions, which the message at the bottom says; **Undo** puts them back. A chat does so where you did not change them. The other settings stay. A closed draft moved from its row in the sidebar gives back the instructions of the project it leaves in the same way, with the same message and **Undo**, and takes nothing from the project it is moved to, also when you open it later. A draft from an earlier version that still has the instructions of a project it is not in loses them when you open it, and its tab says so. A session that has had a run keeps its settings and its copy of the project's instructions.
+
+### A default that is gone or leads elsewhere
+
+- **The agent was deleted:** the tab has the built-in one, with what the project keeps beside it where that still fits.
+- **The model or its host is not there any more:** the tab has the model any new one would. The model of a role that is not there is left out, and the role has the one set in Preferences.
+- **The host has another type or address** than when the default was saved: a line says what it was and what it is. A host that was only renamed is nothing new.
+
+A line names what is gone and what is used, until you choose a model yourself or send the first message. A tab you moved into the project with an agent or a model of your own choice keeps it, and the line says so. Tureen asks the hosts for up to 4 seconds whether they have an agent's models, while **Run** waits; a host that has not answered by then is taken to have them. A host you are to be [asked about first](#asked-before-anything-is-sent) is asked nothing: the tab has the project's model as it was kept, says that its host is not what it was, and asks you at **Send** or **Run**.
+
+### Asked before anything is sent
+
+Where the model to be used is not on your computer or network and the project's was, or its host is marked as paid and was not, Tureen asks **Use This Model?** as you press **Send** or **Run**. So it does where the project's model was far or paid already, and its host now has another address or type. A host that was only renamed is not asked about. It names the model, its host and its address, what it stands in place of, and what changed. For an agent one question names all of them: its own model, the model of each role, which its tools and sub-agents may use, and the one **Model for Compact** names, which may write its summary.
+
+- **Cancel** sends nothing. What you wrote and attached stays as it is.
+- **Yes** sends it. This session does not ask again for that model on that host, unless the host gets another type or address, or is marked as paid later.
+- **Use This from Now On** is Yes, and also makes it the project's default, so that its new sessions are not asked about it. A model of the project that the question did not name stays as it was kept, and is asked about when it is used. If the host changes again while the question is open, the default is not changed, and Tureen says so.
+
+**When Tureen looks again.** At every message, in a session with a project or without: a later one is compared with the host as it was when the last one was sent, and so are **Compact** and **Count Exactly**, which send the session's words too. The question then says that it is not what it was when the last message was sent. For an agent, also as each stretch of its run begins, such as when its turn in the queue comes, and as a tool or a sub-agent uses a model of its own. If a host has changed by then, it is sent nothing, and the run or the call fails and says so. Where a run waits for your answer, Tureen looks as you give it, also where you refuse a tool, but not where the answer ends the run with nothing sent: if a host has changed, **Use This Model?** comes first, and with **Cancel** the run waits on as it did (see [Approvals](agents.md#approvals)). A host changed in the middle of a stretch is noticed when the next one begins: until then the agent goes on at the address it began with. A message of any kind that waits its turn, a comparison's and a model conversation's among them, is not sent to a host that changed meanwhile either, also after Tureen was restarted: the session says so, and its next message asks.
+
+**What is not asked about:**
+
+- A model you chose in the tab yourself, as its host was when you chose it, also where that is not near or is paid. If the host has moved away or was marked as paid since, as it may while a draft waits, Tureen asks. This holds for each model of a comparison and of a model conversation too.
+- A model an agent names itself in a call, and a tab opened from an agent's step with **Open as Chat**, **Open as Decision** or **Open as Image**.
+- A project's default in a comparison, a model conversation or a recipe, which take no model from a project. They are compared with your own choice and with their last message.
+- [Quick ask](desktop.md#quick-ask), which keeps no session to compare with.
+
+What **Paid hosts** in Preferences asks comes after this question and is not changed by it.
+
+## Instructions, notes and collections
+
+An agent's request begins with what it is told, in a fixed order. What comes from the project stands after [Your instructions](agents.md#your-instructions) and before the skills and the agent's own instructions:
+
+1. **The project's instructions,** at most 8 KiB, written with **Edit…** under **Defaults** on its page. The agent and its sub-agents are sent them. The tab shows them under **Project Instructions** in the **Instructions** panel, to read.
+2. **The notes:** those of the working folder, then the project's under its name, then those of each further folder, then those for everywhere, 4 KiB in all. So a folder with many notes may leave no room for the project's.
+3. **The names of the project's collections,** where **Search Collection** is on. They take at most 1 KiB: of more, the agent is told how many there are, and **List Models**, where it is on, lists them all, the project's first.
+
+[**What Is Sent**](agents.md#what-is-sent), at the end of the **Instructions** panel, shows each of these parts with its words and its size, as the last request had them and as the next one would.
+
+**Keeping a note for the project.** In a session of a project, an agent can save a note for it with **Save Note** (`remember`), which asks you every time, and find all of them with **Find Notes** (`recall`). With no working folder, a new note is for the project unless the agent says otherwise. You read and change them under **Memory** in the side pane or in Preferences. A project takes 200 notes, and an archived one no new note from you. The rest is under [Memory](agents.md#memory).
+
+**Collections in a chat.** In a chat or a comparison of a project that has collections, **Choose sources…** lists them under **Project Collections**, and the rest of the library under **Other Collections**. The project switches none of them on: **Use Knowledge** is off until you switch it on, and any collection can be chosen. The lists follow when the chat is moved or the project's collections change, and what you chose stays chosen. **Use in Chat**, on a collection's row on the project's page, starts a new chat of the project that answers from that collection alone.
+
+## Approval rules of a project
+
+In a session of a project, a [card](agents.md#approvals) that offers **Always Allow** or **Never Allow** offers each **in This Project** too, and names the project. Such an answer keeps a rule for that project alone:
+
+- **A Never wins over an Always,** whichever is for the project and whichever for everywhere. A **Never Allow** for everywhere refuses what a project allows, and a **Never Allow in This Project** refuses, in that project, what is allowed everywhere.
+- **It holds in no other project,** and in no session without one. The same rule can stand for two projects and for everywhere, each on its own.
+- **For a command,** **Always Allow in This Project** holds only where the command works in one of the folders the card names, all of them listed, and only while that is a folder of the project. The card does not offer it in a project with no folder, nor where the run works outside the project's folders. A line that goes to another folder first, such as `cd ../other && make check`, is asked about again. The rule goes by the folder the command starts in: it does not stop a command from naming a path in another folder the run may use.
+- **It is for your own work alone.** Neither what the project allows nor what it refuses reaches a [program outside Tureen](mcp-server.md) or an agent one starts. What must bind those too needs a **Never Allow** for everywhere.
+- **A run goes by the project it began in,** and so do its sub-agents, also when you move the session meanwhile. A question answered after that keeps its rule for the project the card names.
+
+### Refusing something without a card
+
+What is allowed everywhere is not asked about, so no card offers to refuse it in one project. Click **Add Never…** on the project's page under **Approval Rules**, or beside the project's name in Preferences. Then choose a rule that allows something everywhere, or write the first words of a command, such as `npm test` (at most 16 words of 200 characters each), and click **Add**. The project refuses it from the next call, in any folder. If the project allowed the same thing, that rule becomes the Never. Nothing changes for other projects or for everywhere.
+
+- **What a Never for a command reaches:** what the agent runs as a command, through a wrapper or a shell's `-c` too.
+- **What it does not:** a tool of Tureen's own. With `git push` written there, git run as a command is refused, but what the **Git** tool does is not a command, and asks as its own settings say. The dialog says so where Tureen has a tool of that name. To refuse the whole tool in the project, answer a card of the Git tool that offers **Never Allow in This Project**, such as a commit's.
+
+An archived project takes no new rule here. Nothing in Preferences or on the project's page adds a rule that allows: only an answer on a card does, or a settings file you import, and that for everywhere alone.
+
+### Where the rules are listed
+
+In Preferences, after the rules for everywhere, each project that has rules of its own has a group under its name, an archived one too: every kind on the **Tools** page under **Rules**, those for commands also on the **Folders** page. A rule that allows a command says each folder it **Holds in**, and names each folder it was given for that is **No longer a folder of the project**. One that holds in none of them says **Holds nowhere: none of its folders is a folder of the project now.** The button at a rule's end removes it. A rule taken back counts from the next call, also in a run that is at work. The line under **Approval Rules** on the project's page leads to them.
+
+### When the project's folders change
+
+What a change does to the commands a project allows:
+
+| Change | What becomes of them |
+| --- | --- |
+| A folder is taken out of the project | They are asked about there again |
+| The last folder is taken out | They hold nowhere. The rules are kept |
+| A folder is added | They do not hold there yet. The next such command there asks, and **Always Allow in This Project** adds the project's folders to the rule |
+| A folder is put back | They hold there again |
+| A session is moved to the project | They hold where its working folder is one the rule names, as for any session |
+
+When you edit a project's folders, the dialog says under them, before you save, how many commands stop, or hold again, in which folder. A **Never Allow in This Project** holds through all of these, in any folder.
+
+## How runs behave
+
+**Four runs work at once,** of all projects and all sections together, those of commands and of outside programs among them. The next is queued, and begins in the order it was sent. Its tab says how many begin before it, such as **Queued: 2 runs begin before this one.** A run that waits for your answer or is paused does not count among the four.
+
+**What waits and what works** is said in three places: by the [button beside the menu](chats.md#what-waits-and-what-works), for every project from every section, with what is queued counted among what works; by a [symbol at the end of a session's row](chats.md#history-and-the-sidebar); and on the project's page, under **Needs attention** and **In progress**.
+
+**Two agents in one folder.** Sessions may work in the same folder, in one project or in two, and Tureen holds neither back. What it does:
+
+- **The tab says so,** under the task, while another session has an unfinished run in the same folder, in one inside it or in one that holds it, with **Show**.
+- **An old version is not written over a new one.** A file that changed since the agent read it is not replaced: the agent is told to read it again. See [A file that changed since it was read](os-agent.md#a-file-that-changed-since-it-was-read), which also says what is not caught.
+- **Commands take turns** where they run in the same working folder: the second waits until the first has ended, and is not run if that takes longer than its own time limit.
+
+What it does not do: it gives neither agent a copy of the folder of its own, and it does not see that two changes, each fine by itself, do not fit together. For that, give them different files, or run them one after the other.
+
+**A session moved while its run works.** The run goes on as part of the project it began in, to its end: with its notes, the names of its collections, its approval rules and its cost. The session's next run is the new project's. Until the run has ended, the first project cannot be [deleted](#deleting).
+
+## From a terminal
+
+`tureen chat`, `decide`, `image`, `run` and `recipe run` make their session in a project with `--project NAME`, and `tureen projects list` gives the names. What each command takes from the project, and what is refused, is under [Projects](command-line.md#projects) on the page of the command line. A command cannot be asked **Use This Model?**, so where a window would ask, it is refused, and `tureen chat --continue` goes on once you name the model. Projects are made, changed and deleted in the window alone.
+
+What becomes of such a session:
+
+| | A command's session in a project |
+| --- | --- |
+| On the project's page | Yes, marked **From a command** and with the day it is removed on |
+| In the sidebars | No, until it is saved |
+| In [what waits and what works](chats.md#what-waits-and-what-works), in the header | While it waits for the window (`--ask-window`), not while it works |
+| In the project's spending | Yes, while it is kept |
+| **Keep activity for (days)** | Removes it, and its cost |
+| `--save` | Keeps it in the history: in the project's group in the sidebar, with no day |
+
+- **The day** after **Removed on** follows from when the session was last used and **Keep activity for (days)** in Preferences.
+- **Opened from the page,** the session is shown in the **Activity** window. Once it is shown there, one that failed no longer needs attention.
+- **One of `decide` or `image`, saved,** is kept, and is on the project's page, marked **From a command** and with no day. It is in no sidebar, as one saved without a project is not.
+
+Where you choose that a command keeps nothing:
+
+| | `chat`, `decide`, `image` | `run`, `recipe run` |
+| --- | --- | --- |
+| `--no-log` | Nothing is kept once it has ended | Refused, with or without `--project` |
+| **Record commands** off, no `--save` | Nothing is kept once it has ended | Nothing is kept once it has ended |
+
+What is not kept is on no project's page and in no spending once it has ended, and what a run's model was sent goes with it. While it works, it is on the page.
+
+## Privacy
+
+What a session sends goes to the host of its model, a hosted company's among them. Of a project, that is:
+
+**Sent with every request**
+
+- **An agent's, and its sub-agents':** the instructions the session took; the project's notes as far as they fit, with the project's name over them; the names of its collections, where the agent may search them; and the paths of the run's folders, where it works in any.
+- **A recipe's:** the names of the collections and the paths, as for an agent.
+- **A chat's:** its system prompt, which began as the project's instructions.
+- **A decision's or an image's, a comparison's or a model conversation's:** nothing of the project.
+
+**Not sent, but a tool can find it out**
+
+- **The project's other notes,** by **Find Notes**. A run finds the notes of no other project.
+- **What its collections hold,** and what every other collection holds, by a search. **List Models** names the collections and marks the project's.
+- **What Tureen's own commands print,** where an agent may run commands that are [not contained](os-agent.md#ask-by-rule); in the sandbox a command does not reach Tureen. `tureen projects list` prints the name, the main folder, the number of sessions and the ID of every project, and with `--json` its further folders. `tureen rules list` prints the approval rules, with the names of the projects that have some and the folders they hold in. `tureen history list` prints the titles of the sessions, and `tureen history show` a whole session, of any project. A program that asks Tureen's background service directly is given a project's defaults too, its instructions among them. The rest is under [A command started by Tureen's agent](command-line.md#a-command-started-by-tureens-agent).
+
+**Never sent, and printed by no command**
+
+- **A project's description.** No request holds it and none of these commands prints it. A command an agent started is not given it by Tureen's background service either. It is kept in Tureen's [database](data-and-upgrades.md#where-tureen-keeps-your-data), as everything here is, and a command that is not contained can read the files you can.
+
+A program outside Tureen that uses Tureen's tools is told of no project, and an agent it starts is sent none of a project's instructions, notes or collections' names.
+
+## After an upgrade
+
+A store from before there were projects has none after the upgrade, and **nothing is put into a project unasked**: every session, draft and collection is in no project, every note is for its folder or for everywhere, and every approval rule holds everywhere, as before. To begin, make a project and move sessions into it, or use **From Folders You Used…**.
+
+What each version of the database added:
+
+- **57:** the projects, and which project a session, a run, a draft and a collection is in.
+- **58:** when each session was last looked at, for what is not read yet.
+- **59:** notes for a project.
+- **60:** approval rules for a project.
+- **61:** what each run cost, for **Spending**. The runs there were are worked out once.
+- **62:** the instructions each agent's run sent, for **What Is Sent**.
+- **63:** what each run cost, worked out again for the runs whose cost was said to be wholly known, since a reply with no figures had been counted as costing nothing. **Spending** may say that a cost is not known where it said $0.00.
+
+[Data and upgrades](data-and-upgrades.md#schema-history) has them in full, with where the backup is. A [settings file](settings-file.md) carries no project and none of its rules or notes to another computer.

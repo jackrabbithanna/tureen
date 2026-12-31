@@ -144,19 +144,21 @@ def request_record(settings):
                               questions=copy.deepcopy(settings.questions), state_mode=settings.state_mode)
 
 
-def request_message(text, attachments=(), context_id=None, message_id=None, draft=None):
+def request_message(text, attachments=(), context_id=None, message_id=None, draft=None, project_id=None):
     """The message that starts a decision: its state as text, then each attachment, an artifact's
-    (id, media type), by its URL. `draft` is the (id, revision) of the draft it was written in."""
+    (id, media type), by its URL. `draft` is the (id, revision) of the draft it was written in,
+    `project_id` the project the session it makes is put in."""
     parts = [rec.text_part(text)] if text else []
     parts += [rec.url_part(artifact_url(artifact_id), media_type) for artifact_id, media_type in attachments]
     return rec.message(message_id or str(uuid.uuid4()), rec.ROLE_USER, parts, context_id=context_id,
-                       metadata=rec.draft_metadata(*draft) if draft else None)
+                       metadata=rec.start_metadata(draft, project_id=project_id))
 
 
-def send_params(settings, text, attachments=(), context_id=None, draft=None):
+def send_params(settings, text, attachments=(), context_id=None, draft=None, project_id=None):
     """`SendMessage` params that start a decision in the session `context_id`, or in a new one; the run consumes
     the draft (id, revision) `draft` names."""
-    return rec.send_params(request_message(text, attachments, context_id, draft=draft), request_record(settings))
+    return rec.send_params(request_message(text, attachments, context_id, draft=draft, project_id=project_id),
+                           request_record(settings))
 
 
 def questions_from_decide(questions):
@@ -232,6 +234,9 @@ class DecisionKind(RunKind):
         host = self.app.storage.get_host(context.request['target']['hostId'])
         if host is None:
             return context.fail(_('Select an available model before sending.'))
+        refused = context.led(host, context.request['target']['model'])  # before the host is asked anything
+        if refused is not None:
+            return context.fail(refused)
         connection = self.app.connection(host)
         claim = self.app.services.models.claim(connection, context.request['target']['model'])
         try:

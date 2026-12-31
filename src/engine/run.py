@@ -25,6 +25,7 @@ from typing import Any, Iterable, Optional
 from . import events as ev
 from . import records as rec
 from .reader import RunReader
+from .. import project_models
 from ..markdown_syntax import named_blocks
 
 
@@ -294,6 +295,35 @@ class RunContext:
         answers only then. Always for a run started in process; never after a restart."""
         return self._run.engine.starter_here(self.task_id)
 
+    def led(self, row: dict, model: Any) -> Optional[str]:
+        """Why `model` on the host of `row`, the row a connection is made from, may not be asked by the run, in words: it is not
+        what the run kept of it as it was sent, or what its project's default meant (`project_models`); None where it may. Looked at as
+        each stretch reaches its model, and not again for that stretch's later requests."""
+        engine = self._run.engine
+        return engine.asking.refused(engine.run_store.get_session(self.context_id), self.request, row, model)
+
+    def keeps(self, models: list) -> None:
+        """Keep that the run is sent for these models too (`{hostId, model}` each), which were not known as it was sent (`project_models.SENT`): each
+        with its host's facts as they are now, or as they were where the run was sent for another model of that host. One kept already, and
+        one whose host is gone, is left."""
+        engine = self._run.engine
+        with self._run.lock:
+            kept = list(self.request.get(project_models.SENT) or ())
+            before = len(kept)
+            for model in models:
+                if project_models.sent_for({project_models.SENT: kept}, model['hostId'], model['model']) is not None:
+                    continue
+                known = next(({name: each[name] for name in project_models.FACTS} for each in kept if each['hostId'] == model['hostId']), None)
+                if known is None:
+                    row = engine.storage.get_host(model['hostId'])
+                    known = engine.asking.facts(row) if row is not None else None
+                if known is not None:
+                    kept.append({'hostId': model['hostId'], 'model': model['model'], **known})
+            if len(kept) == before:
+                return
+            engine.write(lambda: engine.run_store.keep_sent_for(self.task_id, kept))
+            self.request[project_models.SENT] = kept
+
     def window_reachable(self) -> bool:
         """Whether a person at a window can be asked now (`Engine.window_reachable`): what an outside client's run,
         which a window alone answers, has somebody to ask by."""
@@ -448,6 +478,12 @@ class RunContext:
         if changed:
             engine._sessions_changed([self.context_id])
         return bool(changed)
+
+    def keep_instructions(self, parts, phase: str, host_id: str, host: str, model: str, owner: Optional[str] = None) -> int:
+        """Keep the system prompt a request of the run is about to be sent with, on the storage writer, unless the agent `owner`
+        was sent the same last (`run_instructions`, WP-444): its number in the run."""
+        engine = self._run.engine
+        return engine.write(lambda: engine.instructions_store.keep(self.task_id, owner, parts, phase, host_id, host, model))
 
     def run_request(self) -> dict:
         """The run's own record, whichever agent of it asks (a sub-agent's context gives its own as `request`)."""

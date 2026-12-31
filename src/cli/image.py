@@ -5,10 +5,11 @@ model wrote beside its images is said on standard error.
 
 Where the files go is checked before anything is sent (`files.target`): `-o` names a file or a folder; without it,
 the current folder when standard output is a terminal, and otherwise the command asks for `-o`. The model is chosen
-as `decide`'s is: with no option, the tool's own role, `illustrator`."""
+as `decide`'s is: with no option, the tool's own role, `illustrator`; with `--project`, the project's model for images
+(`in_project`)."""
 from gettext import gettext as _
 
-from . import files, model_options, options, statuses
+from . import files, in_project, model_options, options, statuses
 
 # The pattern of a file's name when `-o` names none: `tureen-image-<date>-<time>.png`.
 PREFIX = 'tureen-image'
@@ -24,6 +25,7 @@ def add(commands):
                               'is a terminal'))
     image.add_argument('--count', type=int, metavar=_('N'), help=_('How many images to ask for, from 1 to 4'))
     model_options.add(image)
+    in_project.add(image)
     options.add(image)
     image.set_defaults(run=make_image)
 
@@ -36,9 +38,14 @@ def make_image(arguments, service) -> int:
     target = files.target(arguments.to, output)
     if target is None:
         return statuses.USAGE
+    place, project = in_project.read(arguments, service), None
     model = model_options.read(arguments, service, default=False)
     if model is None:
         return statuses.USAGE
+    if place is not None:
+        given, project = in_project.taken(service, place, 'image', in_project.named_model(arguments))
+        if given.model is not None:
+            model = model_options.Chosen(given.model.host_id, given.model.model, host_id=True)
     from ..engine import records as rec
     from . import approver
     given = {'prompt': arguments.prompt, **model.arguments()}
@@ -47,7 +54,7 @@ def make_image(arguments, service) -> int:
     record = rec.request_record('tool', name='generate_image', arguments=given, yes=list(chosen.yes) or None)
     kept: list = []
     status = approver.run(service, record, [rec.text_part('generate_image')], chosen,
-                          answer=lambda result: said(result, output), result=kept.append)
+                          answer=lambda result: said(result, output), result=kept.append, project=project)
     if status != statuses.OK or not kept:
         return status
     return files.write_results(service, kept[0], target, PREFIX, chosen.json)

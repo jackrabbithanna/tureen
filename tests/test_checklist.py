@@ -62,7 +62,8 @@ RUN_STORE = frozenset({'plan_documents', 'named_diagrams', 'sessions', 'runs', '
                        'file_changes',  # what a run's `write` and `edit` changed, with its run (step 7)
                        # The files that differed in a run's repository as it began, and what commands and git changed
                        # there (step 17, WP-376): each run's own, gone with it.
-                       'run_repositories', 'outside_changes'})
+                       'run_repositories', 'outside_changes',
+                       'run_instructions'})  # what instructions each run was sent (step 23, WP-444), gone with it
 # ...the settings tables, the tables outside the design (hosts, knowledge and collections; a vector table is made
 # for each index), and the first-start warning owed since the upgrade.
 OTHER_TABLES = frozenset({
@@ -71,6 +72,7 @@ OTHER_TABLES = frozenset({
     'hosts', 'knowledge_documents', 'embedding_configs', 'knowledge_indexes', 'knowledge_chunks', 'knowledge_media',
     'knowledge_collections', 'knowledge_collection_documents', 'knowledge_web_sources', 'knowledge_origins',
     'notes',  # what agents keep between sessions (step 17, WP-374), which no session's or run's deletion takes away
+    'projects', 'project_collections',  # what a person made (step 23, WP-432): no session's or run's deletion takes one away
     'removed_sessions_notice'})
 # What SQLite makes for itself and for the full-text tables.
 INTERNAL = re.compile(r'^(sqlite_.*|(title_search|message_search)_(data|idx|content|docsize|config))$')

@@ -22,6 +22,7 @@ from .engine import records as rec
 from .engine.run import RunKind, Stopped
 from .knowledge import augmented_messages
 from .engine.errors import EngineError
+from .project_models import NotAgreed
 from .providers import ProviderError, RequestCancelled, failure_code, supports, validate_url
 from .records import METRIC_KEYS, ModelTarget, RequestSettings, ViewState, WireOptions
 from .structured import validate_response
@@ -106,9 +107,10 @@ class EngineTargets:
         return found['details']
 
 
-def check_targets(app, targets, wire, images=(), cancellable=None):
+def check_targets(app, targets, wire, images=(), cancellable=None, led=None):
     """Each target as it will be asked, (target, host, connection, sees images), or ValueError (ProviderError for
-    a host's address that is not one, or a host that cannot say) saying what has to change first. `targets` are `{host_id, model}`; `wire` the WireOptions every target shares.
+    a host's address that is not one, or a host that cannot say) saying what has to change first. `targets` are `{host_id, model}`; `wire` the WireOptions every target shares; `led` a run's look at
+    what it was sent for (`RunContext.led`), by the very row the connection is made from, before the host is asked anything (`NotAgreed`).
 
     Asks each host for its models, so it is called off the main loop; RequestCancelled once `cancellable` is."""
     cancellable = cancellable or Gio.Cancellable()
@@ -125,6 +127,9 @@ def check_targets(app, targets, wire, images=(), cancellable=None):
         if host is None or not target['model']:
             raise ValueError(_('Select an available model before sending.'))
         validate_url(host['hostname'])
+        refused = led(host, target['model']) if led is not None else None
+        if refused is not None:
+            raise NotAgreed(refused)
         connection = app.connection(host)
         models = dict(app.services.catalog.models(connection, cancellable))
         if target['model'] not in models:
@@ -197,19 +202,20 @@ def targets_of(record):
     return [dict(host_id=target['hostId'], model=target['model']) for target in record.get('targets') or []]
 
 
-def request_message(prompt, attachments=(), context_id=None, message_id=None, draft=None):
+def request_message(prompt, attachments=(), context_id=None, message_id=None, draft=None, project_id=None):
     """The message that starts a comparison: its prompt as text, then each attachment, an artifact's
-    (id, media type), by its URL. `draft` is the (id, revision) of the draft it was written in."""
+    (id, media type), by its URL. `draft` is the (id, revision) of the draft it was written in,
+    `project_id` the project the session it makes is put in."""
     parts = [rec.text_part(prompt)] if prompt else []
     parts += [rec.url_part(artifact_url(artifact_id), media_type) for artifact_id, media_type in attachments]
     return rec.message(message_id or str(uuid.uuid4()), rec.ROLE_USER, parts, context_id=context_id,
-                       metadata=rec.draft_metadata(*draft) if draft else None)
+                       metadata=rec.start_metadata(draft, project_id=project_id))
 
 
-def send_params(settings, targets, prompt, attachments=(), context_id=None, draft=None, editor=None):
+def send_params(settings, targets, prompt, attachments=(), context_id=None, draft=None, editor=None, project_id=None):
     """`SendMessage` params that start a comparison in the session `context_id`, or in a new one; the run
     consumes the draft (id, revision) `draft` names."""
-    return rec.send_params(request_message(prompt, attachments, context_id, draft=draft),
+    return rec.send_params(request_message(prompt, attachments, context_id, draft=draft, project_id=project_id),
                            request_record(settings, targets, editor))
 
 
@@ -349,7 +355,7 @@ class ComparisonKind(RunKind):
         cancel = Gio.Cancellable()
         context.on_cancel(cancel)
         try:
-            resolved = check_targets(app, targets_of(record), wire, images, cancel)
+            resolved = check_targets(app, targets_of(record), wire, images, cancel, context.led)
         except RequestCancelled:
             context.check()
             return context.fail(_('Stopped'), 'cancelled')

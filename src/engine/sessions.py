@@ -12,17 +12,24 @@ from datetime import datetime
 from gettext import gettext as _
 from typing import Any, Callable, Optional
 
-from .. import history
+from .. import history, project_words, session_states
+from ..agent import notes as session_notes
+from ..agent.presets import requested, session_tools
+from ..agent.request import RECIPE
 from ..export import export_json, export_markdown, session_snapshot
+from ..project_models import COMPACT, PART
+from ..project_store import APART, ProjectError, ProjectGone
 from ..settings_descriptors import MalformedSettings, SettingRefused, validate
 from ..settings_registry import KEEP_DAYS, MOST_DAYS
 from . import own
 from . import records as rec
 from .errors import (ClientNotPermittedError, SessionNotFoundError, TaskNotFoundError, UnsupportedOperationError,
                      invalid)
-from .names import CLEARED_BY_AGENT, CLEARED_BY_PERSON, NOT_COMMANDS, SESSION_BUSY, WINDOW
+from .names import CLEARED_BY_AGENT, CLEARED_BY_PERSON, NOT_COMMANDS, SESSION_BUSY, SESSION_QUEUED, WINDOW
+from .projects import move_refusal, refused
 from .feed import STOPPED, UNSUBSCRIBED, Outbox
 from .outline import KINDS, outline
+from .project_models import ASKING, same
 
 log = logging.getLogger(__name__)
 
@@ -38,6 +45,10 @@ SWEEP_MOST = 100
 SWEEP_AGAIN_SECONDS = 60.0
 # The moves of origin `sessions/update` makes: a command's session, and a quick ask's, to the history.
 MOVES = (('cli', history.HISTORY), (history.QUICK, history.HISTORY))
+
+
+def _apart() -> Exception:
+    return invalid("projectId: a quick ask's session (quick) and an outside client's (mcp) are in no project", ('projectId',))
 
 
 def _when(text: str) -> float:
@@ -78,6 +89,8 @@ def quick_refusal(caller) -> Optional[ClientNotPermittedError]:
 
 class SessionCalls(own.Part):
     """The engine's calls on sessions (`Engine` is made of this). Its state: `_session_listeners`."""
+    asking: Any
+    _sent_before: Any
 
     def _init_sessions(self):
         self._session_listeners: dict = {}  # id -> Outbox
@@ -87,14 +100,130 @@ class SessionCalls(own.Part):
 
     def get_session(self, params: Any) -> Optional[dict]:
         """`sessions/get`: the session's record (`contextId`, `kind`, `title`, `isPinned`, `origin`, `settings`,
-        `createdAt`, `updatedAt`), or None."""
+        `createdAt`, `updatedAt`, `planApproval`, `projectId`, `state`), or None; for one whose run is queued, how many
+        queued runs begin before it too (`ahead`).
+
+        With `asksOf`, a model, also what a message would be asked about it before it is sent, as things are now: `asks`, the `models` a
+        `ProjectModelsError` holds, `[]` for nothing. It is that model in its place: the session's own, or with `role` that role's, or with `leads` the one
+        Model for Compact names. It is the look the send takes (`project_models`), and no host is asked anything."""
         params = own.params('sessions/get', self._in(params))
-        return self._out(own.session(self.run_store.get_session(params['contextId'])))
+        with self.connections.connection() as conn:
+            conn.execute('BEGIN')
+            row = self.run_store.get_session(params['contextId'])
+            if row is not None:
+                session_states.with_states(conn, [row])
+                if row['state'] == SESSION_QUEUED:
+                    row['ahead'] = session_states.ahead_of(conn, row['id'])
+        found = own.session(row)
+        if found is not None and 'asksOf' in params:
+            found['asks'] = self._asks_of(found, params['asksOf'])
+        return self._out(found)
+
+    def _asks_of(self, session: dict, asked: dict) -> list:
+        """What is asked of the model `asked` names, in its place in a run of the `session`."""
+        model, role = {key: asked[key] for key in ('hostId', 'model')}, asked.get('role')
+        settings, record, leads = session['settings'] or {}, {'kind': session['kind']}, []
+        if role is not None:
+            own = settings.get('roles') or {}
+            bound = own.get(role) or self.asking.binding(role)
+            if bound is None or not same(bound, model):
+                settings = {**settings, 'roles': {**own, role: model}}  # the tab has it bound so, and its message would say so
+            record['toolNames'] = list(ASKING)
+        elif 'leads' in asked:
+            # What it is judged by goes by whether the session's own model is another.
+            target = (self.run_store.newest_request(session['contextId']) or {}).get('target')
+            record.update({'target': target} if target else {})
+            leads.append((COMPACT, model))
+        else:
+            record['target'] = model
+        looks = self.asking.looks(settings, record, (), self._sent_before(session['contextId']), leads=leads,
+                                  profile='agent' if session['kind'] == 'agent' else 'tab')
+        return [look.asked for look in looks if look.role == role and look.asked is not None and same(look.now, model)]
+
+    def session_seen(self, params: Any) -> dict:
+        """`sessions/seen` (WP-435), the window's alone: the session's tab is in view, so what came of its newest run is read,
+        and the session is no longer `failed` or `finished`. Nothing is written, nor told, where it was neither; returns
+        whether it was (`changed`)."""
+        context_id = own.params('sessions/seen', self._in(params))['contextId']
+        changed = session_states.unread(self.connections, context_id) and bool(
+            self.write(lambda: session_states.see(self.connections, context_id)))
+        if changed:
+            self._sessions_changed([context_id])
+        return self._out({'changed': changed})
+
+    def sessions_attention(self, params: Any = None) -> dict:
+        """`sessions/attention` (WP-435), the window's alone: the sessions that wait for the person, those that failed and are
+        not read, those at work and those queued, in that order and each the longest so first, wherever they are: in any project
+        or none, and a command's or an outside client's whose run waits for the window. `session_states.MOST` at most, `more`
+        where there are others; `waiting`, `failed` and `working`, the queued counted among these, are of them all."""
+        own.params('sessions/attention', self._in(params or {}))
+        found = session_states.attention(self.connections)
+        return self._out({**found, 'sessions': [own.attention_row(row) for row in found['sessions']]})
+
+    def move_effects(self, params: Any) -> dict:
+        """`sessions/moveEffects` (WP-434), the window's alone: what a move of a session, or of a draft in none (`draftId`), to
+        the project `projectId`, or out of its own with null, would be between: its `kind` (a draft's mode), the project it is
+        in (`from`) and the other (`to`), each null for none, with how many `collections`, `notes` (WP-438) and approval `rules` (WP-439) it has;
+        whether its next run is an agent's that may search collections, which alone is told of its project's (`searches`);
+        whether it is an agent's with memory on, which alone is sent its project's notes (`remembers`, never a recipe's); and
+        whether a run of the session is not finished (`unfinished`), which keeps the project it began in. What a kind's runs take from their
+        project is the reader's to know. Writes nothing; refused as the move would be: a session or a draft that is gone, a
+        project there is none of or an archived one, and any project for a session that is in no project ever."""
+        params = own.params('sessions/moveEffects', self._in(params))
+        context_id, draft = params.get('contextId'), None
+        if context_id is None:
+            draft = self.run_store.get_draft_row(params['draftId'])
+            context_id = draft and draft['session_id']
+        session = self.run_store.get_session(context_id) if context_id is not None else None
+        if session is None and (draft is None or context_id is not None):
+            raise SessionNotFoundError(_('Conversation no longer exists.'),
+                                       {key: params[key] for key in ('contextId', 'draftId') if key in params})
+        if session is not None and session['origin'] in APART and params['projectId'] is not None:
+            raise _apart()
+        try:
+            if params['projectId'] is not None:
+                self.project_store.check_open(params['projectId'])
+        except ProjectError as exc:
+            raise refused(exc) from None
+
+        def side(project_id: Optional[str]) -> Optional[dict]:
+            project = self.project_store.get(project_id) if project_id is not None else None
+            return None if project is None else {'id': project['id'], 'name': project['name'],
+                                                 'collections': len(project['collections']), 'notes': project['notes'],
+                                                 'rules': project['rules']}
+        found: Any = session if session is not None else draft
+        new = side(params['projectId'])
+        if new is None and params['projectId'] is not None:
+            raise refused(ProjectGone(params['projectId']))  # deleted since it was looked at above
+        return self._out({'kind': found['kind' if session is not None else 'mode'], 'from': side(found['project_id']),
+                          'to': new, 'searches': self._next_searches(found, session is not None),
+                          'remembers': self._next_remembers(found, session is not None),
+                          'unfinished': session is not None and self.run_store.has_open_run(context_id)})
+
+    def _next_searches(self, found: dict, is_session: bool) -> bool:
+        """Whether the next run of a session, or of a draft in none, is an agent's with the search of collections on, by its settings
+        or by the default they leave (`agent.presets.session_tools`): the run that is sent the names of its project's
+        (`project_words`)."""
+        if found['kind' if is_session else 'mode'] != 'agent' or self.context is None:
+            return False
+        settings = found['settings'] if is_session else {'request': found['settings']}
+        return project_words.SEARCH in session_tools(settings, self.context.tools)
+
+    def _next_remembers(self, found: dict, is_session: bool) -> bool:
+        """Whether the next run of a session, or of a draft in none, is an agent's that is sent notes, by its settings and the setting
+        `agent.memory` (`agent.notes.is_on`)."""
+        if found['kind' if is_session else 'mode'] != 'agent' or is_session and self.run_store.newest_kind(found['id']) == RECIPE:
+            return False
+        settings = found['settings'] if is_session else {'request': found['settings']}
+        return session_notes.is_on(requested(settings), self.settings_store)
 
     def sessions_overview(self, params: Any = None) -> dict:
         """`sessions/overview`: what a sidebar shows, in one read: a section for the drafts, the pinned sessions and
-        each listed kind, each its first five rows (all when `expanded` names it) and whether there are `more`;
-        the sessions a `query` finds, with what it found; and the titles that complete it."""
+        each listed kind, each its first five rows (all when `expanded` names it) and whether there are `more`, a kind's
+        being those in no project; the groups of the `projects` used last with these kinds, and of every other with a session
+        of them that waits (`history.project_groups`), whose further rows `sessions/list` gives in pages; with a `query` the
+        sessions it finds in the sections, whatever their project, with what it found, and no
+        such group; and the titles that complete it."""
         params = own.params('sessions/overview', self._in(params or {}))
         expanded = set(params.get('expanded', ()))
         kinds = params.get('kinds')
@@ -107,24 +236,37 @@ class SessionCalls(own.Part):
             shown = rows if name in expanded else rows[:history.SHOWN]
             items = [own.draft_row(row) for row in shown] if name == 'drafts' else [own.session_row(row) for row in shown]
             sections.append({'name': name, 'items': items, 'more': more})
-        return self._out({'sections': sections, 'suggestions': [own.suggestion(row) for row in snapshot['suggestions']]})
+        projects = [own.project_group(group) for group in snapshot['projects']]
+        return self._out({'sections': sections, 'projects': projects,
+                          'suggestions': [own.suggestion(row) for row in snapshot['suggestions']]})
 
     def list_sessions(self, params: Any = None) -> dict:
         """`sessions/list`: the listed sessions, newest made first, a page at a time. A session keeps its place
         however it changes, so pages read while others write see each session that stays exactly once. `origin` is
         one origin or a list of them (the activity's two, `cli` and `mcp`, in one list); without, every origin but a
-        quick ask's (`quick`), which no listing shows."""
+        quick ask's (`quick`), which no listing shows. With `projectId`, the history's sessions of that project (null: those
+        in none), the pinned first and then the one last active first (`history.session_page`); an origin asked beside
+        it stands, and with `states` beside it, only those in one of these states, null for in none. One of the activity's among them
+        says when the sweep removes it (`removedAt`, `_removals`), where it has no run under way and the activity is not kept for ever."""
         params = own.params('sessions/list', self._in(params or {}))
-        limit = params.get('limit', own.PAGE)
-        rows = history.session_page(self.connections, params.get('kinds'), params.get('pinned'),
-                                    params.get('origin'), own.read_cursor(params.get('cursor'), (float, str)), limit)
-        rows, following = own.page(rows, limit, lambda row: (float(row['created_at']), row['id']))
+        limit, of_project = params.get('limit', own.PAGE), 'projectId' in params
+        if 'states' in params and not of_project:
+            raise invalid('states: asked beside projectId alone', ('states',))
+        after = own.read_cursor(params.get('cursor'), (int, float, str) if of_project else (float, str))
+        rows = history.session_page(self.connections, params.get('kinds'), params.get('pinned'), params.get('origin'),
+                                    after, limit, **({'project': params['projectId'], 'states': params.get('states')}
+                                                     if of_project else {}))
+        rows, following = own.page(rows, limit, lambda row: (
+            *((int(row['is_pinned']), float(row['updated_at'])) if of_project else (float(row['created_at']),)), row['id']))
+        if of_project:
+            self._removals(rows)
         return self._out(dict({'sessions': [own.session(row) for row in rows]},
                               **({'nextCursor': following} if following else {})))
 
     def search_sessions(self, params: Any) -> dict:
         """`sessions/search`: the listed sessions whose title, and the messages whose text, hold every word of
-        `query` as a prefix; with `contextId`, that session's messages only (find in session)."""
+        `query` as a prefix, each with its project, an archived one too; with `contextId`, that session's messages only
+        (find in session)."""
         params = own.params('sessions/search', self._in(params))
         limit = params.get('limit', own.PAGE)
         rows = history.search_hits(self.connections, params['query'], params.get('contextId'),
@@ -301,7 +443,10 @@ class SessionCalls(own.Part):
         its approval of its plan away so that its next run plans first again (`planAgain`, WP-285: it clears the mark
         and never sets it, which the run that asked alone does), or move a command's session to the history (`origin` `window`, from `cli` alone: any other
         change of origin is refused, and nothing is changed). A quick ask's session (`quick`) moves to the history too,
-        Continue, by a window alone (`quick_refusal`), and is then an ordinary chat, titled as it was made. Returns the
+        Continue, by a window alone (`quick_refusal`), and is then an ordinary chat, titled as it was made. `projectId`
+        moves the session to a project, or with null out of its own, by a window alone (`move_refusal`): its settings and the
+        runs it has are left as they are, and its next run begins in the new one. A project there is none of or an archived
+        one is refused, and so is any for a quick ask's session or an outside client's. Returns the
         session. Its settings are changed only by who may (`settings_refusal`, `caller` the server's); otherwise
         nothing is changed."""
         params = own.params('sessions/update', self._in(params))
@@ -315,6 +460,8 @@ class SessionCalls(own.Part):
                                                    if value is not None})
             except (MalformedSettings, SettingRefused) as exc:
                 raise invalid(f'settingsChange: {exc}', ('settingsChange',)) from None
+        if PART in params.get('settings', {}):
+            raise invalid(f'settings: {PART} is changed by the engine alone', ('settings', PART))
         if 'settings' in params:
             try:
                 self.settings_store.check_session(params['settings'])
@@ -336,6 +483,13 @@ class SessionCalls(own.Part):
                 return 'origin'
             if 'origin' in params and session['origin'] == history.QUICK and quick_refusal(caller) is not None:
                 return quick_refusal(caller)
+            if 'projectId' in params:
+                if move_refusal(caller) is not None:
+                    return move_refusal(caller)
+                if params['projectId'] is not None:
+                    if session['origin'] in APART:
+                        return 'projectId'
+                    self.project_store.check_open(params['projectId'])
             if 'origin' in params:
                 runs.move_to_history(context_id, session['origin'])
             if 'title' in params:
@@ -343,18 +497,28 @@ class SessionCalls(own.Part):
             if 'isPinned' in params:
                 history.pin_session(self.connections, context_id, params['isPinned'])
             if 'settings' in params:
-                runs.set_session_settings(context_id, params['settings'])
+                # What its project's default kept of its models stays (`project_models`).
+                runs.change_session_settings(context_id, lambda settings: {
+                    **params['settings'], **({PART: settings[PART]} if PART in settings else {})})
             if 'settingsChange' in params:
                 if runs.change_session_settings(context_id, lambda settings: changed_parts(settings, change)) is None:
                     return None
             if 'planAgain' in params:
                 runs.clear_plan_approval(context_id)
-            return runs.get_session(context_id)
+            if 'projectId' in params:
+                self.project_store.move(context_id, params['projectId'])
+            row = runs.get_session(context_id)
+            if row is not None:
+                with self.connections.connection() as conn:
+                    session_states.with_states(conn, [row])
+            return row
         change = params.get('settingsChange') or {}
         try:
             found = self.write(job)
         except (MalformedSettings, SettingRefused) as exc:
             raise invalid(f'settingsChange: {exc}', ('settingsChange',)) from None
+        except ProjectError as exc:
+            raise refused(exc) from None
         if found is None:
             raise SessionNotFoundError(_('Conversation no longer exists.'), {'contextId': context_id})
         if isinstance(found, ClientNotPermittedError):
@@ -364,6 +528,8 @@ class SessionCalls(own.Part):
         if found == 'origin':
             raise invalid("origin: only a command's session (cli) or a quick ask's (quick) moves, and only to the "
                           'history (window)', ('origin',))
+        if found == 'projectId':
+            raise _apart()
         if 'origin' in params:
             self.kept(context_id)  # moved to the history: a session not kept is kept from now on
         self._sessions_changed([context_id])
@@ -504,6 +670,17 @@ class SessionCalls(own.Part):
             self._sessions_changed(deleted)
         log.info('The activity sweep deleted %d sessions', len(deleted))
         return len(deleted)
+
+    def _removals(self, rows: list) -> None:
+        """Give each of the activity's sessions among `rows` when the sweep may remove it (`removed_at`), by the sweep's own
+        reckoning: `_keep_days` after its last activity (`RunStore.last_active`). None for one it would leave."""
+        activity = [row['id'] for row in rows if history.is_activity(row)]
+        days = self._keep_days() if activity else 0
+        if days:
+            last = self.run_store.last_active(activity)
+            for row in rows:
+                if row['id'] in last:
+                    row['removed_at'] = last[row['id']] + days * DAY
 
     def _keep_days(self) -> int:
         """`activity.keep_days` as the sweep reads it, one value for a command's sessions and an outside client's

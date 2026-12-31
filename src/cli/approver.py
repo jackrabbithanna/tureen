@@ -199,7 +199,7 @@ def terminal(output, device: Optional[str] = None) -> Optional['Terminal']:
 
 def run(service, record: dict, parts: list, options, answer=None, context_id: Optional[str] = None,
         result=None, after=None, named: Optional[str] = None, titles: Optional[dict] = None,
-        session_settings: Optional[dict] = None) -> int:
+        session_settings: Optional[dict] = None, project=None, model_named: bool = False) -> int:
     """Start a run of `record` and follow it to its end (`runner.Runner`), asking its questions on the terminal when
     there is one; the exit status. With no terminal, a call refused for want of one is explained (`explain`), after
     a run that completed too (a chat goes on past a refused call). `after(runner, status)`, when given, is called
@@ -207,7 +207,8 @@ def run(service, record: dict, parts: list, options, answer=None, context_id: Op
     are an agent's run's (the runner's: its answer, and its steps shown with the tools' titles). Where the session is
     kept (`options.keep`, `--save` or `--no-log`) goes in the request here, for every command; `--no-log` is for a
     new session alone, and with `context_id` is bad arguments, said before anything is sent. `session_settings`, the
-    settings the message gives the new session it makes (a saved agent's, `tureen run --agent`)."""
+    settings the message gives the new session it makes (a saved agent's, `tureen run --agent`). `project`, what it says of the
+    project that session is made in (`in_project.Taken`, `--project`). `model_named` is as `Runner.run` has it."""
     from . import options as given
     from .runner import Runner
     if options.keep == given.NOT_KEPT and context_id is not None:
@@ -223,7 +224,7 @@ def run(service, record: dict, parts: list, options, answer=None, context_id: Op
     made = Runner(service, options, asking if asking is not None or not options.ask_window else Window(service.output),
                   answer, result, named, titles)
     try:
-        status = made.run(record, parts, context_id, session_settings)
+        status = made.run(record, parts, context_id, session_settings, project, model_named)
     finally:
         if asking is not None:
             asking.close()
@@ -277,6 +278,12 @@ class Window:
             message = one_line(interrupt.get('message') or '', _message_width(interrupt))
             if message:
                 self.output.say(message)
+        self.wait(asked)
+        return None
+
+    def wait(self, asked) -> None:
+        """Say until when the answer in Tureen's window is waited for, and wait for it. So does the runner by itself, with an answer given on a terminal
+        that the engine refused until the person says yes in the window to a model whose host changed."""
         until = waits_until(asked.interrupts)
         self.output.say(_('Waiting for an answer in Tureen’s window until {0}.').format(until) if until else
                         _('Waiting for an answer in Tureen’s window.'))
@@ -285,7 +292,6 @@ class Window:
         said = self.moved(asked)
         if said:
             self.output.say(said)
-        return None
 
 
 def waits_until(interrupts) -> Optional[str]:

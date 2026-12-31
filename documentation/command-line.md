@@ -22,6 +22,7 @@ The examples below use a host named **Lab Box** with the short name `lab`, a cha
 | `tureen search COLLECTION QUERY` | Prints the passages of a collection nearest a query |
 | `tureen models` | Lists the models commands may use, by host |
 | `tureen hosts list`, `hosts test [NAME]`, `hosts account NAME` | Lists the hosts; asks whether they answer; shows what is left on a gateway's account |
+| `tureen projects list` | Lists your [projects](#projects), so that one can be named with `--project` |
 | `tureen tools list`, `tools call NAME` | Lists Tureen's tools, and the outside MCP servers' tools you accepted; calls one |
 | `tureen history list`, `show ID`, `plan ID`, `changes ID`, `compact ID`, `export ID` | Lists, shows, [compacts](#history) and exports sessions, and prints an agent's plan and the files its runs changed |
 | `tureen revert SESSION` | Puts back the [files a run changed](#revert), once asked |
@@ -37,7 +38,7 @@ The examples below use a host named **Lab Box** with the short name `lab`, a cha
 | `tureen mcp` | Serves Tureen's tools to an MCP client over standard input and output: see [MCP server](mcp-server.md) |
 | `tureen quick-ask` | Opens quick ask, a small window for a question, starting Tureen if it is not running; takes no arguments and prints nothing: see [Quick ask](desktop.md#quick-ask) |
 
-Hosts, settings, rules and notes are changed in the window only, but for the notification switches `settings import` sets at once and a model's context size and fallback models, which `settings model` sets, and recipes and saved agents are made and changed there. `chat`, `decide`, `image`, `run`, `recipe run`, `search`, `models`, `tools call` and `history compact` start a *run* in the daemon and follow it to its end; the others, `models --kind embedding` and [named ChatGPT listings](#chatgpt) make plain calls.
+Hosts, projects, settings, rules and notes are changed in the window only, but for the notification switches `settings import` sets at once and a model's context size and fallback models, which `settings model` sets, and recipes and saved agents are made and changed there. `chat`, `decide`, `image`, `run`, `recipe run`, `search`, `models`, `tools call` and `history compact` start a *run* in the daemon and follow it to its end; the others, `models --kind embedding` and [named ChatGPT listings](#chatgpt) make plain calls.
 
 ### Choosing a model
 
@@ -56,6 +57,31 @@ tureen models --host OpenAI --query luna
 ```
 
 `--kind embedding` lists the embedding models a collection can use (see [collections](#collections)). It starts no run: it asks each host whose type can embed for its list, as `hosts test` asks a host, and prints every model each gives, with its host and whether the host is paid. A host that did not answer is named on standard error. With `--json` it prints one JSON object, `{"hosts": [{"id", "name", "paid", "models": [...]}], "unavailable": [...]}`. `--trace`, `--no-stream`, `--yes`, `--ask-window`, `--save` and `--no-log`, and `--host`, `--query` and `--limit`, mean nothing here and are refused as bad arguments.
+
+### Projects
+
+```sh
+tureen projects list
+tureen run --project "Garden survey" "Sort the notes of this week."
+```
+
+`chat`, `decide`, `image`, `run` and `recipe run` take `--project NAME`: the new session is made in that [project](projects.md), with what the project gives a new session of its kind.
+
+- **The name** is the same whatever its case, and a project's ID will do too. A name no project has is bad arguments, said with the names near it: **There is no project named Garden. tureen projects list gives the projects.** An archived project is refused (status 3): **The project Garden survey is archived. Make it active again first.** A command Tureen's agent started is refused before anything else is looked at (status 3), as it may start nothing.
+- **What the session takes:**
+  - `chat`: the project's model for chats, and its instructions as the system prompt.
+  - `decide` and `image`: its model for decisions, or for images.
+  - `run`: its default agent, its instructions, its folders, its collections' names and its notes, as a new tab in the project does (see [What a project gives a new session](projects.md#what-a-project-gives-a-new-session)).
+  - `recipe run`: no default, no folder, no instructions and no notes, as a recipe started in the window takes none. Its run has the project's [approval rules](projects.md#approval-rules-of-a-project), and the names of its collections where its tools search them.
+- **What the command names itself wins:** a model over the default one, `--agent` over the default agent, `--folder` over the main folder (the further ones stay), `--system` over a chat's or the agent's instructions, and `--tools` over the default agent's tools. A run is sent the project's own instructions besides, whichever agent it has. A default never has a command ask you less than your settings for commands say; what is left out for that is said on standard error.
+- **Its folders** are asked about on the terminal as [`--folder`](#run)'s is, where no granted folder holds them. A main folder that is not there any more is bad arguments, and a further one is left out; both are said.
+- **A model that is gone,** or whose host now leads away from your computer and network, or is marked as paid, and was not when the default was saved, is refused (status 3). The command names the model and its host, and nothing is sent. That a host leads elsewhere now, or is paid, is found out before any host is asked anything. It never takes another model by itself: name one with `--host` and `--model`, or a role with `--role`, and it goes on. Where a role of the default agent has such a model, name another agent with `--agent`, or change the project's defaults in the window.
+- **With `--continue`,** a session keeps its project, and `--project` is refused beside it. A session is moved to another project in the window. Whether its model may be used is looked at as in any session: see `--continue` under [chat](#chat).
+- **A name that begins with a dash** is given with an equals sign: `--project=-x`. The shell completes no such name.
+
+**What becomes of such a session,** where it is seen, how long it is kept, and what is left of one with `--no-log` or with **Record commands** off, is under [From a terminal](projects.md#from-a-terminal) on the page of projects.
+
+`tureen projects list` prints each project's name, main folder, number of sessions and ID, the active ones first and then the archived, marked **(archived)**. In a pipe each is one line, parted by tabs. `--json` prints `{"projects": [{"id", "name", "archived", "folder", "folders", "sessions"}]}`. Neither prints a project's description, and a command Tureen's agent started is not given one by the background service either.
 
 ### ChatGPT
 
@@ -104,6 +130,8 @@ The answer is printed on standard output as it arrives; `--no-stream` prints it 
   ```
 - `--tool NAME` lets the model call one of Tureen's tools, as `tureen tools list` names it. It may be given more than once. The host's web search (see [Web search by the host](chats.md#web-search-by-the-host)) is not one of them, and the command line has no switch for it. Each call the model makes is asked about on the terminal (see [Approval](#approval)). A model that cannot call tools, and an unknown tool, are refused before anything is sent.
 - `--continue ID` sends a new turn in a chat session, one a command made or one the window made: `tureen history list` gives the id. The last turn's model and system prompt are used unless given; nothing else of it is carried over. A chat [compacted](chats.md#compact) in the window goes on from its summary. A session with a run still going is refused with status 1, and one that is not there, or not a chat, with status 2.
+  - **Where the model's host has changed** since the session's last message, with a project or without, the turn is refused with status 3 and nothing is sent: it is no longer on your computer or network, it was marked as paid, or, where it was far or paid already, it has another address or type. This is found out before the host is asked anything, with `--tool` and `--document` too. In a session begun with a project's model it is compared with what the project's default was saved with too, until a model is chosen or named in that session.
+  - **To go on, name the model** with `--host` and `--model`, or a role with `--role`. It is then used as its host is now, far or paid as that may be, and the next `--continue` that names none goes by that. A role counts as your word for whatever model it is bound to at that moment, on its host as that is then: `--role` does not ask whether the role's model or host changed. Or continue the session in the window, where you are asked. A command Tureen's agent started cannot do this: it is refused.
 
 There is no interactive chat: the window is the place for conversations, and `--continue` gives a follow-up.
 
@@ -485,14 +513,14 @@ tureen history export 3f0c9a2e-… --format markdown -o notes/
   - `--version N` prints that version in the document's place, one of a turn replaced since too. A version the session does not keep ends with status 2: **This session keeps no version 9 of a plan document.**
   - `--versions` lists the versions kept instead, newest first: the number, when it was written, its size, and whether it is the **newest**, the one **approved**, **from a replaced turn**, or **cleared**, one that took the document away.
   - `--json` prints the plan as the daemon gives it, with `document`, the version printed with its text as it was written (null for none), and `versions`, those kept.
-- `history changes` lists the files the file tools changed in the newest run of a session that changed something: under a line with the run's id and when it started, a line a file, **Made** or **Changed**, its lines added and removed, and its path, with **Changed since** or **Removed since** where it no longer holds what was written last. Then the totals, and the files that commands, git or something else changed, by name (see [What a run changed](os-agent.md#what-a-run-changed)). It puts nothing back.
+- `history changes` lists the files the file tools changed in the newest run of a session that changed something: under a line with the run's id and when it started, a line a file, **Made** or **Changed**, its lines added and removed, and its path, with **Changed since** or **Removed since** where it no longer holds what was written last. Then the totals, and the files that commands, git or something else changed, by name, with the session whose agent also changed one under it (see [What a run changed](os-agent.md#what-a-run-changed)). It puts nothing back.
   - `--run ID` lists that run's, and `--session` the whole session's: one or the other.
   - `--diff` prints each file's diff after the list, or why it is not shown. A file that may hold secrets shows its name and its counts, and no line.
   - `--json` prints the daemon's answer as it is, and does not go with `--diff`.
 - `history compact` compacts a chat or an agent's session, as **Compact…** does in the window: see [Compact in a chat](chats.md#compact) and [in an agent's session](agents.md#compact) for what is kept, what is lost and what it costs. It asks nothing before it sends the request for the summary. First it prints how much the next request would hold, whether pictures and PDFs are no longer sent, and which model writes where that is not the session's own; then, once the summary is written, how much it shortened. Ctrl+C stops it, and the session is as it was.
   - `--keep WORDS` says what the summary must not lose, in at most 2,000 characters.
   - `--rebuild` writes the summary from the full history and not from the earlier one, and first says about how many requests that takes. Without an earlier summary it is refused.
-  - `--dry-run` prints the figures and compacts nothing.
+  - `--dry-run` prints the figures and compacts nothing. With `--rebuild`, if the host of the model that writes the summary has changed since a run of the session was last sent for that model, it is not asked for the model's context: the command says so in place of the number of requests, and that the compact is refused here. With `--json` the answer then has `writerChanged`, `true`, and no `requests`.
   - `--undo` takes the newest compact back, while no message was sent and no run began since, and prints what the next request then holds. It goes with none of the three above.
   - With too little to compact it says so, **There is too little earlier work to compact.**, and ends with status 0. While a run of an agent's session works, that run makes the compact: the command says **A run is under way: the compact is made before its next request.** and ends with status 0 without waiting for it. A session that is neither a chat nor an agent's ends with status 2.
   - `--json` prints no figures first. Its one object is the daemon's answer, whose `state` is `started`, `waits` or `nothing` (or `ready`, with `--dry-run`), and once a summary was written its figures as `compact`, without its text.
@@ -548,7 +576,7 @@ tureen: Set the model’s context size with: tureen settings model --host local 
 
 With `--json` neither is printed. The exit status is the same as without them.
 
-`tureen rules list` prints the answers to approvals made with **Always Allow** or **Never Allow** in the window: what each allows or refuses, whom it applies to, and when it was last used. They are removed in the window, in Preferences.
+`tureen rules list` prints the answers to approvals made with **Always Allow** or **Never Allow** in the window, and what was refused in a project with **Add Never…**: what each allows or refuses, whom it applies to, and when it was last used. Those for everywhere come first, marked **Everywhere**; those of a [project](projects.md#approval-rules-of-a-project) follow, marked **Project:** and its name, and one that allows a command says the folders it holds in. In a pipe each rule is one line, parted by tabs: last use, whom it applies to, everywhere or the project, the rule. With `--json`, `rules` has those for everywhere alone, and where a project has any, `projects` has each such project with its own `rules`. Rules are removed in the window, in Preferences.
 
 ### memory
 
@@ -557,7 +585,7 @@ tureen memory list
 tureen memory list --folder ~/notes
 ```
 
-`tureen memory list` prints the [notes agents keep between sessions](agents.md#memory), under the path of the folder each is for and then under **Everywhere**, the newest first, with who wrote each and when. `--folder PATH` prints one folder's, `--everywhere` those for every folder. In a pipe each note is one line: its place, its words, and who wrote it and when, parted by tabs. Notes are written, corrected and forgotten in the window, on the **Memory** page of Preferences or under **Memory** in an Agents tab's side pane. A command [Tureen's own agent started](#a-command-started-by-tureens-agent) is refused (status 3).
+`tureen memory list` prints the [notes agents keep between sessions](agents.md#memory), under the path of the folder each is for, then under the name of its project, then under **Everywhere**, the newest first, with who wrote each and when. `--folder PATH` prints one folder's, `--everywhere` those for every folder. In a pipe each note is one line: its place, its words, and who wrote it and when, parted by tabs. Notes are written, corrected and forgotten in the window, on the **Memory** page of Preferences or under **Memory** in an Agents tab's side pane. A command [Tureen's own agent started](#a-command-started-by-tureens-agent) is refused (status 3).
 
 ### collections
 
@@ -604,7 +632,7 @@ tureen chat --json "Say hello." | jq -c 'select(.type == "TEXT_MESSAGE_CONTENT")
 | 0 | Done |
 | 1 | The request failed: a host, a model or a tool failed, a reply did not fit its schema, a recipe's step failed, its answer did not fit its result or its check failed, a host did not answer (`hosts test`, `hosts account`), a file was not added or a document is not ready (`collections`), a file was not put back (`revert`), a diagram is faulty or its file was not written (`diagram`), or you answered no (`skills add`, `update` and `remove`, and `revert`) |
 | 2 | Bad arguments, found by the command or by the daemon before a run started; or `skills add`, `update` or `remove` had nobody to ask |
-| 3 | Refused: by the policy, by an answer, because nobody could be asked, because the model may not be used, or because Tureen's agent started the command; or a skill was not installed, updated, removed or switched as asked, or a search or a check was refused (`skills`) |
+| 3 | Refused: by the policy, by an answer, because nobody could be asked, because the model may not be used, because a project's model is gone, leads elsewhere now or is paid (with `--project`), because the host of a session's model has changed since its last message (`--continue`, `history compact`), because the project is archived, or because Tureen's agent started the command; or a skill was not installed, updated, removed or switched as asked, or a search or a check was refused (`skills`) |
 | 4 | A limit on the run was reached, such as the most turns of `run`; or the model of `run` or `recipe run` was stuck or its context full; or a diagram is too large or took too long (`diagram`) |
 | 5 | The background service could not be reached, started or taken over, or was lost during the run; or diagrams cannot be drawn on this computer (`diagram`) |
 | 130 | Stopped with Ctrl+C, or the run was stopped from elsewhere, such as the window's **Stop** |
@@ -624,6 +652,8 @@ Who chose a call decides whether it is asked about.
 On a terminal, the question is written to the terminal and the answer read from it, not from standard input, so a prompt piped in does not answer it. It shows the tool, its class, the address, the model and host, and the call's arguments. A change to a file shows the file, the lines it adds and removes and its diff, cut to fit the terminal with the number of lines not shown above it; a command shows itself whole, its folder, its time limit and where it would run; a git operation shows its fields. Warnings start with `!`. Answer **y** (yes, once), **a** (yes, for the rest of this run) or **n** (no), then Enter; Enter alone is no. A call asked about every time offers only **y** and **n**, and so does input sent to a [command kept running](os-agent.md#commands-that-keep-running) that is not contained. The limit on a run offers **c** (carry on) and **f** (finish here); at the [time limit](agents.md#run-time-limit), **f** fails the run. A run with `--folder` whose working folder has a project's [`AGENTS.md`](os-agent.md#the-projects-instructions-file) asks once, before its first request, whether to read it: **y** reads it into the run and **n** does not, and with no terminal it is not read. A question of a [sub-agent](agents.md#sub-agents)'s starts with its name. Keys typed before the question appeared are dropped, an answer from a terminal makes no rule, and Ctrl+C at the question stops the run.
 
 `--yes CLASS` skips the question for calls of that class for this run: `paid`, `read`, `write` or `network`. It may be given more than once. `--yes write` also lets a run's changes in a folder at **Ask Before Writing** run; a **Read Only** folder still refuses them, and a git push is asked about whatever `--yes` says. `--yes execute` is refused: a call that runs a program is not let through by `--yes`. Nor does any `--yes` let through a call that keeps something in your knowledge library (`create_collection` and `add_to_collection`), which is asked about every time.
+
+**Where a model's host has changed** while the question waited (see [When a model's host has changed](chats.md#when-a-models-host-has-changed)), an answer on the terminal is not taken, and nothing is sent. The command says what changed and ends its words with **The run still waits. Answer it in Tureen’s window to be asked.** It then waits for the window, as with `--ask-window` below; Ctrl+C stops the run. This holds for every question a run asks on the terminal, the plan's and the agent's own among them. An answer that ends the run with nothing sent, such as **Stop** on a plan, is taken as ever.
 
 **With no terminal**, as in a script or a cron job, or when the command runs in the background, nothing can be asked. The call is refused at once, the run says so, and the command adds what would have allowed it, then ends with status 3:
 
@@ -682,7 +712,7 @@ Two settings, under **Command Line** on the **General** page of Preferences, cha
 
 ## A command started by Tureen's agent
 
-A command that Tureen's own agent started may only read. `tools list`, `hosts list`, `hosts test`, `hosts account`, `history list`, `show`, `plan` and `changes`, `settings list`, `get`, `export` and `model` without `--context-size` and `--fallback`, `rules list`, `collections list`, `models --kind embedding`, `recipe list`, `show`, `export` and `run --explain`, `agents list`, `show` and `export`, `skills list` and `show`, and `diagram` work; `hosts test`, `hosts account` and `models --kind embedding` have the daemon ask the hosts. A command that starts a run (`chat`, `decide`, `image`, `run`, `recipe run`, `search`, `models` of the other kinds, `tools call`) or writes (`history export`, `revert`, `recipe import`, `agents import` and `delete`, `skills on`, `off`, `add`, `update`, `remove`, `check` and `search`, `settings import`, `settings model` with `--context-size` or `--fallback`, and the other `collections` commands) ends with status 3, as `memory list` does, which only reads: an agent finds the notes of its own folder with its own tool. The command says:
+A command that Tureen's own agent started may only read. `tools list`, `hosts list`, `hosts test`, `hosts account`, `history list`, `show`, `plan` and `changes`, `settings list`, `get`, `export` and `model` without `--context-size` and `--fallback`, `rules list`, `projects list`, `collections list`, `models --kind embedding`, `recipe list`, `show`, `export` and `run --explain`, `agents list`, `show` and `export`, `skills list` and `show`, and `diagram` work; `hosts test`, `hosts account` and `models --kind embedding` have the daemon ask the hosts. A command that starts a run (`chat`, `decide`, `image`, `run`, `recipe run`, `search`, `models` of the other kinds, `tools call`) or writes (`history export`, `revert`, `recipe import`, `agents import` and `delete`, `skills on`, `off`, `add`, `update`, `remove`, `check` and `search`, `settings import`, `settings model` with `--context-size` or `--fallback`, and the other `collections` commands) ends with status 3, as `memory list` does, which only reads: an agent finds the notes of its own folder with its own tool. The command says:
 
 ```text
 tureen: This command was started by Tureen’s agent, and such a command may only read: it cannot start a run or change anything.

@@ -798,10 +798,11 @@ class AgentPagesTests(AgentCase):
         pump_until(lambda: self.at_first(tab) and tab.fold_button.get_mapped(), timeout=WAIT)
         self.assertTrue(tab.fold_button.get_active())
         self.assertFalse(tab.split.folded)
-        # The button starts the agent's row, so the keyboard reaches it before the row's other controls; it has a
-        # tooltip and a name, and its icon is the sidebar's turned on its side.
+        # The project starts the agent's row (WP-434) and the button is next, so the keyboard reaches it before the agent and
+        # the model; it has a tooltip and a name, and its icon is the sidebar's turned on its side.
         self.assertIs(tab.line, tab.agent_row)
-        self.assertIs(tab.agent_row.get_first_child(), tab.fold_button)
+        self.assertIs(tab.agent_row.get_first_child(), tab.project)
+        self.assertIs(tab.project.get_next_sibling(), tab.fold_button)
         self.assertEqual(tab.fold_button.get_icon_name(), 'tureen-bottom-panel-symbolic')
         icon = Gtk.IconTheme.get_for_display(tab.get_display()).lookup_icon(
             'tureen-bottom-panel-symbolic', None, 16, 1, Gtk.TextDirection.LTR, Gtk.IconLookupFlags.FORCE_SYMBOLIC)

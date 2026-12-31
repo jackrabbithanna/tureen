@@ -1,7 +1,7 @@
 # fish completion for tureen, Tureen's command line. Installed where fish looks for vendors' completions
 # (data/meson.build). The commands and their options are fixed text, kept in step with the command line's parsers
 # by tests/test_cli_complete.py. The names of hosts, collections, tools, sessions, settings, recipes, saved agents,
-# skills, a recipe's variables and the roles the user added come from `tureen complete`, which asks a Tureen that is
+# projects, skills, a recipe's variables and the roles the user added come from `tureen complete`, which asks a Tureen that is
 # running and never starts one: with none running, nothing is offered. fish escapes each name as one word as it
 # inserts it.
 
@@ -11,7 +11,7 @@
 function __tureen_at
     set -l words (commandline -opc)
     set -e words[1]
-    set -l groups agents collections history hosts memory recipe rules settings skills tools
+    set -l groups agents collections history hosts memory projects recipe rules settings skills tools
     set -l path
     set -l count 0
     set -l skip 0
@@ -28,7 +28,7 @@ function __tureen_at
         end
         switch $word
             case '--*=*'
-            case --agent --allow-folder --args --budget --context-size --continue --count --document --fallback --file --folder --format --from --host --image --kind --limit --max-minutes --max-turns --model -o --output --page --place --profile --query --question --role --run --schema --skill --sort --state --system --tool --tools --var --yes
+            case --agent --allow-folder --args --budget --context-size --continue --count --document --fallback --file --folder --format --from --host --image --kind --limit --max-minutes --max-turns --model -o --output --page --place --profile --project --query --question --role --run --schema --skill --sort --state --system --tool --tools --var --yes
                 set skip 1
             case '-*'
             case '*'
@@ -112,6 +112,7 @@ complete -c tureen -n '__tureen_at ""' -a mcp -d 'Serve Tureen’s tools to an M
 complete -c tureen -n '__tureen_at ""' -a memory -d 'List the notes agents keep between sessions'
 complete -c tureen -n '__tureen_at ""' -a models -d 'List the models a command may use'
 complete -c tureen -n '__tureen_at ""' -a quick-ask -d 'Open quick ask, a small window to ask a model a question'
+complete -c tureen -n '__tureen_at ""' -a projects -d 'List the projects'
 complete -c tureen -n '__tureen_at ""' -a recipe -d 'List, show, run, import and export recipes'
 complete -c tureen -n '__tureen_at ""' -a revert -d 'Put back the files a run changed'
 complete -c tureen -n '__tureen_at ""' -a rules -d 'List the remembered answers to approvals'
@@ -132,7 +133,7 @@ for command in chat decide image models 'recipe run' run search 'tools call'
     complete -c tureen -n "__tureen_at '$command'" -l no-log -d 'Keep nothing of this'
 end
 # What every command and every command of a group takes.
-for command in agents 'agents list' 'agents show' 'agents import' 'agents export' 'agents delete' chat collections 'collections list' 'collections create' 'collections add' 'collections build' 'collections delete' decide diagram history 'history list' 'history show' 'history plan' 'history changes' 'history compact' 'history export' hosts 'hosts list' 'hosts test' 'hosts account' image memory 'memory list' models recipe 'recipe list' 'recipe show' 'recipe run' 'recipe import' 'recipe export' revert rules 'rules list' run search settings 'settings list' 'settings get' 'settings model' 'settings export' 'settings import' skills 'skills list' 'skills show' 'skills on' 'skills off' 'skills add' 'skills update' 'skills remove' 'skills check' 'skills search' tools 'tools list' 'tools call'
+for command in agents 'agents list' 'agents show' 'agents import' 'agents export' 'agents delete' chat collections 'collections list' 'collections create' 'collections add' 'collections build' 'collections delete' decide diagram history 'history list' 'history show' 'history plan' 'history changes' 'history compact' 'history export' hosts 'hosts list' 'hosts test' 'hosts account' image memory 'memory list' models projects 'projects list' recipe 'recipe list' 'recipe show' 'recipe run' 'recipe import' 'recipe export' revert rules 'rules list' run search settings 'settings list' 'settings get' 'settings model' 'settings export' 'settings import' skills 'skills list' 'skills show' 'skills on' 'skills off' 'skills add' 'skills update' 'skills remove' 'skills check' 'skills search' tools 'tools list' 'tools call'
     complete -c tureen -n "__tureen_at '$command'" -s h -l help -d 'Show the help and exit'
 end
 
@@ -164,6 +165,7 @@ complete -c tureen -n '__tureen_at "chat"' -l continue -x -a '(__tureen_names se
 complete -c tureen -n '__tureen_at "chat"' -l host -x -a '(__tureen_names hosts)' -d 'The host of the model'
 complete -c tureen -n '__tureen_at "chat"' -l model -x -d 'The model'
 complete -c tureen -n '__tureen_at "chat"' -l role -x -a 'writer orchestrator planner (__tureen_names chat-roles)' -d 'A role whose model to use'
+complete -c tureen -n '__tureen_at "chat"' -l project -x -a '(__tureen_names projects)' -d 'The project the new session is made in'
 
 # tureen collections
 complete -c tureen -n '__tureen_at "collections"' -a list -d 'List the collections'
@@ -189,6 +191,7 @@ complete -c tureen -n '__tureen_at "decide"' -l image -r -F -d 'An image the que
 complete -c tureen -n '__tureen_at "decide"' -l host -x -a '(__tureen_names hosts)' -d 'The host of the model'
 complete -c tureen -n '__tureen_at "decide"' -l model -x -d 'The model'
 complete -c tureen -n '__tureen_at "decide"' -l role -x -a 'judge (__tureen_names decision-roles)' -d 'A role whose model to use'
+complete -c tureen -n '__tureen_at "decide"' -l project -x -a '(__tureen_names projects)' -d 'The project the new session is made in'
 
 # tureen diagram
 complete -c tureen -n '__tureen_at "diagram" 0' -F
@@ -245,6 +248,7 @@ complete -c tureen -n '__tureen_at "image"' -l count -x -d 'How many images, fro
 complete -c tureen -n '__tureen_at "image"' -l host -x -a '(__tureen_names hosts)' -d 'The host of the model'
 complete -c tureen -n '__tureen_at "image"' -l model -x -d 'The model'
 complete -c tureen -n '__tureen_at "image"' -l role -x -a 'illustrator (__tureen_names image-roles)' -d 'A role whose model to use'
+complete -c tureen -n '__tureen_at "image"' -l project -x -a '(__tureen_names projects)' -d 'The project the new session is made in'
 
 # tureen memory
 complete -c tureen -n '__tureen_at "memory"' -a list -d 'List the notes'
@@ -257,6 +261,10 @@ complete -c tureen -n '__tureen_at "models"' -l kind -x -a 'chat decision image 
 complete -c tureen -n '__tureen_at "models"' -l host -x -a '(__tureen_names hosts)' -d 'Only the models of this host'
 complete -c tureen -n '__tureen_at "models"' -l query -x -d 'Only the models whose name holds these words'
 complete -c tureen -n '__tureen_at "models"' -l limit -x -d 'The most models to list'
+
+# tureen projects
+complete -c tureen -n '__tureen_at "projects"' -a list -d 'List the projects'
+complete -c tureen -n '__tureen_at "projects list"' -l json -d 'Print the projects as JSON'
 
 # tureen recipe
 complete -c tureen -n '__tureen_at "recipe"' -a list -d 'List the recipes'
@@ -273,6 +281,7 @@ complete -c tureen -n '__tureen_at "recipe run"' -l var -x -a '(__tureen_variabl
 complete -c tureen -n '__tureen_at "recipe run"' -l explain -d 'Print what would run, and run nothing'
 complete -c tureen -n '__tureen_at "recipe run"' -l folder -x -a '(__fish_complete_directories)' -d 'For a recipe that works in a folder, the folder it works in'
 complete -c tureen -n '__tureen_at "recipe run"' -l allow-folder -x -a '(__fish_complete_directories)' -d 'A further folder the recipe may use'
+complete -c tureen -n '__tureen_at "recipe run"' -l project -x -a '(__tureen_names projects)' -d 'The project the new session is made in'
 complete -c tureen -n '__tureen_at "recipe run" 0; and not __fish_contains_opt file' -a '(__tureen_names recipes)'
 complete -c tureen -n '__tureen_at "recipe run" 0; and __fish_contains_opt file' -F
 complete -c tureen -n '__tureen_at "recipe import"' -l dry-run -d 'Only check it, and keep nothing'
@@ -306,6 +315,7 @@ complete -c tureen -n '__tureen_at "run"' -l allow-folder -x -a '(__fish_complet
 complete -c tureen -n '__tureen_at "run"' -l host -x -a '(__tureen_names hosts)' -d 'The host of the model'
 complete -c tureen -n '__tureen_at "run"' -l model -x -d 'The model'
 complete -c tureen -n '__tureen_at "run"' -l role -x -a 'writer orchestrator planner (__tureen_names chat-roles)' -d 'A role whose model to use'
+complete -c tureen -n '__tureen_at "run"' -l project -x -a '(__tureen_names projects)' -d 'The project the new session is made in'
 
 # tureen search
 complete -c tureen -n '__tureen_at "search"' -l count -x -d 'The most passages, from 1 to 20'

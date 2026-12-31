@@ -17,11 +17,13 @@ from dataclasses import dataclass, field
 from gettext import gettext as _
 from typing import Any, Optional
 
+from . import project_models, run_costs
 from .attached_text import is_text_type, served_of
 from .citations import file_names
 from .engine import events, records
 from .engine.records import OPEN, TERMINAL, supersedes
 from .history import QUICK
+from .project_store import ProjectGone, check_open
 from .run_derived import DERIVING, READ, SEARCHED, Fold, fold_run
 from .store_common import Repository
 
@@ -173,6 +175,14 @@ CLOSING = ('TEXT_MESSAGE_END', 'TOOL_CALL_END', 'RUN_ERROR', 'SUBAGENT_ERROR')
 MOST_HELD = 16
 
 
+# Over a session `s`: whether it is one the activity's sweep removes once it is old enough (`stale_sessions`), its one value the `keep`
+# of `--save`; and when it was last active.
+_SWEPT = f"""(s.origin IN ('cli','mcp') OR s.kind='tool')
+    AND NOT EXISTS (SELECT 1 FROM runs r WHERE r.session_id=s.id AND r.state IN {OPEN})
+    AND NOT EXISTS (SELECT 1 FROM runs r WHERE r.session_id=s.id AND json_extract(r.request,'$.keep')=?)"""
+_LAST_ACTIVE = 'max(s.updated_at, coalesce((SELECT max(r.updated_at) FROM runs r WHERE r.session_id=s.id), 0))'
+
+
 class RunStoreError(Exception):
     """A write the run store refuses."""
 
@@ -227,12 +237,14 @@ class RunChange:
 
     The record is an item of A2A's stream; the store writes into it the generation the change brings the run
     to, and the change's time where the item has one and none is given. `state` None leaves the state as it is;
-    a new state replaces `status_message` (A2A's `status.message`).
+    a new state replaces `status_message` (A2A's `status.message`). `sent`, given, is what the run is sent for from then on
+    (`project_models.SENT`).
     """
     record: Any
     state: Optional[str] = None
     status_message: Any = None
     usage: Any = None
+    sent: Any = None
 
 
 @dataclass
@@ -366,9 +378,10 @@ class RunDatabase(Repository):
             conn.commit()
         return self.get_session(session_id)
 
-    def _insert_session(self, conn, session_id, kind, title, origin, settings, at):
-        conn.execute('INSERT INTO sessions(id,kind,title,origin,settings,created_at,updated_at) VALUES (?,?,?,?,?,?,?)',
-                     (session_id, kind, title, origin, _dump(settings or {}), at, at))
+    def _insert_session(self, conn, session_id, kind, title, origin, settings, at, project_id=None):
+        conn.execute('INSERT INTO sessions(id,kind,title,origin,settings,created_at,updated_at,project_id) '
+                     'VALUES (?,?,?,?,?,?,?,?)',
+                     (session_id, kind, title, origin, _dump(settings or {}), at, at, project_id))
         self._index_title(conn, session_id)
 
     def rename_session(self, session_id, title):
@@ -518,6 +531,36 @@ class RunDatabase(Repository):
             return conn.execute(f'SELECT 1 FROM runs WHERE session_id=? AND state IN {OPEN}',
                                 (session_id,)).fetchone() is not None
 
+    def newest_kind(self, session_id):
+        """The kind of the session's newest run that is no compact (`records.COMPACT`); None with none."""
+        with self._get_conn() as conn:
+            row = conn.execute('SELECT kind FROM runs WHERE session_id=? AND kind<>? ORDER BY ordinal DESC LIMIT 1',
+                               (session_id, records.COMPACT)).fetchone()
+        return None if row is None else row[0]
+
+    def newest_request(self, session_id):
+        """The request record of the session's newest run that is no compact; None with none."""
+        with self._get_conn() as conn:
+            row = conn.execute('SELECT request FROM runs WHERE session_id=? AND kind<>? ORDER BY ordinal DESC LIMIT 1',
+                               (session_id, records.COMPACT)).fetchone()
+        return None if row is None else json.loads(row[0])
+
+    def sent_for(self, session_id, host_id, model):
+        """What the session's newest run that was sent for this model of this host kept of it (`project_models.SENT`), a compact's
+        too; None where none did."""
+        with self._get_conn() as conn:
+            row = conn.execute('''SELECT kept.value FROM runs r, json_each(r.request, ?) kept WHERE r.session_id=?
+                AND json_extract(kept.value, '$.hostId')=? AND json_extract(kept.value, '$.model')=?
+                ORDER BY r.ordinal DESC LIMIT 1''', (f'$.{project_models.SENT}', session_id, host_id, model)).fetchone()
+        return None if row is None else json.loads(row[0])
+
+    def keep_sent_for(self, run_id, entries):
+        """What the run is sent for is `entries` now (`project_models.SENT`)."""
+        with self._get_conn() as conn:
+            conn.execute('UPDATE runs SET request=json_set(request, ?, json(?)) WHERE id=?',
+                         (f'$.{project_models.SENT}', _dump(entries), run_id))
+            conn.commit()
+
     def followed(self, run_id):
         """Whether a run of its session's that is no compact (`records.COMPACT`), whatever came of it, came after a run:
         a message was sent since, or a run began."""
@@ -541,13 +584,17 @@ class RunDatabase(Repository):
         `--save`). A session's last activity is the later of its own time and its runs' last write."""
         with self._get_conn() as conn:
             return [row[0] for row in conn.execute(f"""SELECT s.id FROM sessions s
-                WHERE (s.origin IN ('cli','mcp') OR s.kind='tool') AND (? IS NULL OR s.id=?)
-                AND max(s.updated_at, coalesce((SELECT max(r.updated_at) FROM runs r WHERE r.session_id=s.id), 0))<?
-                AND NOT EXISTS (SELECT 1 FROM runs r WHERE r.session_id=s.id AND r.state IN {OPEN})
-                AND NOT EXISTS (SELECT 1 FROM runs r WHERE r.session_id=s.id
-                                AND json_extract(r.request,'$.keep')=?)
+                WHERE {_SWEPT} AND (? IS NULL OR s.id=?) AND {_LAST_ACTIVE}<?
                 ORDER BY s.updated_at, s.id LIMIT ?""",
-                (session_id, session_id, before, records.HISTORY, limit))]
+                (records.HISTORY, session_id, session_id, before, limit))]
+
+    def last_active(self, session_ids):
+        """When each of these sessions that `stale_sessions` would give, once old enough, was last active, by its id: what
+        its removal is reckoned from (`SessionCalls.list_sessions`)."""
+        with self._get_conn() as conn:
+            return {row[0]: row[1] for row in conn.execute(f"""SELECT s.id, {_LAST_ACTIVE}
+                FROM json_each(?) w CROSS JOIN sessions s ON s.id=w.value WHERE {_SWEPT}""",
+                (json.dumps(list(session_ids)), records.HISTORY))}
 
     def newest_write(self):
         """The latest time a session or a run was written, or None with neither."""
@@ -661,7 +708,8 @@ class RunDatabase(Repository):
         """Keep a draft whose attachments are artifacts stored already, named by id in order; returns its revision.
         A draft older than the one kept is refused (`DraftConflict`, with the kept revision), and so is one whose
         session is gone (`SessionGone`). An id that cannot be named raises KeyError: one there is none of, one another session holds or a run of another session took, and an untaken one another draft
-        holds (that draft's next send takes it). A draft of a quick ask's session is refused (`QuickSession`)."""
+        holds (that draft's next send takes it). A draft of a quick ask's session is refused (`QuickSession`), and one whose
+        project (`project_id`, of a draft with no session) is gone (`ProjectGone`)."""
         session_id = draft.get('session_id')
         with self._get_conn() as conn:
             conn.execute('BEGIN IMMEDIATE')
@@ -672,6 +720,10 @@ class RunDatabase(Repository):
             if found is not None and found[0] == QUICK:
                 conn.rollback()
                 raise QuickSession(session_id)
+            project_id = draft.get('project_id')
+            if project_id is not None and not conn.execute('SELECT 1 FROM projects WHERE id=?', (project_id,)).fetchone():
+                conn.rollback()
+                raise ProjectGone(project_id)
             old = conn.execute('SELECT revision FROM drafts WHERE id=?', (draft['id'],)).fetchone()
             if old and old[0] > draft.get('revision', 0):
                 conn.rollback()
@@ -694,13 +746,14 @@ class RunDatabase(Repository):
     def _write_draft(self, conn, draft, session_id, ids):
         """In a draft's transaction: its row, and its attachments `ids` in order; returns the ids of the files of the
         artifacts it no longer names that are removed, to remove once it commits."""
-        conn.execute("""INSERT INTO drafts(id,mode,session_id,text,settings,targets,revision,updated_at)
-            VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET mode=excluded.mode,
+        conn.execute("""INSERT INTO drafts(id,mode,session_id,text,settings,targets,revision,updated_at,project_id)
+            VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET mode=excluded.mode,
             session_id=excluded.session_id, text=excluded.text, settings=excluded.settings,
-            targets=excluded.targets, revision=excluded.revision, updated_at=excluded.updated_at""",
+            targets=excluded.targets, revision=excluded.revision, updated_at=excluded.updated_at,
+            project_id=excluded.project_id""",
                      (draft['id'], draft['mode'], session_id, draft.get('text', ''),
                       _dump(draft.get('settings') or {}), _dump(draft.get('targets') or []),
-                      draft.get('revision', 0), time.time()))
+                      draft.get('revision', 0), time.time(), draft.get('project_id')))
         before = [row[0] for row in conn.execute(
             'SELECT artifact_id FROM draft_artifacts WHERE draft_id=? ORDER BY position', (draft['id'],))]
         conn.execute('DELETE FROM draft_artifacts WHERE draft_id=?', (draft['id'],))
@@ -732,9 +785,11 @@ class RunDatabase(Repository):
         """Accept a request, in one transaction: the session's next run, submitted, at generation 1 with its
         first change, stamped 1.
 
-        `session` (a dict of `kind`, `title`, `origin` and, given, `settings`, already checked) makes the session,
-        with its title's search entry, when there is none of that id; one there already is refused (`SessionTaken`)
-        when `session` gives settings, which are only for a session the request makes. `changes` are `RunChange`s that follow, each its own generation (the arriving
+        `session` (a dict of `kind`, `title`, `origin` and, given, `settings`, already checked, and `project_id`) makes the
+        session, with its title's search entry, when there is none of that id; one there already is refused (`SessionTaken`)
+        when `session` gives settings or a project, which are only for a session the request makes. A project there is none
+        of, or an archived one, is refused (`project_store.check_open`). The run's own project is the one its session is in
+        now, which no move of the session changes. `changes` are `RunChange`s that follow, each its own generation (the arriving
         message; a refusal, which ends the run rejected). `artifacts` are `ArtifactFile`s already written: the
         request's attachments, whose rows are the run's; `taken` the ids of artifacts stored before, untaken (a
         draft's images, an upload), that the run takes. `draft` is the (id, revision) of the draft the message was
@@ -749,19 +804,24 @@ class RunDatabase(Repository):
         with self._get_conn() as conn:
             conn.execute('BEGIN IMMEDIATE')
             if conn.execute('SELECT 1 FROM sessions WHERE id=?', (session_id,)).fetchone():
-                if new_only or (session is not None and session.get('settings') is not None):
+                if new_only or (session is not None and any(
+                        session.get(key) is not None for key in ('settings', 'project_id'))):
                     raise SessionTaken(session_id)
             else:
                 if session is None:
                     raise KeyError(session_id)
+                project_id = session.get('project_id')
+                if project_id is not None:
+                    check_open(conn, project_id)
                 self._insert_session(conn, session_id, session['kind'], session['title'],
-                                     session.get('origin', 'window'), session.get('settings'), at)
+                                     session.get('origin', 'window'), session.get('settings'), at, project_id)
             ordinal = conn.execute('SELECT coalesce(max(ordinal),0)+1 FROM runs WHERE session_id=?',
                                    (session_id,)).fetchone()[0]
             try:
-                conn.execute(f"""INSERT INTO runs({RUN_COLUMNS})
-                    VALUES (?,?,?,?,'TASK_STATE_SUBMITTED',NULL,1,0,?,NULL,?,?,NULL)""",
-                             (run_id, session_id, ordinal, kind, _dump(request), at, at))
+                conn.execute(f"""INSERT INTO runs({RUN_COLUMNS}, project_id)
+                    VALUES (?,?,?,?,'TASK_STATE_SUBMITTED',NULL,1,0,?,NULL,?,?,NULL,
+                            (SELECT project_id FROM sessions WHERE id=?))""",
+                             (run_id, session_id, ordinal, kind, _dump(request), at, at, session_id))
             except sqlite3.IntegrityError:
                 # runs_one_open: a session has at most one run that is not finished.
                 if conn.execute(f'SELECT 1 FROM runs WHERE session_id=? AND state IN {OPEN}', (session_id,)).fetchone():
@@ -1147,6 +1207,33 @@ class RunDatabase(Repository):
                                 (where, run_id, events.TOOL_CALL_RESULT, where)).fetchall()
         return [row['kept'] for row in rows]
 
+    def look_before(self, session_id, run_id, path):
+        """What the first agent of a session last saw of the file `path` in the runs before `run_id` (`tools.types.SAW`,
+        WP-440), of those that hold its current messages, which its model is still given: (what it held, when the call that
+        looked was written); None where it has no look at it there. The results are gone through from the newest back, and
+        one is read as JSON only where its text holds the path as the store writes it: a session's results may be many
+        megabytes, and this is asked while a file's lock is held."""
+        from .tools.types import saw_in  # here: what reads the history alone loads no tool
+        named = (_dump(path) or '').encode('utf-8')
+        with self._get_conn() as conn:
+            for row in conn.execute("""SELECT e.ordinal, e.at, CAST(e.event AS BLOB) AS event FROM run_events e
+                    WHERE e.session_id=? AND e.type=? AND e.ordinal IN (SELECT ordinal FROM runs WHERE session_id=?
+                        AND ordinal<(SELECT ordinal FROM runs WHERE id=?)
+                        AND id IN (SELECT run_id FROM messages WHERE session_id=? AND is_current))
+                    ORDER BY e.ordinal DESC, e.sequence DESC""",
+                                    (session_id, events.TOOL_CALL_RESULT, session_id, run_id, session_id)):
+                if named not in row['event']:
+                    continue
+                event = json.loads(row['event'])
+                found = saw_in((event.get('metadata') or {}).get(events.TUREEN))
+                if found is None or found[0] != path or event.get('subagentRunId'):
+                    continue
+                began = conn.execute("""SELECT at FROM run_events WHERE session_id=? AND ordinal=? AND type=?
+                    AND json_extract(event, '$.toolCallId')=?""",
+                                     (session_id, row['ordinal'], events.TOOL_CALL_START, event['toolCallId'])).fetchone()
+                return found[1], began['at'] if began is not None else row['at']
+        return None
+
     def calls_of(self, run_id=None, session_id=None) -> list:
         """The tool calls of a run, or of every run of a session, in order, each `{run_id, id, tool, agent}`: `agent`
         the name of the sub-agent that made it (its id where it has none), None for the run's first agent."""
@@ -1238,6 +1325,17 @@ class RunDatabase(Repository):
             rows = conn.execute(f'SELECT {RUN_COLUMNS} FROM runs WHERE state=? ORDER BY created_at DESC LIMIT ?',
                                 (state, -1 if limit is None else limit)).fetchall()
         return [_run(row) for row in rows]
+
+    def open_in_folders(self, kinds):
+        """The runs of `kinds` that are not finished and name a working folder, the oldest first, for a look at who has one
+        where (WP-440): `session_id`, the session's `title`, `state` and `folder`, as the run's request has it. A session
+        has one at most (`runs_one_open`)."""
+        with self._get_conn() as conn:
+            rows = conn.execute(f'''SELECT r.session_id, s.title, r.state, json_extract(r.request, '$.folder') AS folder
+                FROM runs r JOIN sessions s ON s.id=r.session_id
+                WHERE r.state IN {OPEN} AND r.kind IN ({','.join('?' * len(kinds))})
+                  AND json_type(r.request, '$.folder')='text' ORDER BY r.created_at, r.id''', tuple(kinds)).fetchall()
+        return [dict(row) for row in rows]
 
     def list_runs(self, session_id=None, state=None, limit=None, offset=0):
         """Runs newest first, of one session, in one state, or both; and how many there are in all."""
@@ -1496,7 +1594,12 @@ class RunDatabase(Repository):
         if change.usage is not None:
             sets.append('usage=?')
             values.append(_dump(change.usage))
+        if change.sent is not None:
+            sets.append('request=json_set(request, ?, json(?))')
+            values += [f'$.{project_models.SENT}', _dump(change.sent)]
         conn.execute(f'UPDATE runs SET {", ".join(sets)} WHERE id=?', (*values, run['id']))
+        if change.state in TERMINAL:
+            run_costs.keep(conn, run['id'])  # its closing event is in the log by now
         conn.execute('INSERT INTO run_changes(run_id,generation,at,change) VALUES (?,?,?,?)',
                      (run['id'], generation, at, _dump(records.stamp(change.record, generation, at))))
         run['generation'] = generation

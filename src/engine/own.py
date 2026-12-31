@@ -1,10 +1,10 @@
-"""Tureen's own calls for sessions, drafts and artifacts, hosts, models, jobs, settings, rules, roles, recipes, saved agents, skills, SkillsMP, outside MCP servers, granted folders, tools and knowledge: the
+"""Tureen's own calls for sessions, drafts and artifacts, hosts, models, jobs, settings, rules, roles, recipes, saved agents, projects, skills, SkillsMP, outside MCP servers, granted folders, tools and knowledge: the
 JSON Schema of each one's params and result and of each notice, the check the engine makes of what it is sent, and
 the records they share.
 
 Every record is plain JSON in lowerCamelCase: ids as text, times as RFC 3339 in UTC, a list's place as an opaque
 `cursor` (`nextCursor` absent at the end). Bytes cross as base64 in pieces (`artifacts/read`, `artifacts/write`),
-so that no line nears the socket's limits; no call takes or gives a file path but the granted folders' (`folders/*`),
+so that no line nears the socket's limits; no call takes or gives a file path but the granted folders' (`folders/*`), the projects' (`projects/*`),
 the file changes' (`changes/*`) and the skills' (`skills/*`), each a path as the daemon sees it.
 """
 import base64
@@ -18,6 +18,7 @@ from typing import Any, Callable, Optional
 from jsonschema import Draft202012Validator
 from jsonschema.exceptions import best_match
 
+from .. import run_instructions
 from ..agent import recipe as recipe_forms
 from ..history import ACTIVITY_KINDS, CATEGORIES, DRAFT_MODES, LISTABLE, LISTED, QUICK
 from ..knowledge import PRESETS
@@ -26,8 +27,9 @@ from . import records as rec
 from .errors import invalid
 # The notices, kept where a client reads them without this module.
 from .names import (CHANGES, CHANGES_REVERTED, CLEARED_BY_AGENT, CLEARED_BY_PERSON, COLLECTIONS_CHANGED, FOLDERS_CHANGED, HOSTS_CHANGED, JOB_PROGRESS, JOBS_CHANGED, MODELS_CHANGED,  # noqa: F401
-                    AGENTS_CHANGED, IMPORT_WAITING, MESSAGE, PLAN_ASK, PLAN_USE, NOTES_CHANGED, RECIPES_CHANGED, SERVERS_CHANGED, SESSIONS_CHANGED,
+                    AGENTS_CHANGED, IMPORT_WAITING, MESSAGE, PLAN_ASK, PLAN_USE, NOTES_CHANGED, PROJECTS_CHANGED, RECIPES_CHANGED, SERVERS_CHANGED, SESSIONS_CHANGED,
                     SETTINGS_CHANGED, SKILLS_CHANGED, STORAGE_FAILED, TOOLS_CHANGED)
+from .names import SESSION_FAILED, SESSION_QUEUED, SESSION_STATES, SESSION_WAITING, SESSION_WORKING
 
 # Why a change was not put back (`file_changes.REASONS`, written out: the window's process loads this module and
 # must not load a store; a test holds the two together).
@@ -49,6 +51,7 @@ MOST_UPLOAD_BYTES = 64 * 1024 * 1024
 PAGE, PAGE_MOST = 50, 100
 
 ID = {'type': 'string', 'minLength': 1}
+NULL_ID = {'oneOf': [{'type': 'null'}, ID]}
 TIME = {'type': 'string', 'pattern': '^' + rec.TIME.pattern + '$'}  # the whole text, not a part of it
 BASE64 = {'type': 'string', 'pattern': r'^[A-Za-z0-9+/]*={0,2}$'}
 LIMIT = {'type': 'integer', 'minimum': 1, 'maximum': PAGE_MOST}
@@ -56,14 +59,20 @@ KINDS = {'type': 'array', 'items': {'enum': list(LISTED)}, 'uniqueItems': True}
 # What `sessions/list` may list: the listed kinds and a `tool` run's, which the activity record holds.
 LIST_KINDS = {'type': 'array', 'items': {'enum': [*LISTED, *ACTIVITY_KINDS]}, 'uniqueItems': True}
 # The parts of a session's settings (`settings_store.PARTS['session']`), which `sessions/update`'s `settingsChange` names;
-# `agent`, the saved agent they were taken from (WP-271).
+# `agent`, the saved agent they were taken from (WP-271). Not among them `projectModels` (WP-436), which the engine alone changes.
 SESSION_PARTS = ('request', 'overrides', 'allowedModels', 'roles', 'agent')
 # The origins a listing names (`history.LISTABLE`); a session's record may also say a quick ask's, which none lists.
 ORIGINS = list(LISTABLE)
+SESSION_STATE = {'enum': [None, *SESSION_STATES]}
 MODES = {'type': 'array', 'items': {'enum': list(DRAFT_MODES)}, 'uniqueItems': True}
 TEXT = {'type': 'string'}
 FLAG = {'type': 'boolean'}
 COUNT = {'type': 'integer', 'minimum': 0}
+# A project a session is moved from or to, null for none (`sessions/moveEffects`): what of it the session's next runs may take.
+MOVED_PROJECT = {'oneOf': [{'type': 'null'}, {
+    'type': 'object', 'properties': {'id': ID, 'name': {'type': 'string'}, 'collections': COUNT, 'notes': COUNT,
+                                       'rules': COUNT},
+    'required': ['id', 'name', 'collections', 'notes', 'rules'], 'additionalProperties': False}]}
 TOKENS = dict(COUNT, maximum=rec.TOKENS_MOST)
 # Where a model's list is read from: a chat's, a decision's, an image's or an embedding's.
 MODEL_KINDS = ('chat', 'decision', 'image', 'embedding')
@@ -93,30 +102,38 @@ def _list(name: str, item: str) -> dict:
 
 
 DEFS: dict = {
-    # Records.
+    # Records. `projectId` is the project a session or a draft is in (`engine.projects`), null for none; `state` what a
+    # session's newest run makes of it (`session_states`), null for none, and `ahead`, which `sessions/get` alone gives, how
+    # many queued runs begin before its queued one. `removedAt`, which `sessions/list` with `projectId` alone gives: when the activity's
+    # sweep removes it (WP-442).
     'Session': _object({'contextId': ID, 'kind': ID, 'title': {'type': 'string'}, 'isPinned': {'type': 'boolean'},
                         'origin': {'enum': [*ORIGINS, QUICK]}, 'settings': {'type': 'object'},
                         'createdAt': TIME, 'updatedAt': TIME,
-                        'planApproval': {'oneOf': [{'type': 'null'}, _ref('PlanApproval')]}}),
+                        'planApproval': {'oneOf': [{'type': 'null'}, _ref('PlanApproval')]}, 'projectId': NULL_ID,
+                        'state': SESSION_STATE}, {'ahead': COUNT, 'removedAt': TIME, 'asks': {'type': 'array', 'items': {'type': 'object'}}}),
     # A session's approval of its plan (step 12, WP-285): when, in which run, and which version of the plan document
     # (WP-331; not there for steps approved with no document); its text is `sessions/plan`'s.
     'PlanApproval': _object({'at': TIME, 'taskId': {'oneOf': [{'type': 'null'}, ID]}},
                             {'version': {'type': 'integer', 'minimum': 1},
                              'diagrams': {'type': 'object', 'additionalProperties': {'type': 'integer', 'minimum': 1}}}),
     'SessionRow': _object({'contextId': ID, 'kind': {'enum': list(LISTED)}, 'title': {'type': 'string'},
-                           'isPinned': {'type': 'boolean'}, 'updatedAt': TIME},
+                           'isPinned': {'type': 'boolean'}, 'updatedAt': TIME, 'projectId': NULL_ID,
+                           'state': SESSION_STATE},
                           {'matchId': ID, 'snippet': {'type': 'string'}}),
     'DraftRow': _object({'id': ID, 'mode': {'enum': list(DRAFT_MODES)}, 'title': {'type': 'string'},
-                         'updatedAt': TIME}, {'contextId': ID}),
+                         'updatedAt': TIME, 'projectId': NULL_ID}, {'contextId': ID}),
     'Section': {'oneOf': [
         _object({'name': {'const': 'drafts'}, 'items': {'type': 'array', 'items': _ref('DraftRow')},
                  'more': {'type': 'boolean'}}),
         _object({'name': {'enum': list(CATEGORIES[1:])}, 'items': {'type': 'array', 'items': _ref('SessionRow')},
                  'more': {'type': 'boolean'}})]},
+    # A project's group in a sidebar (WP-434): its sessions there that are not pinned, the first five, and how many of all there wait.
+    'ProjectGroup': _object({'projectId': ID, 'sessions': {'type': 'array', 'items': _ref('SessionRow')},
+                             'more': {'type': 'boolean'}, 'waiting': COUNT}),
     'Suggestion': _object({'title': {'type': 'string'}, 'kind': {'enum': ['drafts', *LISTED]},
                            'isPinned': {'type': 'boolean'}, 'updatedAt': TIME}),
-    'Hit': _object({'contextId': ID, 'kind': ID, 'title': {'type': 'string'}, 'snippet': {'type': 'string'}},
-                   {'taskId': ID, 'messageId': ID}),
+    'Hit': _object({'contextId': ID, 'kind': ID, 'title': {'type': 'string'}, 'snippet': {'type': 'string'},
+                    'projectId': NULL_ID}, {'taskId': ID, 'messageId': ID}),
     'ContextMessage': _object({'role': ID, 'content': {'type': 'string'}},
                               {'thinking': {'type': 'string'}, 'toolCalls': {'type': 'array'},
                                'images': {'type': 'array', 'items': ID},
@@ -144,24 +161,40 @@ DEFS: dict = {
     'Draft': _object({'id': ID, 'mode': {'enum': list(DRAFT_MODES)}, 'text': {'type': 'string'},
                       'settings': {'type': 'object'}, 'targets': {'type': 'array'},
                       'attachments': {'type': 'array', 'items': _ref('Attachment')},
-                      'revision': {'type': 'integer', 'minimum': 0}, 'updatedAt': TIME}, {'contextId': ID}),
+                      'revision': {'type': 'integer', 'minimum': 0}, 'updatedAt': TIME, 'projectId': NULL_ID},
+                     {'contextId': ID}),
     'DraftIn': _object({'id': ID, 'mode': {'enum': list(DRAFT_MODES)}, 'revision': {'type': 'integer', 'minimum': 0}},
-                       {'contextId': ID, 'text': {'type': 'string'}, 'settings': {'type': 'object'},
+                       {'contextId': ID, 'projectId': NULL_ID, 'text': {'type': 'string'}, 'settings': {'type': 'object'},
                         'targets': {'type': 'array'}, 'attachments': {'type': 'array', 'items': ID}}),
     # Each call's params and result.
-    'sessions/get#params': _object({'contextId': ID}),
+    'sessions/get#params': _object({'contextId': ID}, {'asksOf': _object({'hostId': ID, 'model': ID}, {'role': ID, 'leads': {'const': 'compact'}})}),
     'sessions/get#result': {'oneOf': [{'type': 'null'}, _ref('Session')]},
     'sessions/overview#params': _object({}, {'query': {'type': 'string'}, 'kinds': KINDS, 'modes': MODES,
                                              'expanded': {'type': 'array', 'items': {'enum': list(CATEGORIES)},
                                                           'uniqueItems': True}}),
     'sessions/overview#result': _object({'sections': {'type': 'array', 'items': _ref('Section')},
+                                         'projects': {'type': 'array', 'items': _ref('ProjectGroup')},
                                          'suggestions': {'type': 'array', 'items': _ref('Suggestion')}}),
     'sessions/list#params': _object({}, {'kinds': LIST_KINDS, 'pinned': {'type': 'boolean'},
                                          'origin': {'oneOf': [{'enum': ORIGINS}, {
                                              'type': 'array', 'items': {'enum': ORIGINS}, 'minItems': 1,
                                              'uniqueItems': True}]},
-                                         'cursor': ID, 'limit': LIMIT}),
+                                         'projectId': NULL_ID, 'cursor': ID, 'limit': LIMIT,
+                                         'states': {'type': 'array', 'items': SESSION_STATE, 'minItems': 1,
+                                                    'uniqueItems': True}}),
     'sessions/list#result': _list('sessions', 'Session'),
+    'sessions/seen#params': _object({'contextId': ID}),
+    'sessions/seen#result': _object({'changed': FLAG}),
+    # A session, or a draft in no session, is named by its own id, one of the two.
+    'sessions/moveEffects#params': {**_object({'projectId': NULL_ID}, {'contextId': ID, 'draftId': ID}),
+                                    'minProperties': 2, 'maxProperties': 2},
+    'sessions/moveEffects#result': _object({'kind': ID, 'from': MOVED_PROJECT, 'to': MOVED_PROJECT, 'searches': FLAG,
+                                              'remembers': FLAG, 'unfinished': FLAG}),
+    'sessions/attention#params': _object({}),
+    'sessions/attention#result': _object({'sessions': {'type': 'array', 'items': _object(
+        {'contextId': ID, 'title': TEXT, 'kind': {'enum': [*LISTED, *ACTIVITY_KINDS]}, 'origin': {'enum': ORIGINS},
+         'state': {'enum': [SESSION_WAITING, SESSION_FAILED, SESSION_WORKING, SESSION_QUEUED]}, 'projectId': NULL_ID,
+         'taskId': ID})}, 'waiting': COUNT, 'failed': COUNT, 'working': COUNT, 'more': FLAG}),
     'sessions/search#params': _object({'query': {'type': 'string'}}, {'contextId': ID, 'cursor': ID, 'limit': LIMIT}),
     'sessions/search#result': _list('hits', 'Hit'),
     'sessions/update#params': {**_object({'contextId': ID}, {'title': {'type': 'string', 'minLength': 1},
@@ -171,7 +204,8 @@ DEFS: dict = {
                                                                  'type': 'object', 'minProperties': 1,
                                                                  'propertyNames': {'enum': list(SESSION_PARTS)}},
                                                              'origin': {'enum': ORIGINS},
-                                                             'planAgain': {'const': True}}),
+                                                             'planAgain': {'const': True},
+                                                             'projectId': NULL_ID}),
                                'minProperties': 2},
     'sessions/update#result': _ref('Session'),
     'sessions/deleteAll#params': _object({}, {'kinds': KINDS, 'until': TIME}),
@@ -202,15 +236,18 @@ DEFS: dict = {
     'sessions/compact#params': _object({'contextId': ID}, {
         'keepWords': {'type': 'string', 'maxLength': rec.KEEP_WORDS}, 'dryRun': FLAG, 'rebuild': FLAG,
         'target': _object({'hostId': ID, 'model': ID}, {'hostName': TEXT}),
+        # The models the person said yes to where the call was refused to ask them (`ProjectModelsError`); with a `turn`, in it.
+        'modelsAgreed': {'type': 'array', 'items': {'type': 'object'}},
         # The message a chat is to be sent after its Autocompact (WP-339): the model it is for and how that is loaded, the
         # context it has, and the tokens of the message, of what goes with every request and of the reply's room.
         'turn': _object({'target': _object({'hostId': ID, 'model': ID}, {'hostName': TEXT}), 'tokens': TOKENS,
                          'fixed': TOKENS, 'output': TOKENS, 'limit': dict(TOKENS, minimum=1)},
-                        {'contextSize': dict(TOKENS, minimum=1), 'keepAlive': {'oneOf': [
+                        {'modelChosen': {'type': 'object'}, 'modelsAgreed': {'type': 'array', 'items': {'type': 'object'}},
+                         'contextSize': dict(TOKENS, minimum=1), 'keepAlive': {'oneOf': [
                             {'type': 'string', 'minLength': 1, 'maxLength': 40},
                             {'type': 'integer', 'minimum': -1, 'maximum': 10 ** 9}]}})}),
     'sessions/compact#result': _object({'state': {'enum': ['ready', 'started', 'waits', 'nothing']}}, {
-        'taskId': ID, 'attached': FLAG, 'earlier': FLAG, 'requests': COUNT, 'figures': _object({'tokens': COUNT, 'older': COUNT, 'least': COUNT}, {'limit': COUNT}),
+        'taskId': ID, 'attached': FLAG, 'earlier': FLAG, 'requests': COUNT, 'writerChanged': FLAG, 'figures': _object({'tokens': COUNT, 'older': COUNT, 'least': COUNT}, {'limit': COUNT}),
         'writer': _object({'hostId': ID, 'model': ID}, {'hostName': TEXT})}),
     # A chat's next request counted by its host before it is sent (WP-349): the params are those of the `SendMessage` that
     # would send it, checked as that call's are, its attachments named by `tureen:artifact/<id>`.
@@ -383,7 +420,9 @@ DEFS.update({
     'settings/clear#result': _object({'changed': FLAG}),
     # The settings file (step 9, WP-227, `settings_file`), stored as an artifact as `sessions/export`'s text is.
     'settings/export#params': _object({}),
-    'settings/export#result': _object({'artifactId': ID, 'mediaType': ID, 'size': {'type': 'integer', 'minimum': 0}}),
+    # `projectRules`: how many approval rules are a project's, which the file leaves out.
+    'settings/export#result': _object({'artifactId': ID, 'mediaType': ID, 'size': {'type': 'integer', 'minimum': 0},
+                                       'projectRules': COUNT}),
     # A model's own settings (`model_settings`): its edit format (step 7, WP-181), `tool` unless set apart, and
     # the context size the person gave it (step 14, WP-323), null for none. Its bounds are the engine's to say in words.
     # `fallbacks`: the names of the host's other chat models a gateway may ask in its place, in order (WP-353); that they are
@@ -574,14 +613,24 @@ DEFS.update({
     'Rule': _object({'id': RULE_ID, 'kind': {'enum': list(RULE_KINDS)}, 'effect': {'enum': ['allow', 'deny']},
                      'profile': {'enum': list(RULE_PROFILES)}, 'addedBy': {'enum': list(ADDED_BY)},
                      'addedRef': NULL_TEXT, 'addedProfile': NULL_TEXT, 'addedAt': TIME,
-                     'lastUsedAt': {'oneOf': [{'type': 'null'}, TIME]}},
+                     'lastUsedAt': {'oneOf': [{'type': 'null'}, TIME]}, 'projectId': {'type': ['string', 'null'], 'minLength': 1}},
                     {'tool': NAME, 'hostId': {'type': ['string', 'null'], 'minLength': 1},
                      'model': {'type': ['string', 'null'], 'minLength': 1}, 'serverId': ID,
-                     'prefix': {'type': 'array', 'items': NAME, 'minItems': 1}, 'site': NAME}),
-    'rules/list#params': _object({}, {'kind': {'enum': list(RULE_KINDS)}, 'profile': {'enum': list(RULE_PROFILES)}}),
+                     'prefix': {'type': 'array', 'items': NAME, 'minItems': 1}, 'site': NAME,
+                     # A project's allowance for a command: the folders it was given for, and those it holds in now.
+                     'folders': {'type': 'array', 'items': NAME}, 'holdsIn': {'type': 'array', 'items': NAME}}),
+    # Those for everywhere, or one project's, or every project's; never two of these in one answer.
+    'rules/list#params': {**_object({}, {'kind': {'enum': list(RULE_KINDS)}, 'profile': {'enum': list(RULE_PROFILES)},
+                                         'project': {'type': ['string', 'null'], 'minLength': 1}, 'ofProjects': FLAG}),
+                          'not': {'required': ['project', 'ofProjects']}},
     'rules/list#result': _object({'rules': {'type': 'array', 'items': _ref('Rule')}}),
     'rules/delete#params': _object({'id': RULE_ID}),
     'rules/delete#result': _object({'deleted': FLAG}),
+    # A project's Never, of what a rule allows everywhere or of a command's first words. No effect is named: it can only refuse.
+    # The bounds are `tools.commands`' NEVER_WORDS and NEVER_CHARACTERS (a test holds them together).
+    'rules/addNever#params': _object({'project': ID, 'from': {'oneOf': [
+        _object({'rule': RULE_ID}), _object({'command': {'type': 'array', 'maxItems': 16, 'items': {'type': 'string', 'maxLength': 200}}})]}}),
+    'rules/addNever#result': _object({'rule': _ref('Rule'), 'replaced': FLAG}),
 })
 
 # Roles and allowed models (`engine.roles`): a role's binding for every session (the table's) and a session's own; the
@@ -685,6 +734,72 @@ DEFS.update({
     'agents/forClients#result': _object({'agents': {'type': 'array', 'items': _ref('ClientAgent')},
                                          'entries': {'type': 'array', 'items': _ref('ClientEntry')}}),
     AGENTS_CHANGED: _object({'agentIds': {'type': 'array', 'items': ID, 'minItems': 1}}),
+})
+
+# Projects (`engine.projects`, step 23): one as a list shows it, `lastActiveAt` when a session of it was last active, and
+# whole, with how many sessions, drafts with no session and collections are in it and how many notes are its own (`counts`; `notes` only for a caller that may list them). `projects/put` changes
+# of `defaults` what it names, null clearing it (`engine.project_defaults`, which says their form and checks it by hand, so that a
+# refusal names the member). A folder is a path as the daemon sees it, and `homeConfirmed` the second confirmation the home folder needs, as
+# `folders/add` has it. `folders` and `collectionIds` are the whole of them; `addFolders`, `removeFolders` and their like for collections
+# change those the project has as the put is written, and go beside no whole list of the same.
+NULL_TIME = {'oneOf': [{'type': 'null'}, TIME]}
+# The most a project's description holds, in characters, and the most folders beside its main one.
+PROJECT_DESCRIPTION, PROJECT_FOLDERS = 2000, 32
+# The most folders used already that are offered for projects, and made projects of in one call.
+PROJECT_USED_FOLDERS = 200
+# How many agents' sessions of a project are looked at for a plan with a step left, those last active; and how many files that are
+# not committed are named.
+PROJECT_PLANS, PROJECT_FILES = 20, 50
+PROJECT_ROW = {'id': ID, 'name': NAME, 'folder': {'type': ['string', 'null']}, 'folders': WORDS,
+               'archivedAt': NULL_TIME, 'createdAt': TIME, 'updatedAt': TIME, 'lastActiveAt': NULL_TIME,
+               'collectionIds': {'type': 'array', 'items': ID}, 'waiting': COUNT, 'working': COUNT}
+DEFS.update({
+    'ProjectRow': _object(PROJECT_ROW, {'description': TEXT}),  # given to all but a command Tureen's agent started
+    'Project': _object({**PROJECT_ROW, 'defaults': {'type': 'object'},
+                        'counts': _object({name: {'type': 'integer', 'minimum': 0}
+                                           for name in ('sessions', 'drafts', 'collections')},
+                                          {'notes': COUNT, 'rules': COUNT})}, {'description': TEXT}),
+    'projects/list#params': _object({}),
+    'projects/list#result': _object({'projects': {'type': 'array', 'items': _ref('ProjectRow')}}),
+    'projects/get#params': {'oneOf': [_object({'id': ID}), _object({'name': NAME})]},
+    'projects/get#result': {'oneOf': [{'type': 'null'}, _ref('Project')]},
+    'projects/put#params': _object({}, {'id': ID, 'name': TEXT, 'description': TEXT, 'folder': {'type': ['string', 'null']},
+                                        'folders': WORDS, 'homeConfirmed': FLAG, 'archived': FLAG,
+                                        'defaults': {'type': 'object'}, 'defaultsWere': {'type': 'object'},
+                                        'defaultsAgreed': {'type': 'array', 'items': {'type': 'object'}}, 'collectionIds': {'type': 'array', 'items': ID},
+                                        'addFolders': WORDS, 'removeFolders': WORDS,
+                                        'addCollectionIds': {'type': 'array', 'items': ID},
+                                        'removeCollectionIds': {'type': 'array', 'items': ID}}),
+    'projects/put#result': _object({'project': _ref('Project'), 'created': FLAG}),
+    # The working folders of the agents' sessions in no project, by their real paths, and projects made of some of them.
+    'projects/usedFolders#params': _object({}),
+    'projects/usedFolders#result': _object({
+        'folders': {'type': 'array', 'maxItems': PROJECT_USED_FOLDERS, 'items': _object(
+            {'folder': TEXT, 'sessions': {'type': 'integer', 'minimum': 1}, 'name': NAME, 'gone': FLAG})},
+        'more': FLAG}),
+    'projects/fromFolders#params': _object({'folders': {
+        'type': 'array', 'minItems': 1, 'maxItems': PROJECT_USED_FOLDERS,
+        'items': _object({'folder': TEXT, 'name': TEXT}, {'homeConfirmed': FLAG})}}),
+    'projects/fromFolders#result': _object({'folders': {'type': 'array', 'items': {'oneOf': [
+        _object({'folder': TEXT, 'project': _ref('Project'), 'sessions': COUNT}),
+        _object({'folder': TEXT, 'refused': _object({'code': {'type': 'integer'}, 'message': TEXT,
+                                                     'data': {'type': ['object', 'null']}})})]}}}),
+    'projects/delete#params': _object({'id': ID}),
+    'projects/delete#result': _object({'deleted': FLAG}),
+    # What of a project the second half of its page says (WP-441): the agents' sessions with a step of their plan left, and what
+    # its runs cost, each absent where there is nothing; and how its main folder's repository stands, nothing for none.
+    'projects/overview#params': _object({'id': ID}),
+    'projects/overview#result': _object({}, {
+        'plans': {'type': 'array', 'minItems': 1, 'maxItems': PROJECT_PLANS, 'items': _object(
+            {'contextId': ID, 'title': TEXT, 'done': COUNT, 'steps': {'type': 'integer', 'minimum': 1}})},
+        'spending': _object({'days30': _ref('ProjectSpending'), 'all': _ref('ProjectSpending')})}),
+    'ProjectSpending': _object({'cost': {'type': 'number', 'minimum': 0}, 'currency': {'const': 'USD'}, 'runs': COUNT,
+                                'known': COUNT, 'unknown': COUNT, 'onPlan': COUNT}),
+    'projects/repository#params': _object({'id': ID}, {'searchId': SEARCH_ID}),
+    'projects/repository#result': {'oneOf': [_object({}), _object({'refused': TEXT}), _object({
+        'branch': {'type': ['string', 'null']}, 'head': TEXT, 'files': COUNT,
+        'names': {'type': 'array', 'maxItems': PROJECT_FILES, 'items': TEXT}})]},
+    PROJECTS_CHANGED: _object({'projectIds': {'type': 'array', 'items': ID, 'minItems': 1}}),
 })
 
 # Skills (`engine.skills`, step 13). Outside a project, one is named by its place, its name and, in a further folder the
@@ -1099,6 +1214,11 @@ DEFS.update({
                                                        'skillChoices': FOLDER_SKILL_CHOICES}),
                               'minProperties': 2},
     'folders/update#result': _ref('Folder'),
+    # Who else has an unfinished run in a folder (WP-440): the sessions, but `contextId`'s, with a run of an agent not finished whose working
+    # folder is `folder`, one inside it or one that holds it, each by its real path as `folder` is in the answer.
+    'folders/workers#params': _object({'folder': FOLDER_PATH}, {'contextId': ID}),
+    'folders/workers#result': _object({'folder': FOLDER_PATH, 'sessions': {'type': 'array', 'items': _object(
+        {'contextId': ID, 'title': TEXT, 'folder': FOLDER_PATH, 'state': {'enum': list(rec.OPEN)}})}}),
     'folders/remove#params': _object({'id': ID}),
     'folders/remove#result': _object({'removed': FLAG}),
     # The Flatpak's workspace (WP-185): its files, bounded, and an export of them into a folder the person chose.
@@ -1112,30 +1232,36 @@ DEFS.update({
     FOLDERS_CHANGED: _object({}),
 })
 
-# The notes agents keep between sessions, as the person sees them (step 17, WP-375, `engine.notes`): `folder` None is every
-# folder. `sessionThere`: whether the session a note was written in, if any, still exists.
+# The notes agents keep between sessions, as the person sees them (step 17, WP-375, `engine.notes`): of a `folder`, of a project a
+# person made (`projectId`, WP-438), or for every folder with both null. `sessionThere`: whether the session a note was written in, if any, still exists.
 NOTE_TEXT = {'type': 'string', 'minLength': 1}
 DEFS.update({
-    'Note': _object({'id': RULE_ID, 'words': TEXT, 'folder': {'oneOf': [{'type': 'null'}, FOLDER_PATH]},
+    'Note': _object({'id': RULE_ID, 'words': TEXT, 'folder': {'oneOf': [{'type': 'null'}, FOLDER_PATH]}, 'projectId': NULL_ID,
                      'author': {'enum': ['person', 'agent']}, 'agent': NULL_TEXT, 'contextId': NULL_TEXT, 'runId': NULL_TEXT,
                      'sessionThere': FLAG, 'made': TIME, 'changed': TIME}),
-    'notes/list#params': {**_object({}, {'folder': FOLDER_PATH, 'everywhere': {'const': True}, 'query': TEXT}),
-                          'not': {'required': ['folder', 'everywhere']}},
+    'notes/list#params': {**_object({}, {'folder': FOLDER_PATH, 'projectId': ID, 'everywhere': {'const': True}, 'query': TEXT}),
+                          'not': {'anyOf': [{'required': ['folder', 'everywhere']}, {'required': ['folder', 'projectId']},
+                                            {'required': ['projectId', 'everywhere']}]}},
     'notes/list#result': _object({'notes': {'type': 'array', 'items': _ref('Note')},
                                   'folders': {'type': 'array', 'items': _object({
                                       'folder': FOLDER_PATH, 'count': COUNT, 'granted': FLAG})},
+                                  'projects': {'type': 'array', 'items': _object({
+                                      'projectId': ID, 'name': NAME, 'archived': FLAG, 'count': COUNT})},
                                   'everywhere': COUNT}),
-    'notes/add#params': _object({'words': TEXT}, {'folder': FOLDER_PATH}),
+    'notes/add#params': {**_object({'words': TEXT}, {'folder': FOLDER_PATH, 'projectId': ID}),
+                         'not': {'required': ['folder', 'projectId']}},
     'notes/add#result': _object({'note': _ref('Note')}),
-    'notes/change#params': _object({'id': RULE_ID, 'before': NOTE_TEXT},
-                                   {'words': TEXT, 'folder': {'oneOf': [{'type': 'null'}, FOLDER_PATH]}}),
+    # Another place: a `folder`, null for everywhere, or a project, one of the two.
+    'notes/change#params': {**_object({'id': RULE_ID, 'before': NOTE_TEXT},
+                                      {'words': TEXT, 'folder': {'oneOf': [{'type': 'null'}, FOLDER_PATH]}, 'projectId': ID}),
+                            'not': {'required': ['folder', 'projectId']}},
     'notes/change#result': _object({'changed': FLAG, 'note': {'oneOf': [{'type': 'null'}, _ref('Note')]}}),
     'notes/forget#params': _object({'id': RULE_ID, 'before': NOTE_TEXT}),
     'notes/forget#result': _object({'forgotten': FLAG}),
     # `shown`: the notes the person was shown, of which those alone go that still read so.
     'notes/forgetAll#params': {'oneOf': [_object(place, {'shown': {'type': 'array', 'items': _object({
         'id': RULE_ID, 'before': NOTE_TEXT})}}) for place in (
-            {'folder': FOLDER_PATH}, {'everywhere': {'const': True}}, {'all': {'const': True}})]},
+            {'folder': FOLDER_PATH}, {'projectId': ID}, {'everywhere': {'const': True}}, {'all': {'const': True}})]},
     'notes/forgetAll#result': _object({'forgotten': COUNT}),
     NOTES_CHANGED: _object({}),
 })
@@ -1238,7 +1364,11 @@ DEFS.update({
     # What commands, git or something else changed in the run's repository: `paths`, and `more` past the most kept, said
     # in `words`; `unread`: the repository could not be read, or not in time; `followed` false: a command ran where
     # there is no repository to tell by. A session's may have all three, of different runs.
+    # `changedBy`: of `paths`, those a file tool of another run changed while the run worked, with its session and run: not
+    # that it alone did. Of any other, nothing is known of who changed it.
     'OutsideChanges': _object({}, {'paths': {'type': 'array', 'items': FOLDER_PATH}, 'more': COUNT, 'words': TEXT,
+                                   'changedBy': {'type': 'array', 'items': _object({'path': FOLDER_PATH, 'contextId': ID,
+                                                                                    'runId': ID})},
                                    'unread': {'const': True}, 'followed': {'const': False}}),
     'changes/diff#result': _object({'files': {'type': 'array', 'items': _ref('ChangedFile')},
                                     'totals': _object({'files': COUNT, 'added': COUNT, 'removed': COUNT}),
@@ -1335,6 +1465,32 @@ DEFS.update({
                                           {'parent': ID, 'by': TEXT, 'recipe': TEXT})}}, {'name': TEXT}),
 })
 
+# What instructions a run was sent, and what the next would be (step 23, WP-444): parts of `run_instructions.KINDS`, each with its
+# text whole and the tokens it is reckoned to take. `asksFirst`: a run asks before it reads what the part is made of: the project's file,
+# whose text is not here, or its skills, which are not in the list.
+_SENT = {'runId': ID, 'number': {'type': 'integer', 'minimum': 1}, 'at': TIME, 'phase': {'enum': list(run_instructions.PHASES)},
+         'model': TEXT, 'host': TEXT}
+_PARTS = {'type': 'array', 'items': _object({'kind': {'enum': list(run_instructions.KINDS)}, 'text': TEXT, 'tokens': COUNT},
+                                            {'asksFirst': FLAG})}
+DEFS.update({
+    # `runId` and `number`, both or neither, name an earlier one.
+    'runs/instructions#params': {'oneOf': [_object({'contextId': ID}), _object({
+        'contextId': ID, 'runId': ID, 'number': _SENT['number']})]},
+    'runs/instructions#result': {'oneOf': [
+        _object({**_SENT, 'parts': _PARTS, 'earlier': {'type': 'array', 'items': _object(_SENT)}}),
+        # The last request's could not be kept, sent for the turn `turn` of its run (WP-448).
+        _object({'earlier': {'type': 'array', 'items': _object(_SENT)}, 'failed': _object({
+            'turn': {'type': 'integer', 'minimum': 1}, **{key: _SENT[key] for key in ('runId', 'at', 'phase', 'model', 'host')}})}),
+        # Nothing was sent yet, or by a run from before they were kept (`kept` false).
+        _object({'earlier': {'type': 'array', 'items': _object(_SENT)}}, {'runId': ID, 'kept': {'const': False}})]},
+    # The params are those of the `SendMessage` that would start the run, checked as that call's are.
+    'runs/instructionsPreview#params': _object({'message': {'type': 'object'}, 'metadata': {'type': 'object'}},
+                                               {'configuration': {'type': 'object'}, 'ask': {'type': 'boolean'}}),
+    'runs/instructionsPreview#result': {'oneOf': [
+        _object({'phase': _SENT['phase'], 'model': TEXT, 'host': TEXT, 'parts': _PARTS},
+                {'asks': TEXT, 'unknown': {'const': True}}), _object({'refused': TEXT})]},
+})
+
 # The daemon's own call, served by the daemon and not the engine (`daemon.Daemon`): an older daemon asked by a window
 # or a command of a later version to exit (`attach.EXIT`), with the notice it gives every connection as it goes. Fixed
 # for every release to come: a field may be added, which a daemon of today passes over, and none taken away or given
@@ -1377,10 +1533,12 @@ DEFS.update({
 CALLS = {
     'sessions/get': 'get_session', 'sessions/overview': 'sessions_overview', 'sessions/list': 'list_sessions',
     'sessions/search': 'search_sessions', 'sessions/update': 'update_session',
+    'sessions/seen': 'session_seen', 'sessions/attention': 'sessions_attention', 'sessions/moveEffects': 'move_effects',
     'sessions/deleteAll': 'delete_all_sessions', 'sessions/export': 'export_session',
     'sessions/context': 'session_context', 'sessions/plan': 'session_plan',
     'sessions/planDocument': 'session_plan_document', 'sessions/diagrams': 'session_diagrams',
     'sessions/diagram': 'session_diagram', 'runs/outline': 'run_outline',
+    'runs/instructions': 'run_instructions', 'runs/instructionsPreview': 'instructions_preview',
     'sessions/clearPlanDocument': 'clear_plan_document', 'sessions/restorePlanDocument': 'restore_plan_document',
     'sessions/compact': 'compact_session',
     'sessions/undoCompact': 'undo_compact', 'sessions/countTokens': 'count_tokens', 'drafts/list': 'list_drafts', 'drafts/get': 'get_draft',
@@ -1417,7 +1575,7 @@ CALLS = {
     'indexes/list': 'list_indexes', 'indexes/create': 'create_index', 'indexes/build': 'build_index',
     'indexes/delete': 'delete_index', 'indexes/chunks': 'list_chunks', 'indexes/chunkIds': 'chunk_ids',
     'indexes/vector': 'read_vector', 'indexes/check': 'check_indexes',
-    'rules/list': 'list_rules', 'rules/delete': 'delete_rule', 'tools/list': 'list_tools',
+    'rules/list': 'list_rules', 'rules/delete': 'delete_rule', 'rules/addNever': 'add_never', 'tools/list': 'list_tools',
     'roles/list': 'list_roles', 'roles/set': 'set_role', 'roles/clear': 'clear_role',
     'allowedModels/list': 'list_allowed_models', 'allowedModels/set': 'set_allowed_models',
     'recipes/list': 'list_recipes', 'recipes/get': 'get_recipe', 'recipes/check': 'check_recipe',
@@ -1425,6 +1583,9 @@ CALLS = {
     'agents/list': 'list_agents', 'agents/get': 'get_agent', 'agents/put': 'put_agent',
     'agents/delete': 'delete_agent', 'agents/import': 'import_agent',
     'agents/forClients': 'agents_for_clients',
+    'projects/list': 'list_projects', 'projects/get': 'get_project', 'projects/put': 'put_project',
+    'projects/delete': 'delete_project', 'projects/usedFolders': 'used_folders', 'projects/fromFolders': 'projects_from_folders',
+    'projects/overview': 'project_overview', 'projects/repository': 'project_repository',
     'skills/list': 'list_skills', 'skills/get': 'get_skill', 'skills/update': 'update_skill',
     'skills/remove': 'remove_skill', 'skills/unpack': 'unpack_skills', 'skills/fetch': 'fetch_skills',
     'skills/check': 'check_skills', 'skills/preview': 'preview_skill',
@@ -1438,7 +1599,7 @@ CALLS = {
     'servers/completePrompt': 'complete_server_prompt',
     'servers/signIn': 'sign_in_server', 'servers/giveUpSignIn': 'give_up_sign_in', 'servers/signOut': 'sign_out_server',
     'folders/list': 'list_folders', 'folders/add': 'add_folder', 'folders/update': 'update_folder',
-    'folders/remove': 'remove_folder', 'workspace/files': 'workspace_files', 'workspace/export': 'export_workspace',
+    'folders/remove': 'remove_folder', 'folders/workers': 'folder_workers', 'workspace/files': 'workspace_files', 'workspace/export': 'export_workspace',
     'changes/list': 'list_changes', 'changes/diff': 'diff_changes', 'changes/revert': 'revert_changes',
     'notes/list': 'list_notes', 'notes/add': 'add_note', 'notes/change': 'change_note', 'notes/forget': 'forget_note',
     'notes/forgetAll': 'forget_all_notes',
@@ -1534,7 +1695,10 @@ def session(row: Optional[dict]) -> Optional[dict]:
     settings = row['settings'] if isinstance(row['settings'], dict) else json.loads(row['settings'] or '{}')
     return {'contextId': row['id'], 'kind': row['kind'], 'title': row['title'], 'isPinned': bool(row['is_pinned']),
             'origin': row['origin'], 'settings': settings, 'createdAt': rec.timestamp(row['created_at']),
-            'updatedAt': rec.timestamp(row['updated_at']), 'planApproval': plan_approval(row.get('plan_approval'))}
+            'updatedAt': rec.timestamp(row['updated_at']), 'planApproval': plan_approval(row.get('plan_approval')),
+            'projectId': row.get('project_id'), 'state': row['state'],
+            **({'ahead': row['ahead']} if row.get('ahead') is not None else {}),
+            **({'removedAt': rec.timestamp(row['removed_at'])} if row.get('removed_at') is not None else {})}
 
 
 def plan_approval(value: Any) -> Optional[dict]:
@@ -1576,7 +1740,7 @@ def diagram_version(row: dict) -> dict:
 def session_row(row: dict) -> dict:
     """A session as the overview lists it, with what a search found in it."""
     made = {'contextId': row['id'], 'kind': row['kind'], 'title': row['title'], 'isPinned': bool(row['is_pinned']),
-            'updatedAt': rec.timestamp(row['updated_at'])}
+            'updatedAt': rec.timestamp(row['updated_at']), 'projectId': row.get('project_id'), 'state': row['state']}
     if row.get('match_uid'):
         made['matchId'] = row['match_uid']
     if row.get('snippet'):
@@ -1584,12 +1748,25 @@ def session_row(row: dict) -> dict:
     return made
 
 
+def attention_row(row: dict) -> dict:
+    """A session that asks for a look or is under way (`sessions/attention`)."""
+    return {'contextId': row['id'], 'title': row['title'], 'kind': row['kind'], 'origin': row['origin'],
+            'state': row['state'], 'projectId': row['project_id'], 'taskId': row['task_id']}
+
+
 def draft_row(row: dict) -> dict:
+    """A draft as a list shows it; `projectId` is its own project, or for a session's draft the session's."""
     made = {'id': row['id'], 'mode': row['mode'], 'title': row['title'] or '',
-            'updatedAt': rec.timestamp(row['updated_at'])}
+            'updatedAt': rec.timestamp(row['updated_at']), 'projectId': row.get('project_id')}
     if row.get('chat_id'):
         made['contextId'] = row['chat_id']
     return made
+
+
+def project_group(group: dict) -> dict:
+    """A project's group in a sidebar (`history.project_groups`)."""
+    return {'projectId': group['project_id'], 'sessions': [session_row(row) for row in group['rows']], 'more': group['more'],
+            'waiting': group['waiting']}
 
 
 def suggestion(row: dict) -> dict:
@@ -1598,7 +1775,8 @@ def suggestion(row: dict) -> dict:
 
 
 def hit(row: dict) -> dict:
-    made = {'contextId': row['session_id'], 'kind': row['kind'], 'title': row['title'], 'snippet': row['snippet'] or ''}
+    made = {'contextId': row['session_id'], 'kind': row['kind'], 'title': row['title'], 'snippet': row['snippet'] or '',
+            'projectId': row['project_id']}
     if row['uid']:
         made['messageId'] = row['uid']
     if row['run_id']:
@@ -1637,7 +1815,10 @@ def rule(row: dict) -> dict:
     made.update({RULE_FIELDS[name]: row[name] for name in RULE_NAMES[row['kind']]})
     made.update({'addedBy': row['added_by'], 'addedRef': row['added_ref'], 'addedProfile': row['added_profile'],
                  'addedAt': rec.timestamp(row['added_at']),
-                 'lastUsedAt': None if row['last_used_at'] is None else rec.timestamp(row['last_used_at'])})
+                 'lastUsedAt': None if row['last_used_at'] is None else rec.timestamp(row['last_used_at']),
+                 'projectId': row['project_id']})
+    if row['folders'] is not None:
+        made.update({'folders': row['folders'], 'holdsIn': row['holds_in']})
     return made
 
 
@@ -1655,7 +1836,7 @@ def read_capabilities(value: dict) -> Capabilities:
 
 class Part:
     """What the parts of `Engine` that make Tureen's own calls use of it (`sessions`, `drafts`, `artifacts`,
-    `hosts`, `models`, `jobs`, `settings`, `rules`, `roles`, `recipes`, `agents`, `skills`, `skillsmp`, `tools`)."""
+    `hosts`, `models`, `jobs`, `settings`, `rules`, `roles`, `recipes`, `agents`, `projects`, `skills`, `skillsmp`, `tools`)."""
     storage: Any
     context: Any
     run_store: Any
@@ -1664,6 +1845,8 @@ class Part:
     rule_store: Any
     recipe_store: Any
     agent_store: Any
+    project_store: Any
+    instructions_store: Any
     skill_store: Any
     server_store: Any
     folder_store: Any

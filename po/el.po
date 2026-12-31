@@ -1332,7 +1332,7 @@ msgid "The embedding host was removed. Choose a configured host before continuin
 msgstr "Ο διακομιστής ενσωματώσεων αφαιρέθηκε. Επιλέξτε ρυθμισμένο διακομιστή πριν συνεχίσετε."
 
 #: src/knowledge.py:264 src/widgets/knowledge_import.py:146 src/widgets/url_import.py:100
-#: src/widgets/url_import.py:113
+#: src/widgets/url_import.py:113 src/run_words.py
 msgid "Queued"
 msgstr "Σε αναμονή"
 
@@ -2779,7 +2779,7 @@ msgstr "Μια εκτέλεση περιμένει απάντηση"
 msgid "Open Tureen to answer it."
 msgstr "Ανοίξτε το Tureen για να την απαντήσετε."
 
-#: src/notifications.py src/window_notices.py
+#: src/notifications.py src/window_notices.py src/widgets/attention.py
 msgid "Open"
 msgstr "Άνοιγμα"
 
@@ -5543,11 +5543,6 @@ msgstr "Αφαίρεση συλλογών που λείπουν"
 msgid "{0} · {1}/{2} documents ready"
 msgstr "{0} · Έτοιμα έγγραφα: {1}/{2}"
 
-#: src/widgets/source_views.py:188
-#, python-brace-format
-msgid "Different embedding configuration: {0}"
-msgstr "Διαφορετική διαμόρφωση ενσωματώσεων: {0}"
-
 #: src/widgets/source_views.py:195
 msgid "No matching collections"
 msgstr "Δεν βρέθηκαν αντίστοιχες συλλογές"
@@ -5826,7 +5821,7 @@ msgstr "Εξαγωγή σε εξέλιξη…"
 msgid "Ready to review"
 msgstr "Έτοιμο για έλεγχο"
 
-#: src/widgets/url_import.py:114
+#: src/widgets/url_import.py:114 src/widgets/project_page.py
 msgid "Needs attention"
 msgstr "Χρειάζεται προσοχή"
 
@@ -6432,7 +6427,7 @@ msgstr "Χωρίς οδηγίες συστήματος"
 msgid "Retry turn"
 msgstr "Επανάληψη σειράς"
 
-#: src/widgets/model_conversation_view.py:227
+#: src/widgets/model_conversation_view.py:227 src/run_words.py
 msgid "Paused"
 msgstr "Σε παύση"
 
@@ -8858,6 +8853,11 @@ msgid "tureen quick-ask opens quick ask alone: a small window to ask a model a q
 msgstr "Η εντολή tureen quick-ask ανοίγει μόνο τη γρήγορη ερώτηση: ένα μικρό παράθυρο για να κάνετε μια ερώτηση σε ένα μοντέλο."
 
 #: src/cli/main.py
+#, python-brace-format
+msgid "A name that begins with a dash is given with an equals sign: {0}"
+msgstr "Ένα όνομα που αρχίζει με παύλα δίνεται με σύμβολο ίσον: {0}"
+
+#: src/cli/main.py
 msgid "Run tureen COMMAND --help for what a command takes."
 msgstr "Εκτελέστε tureen ΕΝΤΟΛΗ --help για να δείτε τι δέχεται μια εντολή."
 
@@ -10798,8 +10798,95 @@ msgid "List the remembered answers to approvals"
 msgstr "Λίστα των απομνημονευμένων απαντήσεων σε εγκρίσεις"
 
 #: src/cli/rules.py
-msgid "The answers to approvals Tureen keeps, made with Always Allow or Never Allow. They are removed in Tureen’s window."
-msgstr "Οι απαντήσεις σε εγκρίσεις που φυλάσσει το Tureen, δοσμένες με «Να επιτρέπεται πάντα» ή «Να μην επιτρέπεται ποτέ». Αφαιρούνται στο παράθυρο του Tureen."
+msgid "The answers to approvals Tureen keeps, made with Always Allow or Never Allow, or with Add Never… on a project’s page. They are removed in Tureen’s window."
+msgstr "Οι απαντήσεις σε εγκρίσεις που φυλάσσει το Tureen, δοσμένες με «Να επιτρέπεται πάντα» ή «Να μην επιτρέπεται ποτέ», ή με «Προσθήκη «Ποτέ»…» στη σελίδα ενός έργου. Αφαιρούνται στο παράθυρο του Tureen."
+
+#: src/cli/projects.py
+msgid "Sessions"
+msgstr "Συνεδρίες"
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "Removed on {date}"
+msgstr "Αφαιρείται στις {date}"
+
+#: src/cli/recipe.py
+msgid "The project the new session is made in, by its name, as tureen projects list gives it. A recipe takes none of the project’s defaults: no model, folder or instructions"
+msgstr "Το έργο στο οποίο δημιουργείται η νέα συνεδρία, με το όνομά του, όπως το δίνει το tureen projects list. Μια συνταγή δεν παίρνει καμία προεπιλογή του έργου: ούτε μοντέλο, ούτε φάκελο, ούτε οδηγίες"
+
+#: src/cli/in_project.py
+msgid "Name a model with --host and --model, or a role with --role, to go on."
+msgstr "Δώστε ένα μοντέλο με --host και --model, ή έναν ρόλο με --role, για να συνεχίσετε."
+
+#: src/cli/in_project.py
+msgid "Or continue this session in Tureen’s window, where you are asked."
+msgstr "Ή συνεχίστε αυτή τη συνεδρία στο παράθυρο του Tureen, όπου θα ερωτηθείτε."
+
+#: src/cli/in_project.py src/cli/service.py
+msgid "To go on, continue this session in Tureen’s window, where you are asked."
+msgstr "Για να προχωρήσετε, συνεχίστε αυτή τη συνεδρία στο παράθυρο του Tureen, όπου θα ερωτηθείτε."
+
+#: src/cli/in_project.py
+msgid "Name an agent with --agent to go on, or change the project’s defaults in Tureen’s window."
+msgstr "Δώστε έναν πράκτορα με --agent για να συνεχίσετε, ή αλλάξτε τις προεπιλογές του έργου στο παράθυρο του Tureen."
+
+#: src/cli/in_project.py
+msgid "The project the new session is made in, by its name, as tureen projects list gives it. What the command names itself is used in place of the project’s defaults"
+msgstr "Το έργο στο οποίο δημιουργείται η νέα συνεδρία, με το όνομά του, όπως το δίνει το tureen projects list. Ό,τι ορίζει η ίδια η εντολή χρησιμοποιείται αντί για τις προεπιλογές του έργου"
+
+#: src/cli/in_project.py
+#, python-brace-format
+msgid "There is no project named {0}. tureen projects list gives the projects."
+msgstr "Δεν υπάρχει έργο με όνομα {0}. Το tureen projects list δίνει τα έργα."
+
+#: src/cli/in_project.py
+#, python-brace-format
+msgid "The project’s model for the role {role}, {model} on {host}, is gone."
+msgstr "Το μοντέλο του έργου για τον ρόλο {role}, {model} στο {host}, δεν υπάρχει πια."
+
+#: src/cli/in_project.py
+#, python-brace-format
+msgid "The project’s folder {path} is not there any more. Name another with --folder."
+msgstr "Ο φάκελος {path} του έργου δεν υπάρχει πια. Δώστε άλλον με --folder."
+
+#: src/cli/in_project.py
+#, python-brace-format
+msgid "Near that name: {names}"
+msgstr "Κοντά σε αυτό το όνομα: {names}"
+
+#: src/cli/in_project.py
+#, python-brace-format
+msgid "Left out, as it is not there any more: the project’s folder {path}"
+msgstr "Παραλείφθηκε, καθώς δεν υπάρχει πια: ο φάκελος {path} του έργου"
+
+#: src/cli/in_project.py
+#, python-brace-format
+msgid "The project’s agent “{agent}” is gone, and with it its model {model} on {host}."
+msgstr "Ο πράκτορας «{agent}» του έργου δεν υπάρχει πια, και μαζί του το μοντέλο του {model} στο {host}."
+
+#: src/cli/chat.py
+msgid "--project cannot be given with --continue: the session keeps its project. It is moved to another in Tureen’s window."
+msgstr "Το --project δεν μπορεί να δοθεί μαζί με το --continue: η συνεδρία κρατά το έργο της. Μετακινείται σε άλλο στο παράθυρο του Tureen."
+
+#: src/cli/projects.py
+msgid "List the projects"
+msgstr "Λίστα των έργων"
+
+#: src/cli/projects.py
+msgid "Tureen’s projects: each keeps together the sessions, the folders and the collections of one piece of work. They are made and changed in Tureen’s window, and a new session is made in one with --project."
+msgstr "Τα έργα του Tureen: καθένα κρατά μαζί τις συνεδρίες, τους φακέλους και τις συλλογές μιας εργασίας. Δημιουργούνται και αλλάζουν στο παράθυρο του Tureen, και μια νέα συνεδρία δημιουργείται σε ένα με --project."
+
+#: src/cli/projects.py
+msgid "List the projects, the archived last: each one’s name, main folder, how many sessions it has, and its ID. Their descriptions are left out."
+msgstr "Λίστα των έργων, με τα αρχειοθετημένα τελευταία: το όνομα, ο κύριος φάκελος, πόσες συνεδρίες έχει και το ID του καθενός. Οι περιγραφές τους παραλείπονται."
+
+#: src/cli/projects.py
+msgid "Print the projects as JSON, without their descriptions"
+msgstr "Εκτύπωση των έργων ως JSON, χωρίς τις περιγραφές τους"
+
+#: src/cli/projects.py
+msgid "There is no project. Projects are made in Tureen’s window."
+msgstr "Δεν υπάρχει κανένα έργο. Τα έργα δημιουργούνται στο παράθυρο του Tureen."
 
 #: src/cli/rules.py
 msgid "List the rules"
@@ -11948,8 +12035,8 @@ msgid "Model for Compact"
 msgstr "Μοντέλο για τη συμπύκνωση"
 
 #: src/settings_registry.py
-msgid "The model that writes the summary when an agent’s session or a chat is compacted. The conversation is sent to that model’s host, without asking, also where the host is paid. Where the model cannot write it, the session’s own does."
-msgstr "Το μοντέλο που γράφει τη σύνοψη όταν συμπυκνώνεται η συνεδρία ενός πράκτορα ή μια συνομιλία. Η συνομιλία στέλνεται στον κεντρικό υπολογιστή αυτού του μοντέλου χωρίς ερώτηση, ακόμη και όταν χρεώνει. Όπου το μοντέλο δεν μπορεί να τη γράψει, τη γράφει το μοντέλο της ίδιας της συνεδρίας."
+msgid "The model that writes the summary when an agent’s session or a chat is compacted. The conversation is sent to that model’s host, also where the host is paid. You are asked first where that host has changed since a run of the session was last sent for that model. Where the model cannot write it, the session’s own does."
+msgstr "Το μοντέλο που γράφει τη σύνοψη όταν συμπυκνώνεται η συνεδρία ενός πράκτορα ή μια συνομιλία. Η συνομιλία στέλνεται στον κεντρικό υπολογιστή αυτού του μοντέλου, ακόμη και όταν χρεώνει. Ερωτάστε πρώτα όταν αυτός ο κεντρικός υπολογιστής έχει αλλάξει από την τελευταία φορά που στάλθηκε εκτέλεση της συνεδρίας για αυτό το μοντέλο. Όπου το μοντέλο δεν μπορεί να τη γράψει, τη γράφει το μοντέλο της ίδιας της συνεδρίας."
 
 #: src/settings_registry.py
 msgid "The session’s own"
@@ -12920,6 +13007,24 @@ msgstr "Δεν υπάρχει τέτοια συνταγή."
 #: src/engine/agents.py
 msgid "There is no such agent."
 msgstr "Δεν υπάρχει τέτοιος πράκτορας."
+
+#: src/engine/projects.py
+#, python-brace-format
+msgid "{field}: another project is named {name}."
+msgstr "{field}: ένα άλλο έργο ονομάζεται {name}."
+
+#: src/engine/projects.py
+msgid "There is no such project."
+msgstr "Δεν υπάρχει τέτοιο έργο."
+
+#: src/engine/projects.py
+#, python-brace-format
+msgid "The project {name} is archived. Make it active again first."
+msgstr "Το έργο {name} είναι αρχειοθετημένο. Κάντε το πρώτα ξανά ενεργό."
+
+#: src/engine/projects.py
+msgid "Runs that began in this project are not finished, so it cannot be deleted yet. You can archive it instead."
+msgstr "Εκτελέσεις που ξεκίνησαν σε αυτό το έργο δεν έχουν τελειώσει, οπότε δεν μπορεί να διαγραφεί ακόμη. Μπορείτε να το αρχειοθετήσετε."
 
 #: src/engine/skills.py
 msgid "There is no such skill."
@@ -16600,7 +16705,7 @@ msgstr "Ο διακομιστής δεν λέει τι βρήκε η αναζή�
 msgid "{0} ended and the agent was told."
 msgstr "Ο {0} τελείωσε και ο πράκτορας ενημερώθηκε."
 
-#: src/run_words.py
+#: src/run_words.py src/widgets/attention.py
 msgid "Working"
 msgstr "Σε εργασία"
 
@@ -16883,6 +16988,14 @@ msgid "This takes about {0} request to the model."
 msgid_plural "This takes about {0} requests to the model."
 msgstr[0] "Αυτό χρειάζεται περίπου {0} αίτημα προς το μοντέλο."
 msgstr[1] "Αυτό χρειάζεται περίπου {0} αιτήματα προς το μοντέλο."
+
+#: src/run_words.py
+msgid "The host of the model that writes the summary is not what it was. Nothing is asked of it, and the compact is refused here, so it is not known how many requests it takes."
+msgstr "Ο κεντρικός υπολογιστής του μοντέλου που γράφει τη σύνοψη δεν είναι όπως ήταν. Δεν του ζητείται τίποτα και η συμπύκνωση απορρίπτεται εδώ, οπότε δεν είναι γνωστό πόσα αιτήματα χρειάζεται."
+
+#: src/run_words.py
+msgid "The host of the model that writes the summary is not what it was. Nothing is asked of it until you say yes, so it is not known how many requests this takes."
+msgstr "Ο κεντρικός υπολογιστής του μοντέλου που γράφει τη σύνοψη δεν είναι όπως ήταν. Δεν του ζητείται τίποτα μέχρι να πείτε ναι, οπότε δεν είναι γνωστό πόσα αιτήματα χρειάζονται."
 
 #: src/run_words.py
 #, python-brace-format
@@ -17589,7 +17702,7 @@ msgstr "Λόγια: {0}"
 msgid "{0} of {1} done"
 msgstr "{0} από {1} ολοκληρώθηκαν"
 
-#: src/run_words.py
+#: src/run_words.py src/widgets/project_page.py
 msgid "In progress"
 msgstr "Σε εξέλιξη"
 
@@ -19131,6 +19244,12 @@ msgid "For every folder"
 msgstr "Για κάθε φάκελο"
 
 #: src/run_words.py
+#: src/widgets/notes_read.py
+#, python-brace-format
+msgid "For the project {project}"
+msgstr "Για το έργο {project}"
+
+#: src/run_words.py
 #, python-brace-format
 msgid "Note: {words}"
 msgstr "Σημείωση: {words}"
@@ -19337,6 +19456,16 @@ msgstr "Αυτή η σημείωση διαγράφηκε στο μεταξύ."
 msgid "This note was changed meanwhile, and nothing was saved. It now reads: {words}"
 msgstr "Αυτή η σημείωση άλλαξε στο μεταξύ και δεν αποθηκεύτηκε τίποτα. Τώρα λέει: {words}"
 
+#: src/widgets/note_rows.py
+#, python-brace-format
+msgid "It now belongs to {place}."
+msgstr "Τώρα ανήκει σε: {place}."
+
+#: src/widgets/note_rows.py
+#, python-brace-format
+msgid "{project} is archived and takes no new note."
+msgstr "Το {project} είναι αρχειοθετημένο και δεν δέχεται νέα σημείωση."
+
 #: src/widgets/notes_read.py
 msgid "As this run read them. A note forgotten since is still in this session’s record."
 msgstr "Όπως τις διάβασε αυτή η εκτέλεση. Μια σημείωση που διαγράφηκε από τότε παραμένει στην εγγραφή αυτής της συνεδρίας."
@@ -19369,6 +19498,11 @@ msgstr "Υπάρχουν ήδη {most} σημειώσεις για τον φάκ
 msgid "There are {most} notes for every folder already, the most there may be. Forget one first."
 msgstr "Υπάρχουν ήδη {most} σημειώσεις για κάθε φάκελο, ο μέγιστος αριθμός. Διαγράψτε πρώτα μία."
 
+#: src/engine/notes.py
+#, python-brace-format
+msgid "There are {most} notes for the project {project} already, the most there may be. Forget one first."
+msgstr "Υπάρχουν ήδη {most} σημειώσεις για το έργο {project}, ο μέγιστος αριθμός. Διαγράψτε πρώτα μία."
+
 #: src/cli/memory.py
 msgid "List the notes"
 msgstr "Εμφάνιση λίστας των σημειώσεων"
@@ -19378,8 +19512,8 @@ msgid "List the notes agents keep between sessions"
 msgstr "Εμφάνιση λίστας των σημειώσεων που κρατούν οι πράκτορες μεταξύ συνεδριών"
 
 #: src/cli/memory.py
-msgid "List the notes agents keep, under the folder each is for: its words, who wrote it, and when."
-msgstr "Εμφάνιση λίστας των σημειώσεων που κρατούν οι πράκτορες, κάτω από τον φάκελο για τον οποίο είναι η καθεμία: το κείμενό της, ποιος την έγραψε και πότε."
+msgid "List the notes agents keep, under the folder or the project each is for: its words, who wrote it, and when."
+msgstr "Εμφάνιση λίστας των σημειώσεων που κρατούν οι πράκτορες, κάτω από τον φάκελο ή το έργο για το οποίο είναι η καθεμία: το κείμενό της, ποιος την έγραψε και πότε."
 
 #: src/cli/memory.py
 msgid "The notes agents keep between sessions. They are written, corrected and forgotten in Tureen’s window, in Preferences."
@@ -19426,6 +19560,13 @@ msgid "Forget the {count} note for every folder?"
 msgid_plural "Forget all {count} notes for every folder?"
 msgstr[0] "Διαγραφή της {count} σημείωσης για κάθε φάκελο;"
 msgstr[1] "Διαγραφή και των {count} σημειώσεων για κάθε φάκελο;"
+
+#: src/widgets/note_rows.py
+#, python-brace-format
+msgid "Forget the {count} note for the project {project}?"
+msgid_plural "Forget all {count} notes for the project {project}?"
+msgstr[0] "Διαγραφή της {count} σημείωσης για το έργο {project};"
+msgstr[1] "Διαγραφή και των {count} σημειώσεων για το έργο {project};"
 
 #: src/widgets/note_rows.py
 #, python-brace-format
@@ -19776,3 +19917,1385 @@ msgstr "Αλλαγές"
 msgctxt "file"
 msgid "Changed since"
 msgstr "Άλλαξε από τότε"
+
+#: src/run_words.py
+msgid "Another agent of this run changed the file since this agent read it. Nothing was written."
+msgstr "Άλλος πράκτορας αυτής της εκτέλεσης άλλαξε το αρχείο αφότου το διάβασε αυτός ο πράκτορας. Δεν γράφτηκε τίποτα."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "“{session}” changed the file since this agent read it. Nothing was written."
+msgstr "Η συνεδρία «{session}» άλλαξε το αρχείο αφότου το διάβασε αυτός ο πράκτορας. Δεν γράφτηκε τίποτα."
+
+#: src/run_words.py
+msgid "Another session changed the file since this agent read it. Nothing was written."
+msgstr "Άλλη συνεδρία άλλαξε το αρχείο αφότου το διάβασε αυτός ο πράκτορας. Δεν γράφτηκε τίποτα."
+
+#: src/run_words.py
+msgid "The file changed since this agent read it, and Tureen does not know who changed it. Nothing was written."
+msgstr "Το αρχείο άλλαξε αφότου το διάβασε αυτός ο πράκτορας, και το Tureen δεν γνωρίζει ποιος το άλλαξε. Δεν γράφτηκε τίποτα."
+
+#: src/run_words.py
+msgid "The file was deleted since this agent read it. Nothing was written."
+msgstr "Το αρχείο διαγράφηκε αφότου το διάβασε αυτός ο πράκτορας. Δεν γράφτηκε τίποτα."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "“{session}” made a file here since this agent looked. Nothing was written."
+msgstr "Η συνεδρία «{session}» δημιούργησε ένα αρχείο εδώ αφότου κοίταξε αυτός ο πράκτορας. Δεν γράφτηκε τίποτα."
+
+#: src/run_words.py
+msgid "Another session made a file here since this agent looked. Nothing was written."
+msgstr "Άλλη συνεδρία δημιούργησε ένα αρχείο εδώ αφότου κοίταξε αυτός ο πράκτορας. Δεν γράφτηκε τίποτα."
+
+#: src/run_words.py
+msgid "A file was made here since this agent looked. Nothing was written."
+msgstr "Δημιουργήθηκε ένα αρχείο εδώ αφότου κοίταξε αυτός ο πράκτορας. Δεν γράφτηκε τίποτα."
+
+#: src/change_words.py
+#, python-brace-format
+msgid "Also changed by “{session}”"
+msgstr "Άλλαξε και από τη συνεδρία «{session}»"
+
+#: src/change_words.py
+msgid "Also changed by another session"
+msgstr "Άλλαξε και από άλλη συνεδρία"
+
+#: src/change_words.py
+msgid "Where no session is named, Tureen cannot tell who changed the file."
+msgstr "Όπου δεν κατονομάζεται συνεδρία, το Tureen δεν μπορεί να πει ποιος άλλαξε το αρχείο."
+
+#: src/change_words.py
+msgid "Tureen cannot tell who changed these files."
+msgstr "Το Tureen δεν μπορεί να πει ποιος άλλαξε αυτά τα αρχεία."
+
+#: src/widgets/other_sessions.py
+msgid "Show"
+msgstr "Εμφάνιση"
+
+#: src/widgets/other_sessions.py
+#, python-brace-format
+msgid "“{session}” has an unfinished run in this folder."
+msgstr "Η συνεδρία «{session}» έχει μια μη ολοκληρωμένη εκτέλεση σε αυτόν τον φάκελο."
+
+#: src/widgets/other_sessions.py
+#, python-brace-format
+msgid "“{session}” has an unfinished run in a folder inside this one."
+msgstr "Η συνεδρία «{session}» έχει μια μη ολοκληρωμένη εκτέλεση σε έναν φάκελο μέσα σε αυτόν."
+
+#: src/widgets/other_sessions.py
+#, python-brace-format
+msgid "“{session}” has an unfinished run in a folder that holds this one."
+msgstr "Η συνεδρία «{session}» έχει μια μη ολοκληρωμένη εκτέλεση σε έναν φάκελο που περιέχει αυτόν."
+
+#: src/widgets/other_sessions.py
+#, python-brace-format
+msgid "{n} other session has an unfinished run in this folder: “{session}” and {more} more."
+msgid_plural "{n} other sessions have unfinished runs in this folder: “{session}” and {more} more."
+msgstr[0] "{n} άλλη συνεδρία έχει μια μη ολοκληρωμένη εκτέλεση σε αυτόν τον φάκελο: «{session}» και {more} ακόμη."
+msgstr[1] "{n} άλλες συνεδρίες έχουν μη ολοκληρωμένες εκτελέσεις σε αυτόν τον φάκελο: «{session}» και {more} ακόμη."
+
+#: src/widgets/other_sessions.py
+#, python-brace-format
+msgid "{n} other session has an unfinished run in this folder, in one inside it or in one that holds it: “{session}” and {more} more."
+msgid_plural "{n} other sessions have unfinished runs in this folder, in one inside it or in one that holds it: “{session}” and {more} more."
+msgstr[0] "{n} άλλη συνεδρία έχει μια μη ολοκληρωμένη εκτέλεση σε αυτόν τον φάκελο, σε έναν μέσα του ή σε έναν που τον περιέχει: «{session}» και {more} ακόμη."
+msgstr[1] "{n} άλλες συνεδρίες έχουν μη ολοκληρωμένες εκτελέσεις σε αυτόν τον φάκελο, σε έναν μέσα του ή σε έναν που τον περιέχει: «{session}» και {more} ακόμη."
+
+#: src/window.py src/widgets/projects_view.py
+msgid "Projects"
+msgstr "Έργα"
+
+#: src/widgets/projects_view.py
+msgid "Project"
+msgstr "Έργο"
+
+#: src/widgets/project_dialogs.py src/widgets/projects_view.py
+msgid "New Project"
+msgstr "Νέο έργο"
+
+#: src/widgets/project_dialogs.py
+msgid "Edit Project"
+msgstr "Επεξεργασία έργου"
+
+#: src/widgets/projects_view.py
+msgid "No Projects"
+msgstr "Κανένα έργο"
+
+#: src/widgets/projects_view.py
+msgid "No Matching Projects"
+msgstr "Κανένα έργο δεν ταιριάζει"
+
+#: src/widgets/projects_view.py
+msgid "Search projects"
+msgstr "Αναζήτηση έργων"
+
+#: src/widgets/projects_view.py
+msgid "Archived"
+msgstr "Αρχειοθετημένα"
+
+#: src/widgets/project_page.py
+msgid "Archive"
+msgstr "Αρχειοθέτηση"
+
+#: src/widgets/project_page.py
+msgid "Unarchive"
+msgstr "Αναίρεση αρχειοθέτησης"
+
+#: src/widgets/project_dialogs.py
+msgid "Archive Instead"
+msgstr "Αρχειοθέτηση αντ’ αυτού"
+
+#: src/widgets/project_page.py
+msgid "Delete Project?"
+msgstr "Διαγραφή έργου;"
+
+#: src/widgets/project_dialogs.py
+msgid "Project Not Deleted"
+msgstr "Το έργο δεν διαγράφηκε"
+
+#: src/widgets/project_dialogs.py
+msgid "Unfinished Runs"
+msgstr "Εκτελέσεις που δεν τελείωσαν"
+
+#: src/widgets/project_page.py
+msgid "Recent Sessions"
+msgstr "Πρόσφατες συνεδρίες"
+
+#: src/widgets/project_dialogs.py
+msgid "Main Folder"
+msgstr "Κύριος φάκελος"
+
+#: src/widgets/project_dialogs.py src/widgets/project_page.py
+msgid "No Folder"
+msgstr "Κανένας φάκελος"
+
+#: src/widgets/project_page.py
+msgid "Grant…"
+msgstr "Παραχώρηση…"
+
+#: src/widgets/project_page.py src/widgets/used_folders.py
+msgid "Not there any more"
+msgstr "Δεν υπάρχει πια"
+
+#: src/widgets/project_page.py
+msgid "Add Collection…"
+msgstr "Προσθήκη συλλογής…"
+
+#: src/widgets/project_dialogs.py
+msgid "Add Collection"
+msgstr "Προσθήκη συλλογής"
+
+#: src/widgets/project_dialogs.py
+msgid "Use Your Whole Home Folder?"
+msgstr "Χρήση όλου του προσωπικού σας φακέλου;"
+
+#: src/widgets/project_dialogs.py
+msgid "Use All the Same"
+msgstr "Χρήση παρ’ όλα αυτά"
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "{folder} is the whole file system, which cannot be a project’s folder. Choose a folder inside it."
+msgstr "Το {folder} είναι ολόκληρο το σύστημα αρχείων, που δεν μπορεί να είναι φάκελος έργου. Επιλέξτε έναν φάκελο μέσα του."
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "{folder} holds Tureen’s own data or settings, so it cannot be a project’s folder."
+msgstr "Το {folder} περιέχει τα δεδομένα ή τις ρυθμίσεις του ίδιου του Tureen, οπότε δεν μπορεί να είναι φάκελος έργου."
+
+#: src/widgets/project_dialogs.py
+msgid "This folder is or holds your whole home folder. The project keeps it as its folder and grants nothing by that."
+msgstr "Αυτός ο φάκελος είναι ή περιέχει όλον τον προσωπικό σας φάκελο. Το έργο τον κρατά ως φάκελό του και δεν παραχωρεί τίποτα με αυτό."
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "A project has at most {most} further folders."
+msgstr "Ένα έργο έχει το πολύ {most} επιπλέον φακέλους."
+
+#: src/widgets/project_page.py
+msgid "This project is archived. No new session is started in it."
+msgstr "Αυτό το έργο είναι αρχειοθετημένο. Καμία νέα συνεδρία δεν ξεκινά σε αυτό."
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "“{name}” is deleted for good. Nothing in its folders is touched."
+msgstr "Το «{name}» διαγράφεται οριστικά. Τίποτα στους φακέλους του δεν αλλάζει."
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "“{name}” cannot be deleted while runs that began in it are unfinished, wherever their sessions are now."
+msgstr "Το «{name}» δεν μπορεί να διαγραφεί όσο δεν έχουν τελειώσει εκτελέσεις που ξεκίνησαν σε αυτό, όπου κι αν βρίσκονται τώρα οι συνεδρίες τους."
+
+#: src/widgets/projects_view.py
+msgid "A project keeps together the sessions, the folders and the collections of one piece of work. Give it a name, and folders if the work has any. It grants no folder to an agent by itself."
+msgstr "Ένα έργο κρατά μαζί τις συνεδρίες, τους φακέλους και τις συλλογές μιας δουλειάς. Δώστε του όνομα, και φακέλους αν έχει η δουλειά. Από μόνο του δεν παραχωρεί κανέναν φάκελο σε πράκτορα."
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "and {n} further folder"
+msgid_plural "and {n} further folders"
+msgstr[0] "και {n} επιπλέον φάκελος"
+msgstr[1] "και {n} επιπλέον φάκελοι"
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "{n} further folder"
+msgid_plural "{n} further folders"
+msgstr[0] "{n} επιπλέον φάκελος"
+msgstr[1] "{n} επιπλέον φάκελοι"
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "{n} session stays, in no project."
+msgid_plural "{n} sessions stay, in no project."
+msgstr[0] "{n} συνεδρία μένει, σε κανένα έργο."
+msgstr[1] "{n} συνεδρίες μένουν, σε κανένα έργο."
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "{n} draft stays, in no project."
+msgid_plural "{n} drafts stay, in no project."
+msgstr[0] "{n} πρόχειρο μένει, σε κανένα έργο."
+msgstr[1] "{n} πρόχειρα μένουν, σε κανένα έργο."
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "{n} collection stays in the library."
+msgid_plural "{n} collections stay in the library."
+msgstr[0] "{n} συλλογή μένει στη βιβλιοθήκη."
+msgstr[1] "{n} συλλογές μένουν στη βιβλιοθήκη."
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "Its {n} note is deleted with it."
+msgid_plural "Its {n} notes are deleted with it."
+msgstr[0] "Η {n} σημείωσή του διαγράφεται μαζί του."
+msgstr[1] "Οι {n} σημειώσεις του διαγράφονται μαζί του."
+
+#: src/tools/executor.py
+msgid "Always Allow in This Project"
+msgstr "Να επιτρέπεται πάντα σε αυτό το έργο"
+
+#: src/tools/executor.py
+msgid "Always Allow This Site in This Project"
+msgstr "Να επιτρέπεται πάντα αυτός ο ιστότοπος σε αυτό το έργο"
+
+#: src/tools/executor.py
+msgid "Never Allow in This Project"
+msgstr "Να μην επιτρέπεται ποτέ σε αυτό το έργο"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "This project: {name}"
+msgstr "Αυτό το έργο: {name}"
+
+#: src/widgets/approval_card.py
+msgid "Always Allow in This Project would hold in these folders alone:"
+msgstr "Το «Να επιτρέπεται πάντα σε αυτό το έργο» θα ίσχυε μόνο σε αυτούς τους φακέλους:"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Writes a rule for this project alone, for every command that starts with {0}."
+msgstr "Γράφει κανόνα μόνο για αυτό το έργο, για κάθε εντολή που αρχίζει με {0}."
+
+#: src/import_words.py
+#, python-brace-format
+msgid "{n} approval rule of a project is not in the file."
+msgid_plural "{n} approval rules of projects are not in the file."
+msgstr[0] "{n} κανόνας έγκρισης έργου δεν είναι στο αρχείο."
+msgstr[1] "{n} κανόνες έγκρισης έργων δεν είναι στο αρχείο."
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "Its {n} approval rule is deleted with it."
+msgid_plural "Its {n} approval rules are deleted with it."
+msgstr[0] "Ο {n} κανόνας έγκρισής του διαγράφεται μαζί του."
+msgstr[1] "Οι {n} κανόνες έγκρισής του διαγράφονται μαζί του."
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "Another project is named “{name}”."
+msgstr "Ένα άλλο έργο ονομάζεται «{name}»."
+
+#: src/widgets/projects_view.py
+msgid "From Folders You Used…"
+msgstr "Από φακέλους που χρησιμοποιήσατε…"
+
+#: src/widgets/used_folders.py
+msgid "From Folders You Used"
+msgstr "Από φακέλους που χρησιμοποιήσατε"
+
+#: src/widgets/used_folders.py
+msgid "Make Projects"
+msgstr "Δημιουργία έργων"
+
+#: src/widgets/used_folders.py
+#, python-brace-format
+msgid "{n} agent session"
+msgid_plural "{n} agent sessions"
+msgstr[0] "{n} συνεδρία πράκτορα"
+msgstr[1] "{n} συνεδρίες πρακτόρων"
+
+#: src/widgets/used_folders.py
+msgid "Each folder you tick becomes a project, and the agent sessions that work in it and are in no project are moved into it. This grants no folder."
+msgstr "Κάθε φάκελος που επιλέγετε γίνεται έργο, και οι συνεδρίες πρακτόρων που εργάζονται σε αυτόν και δεν είναι σε κανένα έργο μεταφέρονται σε αυτό. Έτσι δεν παραχωρείται κανένας φάκελος."
+
+#: src/widgets/used_folders.py
+msgid "There is no folder to offer: no agent session outside a project has a working folder."
+msgstr "Δεν υπάρχει φάκελος για να προταθεί: καμία συνεδρία πράκτορα εκτός έργου δεν έχει φάκελο εργασίας."
+
+#: src/widgets/used_folders.py
+#, python-brace-format
+msgid "Only the {most} folders used last are listed."
+msgstr "Εμφανίζονται μόνο οι {most} φάκελοι που χρησιμοποιήθηκαν τελευταίοι."
+
+#: src/widgets/used_folders.py
+msgid "Two of the folders ticked have the same name."
+msgstr "Δύο από τους επιλεγμένους φακέλους έχουν το ίδιο όνομα."
+
+#: src/widgets/used_folders.py
+#, python-brace-format
+msgid "{folder} leads to another folder now, so no project was made of it. Open the list again."
+msgstr "Το {folder} οδηγεί τώρα σε άλλον φάκελο, οπότε δεν δημιουργήθηκε έργο από αυτό. Ανοίξτε ξανά τη λίστα."
+
+#: src/run_words.py
+msgid "Waiting for you"
+msgstr "Περιμένει εσάς"
+
+#: src/run_words.py
+msgid "Finished"
+msgstr "Ολοκληρώθηκε"
+
+#: src/run_words.py
+msgid "Failed, not read yet"
+msgstr "Απέτυχε, δεν έχει διαβαστεί ακόμη"
+
+#: src/run_words.py
+msgid "Finished, not read yet"
+msgstr "Ολοκληρώθηκε, δεν έχει διαβαστεί ακόμη"
+
+#: src/widgets/queued_run.py
+msgid "Queued: this run begins as soon as one at work ends."
+msgstr "Σε αναμονή: αυτή η εκτέλεση ξεκινά μόλις τελειώσει μία από όσες εργάζονται."
+
+#: src/widgets/queued_run.py
+#, python-brace-format
+msgid "Queued: {n} run begins before this one."
+msgid_plural "Queued: {n} runs begin before this one."
+msgstr[0] "Σε αναμονή: {n} εκτέλεση ξεκινά πριν από αυτήν."
+msgstr[1] "Σε αναμονή: {n} εκτελέσεις ξεκινούν πριν από αυτήν."
+
+#: src/widgets/projects_view.py
+#, python-brace-format
+msgid "{n} waits"
+msgid_plural "{n} wait"
+msgstr[0] "{n} περιμένει"
+msgstr[1] "{n} περιμένουν"
+
+#: src/widgets/projects_view.py
+#, python-brace-format
+msgid "{n} works"
+msgid_plural "{n} work"
+msgstr[0] "{n} εργάζεται"
+msgstr[1] "{n} εργάζονται"
+
+#: src/widgets/attention.py
+msgid "Nothing waits and nothing is working."
+msgstr "Τίποτα δεν περιμένει και τίποτα δεν εργάζεται."
+
+#: src/widgets/attention.py
+msgid "Paused runs are not counted."
+msgstr "Οι εκτελέσεις σε παύση δεν υπολογίζονται."
+
+#. Translators: {waiting} is "2 sessions wait for you" and {working} "3 are working or queued", each a message of its own.
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{waiting}, {working}."
+msgstr "{waiting}, {working}."
+
+#: src/widgets/attention.py src/widgets/history_sidebar.py
+#, python-brace-format
+msgid "{n} session waits for you"
+msgid_plural "{n} sessions wait for you"
+msgstr[0] "{n} συνεδρία σας περιμένει"
+msgstr[1] "{n} συνεδρίες σας περιμένουν"
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{n} is working or queued"
+msgid_plural "{n} are working or queued"
+msgstr[0] "{n} εργάζεται ή είναι σε αναμονή"
+msgstr[1] "{n} εργάζονται ή είναι σε αναμονή"
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{n} session waits for you."
+msgid_plural "{n} sessions wait for you."
+msgstr[0] "{n} συνεδρία σας περιμένει."
+msgstr[1] "{n} συνεδρίες σας περιμένουν."
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{n} session is working or queued."
+msgid_plural "{n} sessions are working or queued."
+msgstr[0] "{n} συνεδρία εργάζεται ή είναι σε αναμονή."
+msgstr[1] "{n} συνεδρίες εργάζονται ή είναι σε αναμονή."
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{n} run failed and is not read yet."
+msgid_plural "{n} runs failed and are not read yet."
+msgstr[0] "{n} εκτέλεση απέτυχε και δεν έχει διαβαστεί ακόμη."
+msgstr[1] "{n} εκτελέσεις απέτυχαν και δεν έχουν διαβαστεί ακόμη."
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "Open “{title}”"
+msgstr "Άνοιγμα «{title}»"
+
+#: src/widgets/attention.py
+msgid "Waiting for You"
+msgstr "Περιμένουν εσάς"
+
+#: src/widgets/attention.py
+msgid "Failed, Not Read Yet"
+msgstr "Απέτυχαν, δεν έχουν διαβαστεί ακόμη"
+
+#: src/widgets/attention.py
+msgid "Show Activity"
+msgstr "Εμφάνιση δραστηριότητας"
+
+#: src/widgets/attention.py
+msgid "Runs"
+msgstr "Εκτελέσεις"
+
+#: src/widgets/attention.py
+msgid "No Project"
+msgstr "Κανένα έργο"
+
+#: src/run_words.py
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{project} (archived)"
+msgstr "{project} (αρχειοθετημένο)"
+
+#: src/widgets/source_views.py
+msgid "Project Collections"
+msgstr "Συλλογές του έργου"
+
+#: src/widgets/source_views.py
+msgid "Other Collections"
+msgstr "Άλλες συλλογές"
+
+#: src/widgets/knowledge_common.py
+msgid "Empty. A chat can search it once documents are added."
+msgstr "Κενή. Μια συνομιλία μπορεί να την αναζητήσει μόλις προστεθούν έγγραφα."
+
+#: src/widgets/knowledge_common.py
+msgid "Not fully indexed. A chat can search it once every document is ready."
+msgstr "Δεν έχει ευρετηριαστεί πλήρως. Μια συνομιλία μπορεί να την αναζητήσει μόλις είναι έτοιμα όλα τα έγγραφα."
+
+#: src/widgets/knowledge_view.py
+#, python-brace-format
+msgid "In {project}"
+msgstr "Σε: {project}"
+
+#: src/widgets/knowledge_view.py
+#, python-brace-format
+msgid "In {first} and {second}"
+msgstr "Σε: {first} και {second}"
+
+#: src/widgets/knowledge_view.py
+#, python-brace-format
+msgid "In {first}, {second} and {third}"
+msgstr "Σε: {first}, {second} και {third}"
+
+#: src/widgets/project_page.py
+msgid "Use in Chat"
+msgstr "Χρήση σε συνομιλία"
+
+#: src/widgets/project_page.py
+msgid "An agent of this project is told of these. It can search the other collections too."
+msgstr "Ένας πράκτορας αυτού του έργου ενημερώνεται για αυτές. Μπορεί να αναζητήσει και στις άλλες συλλογές."
+
+#: src/widgets/knowledge_view.py
+#, python-brace-format
+msgid "In {first}, {second}, {third} and {n} more"
+msgid_plural "In {first}, {second}, {third} and {n} more"
+msgstr[0] "Σε: {first}, {second}, {third} και {n} ακόμη"
+msgstr[1] "Σε: {first}, {second}, {third} και {n} ακόμη"
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{n} more is not listed here."
+msgid_plural "{n} more are not listed here."
+msgstr[0] "{n} ακόμη δεν εμφανίζεται εδώ."
+msgstr[1] "{n} ακόμη δεν εμφανίζονται εδώ."
+
+#: src/widgets/project_button.py
+msgid "No project"
+msgstr "Κανένα έργο"
+
+#: src/run_words.py
+#: src/widgets/project_button.py
+#, python-brace-format
+msgid "Project: {project}"
+msgstr "Έργο: {project}"
+
+#: src/widgets/project_button.py
+msgid "Open Project"
+msgstr "Άνοιγμα έργου"
+
+#. Translators: a project's group in a sidebar, its sessions out of sight. Read out after the project's name.
+#: src/widgets/history_sidebar.py
+msgid "Folded"
+msgstr "Συμπτυγμένο"
+
+#. Translators: a project's group in a sidebar, its sessions listed. Read out after the project's name.
+#: src/widgets/history_sidebar.py
+msgid "Not folded"
+msgstr "Ανεπτυγμένο"
+
+#. Translators: a project's group in a sidebar; {waiting} is "2 sessions wait for you", a message of its own.
+#: src/widgets/history_sidebar.py
+#, python-brace-format
+msgid "Folded, {waiting}"
+msgstr "Συμπτυγμένο, {waiting}"
+
+#. Translators: a project's group in a sidebar, some of its sessions listed; {waiting} is "2 sessions wait for you", a message of its own.
+#: src/widgets/history_sidebar.py
+#, python-brace-format
+msgid "Not folded, {waiting}"
+msgstr "Ανεπτυγμένο, {waiting}"
+
+#: src/widgets/project_button.py src/widgets/history_sidebar.py
+msgid "New Session in Project"
+msgstr "Νέα συνεδρία στο έργο"
+
+#: src/widgets/project_button.py src/window.py
+msgid "Move to Project…"
+msgstr "Μετακίνηση σε έργο…"
+
+#: src/widgets/project_button.py
+msgid "Remove from Project"
+msgstr "Αφαίρεση από το έργο"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs use the collections of {project}."
+msgstr "Οι επόμενες εκτελέσεις της χρησιμοποιούν τις συλλογές του {project}."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs no longer use the collections of {project}."
+msgstr ""
+"Οι επόμενες εκτελέσεις της δεν χρησιμοποιούν πλέον τις συλλογές του "
+"{project}."
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "Write how one command begins, such as “npm test”: at most {words} words of {characters} characters each, with no line break and no sign that joins commands or stands for other text, such as && or $."
+msgstr "Γράψτε πώς αρχίζει μία εντολή, όπως «npm test»: το πολύ {words} λέξεις των {characters} χαρακτήρων η καθεμία, χωρίς αλλαγή γραμμής και χωρίς σημείο που ενώνει εντολές ή αντιπροσωπεύει άλλο κείμενο, όπως && ή $."
+
+#: src/rule_words.py
+msgid "Holds nowhere: none of its folders is a folder of the project now."
+msgstr "Δεν ισχύει πουθενά: κανένας από τους φακέλους του δεν είναι τώρα φάκελος του έργου."
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "{folder}: No longer a folder of the project"
+msgstr "{folder}: Δεν είναι πλέον φάκελος του έργου"
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "Holds in {folder}"
+msgstr "Ισχύει στον φάκελο {folder}"
+
+#: src/preferences.py
+msgid "No remembered rules for everywhere"
+msgstr "Δεν υπάρχουν αποθηκευμένοι κανόνες για παντού"
+
+#: src/preferences.py
+msgid "These hold in this project alone, beside those for everywhere. A Never wins over an Always, whichever of the two is the project’s."
+msgstr "Αυτοί ισχύουν μόνο σε αυτό το έργο, μαζί με εκείνους για παντού. Ένα «Ποτέ» υπερισχύει ενός «Πάντα», όποιο από τα δύο κι αν είναι του έργου."
+
+#: src/preferences.py
+msgid "No command rule for everywhere: each command asks as the mode above says, but where a project below has a rule"
+msgstr "Κανένας κανόνας εντολών για παντού: κάθε εντολή ρωτά όπως λέει ο τρόπος λειτουργίας παραπάνω, εκτός όπου ένα έργο παρακάτω έχει κανόνα"
+
+#: src/widgets/project_page.py
+msgid "No approval rule of its own"
+msgstr "Κανένας δικός του κανόνας έγκρισης"
+
+#: src/widgets/project_page.py
+msgid "Approval Rules"
+msgstr "Κανόνες έγκρισης"
+
+#: src/widgets/project_parts.py
+#, python-brace-format
+msgid "{done} of {n} step done"
+msgid_plural "{done} of {n} steps done"
+msgstr[0] "{done} από {n} βήμα ολοκληρώθηκε"
+msgstr[1] "{done} από {n} βήματα ολοκληρώθηκαν"
+
+#: src/widgets/project_parts.py
+msgid "Spending"
+msgstr "Δαπάνες"
+
+#: src/widgets/project_parts.py
+msgid "Counted by the project each run began in, for the runs still kept: a session deleted or removed from the activity takes its cost with it."
+msgstr "Μετρώνται κατά το έργο στο οποίο ξεκίνησε κάθε εκτέλεση, για τις εκτελέσεις που διατηρούνται ακόμη: μια συνεδρία που διαγράφεται ή αφαιρείται από τη δραστηριότητα παίρνει μαζί και το κόστος της."
+
+#: src/widgets/project_parts.py
+msgid "Last 30 days"
+msgstr "Τελευταίες 30 ημέρες"
+
+#: src/widgets/project_parts.py
+msgid "In all"
+msgstr "Συνολικά"
+
+#: src/widgets/project_parts.py
+msgid "Repository"
+msgstr "Αποθετήριο"
+
+#: src/widgets/project_parts.py
+msgid "Reading the repository…"
+msgstr "Ανάγνωση του αποθετηρίου…"
+
+#: src/widgets/project_parts.py
+msgid "The repository was not read"
+msgstr "Το αποθετήριο δεν διαβάστηκε"
+
+#: src/widgets/project_parts.py
+#, python-brace-format
+msgid "On branch {name}"
+msgstr "Στον κλάδο {name}"
+
+#: src/widgets/project_parts.py
+#, python-brace-format
+msgid "{n} file not committed"
+msgid_plural "{n} files not committed"
+msgstr[0] "{n} αρχείο χωρίς υποβολή"
+msgstr[1] "{n} αρχεία χωρίς υποβολή"
+
+#: src/widgets/project_parts.py
+msgid "Nothing to commit"
+msgstr "Τίποτα για υποβολή"
+
+#: src/widgets/project_parts.py
+#, python-brace-format
+msgid "and {n} more"
+msgstr "και {n} ακόμη"
+
+#: src/widgets/project_page.py
+msgid "Unfinished Plans"
+msgstr "Σχέδια που δεν τελείωσαν"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Not known: its {n} run gave no cost"
+msgid_plural "Not known: its {n} runs gave no cost"
+msgstr[0] "Άγνωστο: η {n} εκτέλεσή του δεν έδωσε κόστος"
+msgstr[1] "Άγνωστο: οι {n} εκτελέσεις του δεν έδωσαν κόστος"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{cost}, and {n} run whose cost is not known"
+msgid_plural "{cost}, and {n} runs whose cost is not known"
+msgstr[0] "{cost}, και {n} εκτέλεση με άγνωστο κόστος"
+msgstr[1] "{cost}, και {n} εκτελέσεις με άγνωστο κόστος"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{n} run on a ChatGPT plan, which has no price"
+msgid_plural "{n} runs on a ChatGPT plan, which have no price"
+msgstr[0] "{n} εκτέλεση με συνδρομή ChatGPT, που δεν έχει τιμή"
+msgstr[1] "{n} εκτελέσεις με συνδρομή ChatGPT, που δεν έχουν τιμή"
+
+#: src/widgets/project_rules.py
+msgid "Add Never…"
+msgstr "Προσθήκη «Ποτέ»…"
+
+#: src/widgets/project_rules.py
+#, python-brace-format
+msgid "{project} allowed this until now. It is refused there from the next call."
+msgstr "Το {project} το επέτρεπε ως τώρα. Εκεί απορρίπτεται από την επόμενη κλήση."
+
+#: src/widgets/project_rules.py
+msgid "Allowed Everywhere"
+msgstr "Επιτρέπεται παντού"
+
+#: src/widgets/project_rules.py
+msgid "A Command"
+msgstr "Μία εντολή"
+
+#: src/widgets/project_rules.py
+msgid "No rule allows anything everywhere."
+msgstr "Κανένας κανόνας δεν επιτρέπει κάτι παντού."
+
+#: src/widgets/project_rules.py
+msgid "Add Never"
+msgstr "Προσθήκη «Ποτέ»"
+
+#: src/widgets/project_rules.py
+msgid "First words of a command"
+msgstr "Πρώτες λέξεις μιας εντολής"
+
+#: src/widgets/project_rules.py
+msgid "Refuses each command the agent runs that begins with these words, each a whole word."
+msgstr "Απορρίπτει κάθε εντολή που εκτελεί ο πράκτορας και αρχίζει με αυτές τις λέξεις, καθεμία ολόκληρη."
+
+#: src/widgets/project_rules.py
+#, python-brace-format
+msgid "This refuses {program} run as a command. What the {tool} tool does is not a command: it asks as its own settings say."
+msgstr "Αυτό απορρίπτει το {program} όταν εκτελείται ως εντολή. Ό,τι κάνει το εργαλείο {tool} δεν είναι εντολή: ρωτά όπως λένε οι δικές του ρυθμίσεις."
+
+#: src/preferences.py
+msgid "Allow in this project: runs without asking in the folders below"
+msgstr "Επιτρέπεται σε αυτό το έργο: εκτελείται χωρίς ερώτηση στους παρακάτω φακέλους"
+
+#: src/widgets/project_dialogs.py
+msgid "What this does to the commands the project allows changed meanwhile. Nothing was saved yet: read it above, then save again."
+msgstr "Αυτό που κάνει η αλλαγή στις εντολές που επιτρέπει το έργο άλλαξε στο μεταξύ. Δεν αποθηκεύτηκε τίποτα ακόμη: διαβάστε το παραπάνω και αποθηκεύστε ξανά."
+
+#: src/widgets/project_rules.py
+#, python-brace-format
+msgid "Refused in {project}, in any folder and without asking. Everywhere else nothing changes."
+msgstr "Απορρίπτεται στο {project}, σε οποιονδήποτε φάκελο και χωρίς ερώτηση. Οπουδήποτε αλλού δεν αλλάζει τίποτα."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs go by the approval rules of {project}."
+msgstr "Οι επόμενες εκτελέσεις της ακολουθούν τους κανόνες έγκρισης του {project}."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs no longer go by the approval rules of {project}."
+msgstr "Οι επόμενες εκτελέσεις της δεν ακολουθούν πλέον τους κανόνες έγκρισης του {project}."
+
+#: src/engine/rules.py
+msgid "There is no such rule. It may have been removed meanwhile."
+msgstr "Δεν υπάρχει τέτοιος κανόνας. Ίσως αφαιρέθηκε στο μεταξύ."
+
+#: src/engine/rules.py
+msgid "Only a rule that allows something everywhere can be made a Never of a project."
+msgstr "Μόνο ένας κανόνας που επιτρέπει κάτι παντού μπορεί να γίνει «Ποτέ» ενός έργου."
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "{n} approval rule: {allow} allow, {never} never"
+msgid_plural "{n} approval rules: {allow} allow, {never} never"
+msgstr[0] "{n} κανόνας έγκρισης: {allow} επιτρέπει, {never} ποτέ"
+msgstr[1] "{n} κανόνες έγκρισης: {allow} επιτρέπουν, {never} ποτέ"
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "{folder}: {n} command this project allows stops there."
+msgid_plural "{folder}: {n} commands this project allows stop there."
+msgstr[0] "{folder}: {n} εντολή που επιτρέπει αυτό το έργο παύει να ισχύει εκεί."
+msgstr[1] "{folder}: {n} εντολές που επιτρέπει αυτό το έργο παύουν να ισχύουν εκεί."
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "{folder}: {n} command this project allows holds only in the project’s folders inside it."
+msgid_plural "{folder}: {n} commands this project allows hold only in the project’s folders inside it."
+msgstr[0] "{folder}: {n} εντολή που επιτρέπει αυτό το έργο ισχύει μόνο στους φακέλους του έργου μέσα σε αυτόν."
+msgstr[1] "{folder}: {n} εντολές που επιτρέπει αυτό το έργο ισχύουν μόνο στους φακέλους του έργου μέσα σε αυτόν."
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "{folder}: {n} command this project allows holds there again."
+msgid_plural "{folder}: {n} commands this project allows hold there again."
+msgstr[0] "{folder}: {n} εντολή που επιτρέπει αυτό το έργο ισχύει ξανά εκεί."
+msgstr[1] "{folder}: {n} εντολές που επιτρέπει αυτό το έργο ισχύουν ξανά εκεί."
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "{n} command this project allows holds nowhere until a folder is put back."
+msgid_plural "{n} commands this project allows hold nowhere until a folder is put back."
+msgstr[0] "{n} εντολή που επιτρέπει αυτό το έργο δεν ισχύει πουθενά μέχρι να ξαναμπεί φάκελος."
+msgstr[1] "{n} εντολές που επιτρέπει αυτό το έργο δεν ισχύουν πουθενά μέχρι να ξαναμπεί φάκελος."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs are sent the notes of {project}."
+msgstr "Στις επόμενες εκτελέσεις της στέλνονται οι σημειώσεις του {project}."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs are no longer sent the notes of {project}."
+msgstr "Στις επόμενες εκτελέσεις της δεν στέλνονται πλέον οι σημειώσεις του {project}."
+
+#: src/widgets/session_moves.py
+msgid "The run under way goes on with what it began with."
+msgstr "Η τρέχουσα εκτέλεση συνεχίζει με ό,τι ξεκίνησε."
+
+#: src/widgets/session_moves.py
+msgid "This session keeps its folders, model, tools and instructions."
+msgstr ""
+"Αυτή η συνεδρία κρατά τους φακέλους, το μοντέλο, τα εργαλεία και τις "
+"οδηγίες της."
+
+#: src/widgets/session_moves.py
+msgid "Move to Project"
+msgstr "Μετακίνηση σε έργο"
+
+#: src/widgets/session_moves.py
+msgid "New Project…"
+msgstr "Νέο έργο…"
+
+#: src/widgets/session_moves.py
+msgid "It is here now"
+msgstr "Βρίσκεται εδώ τώρα"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Move to {project}?"
+msgstr "Μετακίνηση στο {project};"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Remove from {project}?"
+msgstr "Αφαίρεση από το {project};"
+
+#: src/widgets/session_moves.py
+msgid "Move"
+msgstr "Μετακίνηση"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Moved to {project}"
+msgstr "Μετακινήθηκε στο {project}"
+
+#: src/widgets/project_defaults.py
+msgid "The folders"
+msgstr "Οι φάκελοι"
+
+#: src/widgets/project_defaults.py
+msgid "The agent with its settings"
+msgstr "Ο πράκτορας με τις ρυθμίσεις του"
+
+#: src/widgets/project_defaults.py
+msgid "The model"
+msgstr "Το μοντέλο"
+
+#: src/widgets/project_defaults.py
+msgid "The instructions"
+msgstr "Οι οδηγίες"
+
+#. Translators: what would be replaced follows, each on a line of its own, such as "The folders".
+#: src/widgets/project_defaults.py
+msgid "This would replace:"
+msgstr "Θα αντικατασταθούν:"
+
+#: src/widgets/project_defaults.py
+msgid "The message and what is attached stay as they are."
+msgstr "Το μήνυμα και τα συνημμένα μένουν ως έχουν."
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "This tab is not in “{project}” any more, so its settings were not used."
+msgstr "Αυτή η καρτέλα δεν ανήκει πλέον στο «{project}», οπότε οι ρυθμίσεις του δεν χρησιμοποιήθηκαν."
+
+#. Translators: {names} is a list of settings by their names, such as "Writing files, Plan first".
+#: src/project_giving.py
+#, python-brace-format
+msgid "Not taken from the project’s default, because you would be asked less than your own settings say: {names}."
+msgstr "Δεν ελήφθησαν από την προεπιλογή του έργου, επειδή θα ερωτηθείτε λιγότερο απ’ όσο ορίζουν οι δικές σας ρυθμίσεις: {names}."
+
+#. Translators: this joins the names of a list, two at a time, such as "Reading, Writing files".
+#: src/project_giving.py
+#, python-brace-format
+msgid "{first}, {second}"
+msgstr "{first}, {second}"
+
+#: src/engine/project_defaults.py
+msgid "This default was changed in another window meanwhile. Save again to replace it."
+msgstr "Αυτή η προεπιλογή άλλαξε στο μεταξύ σε άλλο παράθυρο. Αποθηκεύστε ξανά για να την αντικαταστήσετε."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Removed from {project}. Its instructions are no longer in this tab."
+msgstr "Αφαιρέθηκε από το {project}. Οι οδηγίες του δεν είναι πλέον σε αυτήν την καρτέλα."
+
+#. Translators: {old} is the project the tab was in before.
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Moved to {project}. The instructions of {old} are no longer in this tab."
+msgstr "Μετακινήθηκε στο {project}. Οι οδηγίες του {old} δεν είναι πλέον σε αυτήν την καρτέλα."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Removed from {project}. Its instructions are no longer in this draft."
+msgstr "Αφαιρέθηκε από το {project}. Οι οδηγίες του δεν είναι πλέον σε αυτό το πρόχειρο."
+
+#. Translators: {old} is the project the tab was in before.
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Moved to {project}. The instructions of {old} are no longer in this draft."
+msgstr "Μετακινήθηκε στο {project}. Οι οδηγίες του {old} δεν είναι πλέον σε αυτό το πρόχειρο."
+
+#: src/widgets/agent_view.py
+msgid "Files and Commands is off, so the agent cannot use the folder chosen. It is switched on under Tools in the side pane."
+msgstr "Τα Αρχεία και εντολές είναι ανενεργά, οπότε ο πράκτορας δεν μπορεί να χρησιμοποιήσει τον επιλεγμένο φάκελο. Ενεργοποιούνται στα Εργαλεία του πλευρικού πλαισίου."
+
+#: src/widgets/agent_view.py src/widgets/project_button.py src/tab.ui
+msgid "Save as Project Defaults"
+msgstr "Αποθήκευση ως προεπιλογές έργου"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "The project’s folder {path} is not there any more. Choose another under the task."
+msgstr "Ο φάκελος του έργου {path} δεν υπάρχει πια. Επιλέξτε άλλον κάτω από την εργασία."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "The project’s folder {path} is not granted to the agent, so the run cannot start yet. Grant it, or choose another under the task."
+msgstr "Ο φάκελος του έργου {path} δεν έχει παραχωρηθεί στον πράκτορα, οπότε η εκτέλεση δεν μπορεί να ξεκινήσει ακόμη. Παραχωρήστε τον ή επιλέξτε άλλον κάτω από την εργασία."
+
+#: src/widgets/given_words.py
+#, python-brace-format
+msgid "Taken from {project} as this session began"
+msgstr "Λήφθηκαν από το {project} όταν ξεκίνησε αυτή η συνεδρία"
+
+#: src/widgets/project_page.py
+msgid "Defaults"
+msgstr "Προεπιλογές"
+
+#: src/widgets/project_page.py
+msgid "A new session of this project begins with its folders and with these. The agent and the models are set in a tab of the project, with Save as Project Defaults in its menu."
+msgstr "Μια νέα συνεδρία αυτού του έργου ξεκινά με τους φακέλους του και με αυτές. Ο πράκτορας και τα μοντέλα ορίζονται σε μια καρτέλα του έργου, με την «Αποθήκευση ως προεπιλογές έργου» στο μενού της."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Moved to {project}. Its settings are in this tab now."
+msgstr "Μετακινήθηκε στο {project}. Οι ρυθμίσεις του είναι τώρα σε αυτήν την καρτέλα."
+
+#: src/engine/project_defaults.py
+#, python-brace-format
+msgid "{field}: it is {size} KiB, and a project’s defaults may hold at most {most} KiB."
+msgstr "{field}: είναι {size} KiB, και οι προεπιλογές ενός έργου μπορούν να είναι έως {most} KiB."
+
+#: src/engine/project_defaults.py
+#, python-brace-format
+msgid "{field}: there is no such host."
+msgstr "{field}: δεν υπάρχει τέτοιος κεντρικός υπολογιστής."
+
+#: src/engine/project_defaults.py
+#, python-brace-format
+msgid "{field}: there is no such agent."
+msgstr "{field}: δεν υπάρχει τέτοιος πράκτορας."
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s model for the role {role}, {model}, is not here, so the role has the one set in Preferences."
+msgstr "Το μοντέλο του έργου για τον ρόλο {role}, {model}, δεν είναι εδώ, οπότε ο ρόλος έχει αυτό που ορίζεται στις Προτιμήσεις."
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "{host} was {type} at {address} when this project’s default was saved. It is now {type2} at {address2}."
+msgstr "Το {host} ήταν {type} στη διεύθυνση {address} όταν αποθηκεύτηκε η προεπιλογή αυτού του έργου. Τώρα είναι {type2} στη διεύθυνση {address2}."
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s agent “{agent}” is gone. The built-in agent “{builtin}” is used."
+msgstr "Ο πράκτορας «{agent}» του έργου δεν υπάρχει πια. Χρησιμοποιείται ο ενσωματωμένος πράκτορας «{builtin}»."
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s agent “{agent}” is gone. This tab keeps its own agent."
+msgstr "Ο πράκτορας «{agent}» του έργου δεν υπάρχει πια. Αυτή η καρτέλα κρατά τον δικό της πράκτορα."
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s model {model} on {host} is gone. This tab keeps its own model."
+msgstr "Το μοντέλο {model} του έργου στο {host} δεν υπάρχει πια. Αυτή η καρτέλα κρατά το δικό της μοντέλο."
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s model {model} on {host} is gone."
+msgstr "Το μοντέλο {model} του έργου στο {host} δεν υπάρχει πια."
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s model {model} on {host} is gone. {model2} on {host2} is used."
+msgstr "Το μοντέλο {model} του έργου στο {host} δεν υπάρχει πια. Χρησιμοποιείται το {model2} στο {host2}."
+
+#: src/widgets/project_defaults.py
+msgid "Use This from Now On"
+msgstr "Χρήση αυτού από εδώ και πέρα"
+
+#: src/engine/project_models.py
+msgid "Send a message in this session from Tureen’s window to be asked."
+msgstr "Στείλτε ένα μήνυμα σε αυτή τη συνεδρία από το παράθυρο του Tureen για να ερωτηθείτε."
+
+#: src/engine/project_models.py
+#, python-brace-format
+msgid "{model} on {host} is not what the project’s default was saved with, and you have not said yes to it. Nothing was sent to it. Name a model with --model, or change the project’s defaults in Tureen’s window."
+msgstr "Το {model} στο {host} δεν είναι αυτό με το οποίο αποθηκεύτηκε η προεπιλογή του έργου και δεν έχετε πει ναι. Δεν του στάλθηκε τίποτα. Δώστε ένα μοντέλο με --model, ή αλλάξτε τις προεπιλογές του έργου στο παράθυρο του Tureen."
+
+#: src/engine/project_models.py
+#, python-brace-format
+msgid "{model} on {host} is not what the project’s default was saved with, and you have not said yes to it. Nothing was sent to it. Send a message in this session to be asked."
+msgstr "Το {model} στο {host} δεν είναι αυτό με το οποίο αποθηκεύτηκε η προεπιλογή του έργου και δεν έχετε πει ναι. Δεν του στάλθηκε τίποτα. Στείλτε ένα μήνυμα σε αυτή τη συνεδρία για να ερωτηθείτε."
+
+#: src/engine/project_models.py
+#, python-brace-format
+msgid "{model} on {host} is not what it was when this was sent. Nothing was sent to it. Send it again to use it as it is now."
+msgstr "Το {model} στο {host} δεν είναι όπως ήταν όταν στάλθηκε αυτό. Δεν του στάλθηκε τίποτα. Στείλτε το ξανά για να χρησιμοποιηθεί όπως είναι τώρα."
+
+#: src/engine/project_models.py
+#, python-brace-format
+msgid "{model} on {host} is not what it was when this message was sent. Nothing was sent to it. Send a message in this session to be asked."
+msgstr "Το {model} στο {host} δεν είναι όπως ήταν όταν στάλθηκε αυτό το μήνυμα. Δεν του στάλθηκε τίποτα. Στείλτε ένα μήνυμα σε αυτή τη συνεδρία για να ερωτηθείτε."
+
+#: src/project_models.py
+msgid "Use This Model?"
+msgid_plural "Use These Models?"
+msgstr[0] "Χρήση αυτού του μοντέλου;"
+msgstr[1] "Χρήση αυτών των μοντέλων;"
+
+#: src/project_models.py
+msgid "This is not on your computer or network."
+msgstr "Δεν βρίσκεται στον υπολογιστή ή στο δίκτυό σας."
+
+#: src/project_models.py
+msgid "This host is marked as paid."
+msgstr "Αυτός ο διακομιστής έχει σημειωθεί ως επί πληρωμή."
+
+#: src/project_models.py
+msgid "This is not what the project’s default was saved with. Nothing has been sent."
+msgstr "Αυτό δεν είναι εκείνο με το οποίο αποθηκεύτηκε η προεπιλογή του έργου. Δεν έχει σταλεί τίποτα."
+
+#: src/project_models.py
+#, python-brace-format
+msgid "The model of this session: {model} on {host}, at {address}"
+msgstr "Το μοντέλο αυτής της συνεδρίας: {model} στο {host}, στη διεύθυνση {address}"
+
+#: src/project_models.py
+#, python-brace-format
+msgid "A model of this session: {model} on {host}, at {address}"
+msgstr "Ένα μοντέλο αυτής της συνεδρίας: {model} στο {host}, στη διεύθυνση {address}"
+
+#: src/project_models.py
+#, python-brace-format
+msgid "Model for Compact: {model} on {host}, at {address}"
+msgstr "Μοντέλο για τη συμπύκνωση: {model} στο {host}, στη διεύθυνση {address}"
+
+#: src/project_models.py
+#, python-brace-format
+msgid "A model the recipe names: {model} on {host}, at {address}"
+msgstr "Ένα μοντέλο που ονομάζει η συνταγή: {model} στο {host}, στη διεύθυνση {address}"
+
+#: src/project_models.py
+#, python-brace-format
+msgid "The role {role}: {model} on {host}, at {address}"
+msgstr "Ο ρόλος {role}: {model} στο {host}, στη διεύθυνση {address}"
+
+#: src/project_models.py
+#, python-brace-format
+msgid "This host is now {type2}; it was {type}."
+msgstr "Αυτός ο διακομιστής είναι τώρα {type2}· ήταν {type}."
+
+#: src/project_models.py
+msgid "This is not what it was when you chose it. Nothing has been sent."
+msgstr "Αυτό δεν είναι όπως ήταν όταν το επιλέξατε. Δεν έχει σταλεί τίποτα."
+
+#: src/project_models.py
+msgid "This is not what it was when the last message was sent. Nothing has been sent."
+msgstr "Αυτό δεν είναι όπως ήταν όταν στάλθηκε το τελευταίο μήνυμα. Δεν έχει σταλεί τίποτα."
+
+#: src/engine/project_models.py
+msgid "The run still waits. Answer it in Tureen’s window to be asked."
+msgstr "Η εκτέλεση εξακολουθεί να περιμένει. Απαντήστε της στο παράθυρο του Tureen για να ερωτηθείτε."
+
+#: src/widgets/host_look.py
+msgid "The host of this model is not what it was. Nothing is asked of it until you send and say yes, or open the list of models."
+msgstr "Ο κεντρικός υπολογιστής αυτού του μοντέλου δεν είναι όπως ήταν. Δεν του ζητείται τίποτα μέχρι να στείλετε και να πείτε ναι ή να ανοίξετε τη λίστα των μοντέλων."
+
+#: src/widgets/host_look.py
+msgid "Tureen could not find out whether the host of this model is what it was. Nothing is asked of it until you send, or open the list of models."
+msgstr "Το Tureen δεν μπόρεσε να διαπιστώσει αν ο κεντρικός υπολογιστής αυτού του μοντέλου είναι όπως ήταν. Δεν του ζητείται τίποτα μέχρι να στείλετε ή να ανοίξετε τη λίστα των μοντέλων."
+
+#: src/widgets/host_look.py
+msgid "This host is not what it was when you chose it. Nothing is asked of it until you open the list of models."
+msgstr "Αυτός ο κεντρικός υπολογιστής δεν είναι όπως ήταν όταν τον επιλέξατε. Δεν του ζητείται τίποτα μέχρι να ανοίξετε τη λίστα των μοντέλων."
+
+#: src/project_models.py
+msgid "It was not so when you chose it."
+msgstr "Δεν ήταν έτσι όταν το επιλέξατε."
+
+#: src/project_models.py
+msgid "It was not so when the last message was sent."
+msgstr "Δεν ήταν έτσι όταν στάλθηκε το τελευταίο μήνυμα."
+
+#: src/engine/project_defaults.py
+#, python-brace-format
+msgid "{host} was changed while you were asked, so the project’s default was not changed."
+msgstr "Το {host} άλλαξε ενώ σας γινόταν η ερώτηση, γι’ αυτό η προεπιλογή του έργου δεν άλλαξε."
+
+#: src/project_models.py
+#, python-brace-format
+msgid "In place of {model} on {host}."
+msgstr "Στη θέση του {model} στο {host}."
+
+#: src/project_models.py
+#, python-brace-format
+msgid "In place of the same model at {address}."
+msgstr "Στη θέση του ίδιου μοντέλου στη διεύθυνση {address}."
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Agent: {name}, with {n} change"
+msgid_plural "Agent: {name}, with {n} changes"
+msgstr[0] "Πράκτορας: {name}, με {n} αλλαγή"
+msgstr[1] "Πράκτορας: {name}, με {n} αλλαγές"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Model for chats: {model} on {host}"
+msgstr "Μοντέλο για συνομιλίες: {model} στο {host}"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Model for decisions: {model} on {host}"
+msgstr "Μοντέλο για αποφάσεις: {model} στο {host}"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Model for images: {model} on {host}"
+msgstr "Μοντέλο για εικόνες: {model} στο {host}"
+
+#: src/widgets/project_defaults.py
+msgid "Keep My Settings"
+msgstr "Διατήρηση των ρυθμίσεών μου"
+
+#: src/widgets/project_defaults.py
+msgid "Use the Project’s"
+msgstr "Χρήση αυτών του έργου"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Agent: {name}"
+msgstr "Πράκτορας: {name}"
+
+#: src/widgets/project_defaults.py
+msgid "The project has this already, and it is replaced. Sessions made from it stay as they are."
+msgstr "Το έργο το έχει ήδη, και αντικαθίσταται. Οι συνεδρίες που έγιναν από αυτό μένουν ως έχουν."
+
+#: src/widgets/project_defaults.py
+msgid "A new chat of this project has them in its system prompt. A new agent is sent them after Your Instructions. Sessions there are already stay as they are."
+msgstr "Μια νέα συνομιλία αυτού του έργου τις έχει στις οδηγίες συστήματός της. Σε έναν νέο πράκτορα αποστέλλονται μετά το «Οι οδηγίες σας». Οι υπάρχουσες συνεδρίες μένουν ως έχουν."
+
+#: src/widgets/project_defaults.py
+msgid "Instructions: none"
+msgstr "Οδηγίες: καμία"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Use the settings of “{project}”?"
+msgstr "Χρήση των ρυθμίσεων του «{project}»;"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Replace the Default of “{project}”?"
+msgstr "Αντικατάσταση της προεπιλογής του «{project}»;"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Saved as the default of “{project}”"
+msgstr "Αποθηκεύτηκε ως προεπιλογή του «{project}»"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Instructions: {text}"
+msgstr "Οδηγίες: {text}"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Removed from {project}"
+msgstr "Αφαιρέθηκε από το {project}"
+
+#: src/widgets/project_page.py
+msgctxt "project"
+msgid "New"
+msgstr "Νέο"
+
+#: src/widgets/project_button.py
+#, python-brace-format
+msgid "“{project}” was deleted. This draft is in no project now."
+msgstr "Το «{project}» διαγράφηκε. Αυτό το πρόχειρο δεν ανήκει πλέον σε έργο."
+
+#: src/widgets/project_button.py
+msgid "The project was deleted. This draft is in no project now."
+msgstr "Το έργο διαγράφηκε. Αυτό το πρόχειρο δεν ανήκει πλέον σε έργο."
+
+#: src/widgets/session_moves.py
+msgid "The draft changed meanwhile and was not moved."
+msgstr "Το πρόχειρο άλλαξε στο μεταξύ και δεν μετακινήθηκε."
+
+#: src/widgets/session_moves.py
+msgid "The draft was sent or discarded meanwhile and was not moved."
+msgstr "Το πρόχειρο στάλθηκε ή απορρίφθηκε στο μεταξύ και δεν μετακινήθηκε."
+
+#: src/widgets/what_is_sent.py
+msgid "Part of Tureen; not changed here"
+msgstr "Μέρος του Tureen· δεν αλλάζει εδώ"
+
+#: src/widgets/what_is_sent.py
+msgid "Tureen’s Rules for Tools"
+msgstr "Οι κανόνες του Tureen για τα εργαλεία"
+
+#: src/widgets/what_is_sent.py
+msgid "Tureen’s words and the text under Delegating"
+msgstr "Τα λόγια του Tureen και το κείμενο στην ενότητα «Ανάθεση»"
+
+#: src/widgets/what_is_sent.py
+msgid "Roles and Models"
+msgstr "Ρόλοι και μοντέλα"
+
+#: src/widgets/what_is_sent.py
+msgid "The roles’ models and those a call may name"
+msgstr "Τα μοντέλα των ρόλων και όσα μπορεί να ονομάσει μια κλήση"
+
+#: src/widgets/what_is_sent.py
+msgid "From the folder the agent works in"
+msgstr "Από τον φάκελο στον οποίο εργάζεται ο πράκτορας"
+
+#: src/widgets/what_is_sent.py
+msgid "The Folder’s Rules"
+msgstr "Οι κανόνες του φακέλου"
+
+#: src/widgets/what_is_sent.py
+msgid "A file of the working folder"
+msgstr "Ένα αρχείο του φακέλου εργασίας"
+
+#: src/widgets/what_is_sent.py
+msgid "From Preferences, for every agent"
+msgstr "Από τις Προτιμήσεις, για κάθε πράκτορα"
+
+#: src/widgets/what_is_sent.py
+msgid "Taken from the project as the session began"
+msgstr "Λήφθηκαν από το έργο όταν ξεκίνησε η συνεδρία"
+
+#: src/widgets/what_is_sent.py
+msgid "Kept from earlier sessions"
+msgstr "Διατηρήθηκαν από προηγούμενες συνεδρίες"
+
+#: src/widgets/what_is_sent.py
+msgid "Show Memory"
+msgstr "Εμφάνιση μνήμης"
+
+#: src/widgets/what_is_sent.py
+msgid "The Project’s Collections"
+msgstr "Οι συλλογές του έργου"
+
+#: src/widgets/what_is_sent.py
+msgid "Their names, from the project"
+msgstr "Τα ονόματά τους, από το έργο"
+
+#: src/widgets/what_is_sent.py
+msgid "The skills the run is offered"
+msgstr "Οι δεξιότητες που προσφέρονται στην εκτέλεση"
+
+#: src/widgets/what_is_sent.py
+msgid "Until the plan is approved"
+msgstr "Μέχρι να εγκριθεί το σχέδιο"
+
+#: src/widgets/what_is_sent.py
+msgid "The Agent’s Instructions"
+msgstr "Οι οδηγίες του πράκτορα"
+
+#: src/widgets/what_is_sent.py
+msgid "This session’s own, or the default"
+msgstr "Οι δικές της συνεδρίας ή οι προεπιλεγμένες"
+
+#: src/widgets/what_is_sent.py
+msgid "A run asks before it reads this file."
+msgstr "Μια εκτέλεση ρωτά πριν διαβάσει αυτό το αρχείο."
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "about {n} tokens"
+msgstr "περίπου {n} token"
+
+#: src/widgets/what_is_sent.py
+msgid "What Is Sent"
+msgstr "Τι αποστέλλεται"
+
+#: src/widgets/what_is_sent.py
+msgid "Last Request Sent"
+msgstr "Τελευταίο αίτημα που στάλθηκε"
+
+#: src/widgets/what_is_sent.py
+msgid "Preview Next Request"
+msgstr "Προεπισκόπηση επόμενου αιτήματος"
+
+#: src/widgets/what_is_sent.py
+msgid "The tools’ definitions, the conversation and what tools gave back take context too. They are not shown here."
+msgstr "Οι ορισμοί των εργαλείων, η συνομιλία και όσα επέστρεψαν τα εργαλεία καταλαμβάνουν επίσης πλαίσιο. Δεν εμφανίζονται εδώ."
+
+#: src/widgets/what_is_sent.py
+msgid "No request was sent yet."
+msgstr "Δεν έχει σταλεί ακόμη κανένα αίτημα."
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "Earlier: planning, {time}"
+msgstr "Προηγούμενο: στον σχεδιασμό, {time}"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "Earlier: at work, {time}"
+msgstr "Προηγούμενο: στην εργασία, {time}"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "A run would not begin now: {0}"
+msgstr "Μια εκτέλεση δεν θα ξεκινούσε τώρα: {0}"
+
+#: src/widgets/what_is_sent.py
+msgid "Last request unavailable"
+msgstr "Το τελευταίο αίτημα δεν είναι διαθέσιμο"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "Sent to {model} on {time}, while planning. Its instructions could not be stored."
+msgstr "Στάλθηκε στο {model} στις {time}, κατά τον σχεδιασμό. Οι οδηγίες του δεν ήταν δυνατό να αποθηκευτούν."
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "Sent to {model} on {time}, at work. Its instructions could not be stored."
+msgstr "Στάλθηκε στο {model} στις {time}, κατά την εργασία. Οι οδηγίες του δεν ήταν δυνατό να αποθηκευτούν."
+
+#: src/widgets/what_is_sent.py
+msgid "The instructions of this run were not kept."
+msgstr "Οι οδηγίες αυτής της εκτέλεσης δεν διατηρήθηκαν."
+
+#: src/widgets/what_is_sent.py
+msgid "What the next run would begin with, under the settings as they are now."
+msgstr "Με τι θα ξεκινούσε η επόμενη εκτέλεση, με τις ρυθμίσεις όπως είναι τώρα."
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "Sent to {model} since {time}, while planning"
+msgstr "Στέλνεται στο {model} από τις {time}, κατά τον σχεδιασμό"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "Sent to {model} since {time}, at work"
+msgstr "Στέλνεται στο {model} από τις {time}, κατά την εργασία"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "A run asks before it begins: {0}"
+msgstr "Μια εκτέλεση ρωτά πριν ξεκινήσει: {0}"
+
+#: src/widgets/what_is_sent.py
+msgid "Made without asking the host for the model’s details. Refresh asks it."
+msgstr "Έγινε χωρίς να ερωτηθεί ο διακομιστής για τις λεπτομέρειες του μοντέλου. Η Ανανέωση τον ρωτά."
+
+#: src/widgets/what_is_sent.py
+msgid "A run asks before it offers this folder’s skills. They are not in this preview."
+msgstr "Μια εκτέλεση ρωτά πριν προσφέρει τις δεξιότητες αυτού του φακέλου. Δεν περιλαμβάνονται σε αυτή την προεπισκόπηση."

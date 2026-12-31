@@ -19,7 +19,8 @@ no time a thing was added, used or tested; no capability of a host's type. A ses
 the saved agents outside clients may start by theirs, and `mcp_server.collections` the collections shared with them. The
 file carries no agent and no collection, so each is taken where what it names is and refused in words on another
 computer, or once one is gone (`Engine._set_checked`), whatever else the file changes. A setting, a rule, an allowed model
-or a binding whose host or server is no longer there is left out, as it names nothing.
+or a binding whose host or server is no longer there is left out, as it names nothing. So is every approval
+rule of a project (`rule_store`): the file carries no project, and as one for everywhere it would allow more than was said.
 
 **A secret is never written.** `SECRET`, `{"secret": true}`, stands in its place, as a server's row holds one: a host's
 key (`apiKey`), a server's secret header or environment value or its client secret, a folder's secret environment value. An address that

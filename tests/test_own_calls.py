@@ -77,7 +77,8 @@ SOME = {
     'settings/import': {'artifactId': '00000000-0000-4000-8000-000000000000', 'filename': 'tureen-settings.json'},
     'settings/imports': {}, 'settings/confirmImport': {'importId': 'x', 'accept': []},
     'runs/outline': {'taskId': 'none'},
-    'rules/list': {}, 'rules/delete': {'id': '999'}, 'tools/list': {}, 'diagrams/draw': {'source': 'pie', 'scheme': 'light'},
+    'runs/instructions': {'contextId': 'x'}, 'runs/instructionsPreview': {'message': {}, 'metadata': {}},
+    'rules/list': {}, 'rules/delete': {'id': '999'}, 'rules/addNever': {'project': 'x', 'from': {'rule': '999'}}, 'tools/list': {}, 'diagrams/draw': {'source': 'pie', 'scheme': 'light'},
     # For every session, so the window's alone (`test_role_calls` has a session's own).
     'roles/list': {}, 'roles/set': {'name': 'writer', 'hostId': 'x', 'model': 'm'}, 'roles/clear': {'name': 'poet'},
     'allowedModels/list': {}, 'allowedModels/set': {'models': [{'hostId': 'x', 'model': None}]},
@@ -89,6 +90,11 @@ SOME = {
     'agents/import': {'document': {}},
     # What outside clients may start (`test_agent_allowance` makes it work).
     'agents/forClients': {},
+    # Projects (`test_project_calls` makes them work): one with no name, and none of this id.
+    'projects/list': {}, 'projects/get': {'id': 'x'}, 'projects/put': {}, 'projects/delete': {'id': 'x'},
+    'projects/usedFolders': {}, 'sessions/seen': {'contextId': 'x'}, 'sessions/attention': {},
+    'sessions/moveEffects': {'contextId': 'x', 'projectId': None}, 'projects/fromFolders': {'folders': [{'folder': '/nowhere', 'name': ''}]},
+    'projects/overview': {'id': 'x'}, 'projects/repository': {'id': 'x'},
     # Skills outside a project (`test_skill_calls` makes them work): none of this name in the run's own home folder.
     'skills/list': {'folder': '/nowhere'}, 'skills/get': {'place': 'agents', 'name': 'x'},
     'skills/update': {'place': 'agents', 'name': 'x', 'on': True},
@@ -116,7 +122,7 @@ SOME = {
     # Signing in (`test_mcp_sign_in_calls` makes them work).
     'servers/signIn': {'id': 'x'}, 'servers/giveUpSignIn': {'id': 'x'}, 'servers/signOut': {'id': 'x'},
     'folders/list': {}, 'folders/add': {'path': '/'}, 'folders/update': {'id': 'x', 'trust': 'ask'},
-    'folders/remove': {'id': 'x'},
+    'folders/remove': {'id': 'x'}, 'folders/workers': {'folder': '/nowhere'},
     # The Flatpak's workspace (`test_flatpak_workspace` makes them work): there is none natively.
     'workspace/files': {}, 'workspace/export': {'folder': '/'},
     # What the file tools changed (`test_os_write` makes them work): no change of this id.
@@ -156,19 +162,21 @@ WRITES = {'plans/prepare', 'plans/answer', 'sessions/update', 'sessions/clearPla
           'agents/import', 'skills/update', 'skills/remove', 'skills/unpack', 'skills/fetch', 'skills/check', 'skills/preview',
           'skills/install', 'skills/discard', 'skillsmp/search', 'modelSettings/set',
           'changes/revert',  # the window's and the person's terminal's (`tureen revert`, WP-377)
+          'projects/repository',  # it writes nothing, but runs a program (WP-441)
           'notes/list'}  # the list writes nothing, and is the person's: no command an agent runs is given it
 WINDOW_CALLS = {'hosts/status', 'hosts/signIn', 'hosts/finishSignIn',
                 'hosts/giveUpSignIn', 'hosts/signOut', 'hosts/reviewUsage', 'hosts/planUse', 'plans/ending',
                 'sessions/deleteAll', 'sessions/countTokens', 'hosts/address', 'hosts/add', 'hosts/update', 'hosts/delete', 'models/delete',
-                'settings/set', 'settings/clear', 'rules/delete', 'documents/fetch', 'notices/get', 'notices/settle', 'notices/answer', 'storage/retry',
+                'settings/set', 'settings/clear', 'rules/delete', 'rules/addNever', 'documents/fetch', 'notices/get', 'notices/settle', 'notices/answer', 'storage/retry',
                 'servers/add', 'servers/update', 'servers/remove', 'servers/test', 'servers/accept', 'servers/setTool',
                 'servers/log', 'servers/resources', 'servers/readResource', 'servers/prompts',
                 'servers/getPrompt', 'servers/completePrompt', 'servers/signIn', 'servers/giveUpSignIn',
                 'servers/signOut',
-                'folders/add', 'folders/update', 'folders/remove',
+                'folders/add', 'folders/update', 'folders/remove', 'folders/workers',
                 'notes/add', 'notes/change', 'notes/forget', 'notes/forgetAll',
                 'workspace/files', 'workspace/export', 'settings/imports', 'settings/confirmImport', 'agents/put',
-                'agents/forClients',
+                'sessions/seen', 'sessions/attention', 'sessions/moveEffects', 'runs/instructions', 'runs/instructionsPreview',
+                'agents/forClients', 'projects/put', 'projects/delete', 'projects/usedFolders', 'projects/fromFolders',
                 'skillsmp/setToken'}
 # These write, and for every session (no `contextId`) only the window may make them; a session's own, any writer.
 WINDOW_UNLESS_OWN = {'roles/set', 'roles/clear', 'allowedModels/set'}
@@ -601,13 +609,13 @@ class RuleCallTests(OwnCase):
         self.assertEqual(found, [
             {'id': str(self.tool), 'kind': 'tool', 'effect': 'allow', 'profile': '', 'tool': 'generate_text',
              'hostId': 'a41d', 'model': 'qwen3', 'addedBy': 'approval', 'addedRef': 'run-1', 'addedProfile': 'tab',
-             'addedAt': '1970-01-01T00:16:40.000Z', 'lastUsedAt': '1970-01-01T00:16:43.500Z'},
+             'addedAt': '1970-01-01T00:16:40.000Z', 'lastUsedAt': '1970-01-01T00:16:43.500Z', 'projectId': None},
             {'id': str(self.site), 'kind': 'site', 'effect': 'deny', 'profile': '', 'tool': 'fetch_url',
              'site': 'example.org', 'addedBy': 'approval', 'addedRef': None, 'addedProfile': None,
-             'addedAt': '1970-01-01T00:16:41.000Z', 'lastUsedAt': None},
+             'addedAt': '1970-01-01T00:16:41.000Z', 'lastUsedAt': None, 'projectId': None},
             {'id': str(self.free), 'kind': 'tool', 'effect': 'allow', 'profile': 'mcp', 'tool': 'list_models',
              'hostId': None, 'model': None, 'addedBy': 'import', 'addedRef': 'rules.json', 'addedProfile': None,
-             'addedAt': '1970-01-01T00:16:42.000Z', 'lastUsedAt': None}])
+             'addedAt': '1970-01-01T00:16:42.000Z', 'lastUsedAt': None, 'projectId': None}])
         self.assertEqual(self.call('list_rules'), {'rules': found})
         self.assertEqual(self.call('list_rules', {'kind': 'site'})['rules'], [found[1]])
         self.assertEqual(self.call('list_rules', {'profile': 'mcp'})['rules'], [found[2]])

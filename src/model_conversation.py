@@ -24,6 +24,7 @@ from .engine import events as ev
 from .engine import reader as rd
 from .engine import records as rec
 from .engine.run import Paused, RunKind, Stopped
+from .project_models import NotAgreed
 from .providers import ProviderError, RequestCancelled, carried_for, public_url, validate_url
 from .records import METRIC_KEYS, ModelTarget, RequestSettings, ViewState, WireOptions
 
@@ -58,9 +59,10 @@ def label(participant):
 
 # The checks.
 
-def validate_participants(context, participants, cancel):
+def validate_participants(context, participants, cancel, led=None):
     """Resolve two RequestSettings to their hosts; return them with their connections. ValueError (ProviderError
-    for a host's address that is not one, or a host that cannot say) says what has to change first.
+    for a host's address that is not one, or a host that cannot say) says what has to change first. `led` is as
+    `comparison.check_targets` has it.
 
     Asks each host for its models, so it is called off the main loop; RequestCancelled once `cancel` is."""
     if len(participants) != 2:
@@ -73,6 +75,9 @@ def validate_participants(context, participants, cancel):
         host = context.storage.get_host(target.host_id) if target else None
         if host is None or not target.model:
             raise ValueError(_('Select an available model before sending.'))
+        refused = led(host, target.model) if led is not None else None
+        if refused is not None:
+            raise NotAgreed(refused)
         destination = validate_url(host['hostname'])
         # As the window was given the address: without a user or password in it.
         if target.url and public_url(target.url) != public_url(destination):
@@ -155,16 +160,17 @@ def names_of(record):
             enumerate(record.get('participants') or [])]
 
 
-def request_message(prompt, context_id=None, message_id=None, draft=None):
-    """The message that opens a conversation; `draft` is the (id, revision) of the draft it was written in."""
+def request_message(prompt, context_id=None, message_id=None, draft=None, project_id=None):
+    """The message that opens a conversation; `draft` is the (id, revision) of the draft it was written in,
+    `project_id` the project the session it makes is put in."""
     return rec.message(message_id or str(uuid.uuid4()), rec.ROLE_USER, [rec.text_part(prompt)], context_id=context_id,
-                       metadata=rec.draft_metadata(*draft) if draft else None)
+                       metadata=rec.start_metadata(draft, project_id=project_id))
 
 
-def send_params(participants, rounds, prompt, context_id=None, draft=None, editor=None):
+def send_params(participants, rounds, prompt, context_id=None, draft=None, editor=None, project_id=None):
     """`SendMessage` params that start a conversation in the session `context_id`, or in a new one; the run
     consumes the draft (id, revision) `draft` names."""
-    return rec.send_params(request_message(prompt, context_id, draft=draft),
+    return rec.send_params(request_message(prompt, context_id, draft=draft, project_id=project_id),
                            request_record(participants, rounds, editor))
 
 
@@ -444,13 +450,14 @@ class ConversationKind(RunKind):
         cancel = Gio.Cancellable()
         context.on_cancel(cancel)
         try:
-            participants, connections = validate_participants(self.app, participants_of(record), cancel)
+            participants, connections = validate_participants(self.app, participants_of(record), cancel, context.led)
         except RequestCancelled:
             context.check()
             return context.fail(_('Stopped'), 'cancelled')
         except (ValueError, ProviderError) as exc:
             error = str(exc) or _('Error occurred.')
-            if context.first and not record.get('continues'):
+            # A model that is not what the run was sent for is asked about as the conversation is continued, never here.
+            if context.first and not record.get('continues') or isinstance(exc, NotAgreed):
                 return context.fail(error)
             # Once the conversation has begun, a host that cannot be had now is asked again, as a failed turn is.
             return self._retry(context, said, error)

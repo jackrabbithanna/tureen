@@ -1273,13 +1273,14 @@ class RecipeViewTests(AgentCase):
             pump_until(lambda: not tab.revert_all_button.get_mapped(), timeout=WAIT)
 
     def test_a_recipe_s_tab_folds_to_run_s_row_which_says_the_recipe_and_its_folder_and_run_folds_it(self):
-        """WP-269 in recipe mode: the fold's button starts the row that holds Run; folded, that row alone shows, with
+        """WP-269 in recipe mode: the fold's button is in the row that holds Run, after the project (WP-434); folded, that row alone shows, with
         the recipe's name and the working folder; Run folds it once the engine has the run, and its end leaves it
         so."""
         self.grant(1)
         self.recipe('Short', 1, preset='agent')
         window, tab = self.laid('Short')
-        self.assertIs(tab.line.get_first_child(), tab.fold_button)
+        self.assertIs(tab.line.get_first_child(), tab.project)
+        self.assertIs(tab.project.get_next_sibling(), tab.fold_button)
         self.assertIs(tab.run_button.get_parent(), tab.line)
         self.assertIs(tab.line.get_parent(), tab.editor)
         self.click(tab.fold_button)

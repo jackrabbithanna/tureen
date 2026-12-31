@@ -19,6 +19,7 @@ from src.widgets.note_rows import NoteDialog
 from src.window_state import PANE_LEAST
 from test_agent_view import made
 from test_chat_view import WAIT, answer, calls
+from test_memory import place
 from test_skills_page import SkillsCase
 from test_ui import pump_until
 
@@ -53,8 +54,8 @@ class SectionCase(SkillsCase):
             os.makedirs(path, exist_ok=True)
             self.runtime.engine.add_folder({'path': path, 'trust': 'ask'})
 
-    def note(self, words, folder=None, author=PERSON, at=None):
-        return str(self.notes.add(words, folder, author, at=at)['id'])
+    def note(self, words, folder=None, author=PERSON, at=None, project=None):
+        return str(self.notes.add(words, place(folder, project), author, at=at)['id'])
 
     def noted(self):
         """The two folders granted and each with a note, and one for everywhere."""
@@ -234,13 +235,13 @@ class ChangeTests(SectionCase):
         tab = self.tab()
         self.shows(tab, ('Everywhere', False, []))
         dialog = self.edited(tab, tab.folder_notes.add)
-        self.assertIsNone(dialog.folder())
+        self.assertIsNone(dialog.belongs())
         dialog.force_close()
         tab.folders.set_values(inside, [])
         tab.folders.emit('changed')
         self.shows(tab, (self.work, True, []), ('Everywhere', False, []))
         dialog = self.edited(tab, tab.folder_notes.add)
-        self.assertEqual((dialog.folder(), dialog.places), (self.work, [None, *sorted((self.work, self.other))]))
+        self.assertEqual((dialog.belongs(), dialog.places), (self.work, [None, *sorted((self.work, self.other))]))
         self.saved(dialog, 'Use make.')
         self.shows(tab, (self.work, True, ['Use make.']), ('Everywhere', False, []))
         self.assertTrue(self.parts(tab, 'Use make.')['origin'].get_text().startswith('By you · '))
@@ -295,7 +296,7 @@ class ChangeTests(SectionCase):
         tab.folder_notes.groups[self.work]['forget_all'].emit('clicked')
         every = self.asked.pop()
         self.assertEqual(every.get_heading(), f'Forget all 2 notes for {self.work}?')
-        self.notes.change(note, 'One.', 'An agent’s.', AGENT)
+        self.notes.change(note, place(self.work), 'One.', 'An agent’s.', AGENT)
         self.shows(tab, (self.work, True, ['An agent’s.', 'Two.']), everywhere)
         dialog.field.get_buffer().set_text('Mine.')
         dialog.save.emit('clicked')

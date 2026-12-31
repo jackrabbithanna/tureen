@@ -98,12 +98,13 @@ import uuid
 from gettext import gettext as _, ngettext
 from typing import Any, Callable, NamedTuple, Optional, Protocol
 
+from .. import project_models
 from ..engine import events as ev
 from ..engine import names
 from ..engine import records as rec
 from ..engine.client import HOLD_SECONDS, CallTimedOut
 from ..engine.connection import ConnectionClosed
-from ..engine.errors import EngineError, TaskGenerationMismatchError, TaskNotCancelableError, TaskNotFoundError
+from ..engine.errors import EngineError, ProjectModelsError, TaskGenerationMismatchError, TaskNotCancelableError, TaskNotFoundError
 from ..engine.feed import STOPPED, UNCLOSED
 from ..engine.reader import Follower, RunReader
 from . import chatgpt, statuses
@@ -391,15 +392,23 @@ def skill_words(facts: dict) -> Optional[str]:
     return None
 
 
-def ran_words(name, arguments, facts) -> Optional[str]:
+def ran_words(name, arguments, facts, titled: Optional[Callable[[str], Optional[str]]] = None) -> Optional[str]:
     """An OS tool's step on one line, as a run's steps and `tureen history` say it (step 7, WP-184): a file's
     change, its path and its counts (a picture's path alone); a command, the skill whose file it names and
-    how it ended; a git operation, and how it ended; and a call of a tool of skills (`skill_words`). `arguments` are the call's (JSON text, or a dict), `facts` its result's (`ToolResult.facts`). None for any other call, or one whose
-    result says nothing of it (it failed before it ran). What came from the run is shown on one line, every mark and
+    how it ended; a git operation, and how it ended; a call of a tool of skills (`skill_words`); and why a file was not
+    written that is not what its agent last saw (`run_words.stale_words`, WP-440), the session known to have changed it by
+    its title now, `titled(session_id)`. `arguments` are the call's (JSON text, or a dict), `facts` its result's
+    (`ToolResult.facts`). None for any other call, or one whose result says nothing of it (it failed before it ran). What came from the run is shown on one line, every mark and
     control as its code point (`output.visible_line`)."""
     from ..rule_words import skill_file_words
     from .approver import counts_words, middle_cut
     facts = facts if isinstance(facts, dict) else {}
+    if name == DIAGRAM_TOOL or name in FILE_TOOLS:
+        from ..run_words import stale_session, stale_words
+        changer = stale_session(facts)
+        stale = stale_words(facts, titled(changer) if titled is not None and changer is not None else None)
+        if stale is not None:
+            return stale
     if name in SKILL_TOOLS:
         return skill_words(facts)
     if name == COMMAND_TOOL:  # only what the command it works with names of a skill (WP-301)
@@ -482,8 +491,10 @@ the step under way, and the call under way in
     a sub-agent's marked with its name. A version written of the session's plan document is a line, in the timeline's
     words (`run_words.plan_written_words`)."""
 
-    def __init__(self, output: Output, titles: dict, in_place: bool):
+    def __init__(self, output: Output, titles: dict, in_place: bool,
+                 titled: Optional[Callable[[str], Optional[str]]] = None):
         self.output, self.titles, self.in_place = output, titles, in_place
+        self.titled = titled  # another session's title as it is now (`ran_words`), None for one that is gone
         self.step: Optional[str] = None  # the words of the step under way
         self.lead: Optional[str] = None  # what its calls' lines begin with (`step_lead`)
         self.shown = 0                   # the cells of the line shown in place; 0 for none
@@ -512,7 +523,7 @@ the step under way, and the call under way in
             ours = (event.get('metadata') or {}).get(ev.TUREEN) or {}
             said = _('{0}: {1}').format(self._title(calls, event), ending_words({'ending': ours.get('ending')}))
             name, arguments = calls.get(event.get('toolCallId'), ['', ''])
-            ran = ran_words(name, arguments, ours.get('facts'))
+            ran = ran_words(name, arguments, ours.get('facts'), self.titled)
             self._say(self._lead(f'{said} · {ran}' if ran else said))
             if self.in_place and self.step is not None:
                 self._place(self.step)
@@ -558,7 +569,7 @@ the step under way, and the call under way in
             ending = ending_words({'ending': ours(event).get('ending')})
             said = _('{0}: {1}').format(self._title(calls, event), ending)
             call, arguments = calls.get(event.get('toolCallId'), ['', ''])
-            ran = ran_words(call, arguments, ours(event).get('facts'))
+            ran = ran_words(call, arguments, ours(event).get('facts'), self.titled)
             said = f'{said} · {ran}' if ran else said
             self._agent_say(name, _('{0}: {1}').format(found[2], said) if found[2] else said)
         elif kind == ev.ACTIVITY_SNAPSHOT and event.get('activityType') == PLAN:
@@ -653,12 +664,14 @@ class Printer:
     ended asking (`question`). `wake` is called when the runner should look: a question, an ending, a fault."""
 
     def __init__(self, output: Output, options: Options, streams_answer: bool,
-                 wake: Optional[Callable[[], Any]] = None, titles: Optional[dict] = None):
+                 wake: Optional[Callable[[], Any]] = None, titles: Optional[dict] = None,
+                 titled: Optional[Callable[[str], Optional[str]]] = None):
         self.output, self.options, self.streams_answer = output, options, streams_answer
         self.private = False
         self.wake = wake or (lambda: None)
         # An agent's steps and calls as they come (`Steps`), with `titles`; never with --json, whose events hold them.
-        self.steps = Steps(output, titles, output.person) if titles is not None and not options.json else None
+        self.steps = (Steps(output, titles, output.person, titled) if titles is not None and not options.json
+                      else None)
         self.terminal = output.terminal  # standard output is a terminal: the answer is cleaned
         self.text: list = []          # the answer's text: the agent's messages
         self.closing: Optional[dict] = None  # the last RUN_FINISHED or RUN_ERROR
@@ -1042,7 +1055,10 @@ class Runner:
         self.named = named
         self.plans: Optional[chatgpt.Questions] = None
         self.unread = False  # the answer `named` names could not be read
-        self.printer = Printer(self.output, options, answer is None and named is None, self._poke, titles)
+        self.in_project = False  # the session it makes is in a project (`run`)
+        self.continued = False  # the session was there already (`run`)
+        self.printer = Printer(self.output, options, answer is None and named is None, self._poke, titles,
+                               self._titled)
         self.engine: Any = None
         self.task_id: Optional[str] = None
         self.signals: list = []  # the signals that came, in order: the handler's only work is to add to it
@@ -1064,6 +1080,11 @@ class Runner:
         self._wake_lock = threading.Lock()
         self._saved: dict = {}
         self._saved_fd: Optional[int] = None
+
+    def _titled(self, session_id: str) -> Optional[str]:
+        """Another session's title as it is now, on the follower's thread; None where it is gone, or not read in time."""
+        from .history import title_now
+        return title_now(self.engine, session_id)
 
     @property
     def refusal(self) -> Optional[Refusal]:
@@ -1243,17 +1264,22 @@ class Runner:
     # The run.
 
     def run(self, record: dict, parts: list, context_id: Optional[str] = None,
-            session_settings: Optional[dict] = None) -> int:
+            session_settings: Optional[dict] = None, project=None, model_named: bool = False) -> int:
         """Send the run and follow it; the exit status. `session_settings`, the settings the message gives the new
-        session it makes (`records.start_metadata`)."""
+        session it makes (`records.start_metadata`); `project`, the project it is made in and what that one's defaults kept of
+        its models (`in_project.Taken`), whose refusal is said in the command's words (`in_project.models_refused`). `model_named`, that
+        the person named the run's model in the command, of a session gone on with: it is used as its host is now."""
         if self._used:
             raise RuntimeError('A Runner runs one run')  # said before the message is made, which a second has none of
         message_id = str(uuid.uuid4())  # known before it is sent: the words of a send given up name it
         message = rec.message(message_id, rec.ROLE_USER, parts, context_id=context_id,
-                              metadata=rec.start_metadata(session_settings=session_settings))
+                              metadata=rec.start_metadata(session_settings=session_settings,
+                                                          project_id=project.id if project is not None else None))
         if record.get('kind') in ('agent', 'chat', 'recipe'):
             self.plans = chatgpt.Questions(self, record)
         params = rec.send_params(message, record)
+        params = project_models.with_metadata(params, rec.EXT, project.led if project is not None else None, named=model_named)
+        self.in_project, self.continued = project is not None, context_id is not None
         return self.follow(lambda engine: engine.send(params)['id'],
                            _('Stopped before Tureen’s background service answered: the run may have '
                              'started all the same, from the message {0}.').format(message_id),
@@ -1301,6 +1327,9 @@ class Runner:
             except (EngineError, ValueError) as error:
                 if context_id is not None:
                     session_refused(self.printer.say, error, context_id)
+                if self.in_project or self.continued:
+                    from .in_project import models_refused
+                    models_refused(self.printer.say, error, self.continued)
                 raise self.service.failure(error) from error
             self._react()  # a signal that came while the request was on its way stops the run now
             if self.task_id is None:
@@ -1554,6 +1583,10 @@ class Runner:
                     return  # another answer came first
             except ConnectionClosed:
                 return  # the service went, which the follower says
+            except ProjectModelsError as error:
+                self.printer.say(str(error))  # what changed, and that the window asks: a command says no yes
+                self._wait_for_window(asked)
+                return
             except (EngineError, ValueError) as error:
                 self.printer.say(not_yours_words() if not_yours(error) else str(error))
                 self.failed = True
@@ -1564,6 +1597,17 @@ class Runner:
             ANSWERS))
         self.failed = True
         self._cancel()
+
+    def _wait_for_window(self, asked: Asked):
+        """The run waits on for an answer in Tureen's window: wait with it, as `--ask-window` does, until it moves on or is stopped."""
+        from .approver import Window  # late: it imports this module
+        window = Window(self.output)
+        self.printer.moved_words = functools.partial(window.moved, asked)
+        try:
+            window.wait(asked)
+        finally:
+            self.printer.moved_words = None
+        self._react()
 
     def _documents(self, question: Question) -> dict:
         """The text of each version of the plan document the interrupts of `question` ask about, by its number, which the

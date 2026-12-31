@@ -32,15 +32,24 @@ folders or out, keep the old content, and the result says so. Calls of one reply
 another in their order (`executor`), so a second edit sees the first's result; so do the calls of the agents of one
 run (WP-260).
 
-**Agents in one folder** (step 10, WP-260). `edit` needs nothing more: its `old_text` is matched against the file as it
-is under the lock, so a passage another agent changed is not found, in words that say to read the file again. `write`
-replacing a file that exists, where the run has several agents and this one has read or changed the file before
-(`ToolContext.seen`), refuses where another agent's change of it was kept at or after the start of this one's latest
-`read`, `edit` or `write` of it (`OTHERS_CHANGED`), so that a file is not replaced whole from what was read before
-another changed it. A change made as this agent's call began counts as made after it: at worst the file is read once
-more. Not caught: a file this agent never read nor changed, which `write` replaces as before (the words to a
-child say to read a file before changing it), and a change another agent made with a command (`shell`, `git`), which
-is not kept in `file_changes`.
+**A file that changed since it was read** (step 23, WP-440; between the agents of one run since step 10, WP-260). `edit`
+needs nothing more: its `old_text` is matched against the file as it is under the lock, so a passage that changed is not
+found, in words that say to read the file again; it is never refused for a change elsewhere in the file, but where it began
+from something else than the agent last saw, its result keeps no look, so that the next `write` is refused until a `read`.
+`write` and `export_diagram` compare, under the lock and just before the
+file is replaced, what the path holds with what the agent whose call it is last saw there (`ToolContext.seen`: its latest
+`read`, `edit`, `write` or `export_diagram` of it, a `read` of the same reply not counted, since the model wrote the call
+before it had that result), by the hash of the whole content alone, never by a time, so that a file
+changed and changed back is written. Where the two differ nothing is written, kept or made, and the words tell the model to
+read the file again (`STALE_WORDS`): the file changed, by another agent of the run (`AGENT`), by another session
+(`SESSION`) or by nobody known (`CHANGED`); it was deleted (`DELETED`); or one was made where there was none (`MADE`).
+Whoever changed it: another session's tools or commands, the person's editor, a formatter, a checkout, and the agent's own
+command, which costs one more `read`. Who it was is known from the changes the file tools keep (`file_changes`), and the
+other session is named to a person alone: its id and its run's are in the error's facts (`types.STALE`), and no word the
+model reads says more than that there is one. Not caught: a file this agent never looked at, which is replaced as before (the
+words to a child say to read a file before changing it); a link pointed at another file since it was read, since a look is
+kept by the resolved path, so that the other file is one never looked at; and a program outside Tureen that writes between
+the comparison and the replacement. Each other call that ended well keeps what it left in the file as seen (`types.SAW`).
 
 **Kept** (`file_changes`): before a file is replaced, what it held (or that it did not exist) is kept with the run and
 the call, with a hash of what is written, so that the change can be put back: an artifact with no handle, which no
@@ -75,7 +84,7 @@ answered with what is wrong and nobody is asked about it. A question about it, a
 **The result** says what changed in counts of lines, then the diff (unified, three lines of context), or past its
 bounds the counts alone; the whole diff is kept as `text#n` (the result's artifact). A shrink or a delete-only edit is
 said in the result too. Its facts (`ToolResult.facts`, never a model's) give the file resolved and the counts, for a
-person's view of the step. Words a model reads are English and not translated."""
+person's view of the step, and what the file holds now (`types.SAW`). Words a model reads are English and not translated."""
 import difflib
 import logging
 import os
@@ -91,7 +100,7 @@ from ..knowledge import image_mime
 from . import files, paths
 from . import os as reading
 from .policy import EDIT_NO_MATCH, EDIT_TOOL
-from .types import WRITE, Preview, Risk, Tool, ToolContext, ToolError, ToolResult, how_to_read
+from .types import READ_FILE, STALE, WRITE, Look, Preview, Risk, Tool, ToolContext, ToolError, ToolResult, how_to_read, saw
 
 log = logging.getLogger(__name__)
 
@@ -119,10 +128,20 @@ NEAREST_SHOWN = 12
 NEAREST_LINES = 20_000
 NEAREST_CHARS = 400
 SHOWN_CHARS = 200
-# What `write` says where another agent of the run changed the file since this one read it (WP-260). Words a model
-# reads.
-OTHERS_CHANGED = ('{path} was changed by another agent of this run since you read it. Read it again, then make your '
-                  'change.')
+# Why `write` or `export_diagram` replaces nothing where the path does not hold what this agent last saw there, and what the
+# model reads of each (WP-260, WP-440; see the module).
+AGENT, SESSION, CHANGED, DELETED, MADE = 'agent', 'session', 'changed', 'deleted', 'made'
+_AGAIN = f'so nothing was written. Call {READ_FILE} on {{path}} now'
+_THEN = f'{_AGAIN}, then make your change to what it holds.'
+OTHERS_CHANGED = '{path} was changed by another agent of this run since you last read it, ' + _THEN
+STALE_WORDS = {
+    AGENT: OTHERS_CHANGED,
+    SESSION: '{path} was changed by another session since you last read it, ' + _THEN,
+    CHANGED: '{path} has changed since you last read it, ' + _THEN,
+    DELETED: '{path} was deleted since you last read it, ' + _AGAIN + ' to see that it is gone, then write the whole file '
+             'again if it is still needed.',
+    MADE: '{path} did not exist when you last looked and a file is there now, ' + _THEN,
+}
 # The warnings a change may carry (see the module).
 SHRINKS, ONLY_DELETES, HARD_LINKS, BINARY = 'shrinks', 'onlyDeletes', 'hardLinks', 'binary'
 # Why a change's lines are not shown: a file that holds secrets; a change too large to diff; a picture.
@@ -533,6 +552,14 @@ class _Failed(Exception):
         self.code = code
 
 
+class _Stale(_Failed):
+    """A file that is not what the agent last saw of it, so that it is not replaced; `facts` as `types.STALE` keeps them."""
+
+    def __init__(self, words: str, facts: dict):
+        super().__init__(words)
+        self.facts = facts
+
+
 class _FileTool(Tool):
     """What `write` and `edit` share: the risk on one path, the question's preview, and the change, kept first.
     `changes` is the store that keeps what a file held (`file_changes.FileChangeDatabase`), `submit(job)` runs one of
@@ -668,16 +695,19 @@ class _FileTool(Tool):
         except _Failed as exc:
             failed = reading._failed(reading._Failed(str(exc)), where, ctx)
             failed.code = exc.code
+            if isinstance(exc, _Stale):
+                failed.facts = {STALE: exc.facts}
             return failed
         except Stopped:
             return ToolResult(error=f'The call was stopped before {shown} was written: it is as it was.')
-        if isinstance(done, str):
-            return ToolResult(summary=done)
-        before, after, info, said = done
+        before, after, info, said, holds = done
+        seen = saw(where.path, holds)
+        if before == after:
+            return ToolResult(summary=f'{shown} already holds this content: nothing was written.', facts=seen or None)
         change = _changed(before, after, shown, info.st_nlink - 1 if info is not None else 0, said,
                           self.name == EDIT_TOOL, secret, header(where.path, reading._folders(ctx).working), self.picture)
         # For a person's view of the step (`tureen history`, a command's run, WP-184): which file, and how much.
-        facts = {'path': where.path, 'created': change.created}
+        facts = {'path': where.path, 'created': change.created, **seen}
         if change.counted:
             facts.update(added=change.added, removed=change.removed)
         if self.picture:
@@ -701,20 +731,27 @@ class _FileTool(Tool):
         raise NotImplementedError
 
     def _change(self, args: dict, ctx: ToolContext, where: paths.Where, shown: str, cancel: Any,
-                secret: bool) -> Any:
-        """Under the path's lock: read, work out, keep, then write. (what the file held, what it holds now, the old
-        stat, sentences on how), or the result's words when nothing changes; _Failed, Stopped. The diff is made
-        after, outside the lock."""
+                secret: bool) -> tuple:
+        """Under the path's lock: read, compare with what the agent last saw, work out, keep, then write. (what the file
+        held, what it holds now, the old stat, sentences on how, the hash of what it holds now as the agent's look at it, or
+        None for an `edit` that began from something else than it last saw); nothing is written where the first two are
+        the same. _Failed, Stopped. The diff is made after, outside the lock."""
+        look = ctx.seen(where.path) if ctx.seen is not None else None
+        edits = self.name == EDIT_TOOL
+        if not edits and look is not None and look.holds != files.NONE and _gone(where.path):  # before its folder is made anew
+            raise self._stale(ctx, where.path, files.NONE, look)
         parent, name = self._open(where)
         try:
             before, info = self._read(parent, name, shown)
-            if before is not None and self.name != EDIT_TOOL and self._changed_by_others(ctx, where.path):
-                raise _Failed(OTHERS_CHANGED.format(path=shown))
+            as_seen = look is None or files.holds(before) == look.holds
+            if not as_seen and look is not None and not edits:
+                raise self._stale(ctx, where.path, files.holds(before), look)
             after, said = self._plan(args, before, shown, secret, cancel, ctx.whole_lines)
+            holds = files.digest(after)
             if before == after:
-                return f'{shown} already holds this content: nothing was written.'
+                return before, after, info, said, holds if as_seen else None
             _stop(cancel)
-            kept = self._keep(ctx, where.path, before, info, after, secret)
+            kept = self._keep(ctx, where.path, before, info, after, holds, secret)
             try:
                 files.replace(parent, name, after, stat.S_IMODE(info.st_mode) if info is not None else None)
             except BaseException:
@@ -727,26 +764,24 @@ class _FileTool(Tool):
             raise _Failed(f'{shown} could not be written: {reading._why(exc)}. It is as it was.') from None
         finally:
             os.close(parent)
-        return before, after, info, said
+        return before, after, info, said, holds if as_seen else None
 
-    def _changed_by_others(self, ctx: ToolContext, path: str) -> bool:
-        """Whether another agent of the run changed the file at `path` since this one last read or changed it (see
-        the module): a change kept for it under another agent's call, made at or after the start of this agent's
-        latest `read`, `edit` or `write` of it (`ToolContext.seen`); False where this agent has none, or the run has
-        one agent. Not caught: a file this agent never read nor changed, which is replaced as before (the words to a
-        child say to read first); and a change another agent made with a command, which `file_changes` does not
-        keep."""
-        seen = ctx.seen(path) if ctx.seen is not None else None
-        if seen is None:
-            return False
-        since, mine = seen
-        return any(row['path'] == path and row['tool_call_id'] is not None and row['tool_call_id'] not in mine
-                   and row['changed_at'] >= since for row in self.changes.changes(run_id=ctx.run_id))
+    def _stale(self, ctx: ToolContext, path: str, now: str, look: Look) -> '_Stale':
+        """Why the file at `path`, which holds `now`, is not replaced: it is not what this agent last saw there (`look`).
+        Who changed it is known where a file tool did, in another agent's call of the run or in a run of another
+        session."""
+        by = self.changes.changed_by(path, look.at, look.holds, ctx.run_id, look.mine)
+        why = (DELETED if now == files.NONE else MADE if look.holds == files.NONE else CHANGED if by is None
+               else SESSION if by['another_session'] else AGENT)
+        facts = {'path': path, 'why': why}
+        if by is not None and by['another_session'] and why != DELETED:
+            facts.update(contextId=by['session_id'], runId=by['run_id'])
+        return _Stale(STALE_WORDS[why].format(path=reading._name(path)), facts)
 
-    def _keep(self, ctx: ToolContext, path: str, before: Optional[bytes], info: Any, after: bytes,
+    def _keep(self, ctx: ToolContext, path: str, before: Optional[bytes], info: Any, after: bytes, holds: str,
               secret: bool) -> int:
-        """Keep what the file holds and what is to be written, with the run and the call, before it is changed; the
-        change's id. _Failed when they cannot be kept: then nothing is written."""
+        """Keep what the file holds and what is to be written (of the hash `holds`), with the run and the call, before it
+        is changed; the change's id. _Failed when they cannot be kept: then nothing is written."""
         store = self.changes
         file = None
         try:
@@ -760,7 +795,7 @@ class _FileTool(Tool):
                 from None
         mode = stat.S_IMODE(info.st_mode) if info is not None else None
         try:
-            return self.submit(lambda: store.add(ctx.run_id, ctx.call_id, path, file, mode, files.digest(after),
+            return self.submit(lambda: store.add(ctx.run_id, ctx.call_id, path, file, mode, holds,
                                                  written=written, guarded=secret))
         except Exception:
             log.warning('The change of %s could not be kept', path, exc_info=True)
@@ -769,6 +804,17 @@ class _FileTool(Tool):
                     store.discard(each)
             raise _Failed(f'{reading._name(path)} was not changed: what it holds now could not be kept first.') \
                 from None
+
+
+def _gone(path: str) -> bool:
+    """Whether nothing is at the resolved `path`, its folder gone with it or not, looked for where Tureen opens it."""
+    try:
+        os.lstat(paths.seen(path))
+    except FileNotFoundError:
+        return True
+    except OSError:
+        pass
+    return False
 
 
 def _secret(path: str, where: paths.Where, ctx: ToolContext) -> bool:
@@ -1000,8 +1046,9 @@ def write_tools(changes: Any = None, submit: Optional[Callable] = None) -> list:
     return [Write(changes, submit), Edit(changes, submit), ExportDiagram(changes, submit)]
 
 
-__all__ = ['BINARY', 'BLANK_ENDS', 'DIFF_BYTES', 'DIFF_LINES', 'DIFF_MOST_BYTES', 'DIFF_MOST_LINES', 'EMPTY', 'EXACT',
-           'Edit', 'EditFailed', 'Edited', 'ExportDiagram', 'FAULTY', 'FILE_BYTES', 'HARD_LINKS', 'INDENT', 'KEEP_SECONDS', 'MARKDOWN',
+__all__ = ['AGENT', 'BINARY', 'BLANK_ENDS', 'CHANGED', 'DELETED', 'DIFF_BYTES', 'DIFF_LINES', 'DIFF_MOST_BYTES', 'DIFF_MOST_LINES', 'EMPTY', 'EXACT',
+           'Edit', 'EditFailed', 'Edited', 'ExportDiagram', 'FAULTY', 'FILE_BYTES', 'HARD_LINKS', 'INDENT', 'KEEP_SECONDS', 'MADE', 'MARKDOWN',
            'MEND_DIAGRAMS', 'MISSING', 'NONE_HERE', 'NOT_DRAWN',
-           'ONLY_DELETES', 'OTHERS_CHANGED', 'PICTURE', 'RUNGS', 'SAME', 'SECRET', 'SHRINKS', 'SHRINK_LINES', 'Stopped',
+           'ONLY_DELETES', 'OTHERS_CHANGED', 'PICTURE', 'RUNGS', 'SAME', 'SECRET', 'SESSION', 'SHRINKS', 'SHRINK_LINES',
+           'STALE_WORDS', 'Stopped',
            'TOO_LARGE', 'TWICE', 'Write', 'matched', 'write_tools']

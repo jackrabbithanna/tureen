@@ -21,11 +21,13 @@ the window never switches one on for a recipe. A tool the recipe needs (its `too
 session does not have on is said, and Run waits (`ready`); nothing here switches it on. The recipe's tools are shown
 under what it tightens only when they leave out a tool the session has."""
 import re
+from functools import partial
 from gettext import gettext as _
-from typing import Callable, Optional
+from typing import Any, Callable, Optional
 
 from gi.repository import Adw, GLib, Gtk, Pango
 
+from .. import project_models
 from ..agent import recipe as recipes
 from ..agent.recipe import form_words, roles_used, run_tools, type_words
 from ..agent.saving import read_number
@@ -247,17 +249,19 @@ class VariableRow:
 class RecipeForm(Gtk.Box):
     """See the module. `recipe` is a stored recipe as `recipes/get` gives it; `checked` what `recipes/check` found
     for its document (`{findings, tightens}`), or None. `call(work, then)` makes a call on a worker; `changed()` is
-    told when what Run needs changes."""
+    told when what Run needs changes; `look` is the tab's `host_look.HostLook`."""
 
     def __init__(self, engine, directory, call: Callable, recipe: dict, checked: Optional[dict],
-                 changed: Callable[[], None] = lambda: None) -> None:
+                 changed: Callable[[], None] = lambda: None, look: Any = None) -> None:
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        self.look = look
         self.engine, self.directory, self._call, self._told = engine, directory, call, changed
         self.recipe = recipe
         self.document = recipe['document']
         self.closed = False
         self.roles: Optional[list] = None  # as `roles/list` gives them, once read
         self.pickers: dict = {}  # a role's name -> its RolePicker
+        self.picked: dict = {}  # a role's name -> the model chosen for it here since the last run, with what its host was then (`drafts.roles_of`)
         name = Gtk.Label(label=plain(recipe.get('name') or self.document.get('name')), xalign=0, wrap=True,
                          wrap_mode=Pango.WrapMode.WORD_CHAR, css_classes=['title-3'])
         self.append(name)
@@ -386,12 +390,24 @@ class RecipeForm(Gtk.Box):
             else:
                 picker = RolePicker(self.directory, role['kind'], role['name'],
                                     self._binding_words(role.get('applies'), _('Default: {0} on {1}')))
+                picker.look, picker.place = self.look, {'role': role['name']}
+                picker.picked = partial(self._choice, role['name'])
                 picker.set_allowed(allowed)
-                picker.connect('changed', lambda *_args: self._roles_changed())
+                picker.connect('changed', lambda made, name=role['name']: self._picked(name, made.selection()))
                 self.pickers[role['name']] = picker
                 row.add_suffix(picker)
             rows.append(row)
         self.role_rows.set_rows(rows)
+        self._roles_changed()
+
+    def _choice(self, role: str) -> Optional[tuple]:
+        return self.picked.get(role)
+
+    def _picked(self, role: str, binding: Optional[tuple]) -> None:
+        self.picked.pop(role, None)
+        facts = project_models.seen(self.directory.host(binding[0])) if binding is not None else None
+        if binding is not None and facts is not None:
+            self.picked[role] = (*binding, facts)
         self._roles_changed()
 
     def _roles_changed(self) -> None:
@@ -420,6 +436,10 @@ class RecipeForm(Gtk.Box):
             chosen = picker.selection()
             made[name] = {'hostId': chosen[0], 'model': chosen[1]} if chosen else None
         return made
+
+    def sent(self, picked: dict) -> None:
+        """A run was taken with these choices for its roles: what it kept is what they are judged by from now on."""
+        self.picked = {role: each for role, each in self.picked.items() if picked.get(role) != each}
 
     # The values.
 

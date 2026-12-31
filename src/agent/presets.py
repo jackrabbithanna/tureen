@@ -23,7 +23,7 @@ light."""
 from dataclasses import dataclass
 from typing import Any, Optional
 
-from .. import flatpak
+from .. import flatpak, project_words
 from ..records import is_thinking
 from ..settings_registry import AGENT_PROMPT
 from ..skill_choice import reads as reads_skills
@@ -239,8 +239,8 @@ def memory_of(member: Any, agent: Any) -> Optional[dict]:
 def requested(settings: Any) -> dict:
     """What an agent session's settings (`sessions.settings`) name for its next run: `tools`, `system`, `thinking`,
     `speed` (`fast` alone: any other is Standard), `verbosity` (one of `VERBOSITIES` alone), `folder`,
-    `allowedFolders`, `agentRecipes`, `skills` and `memory` from their `request`, and `preset` where old data holds it, each when
-    it reads as the request record takes it; a session's request is not checked when it is written
+    `allowedFolders`, `agentRecipes`, `skills`, `memory` and `projectInstructions` from their `request`, and `preset` where old
+    data holds it, each when it reads as the request record takes it; a session's request is not checked when it is written
     (`settings_store.check_session`), so one that does not read is left out."""
     request = settings.get('request') if isinstance(settings, dict) else None
     if not isinstance(request, dict):
@@ -272,6 +272,8 @@ def requested(settings: Any) -> dict:
     memory = memory_of(request.get('memory'), settings.get('agent'))
     if memory is not None:
         found['memory'] = memory
+    if project_words.reads(request.get(project_words.FIELD)):
+        found[project_words.FIELD] = request[project_words.FIELD]
     return found
 
 

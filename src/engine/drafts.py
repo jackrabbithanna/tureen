@@ -7,10 +7,12 @@ from typing import Any, Optional
 
 from .. import history
 from ..artifact_ids import check_id
+from ..project_store import ProjectGone
 from ..run_store import DraftConflict, QuickSession, SessionGone
 from . import own
 from . import records as rec
 from .errors import DraftConflictError, SessionNotFoundError, invalid
+from .projects import refused
 
 
 def _conflict(exc: DraftConflict) -> DraftConflictError:
@@ -34,7 +36,8 @@ class DraftCalls(own.Part):
 
     def get_draft(self, params: Any) -> Optional[dict]:
         """`drafts/get`: the draft, its attachments in order (`artifactId`, `mediaType`, and a PDF's stored `pages`
-        where there are some); None for none."""
+        where there are some), and its own project (`projectId`, null for none and for a session's draft, which is in
+        the session's); None for none."""
         params = own.params('drafts/get', self._in(params))
         found = self.run_store.get_draft_row(params['id'])
         if found is None:
@@ -44,7 +47,7 @@ class DraftCalls(own.Part):
                  'attachments': [{'artifactId': artifact_id, 'mediaType': media_type,
                                   **({'pages': found['pages'][artifact_id]} if artifact_id in found['pages'] else {})}
                                  for artifact_id, media_type in found['attachments']],
-                 'updatedAt': rec.timestamp(found['updated_at'])}
+                 'updatedAt': rec.timestamp(found['updated_at']), 'projectId': found['project_id']}
         if found['session_id']:
             draft['contextId'] = found['session_id']
         return self._out(draft)
@@ -53,9 +56,14 @@ class DraftCalls(own.Part):
         """`drafts/save` `{draft}`: keep it, at its `revision`, naming its attachments by artifact id. Refused when
         a newer revision is kept (`DraftConflictError`) or its session is gone (`SessionNotFoundError`); an
         attachment it may not name (none, or another session's) is invalid, and so is a draft of a quick ask's
-        session, which keeps none."""
+        session, which keeps none. `projectId` is the project of a draft with no session (null or left out, none), an
+        archived one too: a draft names one that is there (`ProjectNotFoundError`), and with a `contextId` none (invalid:
+        it is in its session's)."""
         params = own.params('drafts/save', self._in(params))
         given = params['draft']
+        if given.get('projectId') is not None and 'contextId' in given:
+            raise invalid("draft/projectId: a session's draft is in its session's project and names none",
+                          ('draft', 'projectId'))
         attachments = given.get('attachments', [])
         for index, artifact_id in enumerate(attachments):
             try:
@@ -64,11 +72,14 @@ class DraftCalls(own.Part):
                 raise invalid(f'draft/attachments/{index}: not an artifact id', ('draft', 'attachments', index)) from None
         draft = {'id': given['id'], 'mode': given['mode'], 'session_id': given.get('contextId'),
                  'text': given.get('text', ''), 'settings': given.get('settings', {}),
-                 'targets': given.get('targets', []), 'revision': given['revision']}
+                 'targets': given.get('targets', []), 'revision': given['revision'],
+                 'project_id': given.get('projectId')}
         try:
             revision = self.write(lambda: self.run_store.save_named_draft(draft, attachments))
         except DraftConflict as exc:
             raise _conflict(exc) from None
+        except ProjectGone as exc:
+            raise refused(exc) from None
         except QuickSession:
             raise invalid("draft/contextId: a quick ask's session keeps no draft", ('draft', 'contextId')) from None
         except SessionGone:

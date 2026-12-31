@@ -193,7 +193,7 @@ def model_settings(arguments, service) -> int:
 # The settings file.
 
 def export_settings(arguments, service) -> int:
-    from ..import_words import no_secret_words
+    from ..import_words import no_secret_words, project_rules_words
     output = service.output
     target = None
     if arguments.to is not None:
@@ -220,6 +220,8 @@ def export_settings(arguments, service) -> int:
         return 128 + stopped.number
     output.say(_('Written: {0}').format(path))
     output.say(no_secret_words())
+    if made['projectRules']:
+        output.say(project_rules_words(made['projectRules']))
     return statuses.OK
 
 

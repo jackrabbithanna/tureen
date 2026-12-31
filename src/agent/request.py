@@ -36,11 +36,12 @@ def request_record(target: Optional[dict] = None, system: Optional[str] = None, 
 
 
 def request_message(prompt: str, context_id=None, message_id=None, draft: Optional[tuple] = None,
-                    session_settings: Optional[dict] = None) -> dict:
+                    session_settings: Optional[dict] = None, project_id: Optional[str] = None) -> dict:
     """The message that starts an agent's run: the task, in the user's words; `draft`, the (id, revision) of the
-    draft it was written in, which the run consumes; `session_settings`, the settings of the session it makes."""
+    draft it was written in, which the run consumes; `session_settings`, the settings of the session it makes,
+    and `project_id` the project it is put in."""
     return rec.message(message_id or str(uuid.uuid4()), rec.ROLE_USER, [rec.text_part(prompt)], context_id=context_id,
-                       metadata=rec.start_metadata(draft, session_settings))
+                       metadata=rec.start_metadata(draft, session_settings, project_id))
 
 
 def send_params(prompt: str, target: Optional[dict] = None, system: Optional[str] = None, thinking=None,
@@ -49,11 +50,13 @@ def send_params(prompt: str, target: Optional[dict] = None, system: Optional[str
                 folder: Optional[str] = None, allowed_folders: Optional[Iterable[str]] = None,
                 agent_recipes: Optional[Iterable[str]] = None, skills: Optional[dict] = None,
                 load_skills: Optional[Iterable[str]] = None, speed: Optional[str] = None,
-                verbosity: Optional[str] = None, memory: Optional[dict] = None) -> dict:
+                verbosity: Optional[str] = None, memory: Optional[dict] = None,
+                project_id: Optional[str] = None) -> dict:
     """`SendMessage` params that start an agent on `prompt` in the session `context_id`, or in a new one; one that
     makes its session may give it its settings (`session_settings`, as `sessions/update` takes them), the session
-    layer of its first run."""
-    return rec.send_params(request_message(prompt, context_id, draft=draft, session_settings=session_settings),
+    layer of its first run, and its project (`project_id`)."""
+    return rec.send_params(request_message(prompt, context_id, draft=draft, session_settings=session_settings,
+                                           project_id=project_id),
                            request_record(target, system, thinking, tools, folder, allowed_folders, agent_recipes,
                                           skills, load_skills, speed, verbosity, memory))
 
@@ -70,21 +73,22 @@ def recipe_record(recipe_id: Optional[str] = None, name: Optional[str] = None, d
 
 
 def recipe_message(files: Iterable[dict] = (), context_id=None, message_id=None,
-                   session_settings: Optional[dict] = None) -> dict:
+                   session_settings: Optional[dict] = None, project_id: Optional[str] = None) -> dict:
     """The message that starts a recipe's run: `files`, the parts its file variables name (`records.raw_part` or
     `url_part`, in order: the first is `attachment#1`). Its text is the daemon's to write (the recipe's name, or its
     prompt filled)."""
     return rec.message(message_id or str(uuid.uuid4()), rec.ROLE_USER, [rec.text_part(RECIPE), *files],
-                       context_id=context_id, metadata=rec.start_metadata(None, session_settings))
+                       context_id=context_id, metadata=rec.start_metadata(None, session_settings, project_id))
 
 
 def recipe_params(recipe_id: Optional[str] = None, name: Optional[str] = None, document: Optional[dict] = None,
                   values: Optional[dict] = None, files: Iterable[dict] = (), context_id=None,
                   session_settings: Optional[dict] = None, folder: Optional[str] = None,
-                  allowed_folders: Optional[Iterable[str]] = None) -> dict:
+                  allowed_folders: Optional[Iterable[str]] = None, project_id: Optional[str] = None) -> dict:
     """`SendMessage` params that run a recipe in the session `context_id`, or in a new agent's session; a recipe that
-    works in a folder in `folder`, with `allowed_folders` beside it."""
-    return rec.send_params(recipe_message(files, context_id, session_settings=session_settings),
+    works in a folder in `folder`, with `allowed_folders` beside it; a new session in the project
+    `project_id`."""
+    return rec.send_params(recipe_message(files, context_id, session_settings=session_settings, project_id=project_id),
                            recipe_record(recipe_id, name, document, values, folder, allowed_folders))
 
 

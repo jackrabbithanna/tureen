@@ -1,6 +1,6 @@
-"""The window's one copy of the engine's hosts and of the knowledge library's collections, and its one listener of
-the notices of hosts, models, settings and rules, jobs, collections, recipes, saved agents, outside MCP servers and the
-granted folders (`engine.own.CHANGES`), and of how the
+"""The window's one copy of the engine's hosts, of the knowledge library's collections and of the projects, and its one
+listener of the notices of hosts, models, settings and rules, jobs, collections, projects, recipes, saved agents, outside MCP
+servers and the granted folders (`engine.own.CHANGES`), and of how the
 daemon's MCP over HTTP is (`engine.attach.HTTP_CHANGED`, signal `http`), shared by every view.
 
 A view reads the hosts (`hosts`, `host`, `default`), the type each is (`type_of`, `capabilities`) and the
@@ -24,6 +24,11 @@ way: loaded with the hosts, and again on a worker for each `notifications/collec
 the views are told (`connect('knowledge', ...)`). A collection here is the record the views have always read, with
 `config_id`, `host_kind`, `chunk_size`, `ready` and `documents` and its times in seconds. A view waits for one of
 the library's jobs to end with `wait_job`.
+
+The projects (`projects`, `project`), each as `projects/list` gives it, are read the same way at each
+`notifications/projects/list_changed`, after which the views are told (`connect('projects', ...)`). Which was used last
+(`lastActiveAt`) moves with its sessions and no such notice: a view that orders by it asks for them again
+(`reload_projects`).
 
 The tools (`tools`, `tool`), as `tools/list` gives them (`name`, `title`, `description`, `inputSchema`, and for an
 outside MCP server's tool `outside`: its server's id and name, its own name, whether it is read-only), are read with
@@ -56,7 +61,7 @@ log = logging.getLogger(__name__)
 
 # Notices a view may follow by name, and what its callback is given.
 SIGNALS = ('command-plan', 'plan', 'hosts', 'models', 'settings', 'rules', 'roles', 'jobs', 'knowledge', 'storage', 'tools', 'recipes',
-           'agents', 'servers', 'http', 'folders', 'imports', 'skills', 'model_settings', 'messages', 'changes', 'notes')
+           'agents', 'servers', 'http', 'folders', 'imports', 'skills', 'model_settings', 'messages', 'changes', 'notes', 'projects')
 # The profiles whose allowed models the `roles` notice names once attached again (`settings_descriptors.PROFILES`).
 PROFILES = ('tab', 'cli', 'mcp', 'agent')
 # The `jobs` notice given once attached again (`restart`).
@@ -241,6 +246,8 @@ class Directory:
         self.collections: list = []
         self.configs: dict = {}  # id -> configuration
         self._library_reloading = self._library_again = False
+        self._put_projects([])
+        self._projects_reading = self._projects_again = False
         self.tools: Optional[list] = None
         self.tool_limit: Optional[int] = None
         self._tools_reading = self._tools_again = False
@@ -279,6 +286,7 @@ class Directory:
         """Fetch and put in place at once: before the window is made, on the thread that opened the engine."""
         self.apply(self.fetch())
         self.apply_library(self.engine.list_collections())
+        self._put_projects(self.engine.list_projects()['projects'])
         try:
             self.apply_tools(self.engine.list_tools(), limit=self._read_limit())
         except Exception:
@@ -318,6 +326,44 @@ class Directory:
                 listing = None  # the engine has gone; the window's loss of it is told elsewhere
             GLib.idle_add(fetched, listing)
         self.services.control.submit(work)
+
+    def _put_projects(self, projects: list):
+        self.projects, self._projects = projects, {project['id']: project for project in projects}
+
+    def reload_projects(self):
+        """Read the projects again on a worker, then put them in place and tell the views. One at a time; a notice during one
+        reads again after it (`projects_due`, while the views are told of the one before)."""
+        with self._lock:
+            if self._projects_reading:
+                self._projects_again = True
+                return
+            self._projects_reading, self._projects_again = True, False
+
+        def fetched(listing, error):
+            with self._lock:
+                self._projects_reading = False
+                again = self._projects_again
+            if listing is not None:
+                self._put_projects(listing['projects'])
+                self._emit('projects')
+            else:
+                log.info('The projects could not be read: %s', error)
+            if again:
+                self.reload_projects()
+        try:
+            self.call(self.engine.list_projects, fetched)
+        except RuntimeError:  # the workers were shut down as the application quit
+            with self._lock:
+                self._projects_reading = False
+
+    @property
+    def projects_due(self) -> bool:
+        """Whether the projects are being read, or read again next: `projects` may lack a change made just now."""
+        with self._lock:
+            return self._projects_reading or self._projects_again
+
+    def project(self, project_id) -> Optional[dict]:
+        return self._projects.get(project_id)
 
     def apply_tools(self, listing: dict, noticed=False, limit: Optional[int] = None):
         """Put the tools in place, and the most outside tools a run may have where it was read; the views are told
@@ -431,8 +477,8 @@ class Directory:
 
     def restart(self):
         """Follow the notices of a new connection, the last one's listener having ended with it, and read the hosts
-        and the library again: what changed while there was none was told to no one. So the views read again what
-        they show of the settings, the rules, the roles and the allowed models, the outside servers and the granted
+        and the library and the projects again: what changed while there was none was told to no one. So the views read again
+        what they show of the settings, the rules, the roles and the allowed models, the outside servers and the granted
         folders: each is told as if all of it had changed (step 2's row 20, WP-229)."""
         self.plan_questions.clear()
         self.plan_uses.clear()
@@ -442,6 +488,7 @@ class Directory:
         self.start()
         self.reload(noticed=True)
         self.reload_library()
+        self.reload_projects()
         self.reload_tools()
         # A job's notices were told to no one meanwhile, and a daemon that ended took its jobs with it: whoever
         # waits for one asks again.
@@ -485,6 +532,7 @@ class Directory:
         back, by this window or another.
         `notes` with nothing, when a note agents keep between sessions was kept, changed, moved or forgotten, by an agent, by
         this window or another.
+        `projects` with nothing, once the projects were read again (`reload_projects`).
         `model_settings` with a host's id and a model, when this window changed the model's own settings
         (`model_settings_changed`): the engine sends no notice of those.
         Once attached again, `settings`, `rules`, `roles`, `servers`, `folders`, `skills` and `notes` are told as if everything
@@ -541,6 +589,8 @@ class Directory:
             self._emit('recipes', params['recipeIds'])
         elif method == own.AGENTS_CHANGED:
             self._emit('agents', params['agentIds'])
+        elif method == own.PROJECTS_CHANGED:
+            self.reload_projects()
         elif method == own.SERVERS_CHANGED:
             self._emit('servers', params['serverIds'])
         elif method == own.FOLDERS_CHANGED:
@@ -682,6 +732,12 @@ class Directory:
     def ask_server(self, server_id: str, call: Callable, params: dict, done: Callable) -> Callable[[], None]:
         """`search`, for a call that waits on an outside MCP server: in a lane of that server's own."""
         return self._stoppable(lambda work: self.services.lookups.submit(('mcp', server_id), work), call, params, done)
+
+    def repository(self, project_id: str, done: Callable) -> Callable[[], None]:
+        """`search`, for how the repository of a project's main folder stands (`projects/repository`), which runs a program there: in
+        a lane of the project's own, so that no other call waits for it."""
+        return self._stoppable(lambda work: self.services.lookups.submit(('repository', project_id), work),
+                               self.engine.project_repository, {'id': project_id}, done)
 
     def _stoppable(self, submit: Callable, call: Callable, params: dict, done: Callable) -> Callable[[], None]:
         search_id = str(uuid.uuid4())

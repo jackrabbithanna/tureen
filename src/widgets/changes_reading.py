@@ -19,6 +19,7 @@ from gi.repository import Adw, GLib, Gtk, Pango
 from .. import change_words
 from ..run_words import when
 from . import timeline as tl
+from .other_sessions import SessionLine
 from .reverting import ended
 from .run_changes import changed_calls
 
@@ -280,6 +281,7 @@ class ChangesView:
         self.scopes.append(self.one)
         self.scopes.append(self.all)
         self.outside = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, visible=False)
+        self._outside_said: List[tuple] = []  # what `draw_outside` drew last
 
     # What the reading asks and tells.
 
@@ -340,23 +342,37 @@ class ChangesView:
         return change_words.not_shown_words(entry), entry.get('diff') or ''
 
     def draw_outside(self) -> None:
-        """What commands, git or something else changed, by name alone."""
+        """What commands, git or something else changed, by name alone, under each file that another session's file tool changed
+        too that session, and once that of the others nobody is known (WP-440)."""
+        answer = self.answer or {}
+        found = answer.get('outside') or {}
+        paths, more = found.get('paths') or [], found.get('more') or 0
+        known = change_words.changed_by(answer)
+        said: List[tuple] = []  # each line's words, its style, and the session it names in their place
+        if paths:
+            said.append((change_words.outside_heading(), 'caption-heading', None))
+            for path in paths[:MOST_OUTSIDE]:
+                said.append((self.shortened(path), None, None))
+                if path in known:
+                    said.append(('', None, known[path]))
+            more += max(0, len(paths) - MOST_OUTSIDE)
+        if more:
+            said.append((change_words.more_words(more), 'dim-label', None))
+        unknown = change_words.unknown_words(answer, MOST_OUTSIDE) if paths or more else ''
+        said += [(words, 'dim-label', None) for words in (unknown, *change_words.outside_notes(answer, self.whole)) if words]
+        if said == self._outside_said:
+            return  # a run at work is read again and again: a line keeps its title, its Show and the focus
+        self._outside_said = said
         child = self.outside.get_first_child()
         while child is not None:
             self.outside.remove(child)
             child = self.outside.get_first_child()
-        answer = self.answer or {}
-        found = answer.get('outside') or {}
-        paths, more = found.get('paths') or [], found.get('more') or 0
-        said: List[tuple] = []
-        if paths:
-            said.append((change_words.outside_heading(), 'caption-heading'))
-            said += [(self.shortened(path), None) for path in paths[:MOST_OUTSIDE]]
-            more += max(0, len(paths) - MOST_OUTSIDE)
-        if more:
-            said.append((change_words.more_words(more), 'dim-label'))
-        said += [(words, 'dim-label') for words in change_words.outside_notes(answer, self.whole)]
-        for words, style in said:
+        for words, style, session_id in said:
+            if session_id is not None:
+                line = SessionLine(change_words.also_changed_words, self.rows.names, session_id, ('caption', 'dim-label'))
+                line.set_margin_start(12)
+                self.outside.append(line)
+                continue
             self.outside.append(Gtk.Label(label=words, xalign=0, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR,
                                           selectable=True, css_classes=[style] if style else []))
         self.outside.set_visible(bool(said))

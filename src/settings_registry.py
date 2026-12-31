@@ -346,8 +346,9 @@ DESCRIPTORS = (
     Descriptor(SUMMARY_MODEL, 'model', None, nullable=True,
                label=lambda: _('Model for Compact'),
                help=lambda: _('The model that writes the summary when an agent’s session or a chat is compacted. The '
-                              'conversation is sent to that model’s host, without asking, also where the host is paid. '
-                              'Where the model cannot write it, the session’s own does.'),
+                              'conversation is sent to that model’s host, also where the host is paid. You are asked '
+                              'first where that host has changed since a run of the session was last sent for that '
+                              'model. Where the model cannot write it, the session’s own does.'),
                empty=lambda: _('The session’s own'), brought=False,
                per_profile=True, session=True, group=SUMMARY_LIMITS, shown=True, imports='confirm'),
     Descriptor(SUMMARY_KEPT, 'number', DEFAULT_SUMMARY_KEPT, integer=True, minimum=10, maximum=80,

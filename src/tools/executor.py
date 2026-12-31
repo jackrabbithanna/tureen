@@ -270,8 +270,13 @@ of one agent or of the round frees the wait, and what that round left waiting it
 stretch ends to wait (an agent asks, or a pause: `Held.ending`), a call waiting its turn does not run: it ends
 `cancelled` with the code `not_run` and words that say so, for its model to make it again; it is not counted
 toward Maximum tool calls (`_fold`). A run of one agent takes no
-lock for this. A tool of such a run may ask what the agent last saw of a file (`ToolContext.seen`, `_seen`): `write`
-refuses to replace a file another agent changed since (`tools.os_write`).
+lock for this.
+
+What an agent saw of a file (step 23, WP-440). In every run a tool may ask what the agent whose call it is last saw of a
+file (`ToolContext.seen`, `_seen`), by what the results of its `read`, `edit`, `write` and `export_diagram` keep
+(`types.SAW`): each agent by its own calls, and the run's first by those of the session's earlier runs too. A `read` counts
+only for a later reply, whose model was given its result: of the reply under way, told in the log by its mark (`round`),
+only what the changes before the call left counts. `write` refuses to replace a file that holds something else since (`tools.os_write`). It is read from the log, so a restart changes nothing.
 
 Words a model reads are English and not translated; the questions and options shown to a person are.
 
@@ -305,14 +310,15 @@ from ..agent import presets
 from ..artifact_ids import URL_PREFIX, artifact_url, parse_artifact_url
 from ..cli.output import MARK, clean
 from ..engine import events as ev
+from .. import project_words
 from ..model_summary import amount as _amount
 from ..settings_registry import MAX_RESULT, MCP_TOOLS, RESULT_SHARE
 from . import commands, handles, paths, policy, questions, running
 from .registry import OS, ToolSet
-from .types import (ARTIFACT_KINDS, INFO, NAMED, NETWORK, NEVER_OUTSIDE, READ, READ_RESOURCE, READ_RESULT, RESOURCE_BYTES, RESOURCE_RULE, RISKS,
+from .types import (ARTIFACT_KINDS, INFO, NAMED, NETWORK, NEVER_OUTSIDE, READ, READ_FILE, READ_RESOURCE, READ_RESULT, RESOURCE_BYTES, RESOURCE_RULE, RISKS,
                     SENT, WRITE, Asking,
-                    Caller, Preview, Risk, RoleUnbound, Tool, ToolContext, ToolError, ToolResult, as_risk, dotted, how_to_read,
-                    only_waited, result_bytes, uncounted)
+                    Caller, Look, Preview, Risk, RoleUnbound, Tool, ToolContext, ToolError, ToolResult, as_risk, beginning,
+                    begins_in, dotted, how_to_read, only_waited, result_bytes, saw_in, uncounted)
 from .types import notes as note_list
 
 log = logging.getLogger(__name__)
@@ -337,6 +343,9 @@ SESSION_ANSWERS = ('mcp',)
 # the window, is offered these answers alone (a yes covers the one call and makes no rule), and is asked no limit.
 ANSWERED_BY_CLIENT = ('mcp',)
 CLIENT_OPTIONS = (policy.ALLOW_ONCE, policy.REJECT_ONCE)
+# The member of a question's facts that keeps the project an answer in this project is for: its `id`, its `name`, and for a
+# command that may be allowed there the `folders` it had (WP-439).
+IN_PROJECT = 'inProject'
 
 
 def _own_name(tool: Tool) -> str:
@@ -529,8 +538,6 @@ NOT_RUN = 'not_run'
 NOT_RUN_WORDS = ('This call did not run: it was waiting its turn behind a call of another agent of this run on the '
                  'same files when the run stopped to wait (for the user, or a pause). Nothing was done by it; make the '
                  'call again if it is still needed.')
-# The calls by which an agent has seen a file (`_seen`): the file tools of the source `os` that read or change one.
-_SEEN = ('read', 'edit', 'write', 'export_diagram')
 
 
 @dataclass
@@ -1068,19 +1075,6 @@ def _leave(holding: owners.Held, call: Optional['_Call'] = None, token: object =
             condition.notify_all()
 
 
-def _resolved(arguments: Any, folders: Optional[paths.Folders]) -> Optional[str]:
-    """The path a call's logged arguments name, resolved as the file tools resolve it (`Folders.where`); None for
-    none, or one that cannot be."""
-    parsed = _parsed(arguments)
-    given = parsed.get('path') if isinstance(parsed, dict) else None
-    if not isinstance(given, str) or not given or folders is None:
-        return None
-    try:
-        return folders.where(given).path
-    except (paths.PathError, ValueError, OSError):
-        return None
-
-
 def _waiting_turn(holding: Optional[owners.Held], token: object) -> list:
     """The calls of the round `token` waiting their turn behind another agent's."""
     if holding is None:
@@ -1222,7 +1216,10 @@ def _option_name(option: str, profile: str) -> str:
         return _('Allow for This Session')
     return {policy.ALLOW_ONCE: _('Allow Once'), policy.ALLOW_RUN: _('Allow for This Run'),
             policy.ALLOW_ALWAYS: _('Always Allow'), policy.ALLOW_SITE: _('Always Allow This Site'),
-            policy.REJECT_ONCE: _('No'), policy.REJECT_ALWAYS: _('Never Allow')}[option]
+            policy.ALLOW_PROJECT: _('Always Allow in This Project'),
+            policy.ALLOW_SITE_PROJECT: _('Always Allow This Site in This Project'),
+            policy.REJECT_ONCE: _('No'), policy.REJECT_ALWAYS: _('Never Allow'),
+            policy.REJECT_PROJECT: _('Never Allow in This Project')}[option]
 
 
 def _storer(context, kept: Optional[list] = None):
@@ -1336,6 +1333,14 @@ def _named(context, handle: str) -> Optional[dict]:
 ATTACHMENT = 'attachment'
 
 
+def _working_first(folders: Iterable[str], where) -> list:
+    """A project's `folders`, those that hold the folder a command works in (`where`, a `Risk`'s) first, the innermost of them
+    before the rest, and the others as they were."""
+    def far(folder: str) -> int:
+        return -len(folder) if where is not None and paths.within(where.path, folder) else 0
+    return sorted(folders, key=far)
+
+
 def attachments_named(context) -> bool:
     """Whether `attachment#k` names the run's message's attachments: in a `tool` run, whose one call is the one the
     person (or the program) that started the run wrote (`tureen decide --image`), and in a run whose record the daemon
@@ -1422,14 +1427,28 @@ class Executor:
     handed to each tool, `hosts` (a `HostDatabase`, for a host's name on a question), `connection` (a host
     record's connection, for the host's lists of models as the catalog holds them), `folders` (an
     `AgentFolderDatabase`, for the folders a run may reach) and `skills` (a `SkillDatabase`, for what the person said of
-    the skills of a run's list). Holds no run's state. `clock` gives the present in the
+    the skills of a run's list) and `projects` (a `ProjectDatabase`, for the project a run began in, whose approval rules it
+    goes by: `rules_project`). Holds no run's state. `clock` gives the present in the
     scale of the log's own times (`run_events.at`), for the time a run has worked; a test hands it another."""
 
     def __init__(self, settings, rules, runs, services=None, hosts=None, connection=None, folders=None,
-                 skills=None):
+                 skills=None, projects=None):
         self.settings, self.rules, self.runs, self.services, self.hosts = settings, rules, runs, services, hosts
-        self.connection, self.folders, self.skills = connection, folders, skills
+        self.connection, self.folders, self.skills, self.projects = connection, folders, skills, projects
         self.clock: Callable[[], float] = time.time
+
+    def rules_project(self, context) -> Optional[dict]:
+        """The project whose approval rules a run goes by (`ProjectDatabase.working_run`): the one it began in, wherever its
+        session is by now, for its sub-agents too; None for none, and for every run an outside MCP client is behind, whatever
+        its record says. Read at each call, so that a folder taken out of the project counts at once."""
+        return None if context.profile == 'mcp' else self.projects.working_run(context.task_id, begins_in(context))
+
+    def rules_for(self, context, project: Optional[dict]) -> Callable[..., list]:
+        """`RuleDatabase.matching` for the calls of a run, `project` being what `rules_project` gave: the one way the rules are
+        asked for a run. What the user answered "never" to in their own work binds their agent when an outside client starts
+        it too (`own_denies`)."""
+        return partial(self.rules.matching, context.profile, own_denies=client_agent(context.profile, context.request),
+                       project_id=None if project is None else project['id'])
 
     def run_calls(self, context, tools: ToolSet, calls: Iterable[Any], parent: Optional[str] = None,
                   caller: Optional[Caller] = None, answerer: Optional[Callable] = None,
@@ -1576,9 +1595,10 @@ class Executor:
 
     def permit_answer(self, run_id: str, name: str) -> Optional[str]:
         """The option a person chose about the permit of the host's tool `name` in the run `run_id`, or that it went by
-        (`goneBy`); None where it has none, was let or refused without asking, or was left unanswered."""
+        (`goneBy`); None where it has none, was let or refused without asking, or was left unanswered, and for an answer
+        for its project alone, whose rule says it for as long as the chat is there."""
         option = (_permit_result(self.runs.read_events(run_id), name) or {}).get('answer')
-        return option if option in policy.OPTION_KINDS else None
+        return option if option in policy.OPTION_KINDS and option not in policy.IN_PROJECT.values() else None
 
     def call_limit(self, context) -> Optional[int]:
         """The run's Maximum tool calls setting (`limits.max_tool_calls`), as set, nothing raised; None where the run
@@ -1863,7 +1883,7 @@ class Executor:
         session = self._session(context)
         found.planning = self._planning(context, found)
         found.documents = found.planning and documents is not None and documents()
-        tool_context = ToolContext(plan_access=getattr(context, 'plan_access', None),
+        tool_context = ToolContext(plan_access=getattr(context, 'plan_access', None), led=getattr(context, 'led', None),
                                    profile=context.profile, session_id=context.context_id, run_id=context.task_id,
                                    settings=dict(context.settings), services=self.services,
                                    store_artifact=_storer(context), read_artifact=context.read_artifact,
@@ -1877,7 +1897,8 @@ class Executor:
                                    # The one call of a `tool` run was typed: no model reads what is wrong with a diagram.
                                    check_diagram=getattr(context, 'check_diagram', None) if context.kind != 'tool' else None,
                                    draw_diagram=getattr(context, 'draw_diagram', None),
-                                   skill_scripts=self._skill_scripts(context, found), agent=_agent_of(context, session))
+                                   skill_scripts=self._skill_scripts(context, found), agent=_agent_of(context, session),
+                                   project_collections=project_words.collection_ids(context.request))
         tool_context = replace(tool_context, skill_places=lambda outside=False: self.skill_places(
             None if outside else tool_context.folders))
         # Whether the run reads a stored result with `read_result`, for every note that names one (`how_to_read`).
@@ -2235,9 +2256,8 @@ class Executor:
         if risk.host_id is not None and risk.model is not None:
             allowed = self._allowed(context, session, risk.host_id, risk.model)
         server_id = call.tool.server_id
-        # What the user answered "never" to in their own work binds their agent when an outside client starts it too.
-        matching = partial(self.rules.matching, context.profile,
-                           own_denies=client_agent(context.profile, context.request))
+        project = self.rules_project(context)
+        matching = self.rules_for(context, project)
         if server_id is not None:  # an outside tool: its own rules, by its server and own name, and its trust level
             rules = matching(tool=_own_name(call.tool), server_id=server_id)
             trust = call.tool.trust()
@@ -2253,7 +2273,9 @@ class Executor:
         denies: tuple = ()
         if risk.command is not None:  # a command: the rules for the words of each of its pieces, as well as made out,
             line = commands.parse(risk.command)  # and the deny rules for each command it runs through its wrappers
-            pieces = tuple(tuple(matching(command=list(words))) for words in line.guessed)
+            # Where it works, for what a project allows: nowhere sure for a line that changes its folder as it goes.
+            folder = risk.where.path if risk.where is not None and not commands.moves(line) else None
+            pieces = tuple(tuple(matching(command=list(words), folder=folder)) for words in line.guessed)
             denies = tuple(rule for words in commands.unwrapped(line)
                            for rule in matching(command=list(words))
                            if rule['effect'] == 'deny')
@@ -2264,7 +2286,7 @@ class Executor:
                            typed=typed(context, call.written, found.starts.values()),
                            yes=frozenset(context.request.get('yes') or ()), source=call.source,
                            command_rules=pieces, command_denies=denies, planning=found.planning,
-                           documents=found.documents)
+                           documents=found.documents, project=project)
 
     def _allowed(self, context, session: Optional[dict], host_id: str, model: str) -> bool:
         """Whether the run may use `model` on `host_id`: allowed by the profile's list, the session's and the
@@ -2419,6 +2441,12 @@ class Executor:
             notes += note_list(preview.words)
             message = preview.message or message
             boxes = [dict(box) for box in preview.boxes]
+        if verdict.project is not None and any(option in offered for option in policy.IN_PROJECT.values()):
+            # The project an answer in this project is for, and for a command the folders its allowance is given for
+            # (`_remember`): as they are now, wherever the session is when it is answered, the one the command works in first.
+            facts[IN_PROJECT] = {'id': verdict.project['id'], 'name': clean(verdict.project['name']), **(
+                {'folders': _working_first(verdict.project['folders'], risk.where)}
+                if risk is not None and risk.command is not None and policy.ALLOW_PROJECT in offered else {})}
         if verdict.covers:  # a command under Ask Once per Run: what the one yes covers (`policy`, "Answers")
             facts['covers'] = True
             notes.append({'kind': INFO, 'text': _('If you allow it, this run’s later commands run without asking too, '
@@ -2594,6 +2622,7 @@ class Executor:
             call.settled = self._ended(call, ev.ENDED_REFUSED, f'{unfit} So {name} was not run.', code=policy.MODEL,
                                        unfitRole=role)
             return
+        context.keeps([{'hostId': host_id, 'model': model}])
         if remember == REMEMBER_SESSION:
             def change(settings):
                 settings['roles'] = dict(settings.get('roles') or {}, **{role: {'hostId': host_id, 'model': model}})
@@ -2685,8 +2714,22 @@ class Executor:
         showed (`prefix`), and none for a path or a command offered none. Only for a call that is still the call the
         card showed (`_same`): a rule is never written for facts nobody was asked about. A "never" replaces an allow rule of the same key; an "always" never replaces a deny
         (`RuleDatabase.add(keep_deny=True)`, on the writer, which leaves the deny and logs). A rule that cannot be
-        written is logged; the answer still holds for this call."""
-        option, facts = asked.option, asked.facts
+        written is logged; the answer still holds for this call.
+
+        An answer in this project (WP-439) writes the same rule for the project its question kept (`IN_PROJECT`), never for
+        everywhere and never for where the session is by now, and an allowance for a command with the folders the
+        question named. Where that is not the project the run began in, or it is gone, none is written."""
+        option, facts, of = asked.option, asked.facts, {}
+        if option in policy.IN_PROJECT.values():
+            kept, now = facts.get(IN_PROJECT), self.rules_project(context)
+            if not isinstance(kept, dict) or now is None or kept.get('id') != now['id']:
+                log.info('No rule is written for %s in run %s: the project it was asked in is gone', call.written.name,
+                         context.task_id)
+                return
+            of = {'project_id': now['id']}
+            if option == policy.ALLOW_PROJECT and kept.get('folders') is not None:
+                of['folders'] = kept['folders']
+            option = next(plain for plain, there in policy.IN_PROJECT.items() if there == option)
         if option not in (policy.ALLOW_ALWAYS, policy.ALLOW_SITE, policy.REJECT_ALWAYS):
             return
         if call.risk is None or not self._same(call, facts):
@@ -2722,7 +2765,7 @@ class Executor:
         try:
             context.store(lambda: self.rules.add(effect=effect, profile=profile, added_by='approval',
                                                  added_ref=context.task_id, added_profile=context.profile,
-                                                 keep_deny=True, **named))
+                                                 keep_deny=True, **named, **of))
         except Exception:
             log.warning('The rule answered for %s in run %s could not be written', tool, context.task_id,
                         exc_info=True)
@@ -2808,14 +2851,14 @@ class Executor:
                     else:
                         call.reply = {'asked': None, 'entry': None}
                         with done:
-                            self._start(context, call, tool_context, done, holding, token)
+                            self._start(context, call, calls, tool_context, done, holding, token)
                             running.append(call)
                 for call in asking:
                     question = call.question = call.outcome[0]
                     call.outcome = None
                     if self._asked(context, call, question, answerer):
                         with done:
-                            self._start(context, call, tool_context, done, holding, token)  # goes on, answered
+                            self._start(context, call, calls, tool_context, done, holding, token)  # goes on, answered
                             running.append(call)
                     else:
                         call.waits = _ELICIT
@@ -2856,7 +2899,7 @@ class Executor:
                                 _leave(holding, call, wake=False)
                             call.settled = self._ended(call, ev.ENDED_ERROR, _after_failed(failed), code=BLOCK)
                             continue
-                        self._start(context, call, tool_context, done, holding, token)
+                        self._start(context, call, calls, tool_context, done, holding, token)
                         running.append(call)
                     turn = bool(_waiting_turn(holding, token))
                     if (turn or running) and all(call.outcome is None for call in running) and not context.stopping:
@@ -2890,11 +2933,12 @@ class Executor:
                 elif call.thread is not None:
                     call.thread.join()
 
-    def _start(self, context, call: _Call, tool_context: ToolContext, done: threading.Condition,
+    def _start(self, context, call: _Call, calls: list, tool_context: ToolContext, done: threading.Condition,
                holding: Optional[owners.Held] = None, token: object = None):
-        """Run the call's tool on a thread of its own; or, for a call whose server's question was answered, follow
-        the call on (`Question.follow`). Where the run has several agents (`holding`), the call leaves the agents'
-        calls in flight as its tool ends (`_turn`), and its tool may ask what this agent last saw of a file (`_seen`)."""
+        """Run the tool of `call`, one of the reply's `calls`, on a thread of its own; or, for a call whose server's
+        question was answered, follow the call on (`Question.follow`). Its tool may ask what this agent last saw of a file
+        (`_seen`). Where the run has several agents (`holding`), the call leaves the agents' calls in flight as its tool
+        ends (`_turn`)."""
         if call.cancel is None:
             call.cancel = Gio.Cancellable()
             context.on_cancel(call.cancel)  # a stop of the run cancels it at once
@@ -2905,8 +2949,7 @@ class Executor:
                       answered=dict(call.asked.facts) if call.asked is not None and call.asked.option is not None
                       and call.asked.option in policy.ALLOWING else None,
                       ticked=call.asked.ticked if call.asked is not None else (), reply=call.reply,
-                      seen=self._seen(context, tool_context.folders, call.written.call_id) if holding is not None
-                      else None,
+                      seen=self._seen(context, call, calls),
                       commands=None if call.written.check else tool_context.commands)  # a check is never kept
         call.own = own
         following = call.question
@@ -2938,29 +2981,46 @@ class Executor:
             return
         call.thread = thread
 
-    def _seen(self, context, folders: Optional[paths.Folders], call_id: str) -> Callable[[str], Optional[tuple]]:
-        """What the agent of `context` last saw of a file, read from the run's log when a tool asks
-        (`ToolContext.seen`, WP-260): for a resolved path, (when its latest call of `read`, `edit`, `write` or `export_diagram` of
-        that path that ended ok was written, the call `call_id` left out; the ids of every call of this agent's in the
-        run), or None where it has no such call."""
+    def _seen(self, context, call: _Call, calls: list) -> Callable[[str], Optional[Look]]:
+        """What the agent of `context` last saw of a file, looked up when the tool of `call` asks (`ToolContext.seen`;
+        WP-260, WP-440): for a resolved path, what the newest of its calls that keeps a look at it (`types.SAW`) found, in
+        the run's log of its earlier replies, or among the calls of this reply (`calls`) that came before this one and have
+        ended, but for a `read`: the model wrote this call before it was given that one's result. The reply is told by its
+        mark in the log (`round`), since results of it may be there already. For the run's first agent, where the run has
+        none, the newest in the session's earlier runs, whose results its model still has before it. None where it never
+        looked."""
         owner = owners.of(context)
 
-        def seen(path: str) -> Optional[tuple]:
-            starts: dict = {}
-            mine: set = set()
-            since: Optional[float] = None
+        def seen(path: str) -> Optional[Look]:
+            starts: dict = {}  # this agent's calls: when each was written
+            under_way: set = set()  # those of the reply under way
+            holds: Optional[str] = None
+            at = 0.0
+
+            def look(call_id: str, ours: Any) -> None:
+                nonlocal holds, at
+                found = saw_in(ours)
+                if found is not None and found[0] == path:
+                    holds, at = found[1], starts[call_id]
             for row in self._rows(context):
                 event = row['event']
                 if row['type'] == ev.TOOL_CALL_START and owners.mine(event, owner):
-                    mine.add(event['toolCallId'])
-                    if event.get('toolCallName') in _SEEN and event['toolCallId'] != call_id:
-                        starts[event['toolCallId']] = (row['content'], row['at'])
-                elif row['type'] == ev.TOOL_CALL_RESULT and event['toolCallId'] in starts \
-                        and _ours(event).get('ending') == ev.ENDED_OK:
-                    arguments, at = starts[event['toolCallId']]
-                    if _resolved(arguments, folders) == path:
-                        since = at if since is None else max(since, at)
-            return None if since is None else (since, mine)
+                    starts[event['toolCallId']] = row['at']
+                    if _ours(event).get('round') == call.written.round_id:
+                        under_way.add(event['toolCallId'])
+                elif (row['type'] == ev.TOOL_CALL_RESULT and event['toolCallId'] in starts
+                      and event['toolCallId'] not in under_way):
+                    look(event['toolCallId'], _ours(event))
+            for one in calls:
+                if one is call:
+                    break
+                if one.settled is not None and one.written.call_id in starts and one.written.name != READ_FILE:
+                    look(one.written.call_id, one.settled.metadata)
+            if holds is None and owner is None:
+                before = self.runs.look_before(context.context_id, context.task_id, path)
+                if before is not None:
+                    holds, at = before
+            return None if holds is None else Look(holds, at, frozenset(starts))
         return seen
 
     def _from_tool(self, context, call: _Call) -> Settled:
@@ -3209,6 +3269,9 @@ class Executor:
         return contexts.RESULT_BYTES_PER_TOKEN * tokens
 
     def _session(self, context) -> Optional[dict]:
+        begins = beginning(context)
+        if begins:
+            return begins['settings']
         row = self.runs.get_session(context.context_id)
         return row['settings'] if row else None
 

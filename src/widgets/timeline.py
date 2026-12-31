@@ -2035,10 +2035,11 @@ class Timeline(Gtk.Overlay):
             self._plans_due.append(node)
             self._plans_touched[task_id or ''] = None
         elif kind == rd.CUSTOM and fields.get('name') in (ev.PLAN_GIVEN, ev.PLAN_ANSWERED, ev.PLANNING_BEGUN,
-                                                                ev.OWN_INSTRUCTIONS):
+                                                                ev.OWN_INSTRUCTIONS, ev.INSTRUCTIONS_NOT_KEPT):
             # The session's plan a run was given (WP-282), the answer to its plan's question and the mark that the run
             # began by planning (WP-285): the model's words and the run's own facts, no row of their own (the
-            # question's row says the answer); nor has the person's own text for every agent (WP-373).
+            # question's row says the answer); nor has the person's own text for every agent (WP-373), nor instructions that
+            # could not be kept, which What Is Sent says (WP-448).
             row_kind = None
         elif kind == rd.CUSTOM and fields.get('name') == ev.NOTES and not run_words.notes_read(fields.get('value')):
             row_kind = None  # no note to show

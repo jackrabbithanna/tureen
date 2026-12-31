@@ -17,9 +17,10 @@ import test_tool_run
 from src.change_words import revert_words
 from src.cli import statuses
 from src.engine import changes as engine_changes
+from src.engine.client import CallTimedOut
 from test_cli_approval import Screen
 from test_cli_chat import Terminal
-from test_os_write import edit, write
+from test_os_write import edit, read_call, write
 
 ASKED = '[y/N] '
 
@@ -110,14 +111,57 @@ class HistoryChangesTests(ChangesCase):
         self.two_runs()
         for outside, said in (({'paths': [self.path('x.txt')], 'more': 3, 'words': 'by'},
                                ['1 file changed, 1 line added, 4 more by commands or git',
-                                'Changed by a command, by git or by something else:', f'  {self.path("x.txt")}', '  3 more']),
+                                'Changed by a command, by git or by something else:', f'  {self.path("x.txt")}', '  3 more',
+                                'Tureen cannot tell who changed these files.']),
                               ({'followed': False}, ['1 file changed, 1 line added',
                                                      'Commands ran in this run. What they changed is not followed.'])):
             with self.subTest(outside=outside), patch.object(engine_changes.ChangeCalls, '_outside',
                                                              lambda *_args, outside=outside: outside):
                 self.assertEqual(self.ok('history', 'changes', self.session).splitlines()[2:], said)
+        # A session whose file tool changed one of them too is said under it, by its title now, and none where it is gone.
+        outside = {'paths': [self.path('x.txt'), self.path('y.txt')], 'more': 0, 'words': 'by', 'changedBy': [
+            {'path': self.path('x.txt'), 'contextId': self.session, 'runId': self.first},
+            {'path': self.path('y.txt'), 'contextId': 'gone', 'runId': 'gone'}]}
+        self.engine.update_session({'contextId': self.session, 'title': 'Odd \u202e<b>'})
+        with patch.object(engine_changes.ChangeCalls, '_outside', lambda *_args: outside):
+            self.assertEqual(self.ok('history', 'changes', self.session).splitlines()[3:], [
+                'Changed by a command, by git or by something else:', f'  {self.path("x.txt")}',
+                '    Also changed by “Odd ⟨U+202E⟩<b>”', f'  {self.path("y.txt")}', '    Also changed by another session'])
         quiet = self.session_of(self.run_script([[self.calling([])]], self.record()))
         self.assertEqual(self.ok('history', 'changes', quiet), 'This session has no changes of files.\n')
+
+    def test_a_title_that_cannot_be_read_leaves_the_print_whole_and_each_is_read_once(self):
+        self.write('a.txt', 'one\n')
+        others = []
+
+        def another(_context):
+            others.append(self.session_of(self.run_calls([write('a.txt', 'theirs\n')])))
+        run_id = self.run_script([[self.calling([read_call('a.txt')]), another, self.calling([write('a.txt', 'mine\n')]),
+                                   self.calling([write('b.txt', 'b\n')])]], self.record())
+        session, other = self.session_of(run_id), others[0]
+        outside = {'paths': [self.path('x.txt'), self.path('y.txt')], 'more': 0, 'words': 'by', 'changedBy': [
+            {'path': self.path(name), 'contextId': other, 'runId': 'r'} for name in ('x.txt', 'y.txt')]}
+        real, asked = self.command_client.get_session, []
+
+        def late(params, timeout=None):
+            if params['contextId'] != other:
+                return real(params, timeout)
+            asked.append(params['contextId'])
+            raise CallTimedOut('sessions/get', timeout)
+        step = 'Step: Another session changed the file since this agent read it. Nothing was written.'
+        whole = self.ok('history', 'show', session)
+        self.assertNotIn(step, whole)
+        with patch.object(self.command_client, 'get_session', late), \
+                patch.object(engine_changes.ChangeCalls, '_outside', lambda *_args: outside):
+            shown = self.ok('history', 'show', session)
+            self.assertIn(step, shown)
+            self.assertEqual(shown.splitlines()[-1], whole.splitlines()[-1])
+            self.assertEqual(len(shown.splitlines()), len(whole.splitlines()))
+            self.assertEqual(asked, [other])
+            self.assertEqual(self.ok('history', 'changes', session).splitlines()[-4:], [
+                f'  {self.path("x.txt")}', '    Also changed by another session',
+                f'  {self.path("y.txt")}', '    Also changed by another session'])
+            self.assertEqual(asked, [other, other])  # once a print
 
     def test_a_session_or_a_run_there_is_none_of_is_bad_arguments(self):
         self.two_runs()

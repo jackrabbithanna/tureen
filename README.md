@@ -4,17 +4,17 @@
 
 <img src="./data/icons/hicolor/scalable/apps/io.github.jackrabbithanna.Tureen.svg" width="128" height="128"></img>
 
-**Native GNOME client for local and cloud AI**
+**Native GNOME AI Agent and client for local and cloud AI**
 
 [Ollama](https://ollama.com), [LM Studio](https://lmstudio.ai), [Ubuntu Inference Manager](https://github.com/canonical/inference), [OpenAI](https://openai.com), [Anthropic](documentation/hosts-and-providers.md#anthropic), [Google Gemini](documentation/hosts-and-providers.md#google-gemini), [OpenRouter](https://openrouter.ai), the [Vercel AI Gateway](https://vercel.com/ai-gateway), and more.<br>
-Chat, compare models, generate images, create local RAG collections, and give agents tasks.
+Chat, compare models, generate images, create local RAG collections, and full featured agentic development environment.
 
 *Formerly known as Gnollama.*
 </div>
 
 ## Description
 
-**Tureen** is a native GNOME client for local and cloud AI models. It brings many model providers together in one responsive Linux desktop app: chat with any of them, compare their answers side by side, let two models talk to each other, generate images, and ground answers in local RAG collections built from your own documents. Agents can work on a task with Tureen's tools, other MCP servers' tools, and the folders you grant them. All of it can also be used from a terminal, and other programs can use Tureen's tools over MCP.
+**Tureen** is a native GNOME AI Agent and client for local and cloud AI models. It brings many model providers together in one responsive Linux desktop app: chat with any of them, compare their answers side by side, let two models talk to each other, generate images, and ground answers in local RAG collections built from your own documents. Agents can work on a project with Tureen's tools, other MCP servers' tools, and the folders you grant them. All of it can also be used from a terminal, and other programs can use Tureen's tools over MCP.
 
 Whether you are developing, experimenting, or chatting with local models, Tureen makes it easy to run prompts across multiple local or remote hosts simultaneously.
 
@@ -89,6 +89,12 @@ Generate images from a prompt on OpenAI, OpenRouter, the Vercel AI Gateway, and 
 - Test tool calling with your own function definitions and mock results; nothing is ever executed
 
 [Structured output →](documentation/structured-output.md) · [Tool calling →](documentation/tool-calling.md)
+
+### Projects
+
+Keep the sessions, folders, knowledge collections, notes and approval rules of one piece of work together. A project's page says what waits for you, what works, which plans are unfinished and what the work has cost, and a new session begins with the project's folders, agent, models and instructions. A project grants nothing by itself: folders and approvals are asked about as anywhere.
+
+[Read more →](documentation/projects.md)
 
 ### Agents
 
@@ -174,7 +180,7 @@ Export your settings, rules, allowed models, roles, hosts, MCP servers, and gran
 
 ### A native GNOME app
 
-Built with GTK4 and Libadwaita: adaptive layouts for narrow windows, separate sections for Chats, Decisions, Images, Agents, and Knowledge, keyboard shortcuts, and 14 interface languages.
+Built with GTK4 and Libadwaita: adaptive layouts for narrow windows, separate sections for Projects, Chats, Decisions, Images, Agents, and Knowledge, keyboard shortcuts, and 14 interface languages.
 
 See the [full documentation](documentation/README.md) for every feature in detail.
 

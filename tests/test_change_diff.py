@@ -21,6 +21,7 @@ import engine_modes
 import test_os_write
 from src import file_changes, line_diff
 from src.agent import subagents
+from src.agent.request import send_params
 from src.directory import SIGNALS, Directory
 from src.engine import changes, own
 from src.engine import records as rec
@@ -29,6 +30,7 @@ from src.settings_registry import SECRET_PATTERNS
 from src.tools import files, os_write
 from src.tools import git as git_tool
 from engine_kind import WAIT, until
+from test_agent_loop import TARGET
 from test_agent_subagents import FolderCase, answering, file_call, spawn, wait
 from test_chat_run import call, done, piece
 from test_new_agent import CONTAINED
@@ -337,6 +339,32 @@ class OutsideTests(UncommittedCase):
         self.repository()
         task = self.ran(call('write', path='own.txt', content='own\n'), call('shell', command='echo more >> own.txt'))
         self.assertEqual(self.outside(task)['paths'], [os.path.join(self.work, 'own.txt')])
+
+    def test_a_file_another_session_wrote_meanwhile_is_listed_and_whose_it_is_kept(self):
+        self.repository()
+        other: dict = {}
+
+        def meanwhile(kwargs):  # the first run has made its command; the other session's run works from start to end
+            self.script[0:0] = [answering(piece(calls=[call('write', path='theirs.txt', content='theirs\n')]), done()),
+                                answering(piece('Done.'), done())]
+            sent = self.sent(send_params('Write yours.', TARGET, tools=['write'], folder=self.work))
+            other.update(self.reach(sent['id'], *rec.TERMINAL, *rec.WAITING))
+            return answering(piece('Done.'), done())(kwargs)
+        self.mode(CONTAINED)
+        self.script += [answering(piece(calls=[call('shell', command='echo made > made.txt')]), done()), meanwhile]
+        with self.faked():
+            task = self.sent(send_params('Run it.', TARGET, folder=self.work))
+            task = self.reach(task['id'], *rec.TERMINAL, *rec.WAITING)
+        self.assertEqual([each['status']['state'] for each in (task, other)], [rec.COMPLETED] * 2)
+        found = self.outside(task)
+        made, theirs = (os.path.join(self.work, name) for name in ('made.txt', 'theirs.txt'))
+        self.assertEqual(found['paths'], [made, theirs])
+        # Which session and run wrote the one; of the other nothing is known.
+        self.assertEqual(found['changedBy'], [{'path': theirs, 'contextId': other['contextId'], 'runId': other['id']}])
+        self.assertEqual(self.engine.diff_changes({'contextId': task['contextId']})['outside'], found)
+        self.engine.delete_session({'contextId': other['contextId']})
+        self.assertNotIn('changedBy', self.outside(task))
+        self.assertEqual(self.outside(task)['paths'], [made, theirs])
 
     def test_past_the_most_kept_the_rest_are_counted(self):
         self.repository()

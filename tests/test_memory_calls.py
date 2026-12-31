@@ -22,7 +22,7 @@ from engine_kind import until
 from test_cli import Terminal
 from test_cli_commands import setUpModule, tearDownModule  # noqa: F401 (the kit of the commands' daemon)
 from test_cli_history import HistoryCase
-from test_memory import END, Memory, remember
+from test_memory import END, Memory, place, remember
 from test_new_agent import NewAgentCase
 from test_skill_calls import SkillCase
 from test_tool_run import calls_profile
@@ -72,7 +72,7 @@ class CallTests(Memory, NewAgentCase):
         self.assertNotIn('make check', self.system(-1))
         self.add('For all.')
         self.assertEqual(self.call('notes/forgetAll', all=True), {'forgotten': 2})
-        self.assertEqual(self.call('notes/list'), {'notes': [], 'folders': [], 'everywhere': 0})
+        self.assertEqual(self.call('notes/list'), {'notes': [], 'folders': [], 'projects': [], 'everywhere': 0})
         self.new_agent(END)
         self.assertNotIn('Notes kept', self.system(-1))
 
@@ -125,7 +125,7 @@ class CallTests(Memory, NewAgentCase):
 
     def test_nothing_is_done_to_a_note_that_reads_otherwise_by_now(self):
         note = self.add('One.', self.work)
-        self.notes.change(int(note['id']), 'One.', 'Two.', AGENT)
+        self.notes.change(int(note['id']), place(self.work), 'One.', 'Two.', AGENT)
         found = self.change(note, words='Three.')
         self.assertEqual((found['changed'], found['note']['words']), (False, 'Two.'))
         self.assertFalse(self.change(note, folder=None)['changed'])
@@ -165,7 +165,8 @@ class CallTests(Memory, NewAgentCase):
         self.assertEqual(self.words(query='MAKE'), ['Make tea first.', 'Tests run with make.'])
         self.assertEqual(self.words(query='run make', folder=self.work), ['Tests run with make.'])
         found = self.call('notes/list', query='nothing such')
-        self.assertEqual(found, {'notes': [], 'folders': [{'folder': self.work, 'count': 2, 'granted': True}], 'everywhere': 1})
+        self.assertEqual(found, {'notes': [], 'folders': [{'folder': self.work, 'count': 2, 'granted': True}], 'projects': [],
+                                 'everywhere': 1})
         with self.assertRaises(InvalidParamsError):
             self.call('notes/list', folder=self.work, everywhere=True)
 
@@ -325,6 +326,20 @@ class CommandTests(HistoryCase):
             with self.subTest(argv=argv):
                 status, out, err = self.tureen('memory', 'list', *argv, '--json')
                 self.assertEqual((status, err, json.loads(out)), (statuses.OK, '', client.list_notes(params)))
+
+    def test_a_project_s_notes_are_under_its_name_and_not_under_everywhere(self):
+        """WP-438."""
+        client = self.client()
+        named, old = (client.put_project({'name': name})['project']['id'] for name in ('<b>Heron</b>', 'Everywhere'))
+        for words, place_of_it in (('For all.', {}), ('Of Heron.', {'projectId': named}), ('Of the old.', {'projectId': old}),
+                                   ('Of the folder.', {'folder': self.path})):
+            client.add_note({'words': words, **place_of_it})
+        client.put_project({'id': old, 'archived': True})
+        self.assertEqual([line.split('\t')[:2] for line in self.tureen('memory', 'list')[1].splitlines()], [
+            [self.path, 'Of the folder.'], ['Project: <b>Heron</b>', 'Of Heron.'],
+            ['Project: Everywhere (archived)', 'Of the old.'], ['Everywhere', 'For all.']])
+        self.assertEqual([line.split('\t')[1] for line in self.tureen('memory', 'list', '--everywhere')[1].splitlines()], ['For all.'])
+        self.assertIn('\nProject: <b>Heron</b>\n', '\n' + self.tureen('memory', 'list', out=Terminal())[1])
 
     def test_on_a_terminal_the_words_are_whole_under_their_place(self):
         client, long = self.client(), 'word ' * 60 + 'end.'

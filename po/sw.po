@@ -1332,7 +1332,7 @@ msgid "The embedding host was removed. Choose a configured host before continuin
 msgstr "Seva ya kuunda vekta imeondolewa. Chagua seva iliyosanidiwa kabla ya kuendelea."
 
 #: src/knowledge.py:264 src/widgets/knowledge_import.py:146 src/widgets/url_import.py:100
-#: src/widgets/url_import.py:113
+#: src/widgets/url_import.py:113 src/run_words.py
 msgid "Queued"
 msgstr "Kwenye foleni"
 
@@ -2767,7 +2767,7 @@ msgstr "Uendeshaji Unasubiri Jibu"
 msgid "Open Tureen to answer it."
 msgstr "Fungua Tureen ili kulijibu."
 
-#: src/notifications.py src/window_notices.py
+#: src/notifications.py src/window_notices.py src/widgets/attention.py
 msgid "Open"
 msgstr "Fungua"
 
@@ -5522,11 +5522,6 @@ msgstr "Ondoa mikusanyiko inayokosekana"
 msgid "{0} · {1}/{2} documents ready"
 msgstr "{0} · Hati zilizo tayari: {1}/{2}"
 
-#: src/widgets/source_views.py:188
-#, python-brace-format
-msgid "Different embedding configuration: {0}"
-msgstr "Usanidi tofauti wa vekta: {0}"
-
 #: src/widgets/source_views.py:195
 msgid "No matching collections"
 msgstr "Hakuna mikusanyiko inayolingana"
@@ -5801,7 +5796,7 @@ msgstr "Inachimba…"
 msgid "Ready to review"
 msgstr "Tayari kukaguliwa"
 
-#: src/widgets/url_import.py:114
+#: src/widgets/url_import.py:114 src/widgets/project_page.py
 msgid "Needs attention"
 msgstr "Inahitaji kushughulikiwa"
 
@@ -6406,7 +6401,7 @@ msgstr "Hakuna maagizo ya mfumo"
 msgid "Retry turn"
 msgstr "Jaribu zamu tena"
 
-#: src/widgets/model_conversation_view.py:227
+#: src/widgets/model_conversation_view.py:227 src/run_words.py
 msgid "Paused"
 msgstr "Yamesitishwa kwa muda"
 
@@ -8832,6 +8827,11 @@ msgid "tureen quick-ask opens quick ask alone: a small window to ask a model a q
 msgstr "tureen quick-ask hufungua swali la haraka pekee: dirisha dogo la kuuliza modeli swali."
 
 #: src/cli/main.py
+#, python-brace-format
+msgid "A name that begins with a dash is given with an equals sign: {0}"
+msgstr "Jina linaloanza na kistari hutolewa pamoja na alama ya sawa: {0}"
+
+#: src/cli/main.py
 msgid "Run tureen COMMAND --help for what a command takes."
 msgstr "Endesha tureen AMRI --help kuona amri inapokea nini."
 
@@ -10760,8 +10760,95 @@ msgid "List the remembered answers to approvals"
 msgstr "Orodhesha majibu yaliyokumbukwa kwa idhini"
 
 #: src/cli/rules.py
-msgid "The answers to approvals Tureen keeps, made with Always Allow or Never Allow. They are removed in Tureen’s window."
-msgstr "Majibu ya idhini ambayo Tureen huhifadhi, yaliyotolewa kwa Ruhusu kila wakati au Usiruhusu kamwe. Huondolewa katika dirisha la Tureen."
+msgid "The answers to approvals Tureen keeps, made with Always Allow or Never Allow, or with Add Never… on a project’s page. They are removed in Tureen’s window."
+msgstr "Majibu ya idhini ambayo Tureen huhifadhi, yaliyotolewa kwa Ruhusu kila wakati au Usiruhusu kamwe, au kwa Ongeza “Kamwe”… kwenye ukurasa wa mradi. Huondolewa katika dirisha la Tureen."
+
+#: src/cli/projects.py
+msgid "Sessions"
+msgstr "Vipindi"
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "Removed on {date}"
+msgstr "Kitaondolewa tarehe {date}"
+
+#: src/cli/recipe.py
+msgid "The project the new session is made in, by its name, as tureen projects list gives it. A recipe takes none of the project’s defaults: no model, folder or instructions"
+msgstr "Mradi ambamo kipindi kipya hutengenezwa, kwa jina lake, kama tureen projects list inavyolitoa. Mapishi hayachukui chaguo-msingi lolote la mradi: si modeli, si folda, si maelekezo"
+
+#: src/cli/in_project.py
+msgid "Name a model with --host and --model, or a role with --role, to go on."
+msgstr "Taja modeli kwa --host na --model, au jukumu kwa --role, ili kuendelea."
+
+#: src/cli/in_project.py
+msgid "Or continue this session in Tureen’s window, where you are asked."
+msgstr "Au endeleza kipindi hiki katika dirisha la Tureen, ambapo unaulizwa."
+
+#: src/cli/in_project.py src/cli/service.py
+msgid "To go on, continue this session in Tureen’s window, where you are asked."
+msgstr "Ili kusonga mbele, endeleza kipindi hiki katika dirisha la Tureen, ambapo unaulizwa."
+
+#: src/cli/in_project.py
+msgid "Name an agent with --agent to go on, or change the project’s defaults in Tureen’s window."
+msgstr "Taja wakala kwa --agent ili kuendelea, au badilisha chaguo-msingi za mradi katika dirisha la Tureen."
+
+#: src/cli/in_project.py
+msgid "The project the new session is made in, by its name, as tureen projects list gives it. What the command names itself is used in place of the project’s defaults"
+msgstr "Mradi ambamo kipindi kipya hutengenezwa, kwa jina lake, kama tureen projects list inavyolitoa. Kile ambacho amri yenyewe inataja hutumika badala ya chaguo-msingi za mradi"
+
+#: src/cli/in_project.py
+#, python-brace-format
+msgid "There is no project named {0}. tureen projects list gives the projects."
+msgstr "Hakuna mradi unaoitwa {0}. tureen projects list hutoa miradi."
+
+#: src/cli/in_project.py
+#, python-brace-format
+msgid "The project’s model for the role {role}, {model} on {host}, is gone."
+msgstr "Modeli ya mradi kwa jukumu {role}, {model} kwenye {host}, haipo tena."
+
+#: src/cli/in_project.py
+#, python-brace-format
+msgid "The project’s folder {path} is not there any more. Name another with --folder."
+msgstr "Folda ya mradi {path} haipo tena. Taja nyingine kwa --folder."
+
+#: src/cli/in_project.py
+#, python-brace-format
+msgid "Near that name: {names}"
+msgstr "Yanayokaribia jina hilo: {names}"
+
+#: src/cli/in_project.py
+#, python-brace-format
+msgid "Left out, as it is not there any more: the project’s folder {path}"
+msgstr "Imeachwa, kwa kuwa haipo tena: folda ya mradi {path}"
+
+#: src/cli/in_project.py
+#, python-brace-format
+msgid "The project’s agent “{agent}” is gone, and with it its model {model} on {host}."
+msgstr "Wakala wa mradi “{agent}” hayupo tena, pamoja na modeli yake {model} kwenye {host}."
+
+#: src/cli/chat.py
+msgid "--project cannot be given with --continue: the session keeps its project. It is moved to another in Tureen’s window."
+msgstr "--project haiwezi kutolewa pamoja na --continue: kipindi hubaki na mradi wake. Huhamishiwa mwingine katika dirisha la Tureen."
+
+#: src/cli/projects.py
+msgid "List the projects"
+msgstr "Orodhesha miradi"
+
+#: src/cli/projects.py
+msgid "Tureen’s projects: each keeps together the sessions, the folders and the collections of one piece of work. They are made and changed in Tureen’s window, and a new session is made in one with --project."
+msgstr "Miradi ya Tureen: kila mmoja huweka pamoja vipindi, folda na mikusanyiko ya kazi moja. Hutengenezwa na kubadilishwa katika dirisha la Tureen, na kipindi kipya hutengenezwa ndani ya mmoja kwa --project."
+
+#: src/cli/projects.py
+msgid "List the projects, the archived last: each one’s name, main folder, how many sessions it has, and its ID. Their descriptions are left out."
+msgstr "Orodhesha miradi, iliyo kwenye kumbukumbu mwishoni: jina, folda kuu, idadi ya vipindi, na ID ya kila mmoja. Maelezo yake yameachwa."
+
+#: src/cli/projects.py
+msgid "Print the projects as JSON, without their descriptions"
+msgstr "Chapisha miradi kama JSON, bila maelezo yake"
+
+#: src/cli/projects.py
+msgid "There is no project. Projects are made in Tureen’s window."
+msgstr "Hakuna mradi. Miradi hutengenezwa katika dirisha la Tureen."
 
 #: src/cli/rules.py
 msgid "List the rules"
@@ -11910,8 +11997,8 @@ msgid "Model for Compact"
 msgstr "Modeli ya ubanaji"
 
 #: src/settings_registry.py
-msgid "The model that writes the summary when an agent’s session or a chat is compacted. The conversation is sent to that model’s host, without asking, also where the host is paid. Where the model cannot write it, the session’s own does."
-msgstr "Modeli inayoandika muhtasari kipindi cha wakala au gumzo linapobanwa. Mazungumzo hutumwa kwa seva mwenyeji ya modeli hiyo bila kuuliza, hata kama seva mwenyeji ni ya kulipia. Modeli hiyo isipoweza kuuandika, modeli ya kipindi chenyewe huuandika."
+msgid "The model that writes the summary when an agent’s session or a chat is compacted. The conversation is sent to that model’s host, also where the host is paid. You are asked first where that host has changed since a run of the session was last sent for that model. Where the model cannot write it, the session’s own does."
+msgstr "Modeli inayoandika muhtasari kipindi cha wakala au gumzo linapobanwa. Mazungumzo hutumwa kwa seva mwenyeji ya modeli hiyo, hata kama seva mwenyeji ni ya kulipia. Unaulizwa kwanza pale seva mwenyeji hiyo imebadilika tangu uendeshaji wa kipindi ulipotumwa mara ya mwisho kwa modeli hiyo. Modeli hiyo isipoweza kuuandika, modeli ya kipindi chenyewe huuandika."
 
 #: src/settings_registry.py
 msgid "The session’s own"
@@ -12882,6 +12969,24 @@ msgstr "Hakuna mapishi kama hayo."
 #: src/engine/agents.py
 msgid "There is no such agent."
 msgstr "Hakuna wakala kama huyo."
+
+#: src/engine/projects.py
+#, python-brace-format
+msgid "{field}: another project is named {name}."
+msgstr "{field}: mradi mwingine unaitwa {name}."
+
+#: src/engine/projects.py
+msgid "There is no such project."
+msgstr "Hakuna mradi kama huo."
+
+#: src/engine/projects.py
+#, python-brace-format
+msgid "The project {name} is archived. Make it active again first."
+msgstr "Mradi {name} umehifadhiwa kwenye kumbukumbu. Ufanye uwe hai tena kwanza."
+
+#: src/engine/projects.py
+msgid "Runs that began in this project are not finished, so it cannot be deleted yet. You can archive it instead."
+msgstr "Uendeshaji ulioanza katika mradi huu haujaisha, kwa hiyo hauwezi kufutwa bado. Badala yake unaweza kuuhifadhi kwenye kumbukumbu."
 
 #: src/engine/skills.py
 msgid "There is no such skill."
@@ -16562,7 +16667,7 @@ msgstr "Mwenyeji hasemi utafutaji ulipata nini."
 msgid "{0} ended and the agent was told."
 msgstr "{0} imemaliza na wakala ameambiwa."
 
-#: src/run_words.py
+#: src/run_words.py src/widgets/attention.py
 msgid "Working"
 msgstr "Inafanya kazi"
 
@@ -16845,6 +16950,14 @@ msgid "This takes about {0} request to the model."
 msgid_plural "This takes about {0} requests to the model."
 msgstr[0] "Hii huhitaji takriban ombi {0} kwa modeli."
 msgstr[1] "Hii huhitaji takriban maombi {0} kwa modeli."
+
+#: src/run_words.py
+msgid "The host of the model that writes the summary is not what it was. Nothing is asked of it, and the compact is refused here, so it is not known how many requests it takes."
+msgstr "Seva mwenyeji ya modeli inayoandika muhtasari si kama ilivyokuwa. Haiulizwi chochote, na ubanaji unakataliwa hapa, kwa hivyo haijulikani ni maombi mangapi yanahitajika."
+
+#: src/run_words.py
+msgid "The host of the model that writes the summary is not what it was. Nothing is asked of it until you say yes, so it is not known how many requests this takes."
+msgstr "Seva mwenyeji ya modeli inayoandika muhtasari si kama ilivyokuwa. Haiulizwi chochote hadi useme ndiyo, kwa hivyo haijulikani ni maombi mangapi yanahitajika."
 
 #: src/run_words.py
 #, python-brace-format
@@ -17551,7 +17664,7 @@ msgstr "Maneno: {0}"
 msgid "{0} of {1} done"
 msgstr "{0} kati ya {1} zimekamilika"
 
-#: src/run_words.py
+#: src/run_words.py src/widgets/project_page.py
 msgid "In progress"
 msgstr "Inaendelea"
 
@@ -19093,6 +19206,12 @@ msgid "For every folder"
 msgstr "Kwa kila folda"
 
 #: src/run_words.py
+#: src/widgets/notes_read.py
+#, python-brace-format
+msgid "For the project {project}"
+msgstr "Kwa mradi {project}"
+
+#: src/run_words.py
 #, python-brace-format
 msgid "Note: {words}"
 msgstr "Dokezo: {words}"
@@ -19299,6 +19418,16 @@ msgstr "Dokezo hili lilisahauliwa wakati huo huo."
 msgid "This note was changed meanwhile, and nothing was saved. It now reads: {words}"
 msgstr "Dokezo hili lilibadilishwa wakati huo huo, na hakuna kilichohifadhiwa. Sasa linasema: {words}"
 
+#: src/widgets/note_rows.py
+#, python-brace-format
+msgid "It now belongs to {place}."
+msgstr "Sasa ni la: {place}."
+
+#: src/widgets/note_rows.py
+#, python-brace-format
+msgid "{project} is archived and takes no new note."
+msgstr "{project} umewekwa kwenye kumbukumbu na haupokei dokezo jipya."
+
 #: src/widgets/notes_read.py
 msgid "As this run read them. A note forgotten since is still in this session’s record."
 msgstr "Kama utekelezaji huu ulivyoyasoma. Dokezo lililosahauliwa tangu hapo bado liko katika rekodi ya kipindi hiki."
@@ -19331,6 +19460,11 @@ msgstr "Tayari kuna madokezo {most} ya {folder}, idadi ya juu kabisa. Sahau moja
 msgid "There are {most} notes for every folder already, the most there may be. Forget one first."
 msgstr "Tayari kuna madokezo {most} ya kila folda, idadi ya juu kabisa. Sahau moja kwanza."
 
+#: src/engine/notes.py
+#, python-brace-format
+msgid "There are {most} notes for the project {project} already, the most there may be. Forget one first."
+msgstr "Tayari kuna madokezo {most} ya mradi {project}, idadi ya juu kabisa. Sahau moja kwanza."
+
 #: src/cli/memory.py
 msgid "List the notes"
 msgstr "Orodhesha madokezo"
@@ -19340,8 +19474,8 @@ msgid "List the notes agents keep between sessions"
 msgstr "Orodhesha madokezo ambayo mawakala huhifadhi kati ya vipindi"
 
 #: src/cli/memory.py
-msgid "List the notes agents keep, under the folder each is for: its words, who wrote it, and when."
-msgstr "Orodhesha madokezo ambayo mawakala huhifadhi, chini ya folda ambayo kila moja ni yake: maneno yake, nani aliyeliandika, na lini."
+msgid "List the notes agents keep, under the folder or the project each is for: its words, who wrote it, and when."
+msgstr "Orodhesha madokezo ambayo mawakala huhifadhi, chini ya folda au mradi ambao kila moja ni wake: maneno yake, nani aliyeliandika, na lini."
 
 #: src/cli/memory.py
 msgid "The notes agents keep between sessions. They are written, corrected and forgotten in Tureen’s window, in Preferences."
@@ -19388,6 +19522,13 @@ msgid "Forget the {count} note for every folder?"
 msgid_plural "Forget all {count} notes for every folder?"
 msgstr[0] "Usahau dokezo {count} la kila folda?"
 msgstr[1] "Usahau madokezo yote {count} ya kila folda?"
+
+#: src/widgets/note_rows.py
+#, python-brace-format
+msgid "Forget the {count} note for the project {project}?"
+msgid_plural "Forget all {count} notes for the project {project}?"
+msgstr[0] "Usahau dokezo {count} la mradi {project}?"
+msgstr[1] "Usahau madokezo yote {count} ya mradi {project}?"
 
 #: src/widgets/note_rows.py
 #, python-brace-format
@@ -19738,3 +19879,1381 @@ msgstr "Mabadiliko"
 msgctxt "file"
 msgid "Changed since"
 msgstr "Imebadilika tangu hapo"
+
+#: src/run_words.py
+msgid "Another agent of this run changed the file since this agent read it. Nothing was written."
+msgstr "Wakala mwingine wa uendeshaji huu amebadilisha faili tangu wakala huyu alipoisoma. Hakuna kilichoandikwa."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "“{session}” changed the file since this agent read it. Nothing was written."
+msgstr "“{session}” imebadilisha faili tangu wakala huyu alipoisoma. Hakuna kilichoandikwa."
+
+#: src/run_words.py
+msgid "Another session changed the file since this agent read it. Nothing was written."
+msgstr "Kipindi kingine kimebadilisha faili tangu wakala huyu alipoisoma. Hakuna kilichoandikwa."
+
+#: src/run_words.py
+msgid "The file changed since this agent read it, and Tureen does not know who changed it. Nothing was written."
+msgstr "Faili imebadilika tangu wakala huyu alipoisoma, na Tureen haijui nani aliyeibadilisha. Hakuna kilichoandikwa."
+
+#: src/run_words.py
+msgid "The file was deleted since this agent read it. Nothing was written."
+msgstr "Faili imefutwa tangu wakala huyu alipoisoma. Hakuna kilichoandikwa."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "“{session}” made a file here since this agent looked. Nothing was written."
+msgstr "“{session}” imeunda faili hapa tangu wakala huyu alipoangalia. Hakuna kilichoandikwa."
+
+#: src/run_words.py
+msgid "Another session made a file here since this agent looked. Nothing was written."
+msgstr "Kipindi kingine kimeunda faili hapa tangu wakala huyu alipoangalia. Hakuna kilichoandikwa."
+
+#: src/run_words.py
+msgid "A file was made here since this agent looked. Nothing was written."
+msgstr "Faili imeundwa hapa tangu wakala huyu alipoangalia. Hakuna kilichoandikwa."
+
+#: src/change_words.py
+#, python-brace-format
+msgid "Also changed by “{session}”"
+msgstr "Imebadilishwa pia na “{session}”"
+
+#: src/change_words.py
+msgid "Also changed by another session"
+msgstr "Imebadilishwa pia na kipindi kingine"
+
+#: src/change_words.py
+msgid "Where no session is named, Tureen cannot tell who changed the file."
+msgstr "Pale ambapo hakuna kipindi kilichotajwa, Tureen haiwezi kusema nani aliyebadilisha faili."
+
+#: src/change_words.py
+msgid "Tureen cannot tell who changed these files."
+msgstr "Tureen haiwezi kusema nani aliyebadilisha faili hizi."
+
+#: src/widgets/other_sessions.py
+msgid "Show"
+msgstr "Onyesha"
+
+#: src/widgets/other_sessions.py
+#, python-brace-format
+msgid "“{session}” has an unfinished run in this folder."
+msgstr "“{session}” ina uendeshaji ambao haujakamilika katika folda hii."
+
+#: src/widgets/other_sessions.py
+#, python-brace-format
+msgid "“{session}” has an unfinished run in a folder inside this one."
+msgstr "“{session}” ina uendeshaji ambao haujakamilika katika folda iliyo ndani ya hii."
+
+#: src/widgets/other_sessions.py
+#, python-brace-format
+msgid "“{session}” has an unfinished run in a folder that holds this one."
+msgstr "“{session}” ina uendeshaji ambao haujakamilika katika folda iliyo na folda hii ndani yake."
+
+#: src/widgets/other_sessions.py
+#, python-brace-format
+msgid "{n} other session has an unfinished run in this folder: “{session}” and {more} more."
+msgid_plural "{n} other sessions have unfinished runs in this folder: “{session}” and {more} more."
+msgstr[0] "Kipindi kingine {n} kina uendeshaji ambao haujakamilika katika folda hii: “{session}” na {more} zaidi."
+msgstr[1] "Vipindi vingine {n} vina uendeshaji ambao haujakamilika katika folda hii: “{session}” na {more} zaidi."
+
+#: src/widgets/other_sessions.py
+#, python-brace-format
+msgid "{n} other session has an unfinished run in this folder, in one inside it or in one that holds it: “{session}” and {more} more."
+msgid_plural "{n} other sessions have unfinished runs in this folder, in one inside it or in one that holds it: “{session}” and {more} more."
+msgstr[0] "Kipindi kingine {n} kina uendeshaji ambao haujakamilika katika folda hii, katika iliyo ndani yake au katika iliyo na folda hii: “{session}” na {more} zaidi."
+msgstr[1] "Vipindi vingine {n} vina uendeshaji ambao haujakamilika katika folda hii, katika iliyo ndani yake au katika iliyo na folda hii: “{session}” na {more} zaidi."
+
+#: src/window.py src/widgets/projects_view.py
+msgid "Projects"
+msgstr "Miradi"
+
+#: src/widgets/projects_view.py
+msgid "Project"
+msgstr "Mradi"
+
+#: src/widgets/project_dialogs.py src/widgets/projects_view.py
+msgid "New Project"
+msgstr "Mradi Mpya"
+
+#: src/widgets/project_dialogs.py
+msgid "Edit Project"
+msgstr "Hariri Mradi"
+
+#: src/widgets/projects_view.py
+msgid "No Projects"
+msgstr "Hakuna Miradi"
+
+#: src/widgets/projects_view.py
+msgid "No Matching Projects"
+msgstr "Hakuna Miradi Inayolingana"
+
+#: src/widgets/projects_view.py
+msgid "Search projects"
+msgstr "Tafuta miradi"
+
+#: src/widgets/projects_view.py
+msgid "Archived"
+msgstr "Iliyo kwenye kumbukumbu"
+
+#: src/widgets/project_page.py
+msgid "Archive"
+msgstr "Hifadhi kwenye Kumbukumbu"
+
+#: src/widgets/project_page.py
+msgid "Unarchive"
+msgstr "Ondoa kwenye Kumbukumbu"
+
+#: src/widgets/project_dialogs.py
+msgid "Archive Instead"
+msgstr "Hifadhi kwenye Kumbukumbu Badala Yake"
+
+#: src/widgets/project_page.py
+msgid "Delete Project?"
+msgstr "Futa Mradi?"
+
+#: src/widgets/project_dialogs.py
+msgid "Project Not Deleted"
+msgstr "Mradi Haukufutwa"
+
+#: src/widgets/project_dialogs.py
+msgid "Unfinished Runs"
+msgstr "Uendeshaji Ambao Haujaisha"
+
+#: src/widgets/project_page.py
+msgid "Recent Sessions"
+msgstr "Vipindi vya Hivi Karibuni"
+
+#: src/widgets/project_dialogs.py
+msgid "Main Folder"
+msgstr "Folda Kuu"
+
+#: src/widgets/project_dialogs.py src/widgets/project_page.py
+msgid "No Folder"
+msgstr "Hakuna Folda"
+
+#: src/widgets/project_page.py
+msgid "Grant…"
+msgstr "Ruhusu…"
+
+#: src/widgets/project_page.py src/widgets/used_folders.py
+msgid "Not there any more"
+msgstr "Haipo tena"
+
+#: src/widgets/project_page.py
+msgid "Add Collection…"
+msgstr "Ongeza Mkusanyiko…"
+
+#: src/widgets/project_dialogs.py
+msgid "Add Collection"
+msgstr "Ongeza Mkusanyiko"
+
+#: src/widgets/project_dialogs.py
+msgid "Use Your Whole Home Folder?"
+msgstr "Tumia Folda Yako Yote ya Nyumbani?"
+
+#: src/widgets/project_dialogs.py
+msgid "Use All the Same"
+msgstr "Tumia Hata Hivyo"
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "{folder} is the whole file system, which cannot be a project’s folder. Choose a folder inside it."
+msgstr "{folder} ni mfumo mzima wa faili, ambao hauwezi kuwa folda ya mradi. Chagua folda iliyo ndani yake."
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "{folder} holds Tureen’s own data or settings, so it cannot be a project’s folder."
+msgstr "{folder} ina data au mipangilio ya Tureen yenyewe, kwa hiyo haiwezi kuwa folda ya mradi."
+
+#: src/widgets/project_dialogs.py
+msgid "This folder is or holds your whole home folder. The project keeps it as its folder and grants nothing by that."
+msgstr "Folda hii ni folda yako yote ya nyumbani au inaibeba. Mradi unaiweka kama folda yake na hauruhusu chochote kwa hilo."
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "A project has at most {most} further folders."
+msgstr "Mradi una folda zaidi {most} kwa wingi."
+
+#: src/widgets/project_page.py
+msgid "This project is archived. No new session is started in it."
+msgstr "Mradi huu uko kwenye kumbukumbu. Hakuna kipindi kipya kinachoanzishwa ndani yake."
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "“{name}” is deleted for good. Nothing in its folders is touched."
+msgstr "“{name}” unafutwa kabisa. Hakuna kinachoguswa katika folda zake."
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "“{name}” cannot be deleted while runs that began in it are unfinished, wherever their sessions are now."
+msgstr "“{name}” hauwezi kufutwa wakati uendeshaji ulioanza ndani yake haujaisha, popote vipindi vyake vilipo sasa."
+
+#: src/widgets/projects_view.py
+msgid "A project keeps together the sessions, the folders and the collections of one piece of work. Give it a name, and folders if the work has any. It grants no folder to an agent by itself."
+msgstr "Mradi huweka pamoja vipindi, folda na mikusanyiko ya kazi moja. Upe jina, na folda ikiwa kazi inazo. Wenyewe hauruhusu folda yoyote kwa wakala."
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "and {n} further folder"
+msgid_plural "and {n} further folders"
+msgstr[0] "na folda {n} zaidi"
+msgstr[1] "na folda {n} zaidi"
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "{n} further folder"
+msgid_plural "{n} further folders"
+msgstr[0] "Folda {n} zaidi"
+msgstr[1] "Folda {n} zaidi"
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "{n} session stays, in no project."
+msgid_plural "{n} sessions stay, in no project."
+msgstr[0] "Kipindi {n} kinabaki, bila mradi."
+msgstr[1] "Vipindi {n} vinabaki, bila mradi."
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "{n} draft stays, in no project."
+msgid_plural "{n} drafts stay, in no project."
+msgstr[0] "Rasimu {n} inabaki, bila mradi."
+msgstr[1] "Rasimu {n} zinabaki, bila mradi."
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "{n} collection stays in the library."
+msgid_plural "{n} collections stay in the library."
+msgstr[0] "Mkusanyiko {n} unabaki kwenye maktaba."
+msgstr[1] "Mikusanyiko {n} inabaki kwenye maktaba."
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "Its {n} note is deleted with it."
+msgid_plural "Its {n} notes are deleted with it."
+msgstr[0] "Dokezo lake {n} linafutwa pamoja nao."
+msgstr[1] "Madokezo yake {n} yanafutwa pamoja nao."
+
+#: src/tools/executor.py
+msgid "Always Allow in This Project"
+msgstr "Ruhusu kila wakati katika mradi huu"
+
+#: src/tools/executor.py
+msgid "Always Allow This Site in This Project"
+msgstr "Ruhusu tovuti hii kila wakati katika mradi huu"
+
+#: src/tools/executor.py
+msgid "Never Allow in This Project"
+msgstr "Usiruhusu kamwe katika mradi huu"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "This project: {name}"
+msgstr "Mradi huu: {name}"
+
+#: src/widgets/approval_card.py
+msgid "Always Allow in This Project would hold in these folders alone:"
+msgstr "“Ruhusu kila wakati katika mradi huu” ingetumika katika folda hizi pekee:"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Writes a rule for this project alone, for every command that starts with {0}."
+msgstr "Huandika kanuni kwa mradi huu pekee, kwa kila amri inayoanza na {0}."
+
+#: src/import_words.py
+#, python-brace-format
+msgid "{n} approval rule of a project is not in the file."
+msgid_plural "{n} approval rules of projects are not in the file."
+msgstr[0] "Kanuni {n} ya idhini ya mradi haimo katika faili."
+msgstr[1] "Kanuni {n} za idhini za miradi hazimo katika faili."
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "Its {n} approval rule is deleted with it."
+msgid_plural "Its {n} approval rules are deleted with it."
+msgstr[0] "Kanuni yake {n} ya idhini inafutwa pamoja nao."
+msgstr[1] "Kanuni zake {n} za idhini zinafutwa pamoja nao."
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "Another project is named “{name}”."
+msgstr "Mradi mwingine unaitwa “{name}”."
+
+#: src/widgets/projects_view.py
+msgid "From Folders You Used…"
+msgstr "Kutoka Folda Ulizotumia…"
+
+#: src/widgets/used_folders.py
+msgid "From Folders You Used"
+msgstr "Kutoka Folda Ulizotumia"
+
+#: src/widgets/used_folders.py
+msgid "Make Projects"
+msgstr "Unda Miradi"
+
+#: src/widgets/used_folders.py
+#, python-brace-format
+msgid "{n} agent session"
+msgid_plural "{n} agent sessions"
+msgstr[0] "Kipindi {n} cha wakala"
+msgstr[1] "Vipindi {n} vya mawakala"
+
+#: src/widgets/used_folders.py
+msgid "Each folder you tick becomes a project, and the agent sessions that work in it and are in no project are moved into it. This grants no folder."
+msgstr "Kila folda unayoweka alama inakuwa mradi, na vipindi vya mawakala vinavyofanya kazi ndani yake na visivyo katika mradi wowote vinahamishiwa humo. Hili haliruhusu folda yoyote."
+
+#: src/widgets/used_folders.py
+msgid "There is no folder to offer: no agent session outside a project has a working folder."
+msgstr "Hakuna folda ya kupendekeza: hakuna kipindi cha wakala nje ya mradi chenye folda ya kazi."
+
+#: src/widgets/used_folders.py
+#, python-brace-format
+msgid "Only the {most} folders used last are listed."
+msgstr "Folda {most} zilizotumiwa mwisho pekee ndizo zimeorodheshwa."
+
+#: src/widgets/used_folders.py
+msgid "Two of the folders ticked have the same name."
+msgstr "Folda mbili kati ya zilizowekwa alama zina jina moja."
+
+#: src/widgets/used_folders.py
+#, python-brace-format
+msgid "{folder} leads to another folder now, so no project was made of it. Open the list again."
+msgstr "{folder} sasa inaelekeza kwenye folda nyingine, kwa hiyo hakuna mradi uliundwa kutokana nayo. Fungua orodha tena."
+
+#: src/run_words.py
+msgid "Waiting for you"
+msgstr "Inakusubiri"
+
+#: src/run_words.py
+msgid "Finished"
+msgstr "Imekamilika"
+
+#: src/run_words.py
+msgid "Failed, not read yet"
+msgstr "Imeshindwa, bado haijasomwa"
+
+#: src/run_words.py
+msgid "Finished, not read yet"
+msgstr "Imekamilika, bado haijasomwa"
+
+#: src/widgets/queued_run.py
+msgid "Queued: this run begins as soon as one at work ends."
+msgstr "Kwenye foleni: uendeshaji huu unaanza mara tu mmoja unaofanya kazi unapoisha."
+
+#: src/widgets/queued_run.py
+#, python-brace-format
+msgid "Queued: {n} run begins before this one."
+msgid_plural "Queued: {n} runs begin before this one."
+msgstr[0] "Kwenye foleni: uendeshaji {n} unaanza kabla ya huu."
+msgstr[1] "Kwenye foleni: uendeshaji {n} unaanza kabla ya huu."
+
+#: src/widgets/projects_view.py
+#, python-brace-format
+msgid "{n} waits"
+msgid_plural "{n} wait"
+msgstr[0] "{n} inasubiri"
+msgstr[1] "{n} zinasubiri"
+
+#: src/widgets/projects_view.py
+#, python-brace-format
+msgid "{n} works"
+msgid_plural "{n} work"
+msgstr[0] "{n} inafanya kazi"
+msgstr[1] "{n} zinafanya kazi"
+
+#: src/widgets/attention.py
+msgid "Nothing waits and nothing is working."
+msgstr "Hakuna kinachosubiri na hakuna kinachofanya kazi."
+
+#: src/widgets/attention.py
+msgid "Paused runs are not counted."
+msgstr "Uendeshaji uliositishwa hauhesabiwi."
+
+#. Translators: {waiting} is "2 sessions wait for you" and {working} "3 are working or queued", each a message of its own.
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{waiting}, {working}."
+msgstr "{waiting}, {working}."
+
+#: src/widgets/attention.py src/widgets/history_sidebar.py
+#, python-brace-format
+msgid "{n} session waits for you"
+msgid_plural "{n} sessions wait for you"
+msgstr[0] "Kipindi {n} kinakusubiri"
+msgstr[1] "Vipindi {n} vinakusubiri"
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{n} is working or queued"
+msgid_plural "{n} are working or queued"
+msgstr[0] "{n} kinafanya kazi au kiko kwenye foleni"
+msgstr[1] "{n} vinafanya kazi au viko kwenye foleni"
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{n} session waits for you."
+msgid_plural "{n} sessions wait for you."
+msgstr[0] "Kipindi {n} kinakusubiri."
+msgstr[1] "Vipindi {n} vinakusubiri."
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{n} session is working or queued."
+msgid_plural "{n} sessions are working or queued."
+msgstr[0] "Kipindi {n} kinafanya kazi au kiko kwenye foleni."
+msgstr[1] "Vipindi {n} vinafanya kazi au viko kwenye foleni."
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{n} run failed and is not read yet."
+msgid_plural "{n} runs failed and are not read yet."
+msgstr[0] "Uendeshaji {n} umeshindwa na bado haujasomwa."
+msgstr[1] "Uendeshaji {n} umeshindwa na bado haujasomwa."
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "Open “{title}”"
+msgstr "Fungua “{title}”"
+
+#: src/widgets/attention.py
+msgid "Waiting for You"
+msgstr "Vinakusubiri"
+
+#: src/widgets/attention.py
+msgid "Failed, Not Read Yet"
+msgstr "Vimeshindwa, bado havijasomwa"
+
+#: src/widgets/attention.py
+msgid "Show Activity"
+msgstr "Onyesha Shughuli"
+
+#: src/widgets/attention.py
+msgid "Runs"
+msgstr "Uendeshaji"
+
+#: src/widgets/attention.py
+msgid "No Project"
+msgstr "Hakuna Mradi"
+
+#: src/run_words.py
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{project} (archived)"
+msgstr "{project} (uko kwenye kumbukumbu)"
+
+#: src/widgets/source_views.py
+msgid "Project Collections"
+msgstr "Mikusanyiko ya mradi"
+
+#: src/widgets/source_views.py
+msgid "Other Collections"
+msgstr "Mikusanyiko mingine"
+
+#: src/widgets/knowledge_common.py
+msgid "Empty. A chat can search it once documents are added."
+msgstr "Tupu. Mazungumzo yanaweza kuutafuta baada ya hati kuongezwa."
+
+#: src/widgets/knowledge_common.py
+msgid "Not fully indexed. A chat can search it once every document is ready."
+msgstr "Haujaorodheshwa kikamilifu. Mazungumzo yanaweza kuutafuta kila hati ikiwa tayari."
+
+#: src/widgets/knowledge_view.py
+#, python-brace-format
+msgid "In {project}"
+msgstr "Katika {project}"
+
+#: src/widgets/knowledge_view.py
+#, python-brace-format
+msgid "In {first} and {second}"
+msgstr "Katika {first} na {second}"
+
+#: src/widgets/knowledge_view.py
+#, python-brace-format
+msgid "In {first}, {second} and {third}"
+msgstr "Katika {first}, {second} na {third}"
+
+#: src/widgets/project_page.py
+msgid "Use in Chat"
+msgstr "Tumia katika mazungumzo"
+
+#: src/widgets/project_page.py
+msgid "An agent of this project is told of these. It can search the other collections too."
+msgstr "Wakala wa mradi huu huambiwa kuhusu hii. Anaweza kutafuta mikusanyiko mingine pia."
+
+#: src/widgets/knowledge_view.py
+#, python-brace-format
+msgid "In {first}, {second}, {third} and {n} more"
+msgid_plural "In {first}, {second}, {third} and {n} more"
+msgstr[0] "Katika {first}, {second}, {third} na {n} zaidi"
+msgstr[1] "Katika {first}, {second}, {third} na {n} zaidi"
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{n} more is not listed here."
+msgid_plural "{n} more are not listed here."
+msgstr[0] "Kingine {n} hakijaorodheshwa hapa."
+msgstr[1] "Vingine {n} havijaorodheshwa hapa."
+
+#: src/widgets/project_button.py
+msgid "No project"
+msgstr "Hakuna mradi"
+
+#: src/run_words.py
+#: src/widgets/project_button.py
+#, python-brace-format
+msgid "Project: {project}"
+msgstr "Mradi: {project}"
+
+#: src/widgets/project_button.py
+msgid "Open Project"
+msgstr "Fungua Mradi"
+
+#. Translators: a project's group in a sidebar, its sessions out of sight. Read out after the project's name.
+#: src/widgets/history_sidebar.py
+msgid "Folded"
+msgstr "Imekunjwa"
+
+#. Translators: a project's group in a sidebar, its sessions listed. Read out after the project's name.
+#: src/widgets/history_sidebar.py
+msgid "Not folded"
+msgstr "Haijakunjwa"
+
+#. Translators: a project's group in a sidebar; {waiting} is "2 sessions wait for you", a message of its own.
+#: src/widgets/history_sidebar.py
+#, python-brace-format
+msgid "Folded, {waiting}"
+msgstr "Imekunjwa, {waiting}"
+
+#. Translators: a project's group in a sidebar, some of its sessions listed; {waiting} is "2 sessions wait for you", a message of its own.
+#: src/widgets/history_sidebar.py
+#, python-brace-format
+msgid "Not folded, {waiting}"
+msgstr "Haijakunjwa, {waiting}"
+
+#: src/widgets/project_button.py src/widgets/history_sidebar.py
+msgid "New Session in Project"
+msgstr "Kipindi Kipya katika Mradi"
+
+#: src/widgets/project_button.py src/window.py
+msgid "Move to Project…"
+msgstr "Hamishia kwenye Mradi…"
+
+#: src/widgets/project_button.py
+msgid "Remove from Project"
+msgstr "Ondoa kwenye Mradi"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs use the collections of {project}."
+msgstr "Uendeshaji wake unaofuata unatumia mikusanyiko ya {project}."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs no longer use the collections of {project}."
+msgstr "Uendeshaji wake unaofuata hautumii tena mikusanyiko ya {project}."
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "Write how one command begins, such as “npm test”: at most {words} words of {characters} characters each, with no line break and no sign that joins commands or stands for other text, such as && or $."
+msgstr "Andika jinsi amri moja inavyoanza, kama “npm test”: maneno {words} zaidi, kila moja herufi {characters} zaidi, bila kukata mstari na bila alama inayounganisha amri au kusimamia maandishi mengine, kama && au $."
+
+#: src/rule_words.py
+msgid "Holds nowhere: none of its folders is a folder of the project now."
+msgstr "Haitumiki popote: hakuna folda yake iliyo folda ya mradi sasa."
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "{folder}: No longer a folder of the project"
+msgstr "{folder}: Si folda ya mradi tena"
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "Holds in {folder}"
+msgstr "Inatumika katika {folder}"
+
+#: src/preferences.py
+msgid "No remembered rules for everywhere"
+msgstr "Hakuna kanuni zilizohifadhiwa za kila mahali"
+
+#: src/preferences.py
+msgid "These hold in this project alone, beside those for everywhere. A Never wins over an Always, whichever of the two is the project’s."
+msgstr "Hizi zinatumika katika mradi huu pekee, pamoja na zile za kila mahali. “Kamwe” hushinda “Kila wakati”, yoyote kati ya hizo mbili iwe ya mradi."
+
+#: src/preferences.py
+msgid "No command rule for everywhere: each command asks as the mode above says, but where a project below has a rule"
+msgstr "Hakuna kanuni ya amri ya kila mahali: kila amri huuliza kama hali iliyo juu inavyosema, isipokuwa pale mradi ulio hapa chini una kanuni"
+
+#: src/widgets/project_page.py
+msgid "No approval rule of its own"
+msgstr "Hakuna kanuni yake ya idhini"
+
+#: src/widgets/project_page.py
+msgid "Approval Rules"
+msgstr "Kanuni za Idhini"
+
+#: src/widgets/project_parts.py
+#, python-brace-format
+msgid "{done} of {n} step done"
+msgid_plural "{done} of {n} steps done"
+msgstr[0] "Hatua {done} kati ya {n} imekamilika"
+msgstr[1] "Hatua {done} kati ya {n} zimekamilika"
+
+#: src/widgets/project_parts.py
+msgid "Spending"
+msgstr "Matumizi"
+
+#: src/widgets/project_parts.py
+msgid "Counted by the project each run began in, for the runs still kept: a session deleted or removed from the activity takes its cost with it."
+msgstr "Yanahesabiwa kwa mradi ambamo kila uendeshaji ulianza, kwa uendeshaji ambao bado umehifadhiwa: kipindi kilichofutwa au kuondolewa kwenye shughuli huondoka na gharama yake."
+
+#: src/widgets/project_parts.py
+msgid "Last 30 days"
+msgstr "Siku 30 zilizopita"
+
+#: src/widgets/project_parts.py
+msgid "In all"
+msgstr "Kwa jumla"
+
+#: src/widgets/project_parts.py
+msgid "Repository"
+msgstr "Hazina"
+
+#: src/widgets/project_parts.py
+msgid "Reading the repository…"
+msgstr "Inasoma hazina…"
+
+#: src/widgets/project_parts.py
+msgid "The repository was not read"
+msgstr "Hazina haikusomwa"
+
+#: src/widgets/project_parts.py
+#, python-brace-format
+msgid "On branch {name}"
+msgstr "Kwenye tawi {name}"
+
+#: src/widgets/project_parts.py
+#, python-brace-format
+msgid "{n} file not committed"
+msgid_plural "{n} files not committed"
+msgstr[0] "Faili {n} haijawekwa kwenye commit"
+msgstr[1] "Faili {n} hazijawekwa kwenye commit"
+
+#: src/widgets/project_parts.py
+msgid "Nothing to commit"
+msgstr "Hakuna cha kuweka kwenye commit"
+
+#: src/widgets/project_parts.py
+#, python-brace-format
+msgid "and {n} more"
+msgstr "na {n} zaidi"
+
+#: src/widgets/project_page.py
+msgid "Unfinished Plans"
+msgstr "Mipango Ambayo Haijaisha"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Not known: its {n} run gave no cost"
+msgid_plural "Not known: its {n} runs gave no cost"
+msgstr[0] "Haijulikani: uendeshaji wake {n} haukutoa gharama"
+msgstr[1] "Haijulikani: uendeshaji wake {n} haukutoa gharama"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{cost}, and {n} run whose cost is not known"
+msgid_plural "{cost}, and {n} runs whose cost is not known"
+msgstr[0] "{cost}, na uendeshaji {n} ambao gharama yake haijulikani"
+msgstr[1] "{cost}, na uendeshaji {n} ambao gharama yake haijulikani"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{n} run on a ChatGPT plan, which has no price"
+msgid_plural "{n} runs on a ChatGPT plan, which have no price"
+msgstr[0] "Uendeshaji {n} kwa mpango wa ChatGPT, ambao hauna bei"
+msgstr[1] "Uendeshaji {n} kwa mpango wa ChatGPT, ambao hauna bei"
+
+#: src/widgets/project_rules.py
+msgid "Add Never…"
+msgstr "Ongeza “Kamwe”…"
+
+#: src/widgets/project_rules.py
+#, python-brace-format
+msgid "{project} allowed this until now. It is refused there from the next call."
+msgstr "{project} uliruhusu hili hadi sasa. Linakataliwa huko kuanzia mwito unaofuata."
+
+#: src/widgets/project_rules.py
+msgid "Allowed Everywhere"
+msgstr "Inaruhusiwa Kila Mahali"
+
+#: src/widgets/project_rules.py
+msgid "A Command"
+msgstr "Amri"
+
+#: src/widgets/project_rules.py
+msgid "No rule allows anything everywhere."
+msgstr "Hakuna kanuni inayoruhusu chochote kila mahali."
+
+#: src/widgets/project_rules.py
+msgid "Add Never"
+msgstr "Ongeza “Kamwe”"
+
+#: src/widgets/project_rules.py
+msgid "First words of a command"
+msgstr "Maneno ya kwanza ya amri"
+
+#: src/widgets/project_rules.py
+msgid "Refuses each command the agent runs that begins with these words, each a whole word."
+msgstr "Hukataa kila amri inayoendeshwa na wakala inayoanza na maneno haya, kila moja likiwa neno zima."
+
+#: src/widgets/project_rules.py
+#, python-brace-format
+msgid "This refuses {program} run as a command. What the {tool} tool does is not a command: it asks as its own settings say."
+msgstr "Hii inakataa {program} inapoendeshwa kama amri. Kinachofanywa na zana ya {tool} si amri: huuliza kama mipangilio yake yenyewe inavyosema."
+
+#: src/preferences.py
+msgid "Allow in this project: runs without asking in the folders below"
+msgstr "Ruhusu katika mradi huu: huendeshwa bila kuuliza katika folda zilizo hapa chini"
+
+#: src/widgets/project_dialogs.py
+msgid "What this does to the commands the project allows changed meanwhile. Nothing was saved yet: read it above, then save again."
+msgstr "Athari ya hili kwa amri zinazoruhusiwa na mradi imebadilika wakati huo. Hakuna kilichohifadhiwa bado: isome hapo juu, kisha hifadhi tena."
+
+#: src/widgets/project_rules.py
+#, python-brace-format
+msgid "Refused in {project}, in any folder and without asking. Everywhere else nothing changes."
+msgstr "Inakataliwa katika {project}, katika folda yoyote na bila kuuliza. Kwingineko hakuna kinachobadilika."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs go by the approval rules of {project}."
+msgstr "Uendeshaji wake unaofuata unafuata kanuni za idhini za {project}."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs no longer go by the approval rules of {project}."
+msgstr "Uendeshaji wake unaofuata haufuati tena kanuni za idhini za {project}."
+
+#: src/engine/rules.py
+msgid "There is no such rule. It may have been removed meanwhile."
+msgstr "Hakuna kanuni kama hiyo. Huenda iliondolewa wakati huo."
+
+#: src/engine/rules.py
+msgid "Only a rule that allows something everywhere can be made a Never of a project."
+msgstr "Kanuni inayoruhusu kitu kila mahali pekee ndiyo inaweza kufanywa “Kamwe” ya mradi."
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "{n} approval rule: {allow} allow, {never} never"
+msgid_plural "{n} approval rules: {allow} allow, {never} never"
+msgstr[0] "Kanuni {n} ya idhini: {allow} ruhusu, {never} kamwe"
+msgstr[1] "Kanuni {n} za idhini: {allow} ruhusu, {never} kamwe"
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "{folder}: {n} command this project allows stops there."
+msgid_plural "{folder}: {n} commands this project allows stop there."
+msgstr[0] "{folder}: Amri {n} inayoruhusiwa na mradi huu haitumiki tena hapo."
+msgstr[1] "{folder}: Amri {n} zinazoruhusiwa na mradi huu hazitumiki tena hapo."
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "{folder}: {n} command this project allows holds only in the project’s folders inside it."
+msgid_plural "{folder}: {n} commands this project allows hold only in the project’s folders inside it."
+msgstr[0] "{folder}: Amri {n} inayoruhusiwa na mradi huu inatumika tu katika folda za mradi zilizo ndani yake."
+msgstr[1] "{folder}: Amri {n} zinazoruhusiwa na mradi huu zinatumika tu katika folda za mradi zilizo ndani yake."
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "{folder}: {n} command this project allows holds there again."
+msgid_plural "{folder}: {n} commands this project allows hold there again."
+msgstr[0] "{folder}: Amri {n} inayoruhusiwa na mradi huu inatumika hapo tena."
+msgstr[1] "{folder}: Amri {n} zinazoruhusiwa na mradi huu zinatumika hapo tena."
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "{n} command this project allows holds nowhere until a folder is put back."
+msgid_plural "{n} commands this project allows hold nowhere until a folder is put back."
+msgstr[0] "Amri {n} inayoruhusiwa na mradi huu haitumiki popote hadi folda irudishwe."
+msgstr[1] "Amri {n} zinazoruhusiwa na mradi huu hazitumiki popote hadi folda irudishwe."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs are sent the notes of {project}."
+msgstr "Uendeshaji wake unaofuata unatumiwa madokezo ya {project}."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs are no longer sent the notes of {project}."
+msgstr "Uendeshaji wake unaofuata hautumiwi tena madokezo ya {project}."
+
+#: src/widgets/session_moves.py
+msgid "The run under way goes on with what it began with."
+msgstr "Uendeshaji unaoendelea unaendelea na ulichoanza nacho."
+
+#: src/widgets/session_moves.py
+msgid "This session keeps its folders, model, tools and instructions."
+msgstr "Kipindi hiki kinabaki na folda, modeli, zana na maelekezo yake."
+
+#: src/widgets/session_moves.py
+msgid "Move to Project"
+msgstr "Hamishia kwenye Mradi"
+
+#: src/widgets/session_moves.py
+msgid "New Project…"
+msgstr "Mradi Mpya…"
+
+#: src/widgets/session_moves.py
+msgid "It is here now"
+msgstr "Kiko hapa sasa"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Move to {project}?"
+msgstr "Hamishia kwenye {project}?"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Remove from {project}?"
+msgstr "Ondoa kwenye {project}?"
+
+#: src/widgets/session_moves.py
+msgid "Move"
+msgstr "Hamisha"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Moved to {project}"
+msgstr "Imehamishiwa kwenye {project}"
+
+#: src/widgets/project_defaults.py
+msgid "The folders"
+msgstr "Folda"
+
+#: src/widgets/project_defaults.py
+msgid "The agent with its settings"
+msgstr "Wakala na mipangilio yake"
+
+#: src/widgets/project_defaults.py
+msgid "The model"
+msgstr "Modeli"
+
+#: src/widgets/project_defaults.py
+msgid "The instructions"
+msgstr "Maelekezo"
+
+#. Translators: what would be replaced follows, each on a line of its own, such as "The folders".
+#: src/widgets/project_defaults.py
+msgid "This would replace:"
+msgstr "Hivi vingebadilishwa:"
+
+#: src/widgets/project_defaults.py
+msgid "The message and what is attached stay as they are."
+msgstr "Ujumbe na viambatisho vinabaki kama vilivyo."
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "This tab is not in “{project}” any more, so its settings were not used."
+msgstr "Kichupo hiki hakiko tena katika “{project}”, kwa hivyo mipangilio yake haikutumika."
+
+#. Translators: {names} is a list of settings by their names, such as "Writing files, Plan first".
+#: src/project_giving.py
+#, python-brace-format
+msgid "Not taken from the project’s default, because you would be asked less than your own settings say: {names}."
+msgstr "Haikuchukuliwa kutoka chaguo-msingi la mradi, kwa sababu ungeulizwa kidogo kuliko mipangilio yako mwenyewe inavyosema: {names}."
+
+#. Translators: this joins the names of a list, two at a time, such as "Reading, Writing files".
+#: src/project_giving.py
+#, python-brace-format
+msgid "{first}, {second}"
+msgstr "{first}, {second}"
+
+#: src/engine/project_defaults.py
+msgid "This default was changed in another window meanwhile. Save again to replace it."
+msgstr "Chaguo-msingi hili lilibadilishwa kwenye dirisha lingine wakati huo huo. Hifadhi tena ili kulibadilisha."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Removed from {project}. Its instructions are no longer in this tab."
+msgstr "Imeondolewa kwenye {project}. Maelekezo yake hayapo tena kwenye kichupo hiki."
+
+#. Translators: {old} is the project the tab was in before.
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Moved to {project}. The instructions of {old} are no longer in this tab."
+msgstr "Imehamishiwa kwenye {project}. Maelekezo ya {old} hayapo tena kwenye kichupo hiki."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Removed from {project}. Its instructions are no longer in this draft."
+msgstr "Imeondolewa kwenye {project}. Maelekezo yake hayapo tena kwenye rasimu hii."
+
+#. Translators: {old} is the project the tab was in before.
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Moved to {project}. The instructions of {old} are no longer in this draft."
+msgstr "Imehamishiwa kwenye {project}. Maelekezo ya {old} hayapo tena kwenye rasimu hii."
+
+#: src/widgets/agent_view.py
+msgid "Files and Commands is off, so the agent cannot use the folder chosen. It is switched on under Tools in the side pane."
+msgstr "Faili na Amri imezimwa, kwa hivyo wakala hawezi kutumia folda iliyochaguliwa. Huwashwa chini ya Zana kwenye kidirisha cha pembeni."
+
+#: src/widgets/agent_view.py src/widgets/project_button.py src/tab.ui
+msgid "Save as Project Defaults"
+msgstr "Hifadhi kama Chaguo-msingi za Mradi"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "The project’s folder {path} is not there any more. Choose another under the task."
+msgstr "Folda ya mradi {path} haipo tena. Chagua nyingine chini ya maelezo ya kazi."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "The project’s folder {path} is not granted to the agent, so the run cannot start yet. Grant it, or choose another under the task."
+msgstr "Folda ya mradi {path} haijaruhusiwa kwa wakala, kwa hivyo uendeshaji hauwezi kuanza bado. Iruhusu, au chagua nyingine chini ya maelezo ya kazi."
+
+#: src/widgets/given_words.py
+#, python-brace-format
+msgid "Taken from {project} as this session began"
+msgstr "Yalichukuliwa kutoka {project} kipindi hiki kilipoanza"
+
+#: src/widgets/project_page.py
+msgid "Defaults"
+msgstr "Chaguo-msingi"
+
+#: src/widgets/project_page.py
+msgid "A new session of this project begins with its folders and with these. The agent and the models are set in a tab of the project, with Save as Project Defaults in its menu."
+msgstr "Kipindi kipya cha mradi huu huanza na folda zake na chaguo hizi. Wakala na modeli huwekwa kwenye kichupo cha mradi, kwa Hifadhi kama Chaguo-msingi za Mradi kwenye menyu yake."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Moved to {project}. Its settings are in this tab now."
+msgstr "Imehamishiwa kwenye {project}. Mipangilio yake sasa iko kwenye kichupo hiki."
+
+#: src/engine/project_defaults.py
+#, python-brace-format
+msgid "{field}: it is {size} KiB, and a project’s defaults may hold at most {most} KiB."
+msgstr "{field}: ni KiB {size}, na chaguo-msingi za mradi zinaweza kuwa KiB {most} kwa wingi."
+
+#: src/engine/project_defaults.py
+#, python-brace-format
+msgid "{field}: there is no such host."
+msgstr "{field}: hakuna seva kama hiyo."
+
+#: src/engine/project_defaults.py
+#, python-brace-format
+msgid "{field}: there is no such agent."
+msgstr "{field}: hakuna wakala kama huyo."
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s model for the role {role}, {model}, is not here, so the role has the one set in Preferences."
+msgstr "Modeli ya mradi kwa jukumu {role}, {model}, haipo hapa, kwa hivyo jukumu lina iliyowekwa katika Mapendeleo."
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "{host} was {type} at {address} when this project’s default was saved. It is now {type2} at {address2}."
+msgstr "{host} ilikuwa {type} kwenye {address} wakati chaguo-msingi la mradi huu lilipohifadhiwa. Sasa ni {type2} kwenye {address2}."
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s agent “{agent}” is gone. The built-in agent “{builtin}” is used."
+msgstr "Wakala “{agent}” wa mradi hayupo tena. Wakala aliyejengewa ndani “{builtin}” anatumika."
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s agent “{agent}” is gone. This tab keeps its own agent."
+msgstr "Wakala “{agent}” wa mradi hayupo tena. Kichupo hiki kinabaki na wakala wake."
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s model {model} on {host} is gone. This tab keeps its own model."
+msgstr "Modeli {model} ya mradi kwenye {host} haipo tena. Kichupo hiki kinabaki na modeli yake."
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s model {model} on {host} is gone."
+msgstr "Modeli {model} ya mradi kwenye {host} haipo tena."
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s model {model} on {host} is gone. {model2} on {host2} is used."
+msgstr "Modeli {model} ya mradi kwenye {host} haipo tena. {model2} kwenye {host2} inatumika."
+
+#: src/widgets/project_defaults.py
+msgid "Use This from Now On"
+msgstr "Tumia Hii Kuanzia Sasa"
+
+#: src/engine/project_models.py
+msgid "Send a message in this session from Tureen’s window to be asked."
+msgstr "Tuma ujumbe katika kipindi hiki kutoka dirisha la Tureen ili uulizwe."
+
+#: src/engine/project_models.py
+#, python-brace-format
+msgid "{model} on {host} is not what the project’s default was saved with, and you have not said yes to it. Nothing was sent to it. Name a model with --model, or change the project’s defaults in Tureen’s window."
+msgstr "{model} kwenye {host} si ile ambayo chaguo-msingi la mradi lilihifadhiwa nayo, na hujaikubali. Hakuna kilichotumwa kwake. Taja modeli kwa --model, au badilisha chaguo-msingi za mradi katika dirisha la Tureen."
+
+#: src/engine/project_models.py
+#, python-brace-format
+msgid "{model} on {host} is not what the project’s default was saved with, and you have not said yes to it. Nothing was sent to it. Send a message in this session to be asked."
+msgstr "{model} kwenye {host} si ile ambayo chaguo-msingi la mradi lilihifadhiwa nayo, na hujaikubali. Hakuna kilichotumwa kwake. Tuma ujumbe katika kipindi hiki ili uulizwe."
+
+#: src/engine/project_models.py
+#, python-brace-format
+msgid "{model} on {host} is not what it was when this was sent. Nothing was sent to it. Send it again to use it as it is now."
+msgstr "{model} kwenye {host} si kama ilivyokuwa hii ilipotumwa. Hakuna kilichotumwa kwake. Itume tena ili kutumia modeli kama ilivyo sasa."
+
+#: src/engine/project_models.py
+#, python-brace-format
+msgid "{model} on {host} is not what it was when this message was sent. Nothing was sent to it. Send a message in this session to be asked."
+msgstr "{model} kwenye {host} si kama ilivyokuwa ujumbe huu ulipotumwa. Hakuna kilichotumwa kwake. Tuma ujumbe katika kipindi hiki ili uulizwe."
+
+#: src/project_models.py
+msgid "Use This Model?"
+msgid_plural "Use These Models?"
+msgstr[0] "Utumie Modeli Hii?"
+msgstr[1] "Utumie Modeli Hizi?"
+
+#: src/project_models.py
+msgid "This is not on your computer or network."
+msgstr "Hii haiko kwenye kompyuta au mtandao wako."
+
+#: src/project_models.py
+msgid "This host is marked as paid."
+msgstr "Seva hii imewekwa alama kuwa ya kulipia."
+
+#: src/project_models.py
+msgid "This is not what the project’s default was saved with. Nothing has been sent."
+msgstr "Hii si ile ambayo chaguo-msingi la mradi lilihifadhiwa nayo. Hakuna kilichotumwa."
+
+#: src/project_models.py
+#, python-brace-format
+msgid "The model of this session: {model} on {host}, at {address}"
+msgstr "Modeli ya kipindi hiki: {model} kwenye {host}, katika {address}"
+
+#: src/project_models.py
+#, python-brace-format
+msgid "A model of this session: {model} on {host}, at {address}"
+msgstr "Modeli mojawapo ya kipindi hiki: {model} kwenye {host}, katika {address}"
+
+#: src/project_models.py
+#, python-brace-format
+msgid "Model for Compact: {model} on {host}, at {address}"
+msgstr "Modeli ya ubanaji: {model} kwenye {host}, katika {address}"
+
+#: src/project_models.py
+#, python-brace-format
+msgid "A model the recipe names: {model} on {host}, at {address}"
+msgstr "Modeli iliyotajwa na mapishi: {model} kwenye {host}, katika {address}"
+
+#: src/project_models.py
+#, python-brace-format
+msgid "The role {role}: {model} on {host}, at {address}"
+msgstr "Jukumu {role}: {model} kwenye {host}, katika {address}"
+
+#: src/project_models.py
+#, python-brace-format
+msgid "This host is now {type2}; it was {type}."
+msgstr "Seva hii sasa ni {type2}; ilikuwa {type}."
+
+#: src/project_models.py
+msgid "This is not what it was when you chose it. Nothing has been sent."
+msgstr "Hii si kama ilivyokuwa ulipoichagua. Hakuna kilichotumwa."
+
+#: src/project_models.py
+msgid "This is not what it was when the last message was sent. Nothing has been sent."
+msgstr "Hii si kama ilivyokuwa ujumbe wa mwisho ulipotumwa. Hakuna kilichotumwa."
+
+#: src/engine/project_models.py
+msgid "The run still waits. Answer it in Tureen’s window to be asked."
+msgstr "Utekelezaji bado unasubiri. Ujibu katika dirisha la Tureen ili uulizwe."
+
+#: src/widgets/host_look.py
+msgid "The host of this model is not what it was. Nothing is asked of it until you send and say yes, or open the list of models."
+msgstr "Seva mwenyeji ya modeli hii si kama ilivyokuwa. Haiulizwi chochote hadi utume na useme ndiyo, au ufungue orodha ya modeli."
+
+#: src/widgets/host_look.py
+msgid "Tureen could not find out whether the host of this model is what it was. Nothing is asked of it until you send, or open the list of models."
+msgstr "Tureen haikuweza kujua kama seva mwenyeji ya modeli hii bado ni kama ilivyokuwa. Haiulizwi chochote hadi utume, au ufungue orodha ya modeli."
+
+#: src/widgets/host_look.py
+msgid "This host is not what it was when you chose it. Nothing is asked of it until you open the list of models."
+msgstr "Seva mwenyeji hii si kama ilivyokuwa ulipoichagua. Haiulizwi chochote hadi ufungue orodha ya modeli."
+
+#: src/project_models.py
+msgid "It was not so when you chose it."
+msgstr "Haikuwa hivyo ulipoichagua."
+
+#: src/project_models.py
+msgid "It was not so when the last message was sent."
+msgstr "Haikuwa hivyo ujumbe wa mwisho ulipotumwa."
+
+#: src/engine/project_defaults.py
+#, python-brace-format
+msgid "{host} was changed while you were asked, so the project’s default was not changed."
+msgstr "{host} ilibadilishwa ulipokuwa ukiulizwa, kwa hiyo chaguo-msingi la mradi halikubadilishwa."
+
+#: src/project_models.py
+#, python-brace-format
+msgid "In place of {model} on {host}."
+msgstr "Badala ya {model} kwenye {host}."
+
+#: src/project_models.py
+#, python-brace-format
+msgid "In place of the same model at {address}."
+msgstr "Badala ya modeli hiyo hiyo kwenye {address}."
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Agent: {name}, with {n} change"
+msgid_plural "Agent: {name}, with {n} changes"
+msgstr[0] "Wakala: {name}, na badiliko {n}"
+msgstr[1] "Wakala: {name}, na mabadiliko {n}"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Model for chats: {model} on {host}"
+msgstr "Modeli ya gumzo: {model} kwenye {host}"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Model for decisions: {model} on {host}"
+msgstr "Modeli ya maamuzi: {model} kwenye {host}"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Model for images: {model} on {host}"
+msgstr "Modeli ya picha: {model} kwenye {host}"
+
+#: src/widgets/project_defaults.py
+msgid "Keep My Settings"
+msgstr "Baki na Mipangilio Yangu"
+
+#: src/widgets/project_defaults.py
+msgid "Use the Project’s"
+msgstr "Tumia ya Mradi"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Agent: {name}"
+msgstr "Wakala: {name}"
+
+#: src/widgets/project_defaults.py
+msgid "The project has this already, and it is replaced. Sessions made from it stay as they are."
+msgstr "Mradi tayari una hii, na inabadilishwa. Vipindi vilivyotokana nayo vinabaki kama vilivyo."
+
+#: src/widgets/project_defaults.py
+msgid "A new chat of this project has them in its system prompt. A new agent is sent them after Your Instructions. Sessions there are already stay as they are."
+msgstr "Gumzo jipya la mradi huu lina maagizo haya kwenye maagizo yake ya mfumo. Wakala mpya hutumiwa baada ya Maelekezo Yako. Vipindi vilivyopo vinabaki kama vilivyo."
+
+#: src/widgets/project_defaults.py
+msgid "Instructions: none"
+msgstr "Maelekezo: hakuna"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Use the settings of “{project}”?"
+msgstr "Tumia mipangilio ya “{project}”?"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Replace the Default of “{project}”?"
+msgstr "Badilisha chaguo-msingi la “{project}”?"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Saved as the default of “{project}”"
+msgstr "Imehifadhiwa kama chaguo-msingi la “{project}”"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Instructions: {text}"
+msgstr "Maelekezo: {text}"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Removed from {project}"
+msgstr "Imeondolewa kwenye {project}"
+
+#: src/widgets/project_page.py
+msgctxt "project"
+msgid "New"
+msgstr "Mpya"
+
+#: src/widgets/project_button.py
+#, python-brace-format
+msgid "“{project}” was deleted. This draft is in no project now."
+msgstr "“{project}” umefutwa. Rasimu hii sasa haiko katika mradi wowote."
+
+#: src/widgets/project_button.py
+msgid "The project was deleted. This draft is in no project now."
+msgstr "Mradi umefutwa. Rasimu hii sasa haiko katika mradi wowote."
+
+#: src/widgets/session_moves.py
+msgid "The draft changed meanwhile and was not moved."
+msgstr "Rasimu ilibadilika wakati huo na haikuhamishwa."
+
+#: src/widgets/session_moves.py
+msgid "The draft was sent or discarded meanwhile and was not moved."
+msgstr "Rasimu ilitumwa au kutupwa wakati huo na haikuhamishwa."
+
+#: src/widgets/what_is_sent.py
+msgid "Part of Tureen; not changed here"
+msgstr "Sehemu ya Tureen; haibadilishwi hapa"
+
+#: src/widgets/what_is_sent.py
+msgid "Tureen’s Rules for Tools"
+msgstr "Kanuni za Tureen kwa Zana"
+
+#: src/widgets/what_is_sent.py
+msgid "Tureen’s words and the text under Delegating"
+msgstr "Maneno ya Tureen na maandishi yaliyo chini ya Kukabidhi Kazi"
+
+#: src/widgets/what_is_sent.py
+msgid "Roles and Models"
+msgstr "Majukumu na Modeli"
+
+#: src/widgets/what_is_sent.py
+msgid "The roles’ models and those a call may name"
+msgstr "Modeli za majukumu na zile ambazo mwito unaweza kuzitaja"
+
+#: src/widgets/what_is_sent.py
+msgid "From the folder the agent works in"
+msgstr "Kutoka folda ambamo wakala anafanya kazi"
+
+#: src/widgets/what_is_sent.py
+msgid "The Folder’s Rules"
+msgstr "Kanuni za Folda"
+
+#: src/widgets/what_is_sent.py
+msgid "A file of the working folder"
+msgstr "Faili ya folda ya kazi"
+
+#: src/widgets/what_is_sent.py
+msgid "From Preferences, for every agent"
+msgstr "Kutoka Mapendeleo, kwa kila wakala"
+
+#: src/widgets/what_is_sent.py
+msgid "Taken from the project as the session began"
+msgstr "Yalichukuliwa kutoka mradi kipindi kilipoanza"
+
+#: src/widgets/what_is_sent.py
+msgid "Kept from earlier sessions"
+msgstr "Yaliyohifadhiwa kutoka vipindi vya awali"
+
+#: src/widgets/what_is_sent.py
+msgid "Show Memory"
+msgstr "Onyesha Kumbukumbu"
+
+#: src/widgets/what_is_sent.py
+msgid "The Project’s Collections"
+msgstr "Mikusanyiko ya Mradi"
+
+#: src/widgets/what_is_sent.py
+msgid "Their names, from the project"
+msgstr "Majina yake, kutoka mradi"
+
+#: src/widgets/what_is_sent.py
+msgid "The skills the run is offered"
+msgstr "Ujuzi unaotolewa kwa uendeshaji"
+
+#: src/widgets/what_is_sent.py
+msgid "Until the plan is approved"
+msgstr "Hadi mpango uidhinishwe"
+
+#: src/widgets/what_is_sent.py
+msgid "The Agent’s Instructions"
+msgstr "Maelekezo ya Wakala"
+
+#: src/widgets/what_is_sent.py
+msgid "This session’s own, or the default"
+msgstr "Ya kipindi hiki chenyewe, au chaguomsingi"
+
+#: src/widgets/what_is_sent.py
+msgid "A run asks before it reads this file."
+msgstr "Uendeshaji huuliza kabla ya kusoma faili hii."
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "about {n} tokens"
+msgstr "takriban tokeni {n}"
+
+#: src/widgets/what_is_sent.py
+msgid "What Is Sent"
+msgstr "Kinachotumwa"
+
+#: src/widgets/what_is_sent.py
+msgid "Last Request Sent"
+msgstr "Ombi la Mwisho Lililotumwa"
+
+#: src/widgets/what_is_sent.py
+msgid "Preview Next Request"
+msgstr "Hakiki Ombi Linalofuata"
+
+#: src/widgets/what_is_sent.py
+msgid "The tools’ definitions, the conversation and what tools gave back take context too. They are not shown here."
+msgstr "Fafanuzi za zana, mazungumzo na yale ambayo zana zilirudisha pia huchukua muktadha. Hayaonyeshwi hapa."
+
+#: src/widgets/what_is_sent.py
+msgid "No request was sent yet."
+msgstr "Hakuna ombi lililotumwa bado."
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "Earlier: planning, {time}"
+msgstr "Awali: kupanga, {time}"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "Earlier: at work, {time}"
+msgstr "Awali: kazini, {time}"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "A run would not begin now: {0}"
+msgstr "Uendeshaji haungeanza sasa: {0}"
+
+#: src/widgets/what_is_sent.py
+msgid "Last request unavailable"
+msgstr "Ombi la mwisho halipatikani"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "Sent to {model} on {time}, while planning. Its instructions could not be stored."
+msgstr "Lilitumwa kwa {model} tarehe {time}, wakati wa kupanga. Maelekezo yake hayakuweza kuhifadhiwa."
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "Sent to {model} on {time}, at work. Its instructions could not be stored."
+msgstr "Lilitumwa kwa {model} tarehe {time}, wakati wa kazi. Maelekezo yake hayakuweza kuhifadhiwa."
+
+#: src/widgets/what_is_sent.py
+msgid "The instructions of this run were not kept."
+msgstr "Maelekezo ya uendeshaji huu hayakuhifadhiwa."
+
+#: src/widgets/what_is_sent.py
+msgid "What the next run would begin with, under the settings as they are now."
+msgstr "Kile ambacho uendeshaji unaofuata ungeanza nacho, kwa mipangilio ilivyo sasa."
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "Sent to {model} since {time}, while planning"
+msgstr "Linatumwa kwa {model} tangu {time}, wakati wa kupanga"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "Sent to {model} since {time}, at work"
+msgstr "Linatumwa kwa {model} tangu {time}, wakati wa kazi"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "A run asks before it begins: {0}"
+msgstr "Uendeshaji huuliza kabla ya kuanza: {0}"
+
+#: src/widgets/what_is_sent.py
+msgid "Made without asking the host for the model’s details. Refresh asks it."
+msgstr "Imetengenezwa bila kuuliza seva maelezo ya modeli. Sasisha huiuliza."
+
+#: src/widgets/what_is_sent.py
+msgid "A run asks before it offers this folder’s skills. They are not in this preview."
+msgstr "Uendeshaji huuliza kabla ya kutoa ujuzi wa folda hii. Haumo katika hakikisho hili."

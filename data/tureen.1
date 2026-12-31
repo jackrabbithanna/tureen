@@ -28,7 +28,7 @@ With a
 it does from a terminal or a script what the window does: it asks a model, makes a decision or an image, searches
 a collection, gives a model a task to work on with Tureen's tools, puts back the files it changed, runs recipes, lists
 hosts, models, tools,
-sessions, settings, rules, notes, saved agents and skills, and exports and imports the settings and saved agents.
+projects, sessions, settings, rules, notes, saved agents and skills, and exports and imports the settings and saved agents.
 .PP
 Every command is a client of Tureen's background service, the daemon that the window uses too.
 The command opens no database and reads no keyring: it asks the daemon.
@@ -148,6 +148,15 @@ May be given more than once.
 A new turn in this chat session, a command's or the window's.
 Its last turn's model and system prompt are used unless given; nothing else of it is.
 A chat compacted in the window goes on from its summary.
+It keeps its project, and
+.B \-\-project
+is refused beside it.
+One begun with the project's model is refused, with status 3, a turn whose model is far or paid where the project's was not,
+also one named here: continue it in the window.
+.TP
+.BI \-\-project " NAME"
+Make the session in this project, with its model for chats and its instructions as the system prompt: see
+.BR PROJECTS .
 .PP
 It also takes the model options and the run options below.
 With no model option, the model is the setting
@@ -218,6 +227,10 @@ May be given more than once, once a question.
 .TP
 .BI \-\-image " FILE"
 An image the questions are also about; at most eight.
+.TP
+.BI \-\-project " NAME"
+Make the session in this project, with its model for decisions: see
+.BR PROJECTS .
 .PP
 It also takes the model options and the run options.
 With no model option, the tool's own role,
@@ -390,6 +403,10 @@ and sends nothing.
 .TP
 .BI \-\-count " N"
 How many images to ask for, from 1 to 4.
+.TP
+.BI \-\-project " NAME"
+Make the session in this project, with its model for images: see
+.BR PROJECTS .
 .PP
 It also takes the model options and the run options.
 With no model option, the tool's own role,
@@ -479,6 +496,11 @@ MCP over HTTP, at
 .BI http://127.0.0.1: PORT /mcp
 with a bearer token, is switched on in Preferences and served by the daemon while Tureen is in use; it needs no
 command.
+.SS "tureen projects list"
+List the projects, the archived last and marked: each one's name, main folder, how many sessions it has, and its ID.
+Their descriptions are left out.
+They are made and changed in the window.
+.BR \-\-json .
 .SS "tureen quick\-ask"
 Open quick ask: a small window of Tureen's, with no main window, to ask a model a question and read its answer, and
 ask more in the same exchange.
@@ -522,6 +544,11 @@ The argument is a file.
 .TP
 .B \-\-name
 The argument is a recipe's name.
+.TP
+.BI \-\-project " NAME"
+Make the session in this project, whose approval rules it has.
+A recipe's run takes none of its defaults, folders, instructions or notes: see
+.BR PROJECTS .
 .TP
 .BI \-\-var " NAME=VALUE"
 A variable's value, once for each variable: text as given; a number; a yes or no as
@@ -633,7 +660,8 @@ Put back without asking.
 .B \-\-anyway
 Also put back files that changed since, losing what changed since, which is asked about once more on a terminal.
 .SS "tureen rules list"
-List the answers to approvals Tureen keeps, made with Always Allow or Never Allow in the window: what each allows or
+List the answers to approvals Tureen keeps, made with Always Allow or Never Allow, or with Add
+Never... on a project's page: what each allows or
 refuses, whom it applies to, and when it was last used.
 They are removed in the window.
 .BR \-\-json .
@@ -645,6 +673,10 @@ The prompt is taken as
 .B chat
 takes it: standard input whenever it is not a terminal, then a blank line, then
 .IR PROMPT .
+.TP
+.BI \-\-project " NAME"
+Make the session in this project, with its default agent, its instructions and its folders: see
+.BR PROJECTS .
 .TP
 .BI \-\-agent " NAME"
 Start from a saved agent's settings, as choosing it in an Agents tab does, the other options laid over them: its
@@ -1281,7 +1313,8 @@ Bad arguments, found by the command or by the daemon before a run started; or a 
 had nobody to ask.
 .TP
 .B 3
-Refused: by the policy, by an answer, because nobody could be asked, because the model may not be used, or because
+Refused: by the policy, by an answer, because nobody could be asked, because the model may not be used,
+because a project's model is gone, far or paid now, because the project is archived, or because
 the command was started by Tureen's agent; or a skill that may not be switched on, installed, updated or removed as asked.
 .TP
 .B 4
@@ -1330,6 +1363,49 @@ prints the answer whole at the end.
 A file is never replaced: a name that is taken gets a number
 .RB ( name\-2.png ).
 A file named on the command line is read by the command and sent as bytes, at most 64 MiB.
+.SH PROJECTS
+.B \-\-project
+makes the new session of
+.BR chat ,
+.BR decide ,
+.BR image ,
+.B run
+or
+.B "recipe run"
+in a project, named as
+.B "tureen projects list"
+gives it, whatever its case, or by its ID.
+A name no project has is bad arguments, said with the names near it; an archived project is refused, with status 3.
+.PP
+The session has the project's defaults for its kind, but a recipe's, which has none.
+What the command names itself wins: a model, over the default one;
+.BR \-\-agent ,
+over the default agent;
+.BR \-\-folder ,
+over the main folder, the further ones staying;
+.BR \-\-system ,
+over a chat's or the agent's instructions;
+.BR \-\-tools ,
+over the agent's tools.
+The project's folders are asked about on the terminal as that of
+.B \-\-folder
+is, where no granted folder holds them.
+.PP
+A default model that is gone, or whose host now leads away from your computer and network or is marked as paid when it
+was not, is said and refused, with status 3, and nothing is sent.
+Name a model, and the command goes on.
+A name that begins with a dash is given as
+.BR \-\-project=\-x .
+.PP
+The session is on the project's page, marked From a command and with the day it is removed on, and its cost counts there
+while it is kept.
+It is in the window's sidebar only with
+.BR \-\-save ,
+and one of
+.B decide
+or
+.B image
+not then either.
 .SH "THE ACTIVITY"
 What a command does is kept apart from the history the window shows, in the activity:
 .B "tureen history list \-\-activity"

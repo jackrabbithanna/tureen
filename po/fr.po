@@ -1341,7 +1341,7 @@ msgid "The embedding host was removed. Choose a configured host before continuin
 msgstr "L’hôte de plongement a été supprimé. Choisissez un hôte configuré avant de continuer."
 
 #: src/knowledge.py:264 src/widgets/knowledge_import.py:146 src/widgets/url_import.py:100
-#: src/widgets/url_import.py:113
+#: src/widgets/url_import.py:113 src/run_words.py
 msgid "Queued"
 msgstr "En attente"
 
@@ -2792,7 +2792,7 @@ msgstr "Une exécution attend une réponse"
 msgid "Open Tureen to answer it."
 msgstr "Ouvrez Tureen pour y répondre."
 
-#: src/notifications.py src/window_notices.py
+#: src/notifications.py src/window_notices.py src/widgets/attention.py
 msgid "Open"
 msgstr "Ouvrir"
 
@@ -5562,11 +5562,6 @@ msgstr "Retirer les collections manquantes"
 msgid "{0} · {1}/{2} documents ready"
 msgstr "{0} · Documents prêts : {1}/{2}"
 
-#: src/widgets/source_views.py:188
-#, python-brace-format
-msgid "Different embedding configuration: {0}"
-msgstr "Configuration de plongement différente : {0}"
-
 #: src/widgets/source_views.py:195
 msgid "No matching collections"
 msgstr "Aucune collection correspondante"
@@ -5847,7 +5842,7 @@ msgstr "Extraction…"
 msgid "Ready to review"
 msgstr "Prêt à être vérifié"
 
-#: src/widgets/url_import.py:114
+#: src/widgets/url_import.py:114 src/widgets/project_page.py
 msgid "Needs attention"
 msgstr "Intervention requise"
 
@@ -6453,7 +6448,7 @@ msgstr "Aucune instruction système"
 msgid "Retry turn"
 msgstr "Réessayer la réponse"
 
-#: src/widgets/model_conversation_view.py:227
+#: src/widgets/model_conversation_view.py:227 src/run_words.py
 msgid "Paused"
 msgstr "En pause"
 
@@ -8879,6 +8874,11 @@ msgid "tureen quick-ask opens quick ask alone: a small window to ask a model a q
 msgstr "tureen quick-ask ouvre la question rapide seule : une petite fenêtre pour poser une question à un modèle."
 
 #: src/cli/main.py
+#, python-brace-format
+msgid "A name that begins with a dash is given with an equals sign: {0}"
+msgstr "Un nom qui commence par un tiret se donne avec un signe égal : {0}"
+
+#: src/cli/main.py
 msgid "Run tureen COMMAND --help for what a command takes."
 msgstr "Lancez tureen COMMANDE --help pour voir ce qu’une commande accepte."
 
@@ -10807,8 +10807,95 @@ msgid "List the remembered answers to approvals"
 msgstr "Lister les réponses mémorisées aux approbations"
 
 #: src/cli/rules.py
-msgid "The answers to approvals Tureen keeps, made with Always Allow or Never Allow. They are removed in Tureen’s window."
-msgstr "Les réponses aux approbations que Tureen conserve, données avec Toujours autoriser ou Ne jamais autoriser. Elles se retirent dans la fenêtre de Tureen."
+msgid "The answers to approvals Tureen keeps, made with Always Allow or Never Allow, or with Add Never… on a project’s page. They are removed in Tureen’s window."
+msgstr "Les réponses aux approbations que Tureen conserve, données avec Toujours autoriser ou Ne jamais autoriser, ou avec Ajouter un « Jamais »… sur la page d’un projet. Elles se retirent dans la fenêtre de Tureen."
+
+#: src/cli/projects.py
+msgid "Sessions"
+msgstr "Sessions"
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "Removed on {date}"
+msgstr "Retirée le {date}"
+
+#: src/cli/recipe.py
+msgid "The project the new session is made in, by its name, as tureen projects list gives it. A recipe takes none of the project’s defaults: no model, folder or instructions"
+msgstr "Le projet dans lequel la nouvelle session est créée, par son nom, tel que tureen projects list le donne. Une recette ne prend aucune des valeurs par défaut du projet : ni modèle, ni dossier, ni instructions"
+
+#: src/cli/in_project.py
+msgid "Name a model with --host and --model, or a role with --role, to go on."
+msgstr "Nommez un modèle avec --host et --model, ou un rôle avec --role, pour continuer."
+
+#: src/cli/in_project.py
+msgid "Or continue this session in Tureen’s window, where you are asked."
+msgstr "Ou continuez cette session dans la fenêtre de Tureen, où la question vous est posée."
+
+#: src/cli/in_project.py src/cli/service.py
+msgid "To go on, continue this session in Tureen’s window, where you are asked."
+msgstr "Pour aller plus loin, continuez cette session dans la fenêtre de Tureen, où la question vous est posée."
+
+#: src/cli/in_project.py
+msgid "Name an agent with --agent to go on, or change the project’s defaults in Tureen’s window."
+msgstr "Nommez un agent avec --agent pour continuer, ou changez les valeurs par défaut du projet dans la fenêtre de Tureen."
+
+#: src/cli/in_project.py
+msgid "The project the new session is made in, by its name, as tureen projects list gives it. What the command names itself is used in place of the project’s defaults"
+msgstr "Le projet dans lequel la nouvelle session est créée, par son nom, tel que tureen projects list le donne. Ce que la commande nomme elle-même est utilisé à la place des valeurs par défaut du projet"
+
+#: src/cli/in_project.py
+#, python-brace-format
+msgid "There is no project named {0}. tureen projects list gives the projects."
+msgstr "Il n’y a pas de projet nommé {0}. tureen projects list donne les projets."
+
+#: src/cli/in_project.py
+#, python-brace-format
+msgid "The project’s model for the role {role}, {model} on {host}, is gone."
+msgstr "Le modèle du projet pour le rôle {role}, {model} sur {host}, n’existe plus."
+
+#: src/cli/in_project.py
+#, python-brace-format
+msgid "The project’s folder {path} is not there any more. Name another with --folder."
+msgstr "Le dossier {path} du projet n’existe plus. Nommez-en un autre avec --folder."
+
+#: src/cli/in_project.py
+#, python-brace-format
+msgid "Near that name: {names}"
+msgstr "Proches de ce nom : {names}"
+
+#: src/cli/in_project.py
+#, python-brace-format
+msgid "Left out, as it is not there any more: the project’s folder {path}"
+msgstr "Laissé de côté, car il n’existe plus : le dossier {path} du projet"
+
+#: src/cli/in_project.py
+#, python-brace-format
+msgid "The project’s agent “{agent}” is gone, and with it its model {model} on {host}."
+msgstr "L’agent « {agent} » du projet n’existe plus, et avec lui son modèle {model} sur {host}."
+
+#: src/cli/chat.py
+msgid "--project cannot be given with --continue: the session keeps its project. It is moved to another in Tureen’s window."
+msgstr "--project ne peut pas être donné avec --continue : la session garde son projet. On la déplace vers un autre dans la fenêtre de Tureen."
+
+#: src/cli/projects.py
+msgid "List the projects"
+msgstr "Lister les projets"
+
+#: src/cli/projects.py
+msgid "Tureen’s projects: each keeps together the sessions, the folders and the collections of one piece of work. They are made and changed in Tureen’s window, and a new session is made in one with --project."
+msgstr "Les projets de Tureen : chacun garde ensemble les sessions, les dossiers et les collections d’un même travail. Ils se créent et se modifient dans la fenêtre de Tureen, et une nouvelle session est créée dans l’un d’eux avec --project."
+
+#: src/cli/projects.py
+msgid "List the projects, the archived last: each one’s name, main folder, how many sessions it has, and its ID. Their descriptions are left out."
+msgstr "Lister les projets, les archivés en dernier : le nom, le dossier principal, le nombre de sessions et l’ID de chacun. Leurs descriptions sont laissées de côté."
+
+#: src/cli/projects.py
+msgid "Print the projects as JSON, without their descriptions"
+msgstr "Afficher les projets en JSON, sans leurs descriptions"
+
+#: src/cli/projects.py
+msgid "There is no project. Projects are made in Tureen’s window."
+msgstr "Il n’y a aucun projet. Les projets se créent dans la fenêtre de Tureen."
 
 #: src/cli/rules.py
 msgid "List the rules"
@@ -11957,8 +12044,8 @@ msgid "Model for Compact"
 msgstr "Modèle pour le compactage"
 
 #: src/settings_registry.py
-msgid "The model that writes the summary when an agent’s session or a chat is compacted. The conversation is sent to that model’s host, without asking, also where the host is paid. Where the model cannot write it, the session’s own does."
-msgstr "Le modèle qui écrit le résumé quand la session d’un agent ou un chat est compacté. La conversation est envoyée à l’hôte de ce modèle sans demander, même si l’hôte est payant. Si le modèle ne peut pas l’écrire, celui de la session le fait."
+msgid "The model that writes the summary when an agent’s session or a chat is compacted. The conversation is sent to that model’s host, also where the host is paid. You are asked first where that host has changed since a run of the session was last sent for that model. Where the model cannot write it, the session’s own does."
+msgstr "Le modèle qui écrit le résumé quand la session d’un agent ou un chat est compacté. La conversation est envoyée à l’hôte de ce modèle, même si l’hôte est payant. La question vous est posée d’abord si cet hôte a changé depuis le dernier envoi d’une exécution de la session pour ce modèle. Si le modèle ne peut pas l’écrire, celui de la session le fait."
 
 #: src/settings_registry.py
 msgid "The session’s own"
@@ -12929,6 +13016,24 @@ msgstr "Cette recette n’existe pas."
 #: src/engine/agents.py
 msgid "There is no such agent."
 msgstr "Cet agent n’existe pas."
+
+#: src/engine/projects.py
+#, python-brace-format
+msgid "{field}: another project is named {name}."
+msgstr "{field} : un autre projet s’appelle {name}."
+
+#: src/engine/projects.py
+msgid "There is no such project."
+msgstr "Ce projet n’existe pas."
+
+#: src/engine/projects.py
+#, python-brace-format
+msgid "The project {name} is archived. Make it active again first."
+msgstr "Le projet {name} est archivé. Réactivez-le d’abord."
+
+#: src/engine/projects.py
+msgid "Runs that began in this project are not finished, so it cannot be deleted yet. You can archive it instead."
+msgstr "Des exécutions commencées dans ce projet ne sont pas terminées ; il ne peut donc pas encore être supprimé. Vous pouvez l’archiver à la place."
 
 #: src/engine/skills.py
 msgid "There is no such skill."
@@ -16609,7 +16714,7 @@ msgstr "L’hôte ne dit pas ce que la recherche a trouvé."
 msgid "{0} ended and the agent was told."
 msgstr "{0} a terminé et l’agent en a été informé."
 
-#: src/run_words.py
+#: src/run_words.py src/widgets/attention.py
 msgid "Working"
 msgstr "En cours"
 
@@ -16892,6 +16997,14 @@ msgid "This takes about {0} request to the model."
 msgid_plural "This takes about {0} requests to the model."
 msgstr[0] "Cela demande environ {0} requête au modèle."
 msgstr[1] "Cela demande environ {0} requêtes au modèle."
+
+#: src/run_words.py
+msgid "The host of the model that writes the summary is not what it was. Nothing is asked of it, and the compact is refused here, so it is not known how many requests it takes."
+msgstr "L’hôte du modèle qui écrit le résumé n’est plus ce qu’il était. Rien ne lui est demandé et le compactage est refusé ici ; le nombre de requêtes nécessaires n’est donc pas connu."
+
+#: src/run_words.py
+msgid "The host of the model that writes the summary is not what it was. Nothing is asked of it until you say yes, so it is not known how many requests this takes."
+msgstr "L’hôte du modèle qui écrit le résumé n’est plus ce qu’il était. Rien ne lui est demandé tant que vous n’avez pas dit oui ; le nombre de requêtes nécessaires n’est donc pas connu."
 
 #: src/run_words.py
 #, python-brace-format
@@ -17598,7 +17711,7 @@ msgstr "Mots : {0}"
 msgid "{0} of {1} done"
 msgstr "{0} sur {1} faites"
 
-#: src/run_words.py
+#: src/run_words.py src/widgets/project_page.py
 msgid "In progress"
 msgstr "En cours"
 
@@ -19140,6 +19253,12 @@ msgid "For every folder"
 msgstr "Pour tous les dossiers"
 
 #: src/run_words.py
+#: src/widgets/notes_read.py
+#, python-brace-format
+msgid "For the project {project}"
+msgstr "Pour le projet {project}"
+
+#: src/run_words.py
 #, python-brace-format
 msgid "Note: {words}"
 msgstr "Note : {words}"
@@ -19346,6 +19465,16 @@ msgstr "Cette note a été oubliée entre-temps."
 msgid "This note was changed meanwhile, and nothing was saved. It now reads: {words}"
 msgstr "Cette note a été modifiée entre-temps, et rien n’a été enregistré. Elle dit maintenant : {words}"
 
+#: src/widgets/note_rows.py
+#, python-brace-format
+msgid "It now belongs to {place}."
+msgstr "Elle appartient maintenant à : {place}."
+
+#: src/widgets/note_rows.py
+#, python-brace-format
+msgid "{project} is archived and takes no new note."
+msgstr "{project} est archivé et n’accepte aucune nouvelle note."
+
 #: src/widgets/notes_read.py
 msgid "As this run read them. A note forgotten since is still in this session’s record."
 msgstr "Telles que cette exécution les a lues. Une note oubliée depuis reste dans l’enregistrement de cette session."
@@ -19378,6 +19507,11 @@ msgstr "Il y a déjà {most} notes pour {folder}, le maximum possible. Oubliez-e
 msgid "There are {most} notes for every folder already, the most there may be. Forget one first."
 msgstr "Il y a déjà {most} notes pour tous les dossiers, le maximum possible. Oubliez-en une d’abord."
 
+#: src/engine/notes.py
+#, python-brace-format
+msgid "There are {most} notes for the project {project} already, the most there may be. Forget one first."
+msgstr "Il y a déjà {most} notes pour le projet {project}, le maximum possible. Oubliez-en une d’abord."
+
 #: src/cli/memory.py
 msgid "List the notes"
 msgstr "Lister les notes"
@@ -19387,8 +19521,8 @@ msgid "List the notes agents keep between sessions"
 msgstr "Lister les notes que les agents conservent entre les sessions"
 
 #: src/cli/memory.py
-msgid "List the notes agents keep, under the folder each is for: its words, who wrote it, and when."
-msgstr "Lister les notes que les agents conservent, sous le dossier auquel chacune est destinée : son texte, qui l’a écrite et quand."
+msgid "List the notes agents keep, under the folder or the project each is for: its words, who wrote it, and when."
+msgstr "Lister les notes que les agents conservent, sous le dossier ou le projet auquel chacune est destinée : son texte, qui l’a écrite et quand."
 
 #: src/cli/memory.py
 msgid "The notes agents keep between sessions. They are written, corrected and forgotten in Tureen’s window, in Preferences."
@@ -19435,6 +19569,13 @@ msgid "Forget the {count} note for every folder?"
 msgid_plural "Forget all {count} notes for every folder?"
 msgstr[0] "Oublier la {count} note pour tous les dossiers ?"
 msgstr[1] "Oublier les {count} notes pour tous les dossiers ?"
+
+#: src/widgets/note_rows.py
+#, python-brace-format
+msgid "Forget the {count} note for the project {project}?"
+msgid_plural "Forget all {count} notes for the project {project}?"
+msgstr[0] "Oublier la {count} note pour le projet {project} ?"
+msgstr[1] "Oublier les {count} notes pour le projet {project} ?"
 
 #: src/widgets/note_rows.py
 #, python-brace-format
@@ -19785,3 +19926,1386 @@ msgstr "Modifications"
 msgctxt "file"
 msgid "Changed since"
 msgstr "Modifié depuis"
+
+#: src/run_words.py
+msgid "Another agent of this run changed the file since this agent read it. Nothing was written."
+msgstr "Un autre agent de cette exécution a modifié le fichier depuis que cet agent l’a lu. Rien n’a été écrit."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "“{session}” changed the file since this agent read it. Nothing was written."
+msgstr "« {session} » a modifié le fichier depuis que cet agent l’a lu. Rien n’a été écrit."
+
+#: src/run_words.py
+msgid "Another session changed the file since this agent read it. Nothing was written."
+msgstr "Une autre session a modifié le fichier depuis que cet agent l’a lu. Rien n’a été écrit."
+
+#: src/run_words.py
+msgid "The file changed since this agent read it, and Tureen does not know who changed it. Nothing was written."
+msgstr "Le fichier a changé depuis que cet agent l’a lu, et Tureen ne sait pas qui l’a modifié. Rien n’a été écrit."
+
+#: src/run_words.py
+msgid "The file was deleted since this agent read it. Nothing was written."
+msgstr "Le fichier a été supprimé depuis que cet agent l’a lu. Rien n’a été écrit."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "“{session}” made a file here since this agent looked. Nothing was written."
+msgstr "« {session} » a créé un fichier ici depuis que cet agent a regardé. Rien n’a été écrit."
+
+#: src/run_words.py
+msgid "Another session made a file here since this agent looked. Nothing was written."
+msgstr "Une autre session a créé un fichier ici depuis que cet agent a regardé. Rien n’a été écrit."
+
+#: src/run_words.py
+msgid "A file was made here since this agent looked. Nothing was written."
+msgstr "Un fichier a été créé ici depuis que cet agent a regardé. Rien n’a été écrit."
+
+#: src/change_words.py
+#, python-brace-format
+msgid "Also changed by “{session}”"
+msgstr "Modifié aussi par « {session} »"
+
+#: src/change_words.py
+msgid "Also changed by another session"
+msgstr "Modifié aussi par une autre session"
+
+#: src/change_words.py
+msgid "Where no session is named, Tureen cannot tell who changed the file."
+msgstr "Là où aucune session n’est nommée, Tureen ne peut pas dire qui a modifié le fichier."
+
+#: src/change_words.py
+msgid "Tureen cannot tell who changed these files."
+msgstr "Tureen ne peut pas dire qui a modifié ces fichiers."
+
+#: src/widgets/other_sessions.py
+msgid "Show"
+msgstr "Afficher"
+
+#: src/widgets/other_sessions.py
+#, python-brace-format
+msgid "“{session}” has an unfinished run in this folder."
+msgstr "« {session} » a une exécution non terminée dans ce dossier."
+
+#: src/widgets/other_sessions.py
+#, python-brace-format
+msgid "“{session}” has an unfinished run in a folder inside this one."
+msgstr "« {session} » a une exécution non terminée dans un dossier situé dans celui-ci."
+
+#: src/widgets/other_sessions.py
+#, python-brace-format
+msgid "“{session}” has an unfinished run in a folder that holds this one."
+msgstr "« {session} » a une exécution non terminée dans un dossier qui contient celui-ci."
+
+#: src/widgets/other_sessions.py
+#, python-brace-format
+msgid "{n} other session has an unfinished run in this folder: “{session}” and {more} more."
+msgid_plural "{n} other sessions have unfinished runs in this folder: “{session}” and {more} more."
+msgstr[0] "{n} autre session a une exécution non terminée dans ce dossier : « {session} » et {more} de plus."
+msgstr[1] "{n} autres sessions ont des exécutions non terminées dans ce dossier : « {session} » et {more} de plus."
+
+#: src/widgets/other_sessions.py
+#, python-brace-format
+msgid "{n} other session has an unfinished run in this folder, in one inside it or in one that holds it: “{session}” and {more} more."
+msgid_plural "{n} other sessions have unfinished runs in this folder, in one inside it or in one that holds it: “{session}” and {more} more."
+msgstr[0] "{n} autre session a une exécution non terminée dans ce dossier, dans un dossier qu’il contient ou dans un dossier qui le contient : « {session} » et {more} de plus."
+msgstr[1] "{n} autres sessions ont des exécutions non terminées dans ce dossier, dans un dossier qu’il contient ou dans un dossier qui le contient : « {session} » et {more} de plus."
+
+#: src/window.py src/widgets/projects_view.py
+msgid "Projects"
+msgstr "Projets"
+
+#: src/widgets/projects_view.py
+msgid "Project"
+msgstr "Projet"
+
+#: src/widgets/project_dialogs.py src/widgets/projects_view.py
+msgid "New Project"
+msgstr "Nouveau projet"
+
+#: src/widgets/project_dialogs.py
+msgid "Edit Project"
+msgstr "Modifier le projet"
+
+#: src/widgets/projects_view.py
+msgid "No Projects"
+msgstr "Aucun projet"
+
+#: src/widgets/projects_view.py
+msgid "No Matching Projects"
+msgstr "Aucun projet correspondant"
+
+#: src/widgets/projects_view.py
+msgid "Search projects"
+msgstr "Rechercher des projets"
+
+#: src/widgets/projects_view.py
+msgid "Archived"
+msgstr "Archivés"
+
+#: src/widgets/project_page.py
+msgid "Archive"
+msgstr "Archiver"
+
+#: src/widgets/project_page.py
+msgid "Unarchive"
+msgstr "Désarchiver"
+
+#: src/widgets/project_dialogs.py
+msgid "Archive Instead"
+msgstr "Archiver à la place"
+
+#: src/widgets/project_page.py
+msgid "Delete Project?"
+msgstr "Supprimer le projet ?"
+
+#: src/widgets/project_dialogs.py
+msgid "Project Not Deleted"
+msgstr "Projet non supprimé"
+
+#: src/widgets/project_dialogs.py
+msgid "Unfinished Runs"
+msgstr "Exécutions non terminées"
+
+#: src/widgets/project_page.py
+msgid "Recent Sessions"
+msgstr "Sessions récentes"
+
+#: src/widgets/project_dialogs.py
+msgid "Main Folder"
+msgstr "Dossier principal"
+
+#: src/widgets/project_dialogs.py src/widgets/project_page.py
+msgid "No Folder"
+msgstr "Aucun dossier"
+
+#: src/widgets/project_page.py
+msgid "Grant…"
+msgstr "Accorder…"
+
+#: src/widgets/project_page.py src/widgets/used_folders.py
+msgid "Not there any more"
+msgstr "N’existe plus"
+
+#: src/widgets/project_page.py
+msgid "Add Collection…"
+msgstr "Ajouter une collection…"
+
+#: src/widgets/project_dialogs.py
+msgid "Add Collection"
+msgstr "Ajouter une collection"
+
+#: src/widgets/project_dialogs.py
+msgid "Use Your Whole Home Folder?"
+msgstr "Utiliser tout votre dossier personnel ?"
+
+#: src/widgets/project_dialogs.py
+msgid "Use All the Same"
+msgstr "Utiliser quand même"
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "{folder} is the whole file system, which cannot be a project’s folder. Choose a folder inside it."
+msgstr "{folder} est le système de fichiers entier, qui ne peut pas être le dossier d’un projet. Choisissez un dossier à l’intérieur."
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "{folder} holds Tureen’s own data or settings, so it cannot be a project’s folder."
+msgstr "{folder} contient les données ou les paramètres propres à Tureen ; il ne peut donc pas être le dossier d’un projet."
+
+#: src/widgets/project_dialogs.py
+msgid "This folder is or holds your whole home folder. The project keeps it as its folder and grants nothing by that."
+msgstr "Ce dossier est tout votre dossier personnel, ou le contient. Le projet le garde comme dossier et n’accorde rien par là."
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "A project has at most {most} further folders."
+msgstr "Un projet a au plus {most} autres dossiers."
+
+#: src/widgets/project_page.py
+msgid "This project is archived. No new session is started in it."
+msgstr "Ce projet est archivé. Aucune nouvelle session n’y est commencée."
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "“{name}” is deleted for good. Nothing in its folders is touched."
+msgstr "« {name} » est supprimé définitivement. Rien n’est touché dans ses dossiers."
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "“{name}” cannot be deleted while runs that began in it are unfinished, wherever their sessions are now."
+msgstr "« {name} » ne peut pas être supprimé tant que des exécutions commencées dans ce projet ne sont pas terminées, où que soient leurs sessions maintenant."
+
+#: src/widgets/projects_view.py
+msgid "A project keeps together the sessions, the folders and the collections of one piece of work. Give it a name, and folders if the work has any. It grants no folder to an agent by itself."
+msgstr "Un projet réunit les sessions, les dossiers et les collections d’un même travail. Donnez-lui un nom, et des dossiers si le travail en a. Il n’accorde de lui-même aucun dossier à un agent."
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "and {n} further folder"
+msgid_plural "and {n} further folders"
+msgstr[0] "et {n} autre dossier"
+msgstr[1] "et {n} autres dossiers"
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "{n} further folder"
+msgid_plural "{n} further folders"
+msgstr[0] "{n} autre dossier"
+msgstr[1] "{n} autres dossiers"
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "{n} session stays, in no project."
+msgid_plural "{n} sessions stay, in no project."
+msgstr[0] "{n} session reste, dans aucun projet."
+msgstr[1] "{n} sessions restent, dans aucun projet."
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "{n} draft stays, in no project."
+msgid_plural "{n} drafts stay, in no project."
+msgstr[0] "{n} brouillon reste, dans aucun projet."
+msgstr[1] "{n} brouillons restent, dans aucun projet."
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "{n} collection stays in the library."
+msgid_plural "{n} collections stay in the library."
+msgstr[0] "{n} collection reste dans la bibliothèque."
+msgstr[1] "{n} collections restent dans la bibliothèque."
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "Its {n} note is deleted with it."
+msgid_plural "Its {n} notes are deleted with it."
+msgstr[0] "Sa {n} note est supprimée avec lui."
+msgstr[1] "Ses {n} notes sont supprimées avec lui."
+
+#: src/tools/executor.py
+msgid "Always Allow in This Project"
+msgstr "Toujours autoriser dans ce projet"
+
+#: src/tools/executor.py
+msgid "Always Allow This Site in This Project"
+msgstr "Toujours autoriser ce site dans ce projet"
+
+#: src/tools/executor.py
+msgid "Never Allow in This Project"
+msgstr "Ne jamais autoriser dans ce projet"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "This project: {name}"
+msgstr "Ce projet : {name}"
+
+#: src/widgets/approval_card.py
+msgid "Always Allow in This Project would hold in these folders alone:"
+msgstr "« Toujours autoriser dans ce projet » ne vaudrait que dans ces dossiers :"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Writes a rule for this project alone, for every command that starts with {0}."
+msgstr "Écrit une règle pour ce projet seulement, pour toute commande qui commence par {0}."
+
+#: src/import_words.py
+#, python-brace-format
+msgid "{n} approval rule of a project is not in the file."
+msgid_plural "{n} approval rules of projects are not in the file."
+msgstr[0] "{n} règle d’approbation d’un projet ne figure pas dans le fichier."
+msgstr[1] "{n} règles d’approbation de projets ne figurent pas dans le fichier."
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "Its {n} approval rule is deleted with it."
+msgid_plural "Its {n} approval rules are deleted with it."
+msgstr[0] "Sa {n} règle d’approbation est supprimée avec lui."
+msgstr[1] "Ses {n} règles d’approbation sont supprimées avec lui."
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "Another project is named “{name}”."
+msgstr "Un autre projet s’appelle « {name} »."
+
+#: src/widgets/projects_view.py
+msgid "From Folders You Used…"
+msgstr "À partir de dossiers utilisés…"
+
+#: src/widgets/used_folders.py
+msgid "From Folders You Used"
+msgstr "À partir de dossiers utilisés"
+
+#: src/widgets/used_folders.py
+msgid "Make Projects"
+msgstr "Créer les projets"
+
+#: src/widgets/used_folders.py
+#, python-brace-format
+msgid "{n} agent session"
+msgid_plural "{n} agent sessions"
+msgstr[0] "{n} session d’agent"
+msgstr[1] "{n} sessions d’agents"
+
+#: src/widgets/used_folders.py
+msgid "Each folder you tick becomes a project, and the agent sessions that work in it and are in no project are moved into it. This grants no folder."
+msgstr "Chaque dossier que vous cochez devient un projet, et les sessions d’agents qui y travaillent et ne sont dans aucun projet y sont déplacées. Cela n’accorde aucun dossier."
+
+#: src/widgets/used_folders.py
+msgid "There is no folder to offer: no agent session outside a project has a working folder."
+msgstr "Il n’y a aucun dossier à proposer : aucune session d’agent hors d’un projet n’a de dossier de travail."
+
+#: src/widgets/used_folders.py
+#, python-brace-format
+msgid "Only the {most} folders used last are listed."
+msgstr "Seuls les {most} dossiers utilisés en dernier sont affichés."
+
+#: src/widgets/used_folders.py
+msgid "Two of the folders ticked have the same name."
+msgstr "Deux des dossiers cochés ont le même nom."
+
+#: src/widgets/used_folders.py
+#, python-brace-format
+msgid "{folder} leads to another folder now, so no project was made of it. Open the list again."
+msgstr "{folder} mène maintenant à un autre dossier : aucun projet n’en a été créé. Ouvrez de nouveau la liste."
+
+#: src/run_words.py
+msgid "Waiting for you"
+msgstr "Vous attend"
+
+#: src/run_words.py
+msgid "Finished"
+msgstr "Terminé"
+
+#: src/run_words.py
+msgid "Failed, not read yet"
+msgstr "Échec, pas encore lu"
+
+#: src/run_words.py
+msgid "Finished, not read yet"
+msgstr "Terminé, pas encore lu"
+
+#: src/widgets/queued_run.py
+msgid "Queued: this run begins as soon as one at work ends."
+msgstr "En attente : cette exécution commence dès que l’une de celles en cours se termine."
+
+#: src/widgets/queued_run.py
+#, python-brace-format
+msgid "Queued: {n} run begins before this one."
+msgid_plural "Queued: {n} runs begin before this one."
+msgstr[0] "En attente : {n} exécution commence avant celle-ci."
+msgstr[1] "En attente : {n} exécutions commencent avant celle-ci."
+
+#: src/widgets/projects_view.py
+#, python-brace-format
+msgid "{n} waits"
+msgid_plural "{n} wait"
+msgstr[0] "{n} attend"
+msgstr[1] "{n} attendent"
+
+#: src/widgets/projects_view.py
+#, python-brace-format
+msgid "{n} works"
+msgid_plural "{n} work"
+msgstr[0] "{n} travaille"
+msgstr[1] "{n} travaillent"
+
+#: src/widgets/attention.py
+msgid "Nothing waits and nothing is working."
+msgstr "Rien n’attend et rien n’est en cours."
+
+#: src/widgets/attention.py
+msgid "Paused runs are not counted."
+msgstr "Les exécutions en pause ne sont pas comptées."
+
+#. Translators: {waiting} is "2 sessions wait for you" and {working} "3 are working or queued", each a message of its own.
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{waiting}, {working}."
+msgstr "{waiting}, {working}."
+
+#: src/widgets/attention.py src/widgets/history_sidebar.py
+#, python-brace-format
+msgid "{n} session waits for you"
+msgid_plural "{n} sessions wait for you"
+msgstr[0] "{n} session vous attend"
+msgstr[1] "{n} sessions vous attendent"
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{n} is working or queued"
+msgid_plural "{n} are working or queued"
+msgstr[0] "{n} est en cours ou en attente"
+msgstr[1] "{n} sont en cours ou en attente"
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{n} session waits for you."
+msgid_plural "{n} sessions wait for you."
+msgstr[0] "{n} session vous attend."
+msgstr[1] "{n} sessions vous attendent."
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{n} session is working or queued."
+msgid_plural "{n} sessions are working or queued."
+msgstr[0] "{n} session est en cours ou en attente."
+msgstr[1] "{n} sessions sont en cours ou en attente."
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{n} run failed and is not read yet."
+msgid_plural "{n} runs failed and are not read yet."
+msgstr[0] "{n} exécution a échoué et n’est pas encore lue."
+msgstr[1] "{n} exécutions ont échoué et ne sont pas encore lues."
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "Open “{title}”"
+msgstr "Ouvrir « {title} »"
+
+#: src/widgets/attention.py
+msgid "Waiting for You"
+msgstr "Vous attendent"
+
+#: src/widgets/attention.py
+msgid "Failed, Not Read Yet"
+msgstr "Échecs, pas encore lus"
+
+#: src/widgets/attention.py
+msgid "Show Activity"
+msgstr "Afficher l’activité"
+
+#: src/widgets/attention.py
+msgid "Runs"
+msgstr "Exécutions"
+
+#: src/widgets/attention.py
+msgid "No Project"
+msgstr "Aucun projet"
+
+#: src/run_words.py
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{project} (archived)"
+msgstr "{project} (archivé)"
+
+#: src/widgets/source_views.py
+msgid "Project Collections"
+msgstr "Collections du projet"
+
+#: src/widgets/source_views.py
+msgid "Other Collections"
+msgstr "Autres collections"
+
+#: src/widgets/knowledge_common.py
+msgid "Empty. A chat can search it once documents are added."
+msgstr "Vide. Une discussion pourra y chercher une fois des documents ajoutés."
+
+#: src/widgets/knowledge_common.py
+msgid "Not fully indexed. A chat can search it once every document is ready."
+msgstr "Pas entièrement indexée. Une discussion pourra y chercher une fois tous les documents prêts."
+
+#: src/widgets/knowledge_view.py
+#, python-brace-format
+msgid "In {project}"
+msgstr "Dans {project}"
+
+#: src/widgets/knowledge_view.py
+#, python-brace-format
+msgid "In {first} and {second}"
+msgstr "Dans {first} et {second}"
+
+#: src/widgets/knowledge_view.py
+#, python-brace-format
+msgid "In {first}, {second} and {third}"
+msgstr "Dans {first}, {second} et {third}"
+
+#: src/widgets/project_page.py
+msgid "Use in Chat"
+msgstr "Utiliser dans une discussion"
+
+#: src/widgets/project_page.py
+msgid "An agent of this project is told of these. It can search the other collections too."
+msgstr "Un agent de ce projet est informé de celles-ci. Il peut aussi chercher dans les autres collections."
+
+#: src/widgets/knowledge_view.py
+#, python-brace-format
+msgid "In {first}, {second}, {third} and {n} more"
+msgid_plural "In {first}, {second}, {third} and {n} more"
+msgstr[0] "Dans {first}, {second}, {third} et {n} autre"
+msgstr[1] "Dans {first}, {second}, {third} et {n} autres"
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{n} more is not listed here."
+msgid_plural "{n} more are not listed here."
+msgstr[0] "{n} autre ne figure pas ici."
+msgstr[1] "{n} autres ne figurent pas ici."
+
+#: src/widgets/project_button.py
+msgid "No project"
+msgstr "Aucun projet"
+
+#: src/run_words.py
+#: src/widgets/project_button.py
+#, python-brace-format
+msgid "Project: {project}"
+msgstr "Projet : {project}"
+
+#: src/widgets/project_button.py
+msgid "Open Project"
+msgstr "Ouvrir le projet"
+
+#. Translators: a project's group in a sidebar, its sessions out of sight. Read out after the project's name.
+#: src/widgets/history_sidebar.py
+msgid "Folded"
+msgstr "Replié"
+
+#. Translators: a project's group in a sidebar, its sessions listed. Read out after the project's name.
+#: src/widgets/history_sidebar.py
+msgid "Not folded"
+msgstr "Déplié"
+
+#. Translators: a project's group in a sidebar; {waiting} is "2 sessions wait for you", a message of its own.
+#: src/widgets/history_sidebar.py
+#, python-brace-format
+msgid "Folded, {waiting}"
+msgstr "Replié, {waiting}"
+
+#. Translators: a project's group in a sidebar, some of its sessions listed; {waiting} is "2 sessions wait for you", a message of its own.
+#: src/widgets/history_sidebar.py
+#, python-brace-format
+msgid "Not folded, {waiting}"
+msgstr "Déplié, {waiting}"
+
+#: src/widgets/project_button.py src/widgets/history_sidebar.py
+msgid "New Session in Project"
+msgstr "Nouvelle session dans le projet"
+
+#: src/widgets/project_button.py src/window.py
+msgid "Move to Project…"
+msgstr "Déplacer vers un projet…"
+
+#: src/widgets/project_button.py
+msgid "Remove from Project"
+msgstr "Retirer du projet"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs use the collections of {project}."
+msgstr "Ses prochaines exécutions utilisent les collections de {project}."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs no longer use the collections of {project}."
+msgstr ""
+"Ses prochaines exécutions n’utilisent plus les collections de {project}."
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "Write how one command begins, such as “npm test”: at most {words} words of {characters} characters each, with no line break and no sign that joins commands or stands for other text, such as && or $."
+msgstr "Écrivez le début d’une seule commande, par exemple « npm test » : au plus {words} mots de {characters} caractères chacun, sans saut de ligne ni signe qui joint des commandes ou remplace un autre texte, comme && ou $."
+
+#: src/rule_words.py
+msgid "Holds nowhere: none of its folders is a folder of the project now."
+msgstr "Ne vaut nulle part : aucun de ses dossiers n’est actuellement un dossier du projet."
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "{folder}: No longer a folder of the project"
+msgstr "{folder} : n’est plus un dossier du projet"
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "Holds in {folder}"
+msgstr "Vaut dans {folder}"
+
+#: src/preferences.py
+msgid "No remembered rules for everywhere"
+msgstr "Aucune règle mémorisée pour partout"
+
+#: src/preferences.py
+msgid "These hold in this project alone, beside those for everywhere. A Never wins over an Always, whichever of the two is the project’s."
+msgstr "Celles-ci valent dans ce projet seul, en plus de celles pour partout. Un « Jamais » l’emporte sur un « Toujours », quel que soit celui des deux qui est au projet."
+
+#: src/preferences.py
+msgid "No command rule for everywhere: each command asks as the mode above says, but where a project below has a rule"
+msgstr "Aucune règle de commande pour partout : chaque commande demande comme le dit le mode ci-dessus, sauf là où un projet ci-dessous a une règle"
+
+#: src/widgets/project_page.py
+msgid "No approval rule of its own"
+msgstr "Aucune règle d’approbation propre"
+
+#: src/widgets/project_page.py
+msgid "Approval Rules"
+msgstr "Règles d’approbation"
+
+#: src/widgets/project_parts.py
+#, python-brace-format
+msgid "{done} of {n} step done"
+msgid_plural "{done} of {n} steps done"
+msgstr[0] "{done} étape sur {n} faite"
+msgstr[1] "{done} étapes sur {n} faites"
+
+#: src/widgets/project_parts.py
+msgid "Spending"
+msgstr "Dépenses"
+
+#: src/widgets/project_parts.py
+msgid "Counted by the project each run began in, for the runs still kept: a session deleted or removed from the activity takes its cost with it."
+msgstr "Comptées selon le projet où chaque exécution a commencé, pour les exécutions encore conservées : une session supprimée ou retirée de l’activité emporte son coût."
+
+#: src/widgets/project_parts.py
+msgid "Last 30 days"
+msgstr "30 derniers jours"
+
+#: src/widgets/project_parts.py
+msgid "In all"
+msgstr "En tout"
+
+#: src/widgets/project_parts.py
+msgid "Repository"
+msgstr "Dépôt"
+
+#: src/widgets/project_parts.py
+msgid "Reading the repository…"
+msgstr "Lecture du dépôt…"
+
+#: src/widgets/project_parts.py
+msgid "The repository was not read"
+msgstr "Le dépôt n’a pas été lu"
+
+#: src/widgets/project_parts.py
+#, python-brace-format
+msgid "On branch {name}"
+msgstr "Sur la branche {name}"
+
+#: src/widgets/project_parts.py
+#, python-brace-format
+msgid "{n} file not committed"
+msgid_plural "{n} files not committed"
+msgstr[0] "{n} fichier non validé"
+msgstr[1] "{n} fichiers non validés"
+
+#: src/widgets/project_parts.py
+msgid "Nothing to commit"
+msgstr "Rien à valider"
+
+#: src/widgets/project_parts.py
+#, python-brace-format
+msgid "and {n} more"
+msgstr "et {n} de plus"
+
+#: src/widgets/project_page.py
+msgid "Unfinished Plans"
+msgstr "Plans non terminés"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Not known: its {n} run gave no cost"
+msgid_plural "Not known: its {n} runs gave no cost"
+msgstr[0] "Inconnu : son exécution ({n}) n’a donné aucun coût"
+msgstr[1] "Inconnu : ses {n} exécutions n’ont donné aucun coût"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{cost}, and {n} run whose cost is not known"
+msgid_plural "{cost}, and {n} runs whose cost is not known"
+msgstr[0] "{cost}, et {n} exécution dont le coût est inconnu"
+msgstr[1] "{cost}, et {n} exécutions dont le coût est inconnu"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{n} run on a ChatGPT plan, which has no price"
+msgid_plural "{n} runs on a ChatGPT plan, which have no price"
+msgstr[0] "{n} exécution avec un forfait ChatGPT, qui n’a pas de prix"
+msgstr[1] "{n} exécutions avec un forfait ChatGPT, qui n’ont pas de prix"
+
+#: src/widgets/project_rules.py
+msgid "Add Never…"
+msgstr "Ajouter un « Jamais »…"
+
+#: src/widgets/project_rules.py
+#, python-brace-format
+msgid "{project} allowed this until now. It is refused there from the next call."
+msgstr "{project} autorisait ceci jusqu’à présent. C’est refusé là dès le prochain appel."
+
+#: src/widgets/project_rules.py
+msgid "Allowed Everywhere"
+msgstr "Autorisé partout"
+
+#: src/widgets/project_rules.py
+msgid "A Command"
+msgstr "Une commande"
+
+#: src/widgets/project_rules.py
+msgid "No rule allows anything everywhere."
+msgstr "Aucune règle n’autorise quoi que ce soit partout."
+
+#: src/widgets/project_rules.py
+msgid "Add Never"
+msgstr "Ajouter un « Jamais »"
+
+#: src/widgets/project_rules.py
+msgid "First words of a command"
+msgstr "Premiers mots d’une commande"
+
+#: src/widgets/project_rules.py
+msgid "Refuses each command the agent runs that begins with these words, each a whole word."
+msgstr "Refuse chaque commande exécutée par l’agent qui commence par ces mots, chacun un mot entier."
+
+#: src/widgets/project_rules.py
+#, python-brace-format
+msgid "This refuses {program} run as a command. What the {tool} tool does is not a command: it asks as its own settings say."
+msgstr "Ceci refuse {program} exécuté comme commande. Ce que fait l’outil {tool} n’est pas une commande : il demande selon ses propres réglages."
+
+#: src/preferences.py
+msgid "Allow in this project: runs without asking in the folders below"
+msgstr "Autoriser dans ce projet : s’exécute sans demander dans les dossiers ci-dessous"
+
+#: src/widgets/project_dialogs.py
+msgid "What this does to the commands the project allows changed meanwhile. Nothing was saved yet: read it above, then save again."
+msgstr "L’effet de ceci sur les commandes que le projet autorise a changé entre-temps. Rien n’est encore enregistré : lisez-le ci-dessus, puis enregistrez de nouveau."
+
+#: src/widgets/project_rules.py
+#, python-brace-format
+msgid "Refused in {project}, in any folder and without asking. Everywhere else nothing changes."
+msgstr "Refusé dans {project}, dans tout dossier et sans demander. Partout ailleurs, rien ne change."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs go by the approval rules of {project}."
+msgstr "Ses prochaines exécutions suivent les règles d’approbation de {project}."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs no longer go by the approval rules of {project}."
+msgstr "Ses prochaines exécutions ne suivent plus les règles d’approbation de {project}."
+
+#: src/engine/rules.py
+msgid "There is no such rule. It may have been removed meanwhile."
+msgstr "Cette règle n’existe pas. Elle a peut-être été supprimée entre-temps."
+
+#: src/engine/rules.py
+msgid "Only a rule that allows something everywhere can be made a Never of a project."
+msgstr "Seule une règle qui autorise quelque chose partout peut devenir un « Jamais » d’un projet."
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "{n} approval rule: {allow} allow, {never} never"
+msgid_plural "{n} approval rules: {allow} allow, {never} never"
+msgstr[0] "{n} règle d’approbation : {allow} autorise, {never} jamais"
+msgstr[1] "{n} règles d’approbation : {allow} autorisent, {never} jamais"
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "{folder}: {n} command this project allows stops there."
+msgid_plural "{folder}: {n} commands this project allows stop there."
+msgstr[0] "{folder} : {n} commande que ce projet autorise n’y vaut plus."
+msgstr[1] "{folder} : {n} commandes que ce projet autorise n’y valent plus."
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "{folder}: {n} command this project allows holds only in the project’s folders inside it."
+msgid_plural "{folder}: {n} commands this project allows hold only in the project’s folders inside it."
+msgstr[0] "{folder} : {n} commande que ce projet autorise ne vaut plus que dans les dossiers du projet qu’il contient."
+msgstr[1] "{folder} : {n} commandes que ce projet autorise ne valent plus que dans les dossiers du projet qu’il contient."
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "{folder}: {n} command this project allows holds there again."
+msgid_plural "{folder}: {n} commands this project allows hold there again."
+msgstr[0] "{folder} : {n} commande que ce projet autorise y vaut de nouveau."
+msgstr[1] "{folder} : {n} commandes que ce projet autorise y valent de nouveau."
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "{n} command this project allows holds nowhere until a folder is put back."
+msgid_plural "{n} commands this project allows hold nowhere until a folder is put back."
+msgstr[0] "{n} commande que ce projet autorise ne vaut nulle part jusqu’à ce qu’un dossier soit remis."
+msgstr[1] "{n} commandes que ce projet autorise ne valent nulle part jusqu’à ce qu’un dossier soit remis."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs are sent the notes of {project}."
+msgstr "Ses prochaines exécutions reçoivent les notes de {project}."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs are no longer sent the notes of {project}."
+msgstr "Ses prochaines exécutions ne reçoivent plus les notes de {project}."
+
+#: src/widgets/session_moves.py
+msgid "The run under way goes on with what it began with."
+msgstr "L’exécution en cours continue avec ce avec quoi elle a commencé."
+
+#: src/widgets/session_moves.py
+msgid "This session keeps its folders, model, tools and instructions."
+msgstr ""
+"Cette session garde ses dossiers, son modèle, ses outils et ses "
+"instructions."
+
+#: src/widgets/session_moves.py
+msgid "Move to Project"
+msgstr "Déplacer vers un projet"
+
+#: src/widgets/session_moves.py
+msgid "New Project…"
+msgstr "Nouveau projet…"
+
+#: src/widgets/session_moves.py
+msgid "It is here now"
+msgstr "Elle est ici actuellement"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Move to {project}?"
+msgstr "Déplacer vers {project} ?"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Remove from {project}?"
+msgstr "Retirer de {project} ?"
+
+#: src/widgets/session_moves.py
+msgid "Move"
+msgstr "Déplacer"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Moved to {project}"
+msgstr "Déplacé vers {project}"
+
+#: src/widgets/project_defaults.py
+msgid "The folders"
+msgstr "Les dossiers"
+
+#: src/widgets/project_defaults.py
+msgid "The agent with its settings"
+msgstr "L’agent avec ses réglages"
+
+#: src/widgets/project_defaults.py
+msgid "The model"
+msgstr "Le modèle"
+
+#: src/widgets/project_defaults.py
+msgid "The instructions"
+msgstr "Les instructions"
+
+#. Translators: what would be replaced follows, each on a line of its own, such as "The folders".
+#: src/widgets/project_defaults.py
+msgid "This would replace:"
+msgstr "Seraient remplacés :"
+
+#: src/widgets/project_defaults.py
+msgid "The message and what is attached stay as they are."
+msgstr "Le message et les pièces jointes restent tels quels."
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "This tab is not in “{project}” any more, so its settings were not used."
+msgstr "Cet onglet n’est plus dans « {project} », ses réglages n’ont donc pas été utilisés."
+
+#. Translators: {names} is a list of settings by their names, such as "Writing files, Plan first".
+#: src/project_giving.py
+#, python-brace-format
+msgid "Not taken from the project’s default, because you would be asked less than your own settings say: {names}."
+msgstr "Non repris de la valeur par défaut du projet, car on vous demanderait moins que ne le prévoient vos propres réglages : {names}."
+
+#. Translators: this joins the names of a list, two at a time, such as "Reading, Writing files".
+#: src/project_giving.py
+#, python-brace-format
+msgid "{first}, {second}"
+msgstr "{first}, {second}"
+
+#: src/engine/project_defaults.py
+msgid "This default was changed in another window meanwhile. Save again to replace it."
+msgstr "Cette valeur par défaut a été modifiée entre-temps dans une autre fenêtre. Enregistrez à nouveau pour la remplacer."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Removed from {project}. Its instructions are no longer in this tab."
+msgstr "Retiré de {project}. Ses instructions ne sont plus dans cet onglet."
+
+#. Translators: {old} is the project the tab was in before.
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Moved to {project}. The instructions of {old} are no longer in this tab."
+msgstr "Déplacé vers {project}. Les instructions de {old} ne sont plus dans cet onglet."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Removed from {project}. Its instructions are no longer in this draft."
+msgstr "Retiré de {project}. Ses instructions ne sont plus dans ce brouillon."
+
+#. Translators: {old} is the project the tab was in before.
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Moved to {project}. The instructions of {old} are no longer in this draft."
+msgstr "Déplacé vers {project}. Les instructions de {old} ne sont plus dans ce brouillon."
+
+#: src/widgets/agent_view.py
+msgid "Files and Commands is off, so the agent cannot use the folder chosen. It is switched on under Tools in the side pane."
+msgstr "Fichiers et commandes est désactivé, l’agent ne peut donc pas utiliser le dossier choisi. Il s’active sous Outils dans le volet latéral."
+
+#: src/widgets/agent_view.py src/widgets/project_button.py src/tab.ui
+msgid "Save as Project Defaults"
+msgstr "Enregistrer comme valeurs du projet"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "The project’s folder {path} is not there any more. Choose another under the task."
+msgstr "Le dossier du projet {path} n’existe plus. Choisissez-en un autre sous la tâche."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "The project’s folder {path} is not granted to the agent, so the run cannot start yet. Grant it, or choose another under the task."
+msgstr "Le dossier du projet {path} n’est pas accordé à l’agent, l’exécution ne peut donc pas encore commencer. Accordez-le, ou choisissez-en un autre sous la tâche."
+
+#: src/widgets/given_words.py
+#, python-brace-format
+msgid "Taken from {project} as this session began"
+msgstr "Reprises de {project} au début de cette session"
+
+#: src/widgets/project_page.py
+msgid "Defaults"
+msgstr "Valeurs par défaut"
+
+#: src/widgets/project_page.py
+msgid "A new session of this project begins with its folders and with these. The agent and the models are set in a tab of the project, with Save as Project Defaults in its menu."
+msgstr "Une nouvelle session de ce projet commence avec ses dossiers et avec ces valeurs. L’agent et les modèles se règlent dans un onglet du projet, avec Enregistrer comme valeurs du projet dans son menu."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Moved to {project}. Its settings are in this tab now."
+msgstr "Déplacé vers {project}. Ses réglages sont maintenant dans cet onglet."
+
+#: src/engine/project_defaults.py
+#, python-brace-format
+msgid "{field}: it is {size} KiB, and a project’s defaults may hold at most {most} KiB."
+msgstr "{field} : il fait {size} Kio, et les valeurs d’un projet peuvent faire au plus {most} Kio."
+
+#: src/engine/project_defaults.py
+#, python-brace-format
+msgid "{field}: there is no such host."
+msgstr "{field} : cet hôte n’existe pas."
+
+#: src/engine/project_defaults.py
+#, python-brace-format
+msgid "{field}: there is no such agent."
+msgstr "{field} : cet agent n’existe pas."
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s model for the role {role}, {model}, is not here, so the role has the one set in Preferences."
+msgstr "Le modèle du projet pour le rôle {role}, {model}, n’est pas ici, le rôle a donc celui défini dans les Préférences."
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "{host} was {type} at {address} when this project’s default was saved. It is now {type2} at {address2}."
+msgstr "{host} était {type} à l’adresse {address} quand la valeur par défaut de ce projet a été enregistrée. C’est maintenant {type2} à l’adresse {address2}."
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s agent “{agent}” is gone. The built-in agent “{builtin}” is used."
+msgstr "L’agent « {agent} » du projet n’existe plus. L’agent intégré « {builtin} » est utilisé."
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s agent “{agent}” is gone. This tab keeps its own agent."
+msgstr "L’agent « {agent} » du projet n’existe plus. Cet onglet garde son propre agent."
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s model {model} on {host} is gone. This tab keeps its own model."
+msgstr "Le modèle {model} du projet sur {host} n’existe plus. Cet onglet garde son propre modèle."
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s model {model} on {host} is gone."
+msgstr "Le modèle {model} du projet sur {host} n’existe plus."
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s model {model} on {host} is gone. {model2} on {host2} is used."
+msgstr "Le modèle {model} du projet sur {host} n’existe plus. {model2} sur {host2} est utilisé."
+
+#: src/widgets/project_defaults.py
+msgid "Use This from Now On"
+msgstr "Utiliser ceci désormais"
+
+#: src/engine/project_models.py
+msgid "Send a message in this session from Tureen’s window to be asked."
+msgstr "Envoyez un message dans cette session depuis la fenêtre de Tureen pour que la question vous soit posée."
+
+#: src/engine/project_models.py
+#, python-brace-format
+msgid "{model} on {host} is not what the project’s default was saved with, and you have not said yes to it. Nothing was sent to it. Name a model with --model, or change the project’s defaults in Tureen’s window."
+msgstr "{model} sur {host} n’est pas ce avec quoi la valeur par défaut du projet a été enregistrée, et vous ne l’avez pas accepté. Rien ne lui a été envoyé. Nommez un modèle avec --model, ou changez les valeurs par défaut du projet dans la fenêtre de Tureen."
+
+#: src/engine/project_models.py
+#, python-brace-format
+msgid "{model} on {host} is not what the project’s default was saved with, and you have not said yes to it. Nothing was sent to it. Send a message in this session to be asked."
+msgstr "{model} sur {host} n’est pas ce avec quoi la valeur par défaut du projet a été enregistrée, et vous ne l’avez pas accepté. Rien ne lui a été envoyé. Envoyez un message dans cette session pour que la question vous soit posée."
+
+#: src/engine/project_models.py
+#, python-brace-format
+msgid "{model} on {host} is not what it was when this was sent. Nothing was sent to it. Send it again to use it as it is now."
+msgstr "{model} sur {host} n’est plus ce que c’était quand ceci a été envoyé. Rien ne lui a été envoyé. Renvoyez-le pour utiliser ce modèle tel qu’il est maintenant."
+
+#: src/engine/project_models.py
+#, python-brace-format
+msgid "{model} on {host} is not what it was when this message was sent. Nothing was sent to it. Send a message in this session to be asked."
+msgstr "{model} sur {host} n’est plus ce que c’était quand ce message a été envoyé. Rien ne lui a été envoyé. Envoyez un message dans cette session pour que la question vous soit posée."
+
+#: src/project_models.py
+msgid "Use This Model?"
+msgid_plural "Use These Models?"
+msgstr[0] "Utiliser ce modèle ?"
+msgstr[1] "Utiliser ces modèles ?"
+
+#: src/project_models.py
+msgid "This is not on your computer or network."
+msgstr "Il n’est ni sur votre ordinateur ni sur votre réseau."
+
+#: src/project_models.py
+msgid "This host is marked as paid."
+msgstr "Cet hôte est marqué comme payant."
+
+#: src/project_models.py
+msgid "This is not what the project’s default was saved with. Nothing has been sent."
+msgstr "Ce n’est pas ce avec quoi la valeur par défaut du projet a été enregistrée. Rien n’a été envoyé."
+
+#: src/project_models.py
+#, python-brace-format
+msgid "The model of this session: {model} on {host}, at {address}"
+msgstr "Le modèle de cette session : {model} sur {host}, à l’adresse {address}"
+
+#: src/project_models.py
+#, python-brace-format
+msgid "A model of this session: {model} on {host}, at {address}"
+msgstr "Un modèle de cette session : {model} sur {host}, à l’adresse {address}"
+
+#: src/project_models.py
+#, python-brace-format
+msgid "Model for Compact: {model} on {host}, at {address}"
+msgstr "Modèle pour le compactage : {model} sur {host}, à l’adresse {address}"
+
+#: src/project_models.py
+#, python-brace-format
+msgid "A model the recipe names: {model} on {host}, at {address}"
+msgstr "Un modèle nommé par la recette : {model} sur {host}, à l’adresse {address}"
+
+#: src/project_models.py
+#, python-brace-format
+msgid "The role {role}: {model} on {host}, at {address}"
+msgstr "Le rôle {role} : {model} sur {host}, à l’adresse {address}"
+
+#: src/project_models.py
+#, python-brace-format
+msgid "This host is now {type2}; it was {type}."
+msgstr "Cet hôte est maintenant {type2} ; c’était {type}."
+
+#: src/project_models.py
+msgid "This is not what it was when you chose it. Nothing has been sent."
+msgstr "Ce n’est plus ce que c’était quand vous l’avez choisi. Rien n’a été envoyé."
+
+#: src/project_models.py
+msgid "This is not what it was when the last message was sent. Nothing has been sent."
+msgstr "Ce n’est plus ce que c’était quand le dernier message a été envoyé. Rien n’a été envoyé."
+
+#: src/engine/project_models.py
+msgid "The run still waits. Answer it in Tureen’s window to be asked."
+msgstr "L’exécution attend toujours. Répondez-lui dans la fenêtre de Tureen pour que la question vous soit posée."
+
+#: src/widgets/host_look.py
+msgid "The host of this model is not what it was. Nothing is asked of it until you send and say yes, or open the list of models."
+msgstr "L’hôte de ce modèle n’est plus ce qu’il était. Rien ne lui est demandé tant que vous n’avez pas envoyé et dit oui, ou ouvert la liste des modèles."
+
+#: src/widgets/host_look.py
+msgid "Tureen could not find out whether the host of this model is what it was. Nothing is asked of it until you send, or open the list of models."
+msgstr "Tureen n’a pas pu savoir si l’hôte de ce modèle est toujours ce qu’il était. Rien ne lui est demandé tant que vous n’avez pas envoyé ou ouvert la liste des modèles."
+
+#: src/widgets/host_look.py
+msgid "This host is not what it was when you chose it. Nothing is asked of it until you open the list of models."
+msgstr "Cet hôte n’est plus ce qu’il était quand vous l’avez choisi. Rien ne lui est demandé tant que vous n’avez pas ouvert la liste des modèles."
+
+#: src/project_models.py
+msgid "It was not so when you chose it."
+msgstr "Ce n’était pas le cas quand vous l’avez choisi."
+
+#: src/project_models.py
+msgid "It was not so when the last message was sent."
+msgstr "Ce n’était pas le cas quand le dernier message a été envoyé."
+
+#: src/engine/project_defaults.py
+#, python-brace-format
+msgid "{host} was changed while you were asked, so the project’s default was not changed."
+msgstr "{host} a été modifié pendant que la question vous était posée ; la valeur par défaut du projet n’a donc pas été modifiée."
+
+#: src/project_models.py
+#, python-brace-format
+msgid "In place of {model} on {host}."
+msgstr "À la place de {model} sur {host}."
+
+#: src/project_models.py
+#, python-brace-format
+msgid "In place of the same model at {address}."
+msgstr "À la place du même modèle à l’adresse {address}."
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Agent: {name}, with {n} change"
+msgid_plural "Agent: {name}, with {n} changes"
+msgstr[0] "Agent : {name}, avec {n} modification"
+msgstr[1] "Agent : {name}, avec {n} modifications"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Model for chats: {model} on {host}"
+msgstr "Modèle pour les discussions : {model} sur {host}"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Model for decisions: {model} on {host}"
+msgstr "Modèle pour les décisions : {model} sur {host}"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Model for images: {model} on {host}"
+msgstr "Modèle pour les images : {model} sur {host}"
+
+#: src/widgets/project_defaults.py
+msgid "Keep My Settings"
+msgstr "Garder mes réglages"
+
+#: src/widgets/project_defaults.py
+msgid "Use the Project’s"
+msgstr "Utiliser ceux du projet"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Agent: {name}"
+msgstr "Agent : {name}"
+
+#: src/widgets/project_defaults.py
+msgid "The project has this already, and it is replaced. Sessions made from it stay as they are."
+msgstr "Le projet a déjà cette valeur, et elle est remplacée. Les sessions créées à partir d’elle restent telles quelles."
+
+#: src/widgets/project_defaults.py
+msgid "A new chat of this project has them in its system prompt. A new agent is sent them after Your Instructions. Sessions there are already stay as they are."
+msgstr "Une nouvelle discussion de ce projet les a dans son instruction système. Un nouvel agent les reçoit après Vos instructions. Les sessions existantes restent telles quelles."
+
+#: src/widgets/project_defaults.py
+msgid "Instructions: none"
+msgstr "Instructions : aucune"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Use the settings of “{project}”?"
+msgstr "Utiliser les réglages de « {project} » ?"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Replace the Default of “{project}”?"
+msgstr "Remplacer la valeur par défaut de « {project} » ?"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Saved as the default of “{project}”"
+msgstr "Enregistré comme valeur par défaut de « {project} »"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Instructions: {text}"
+msgstr "Instructions : {text}"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Removed from {project}"
+msgstr "Retiré de {project}"
+
+#: src/widgets/project_page.py
+msgctxt "project"
+msgid "New"
+msgstr "Nouveau"
+
+#: src/widgets/project_button.py
+#, python-brace-format
+msgid "“{project}” was deleted. This draft is in no project now."
+msgstr ""
+"« {project} » a été supprimé. Ce brouillon n’est plus dans aucun projet."
+
+#: src/widgets/project_button.py
+msgid "The project was deleted. This draft is in no project now."
+msgstr "Le projet a été supprimé. Ce brouillon n’est plus dans aucun projet."
+
+#: src/widgets/session_moves.py
+msgid "The draft changed meanwhile and was not moved."
+msgstr "Le brouillon a changé entre-temps et n’a pas été déplacé."
+
+#: src/widgets/session_moves.py
+msgid "The draft was sent or discarded meanwhile and was not moved."
+msgstr ""
+"Le brouillon a été envoyé ou abandonné entre-temps et n’a pas été déplacé."
+
+#: src/widgets/what_is_sent.py
+msgid "Part of Tureen; not changed here"
+msgstr "Fait partie de Tureen ; ne se modifie pas ici"
+
+#: src/widgets/what_is_sent.py
+msgid "Tureen’s Rules for Tools"
+msgstr "Règles de Tureen pour les outils"
+
+#: src/widgets/what_is_sent.py
+msgid "Tureen’s words and the text under Delegating"
+msgstr "Les mots de Tureen et le texte de « Délégation »"
+
+#: src/widgets/what_is_sent.py
+msgid "Roles and Models"
+msgstr "Rôles et modèles"
+
+#: src/widgets/what_is_sent.py
+msgid "The roles’ models and those a call may name"
+msgstr "Les modèles des rôles et ceux qu’un appel peut nommer"
+
+#: src/widgets/what_is_sent.py
+msgid "From the folder the agent works in"
+msgstr "Du dossier dans lequel l’agent travaille"
+
+#: src/widgets/what_is_sent.py
+msgid "The Folder’s Rules"
+msgstr "Les règles du dossier"
+
+#: src/widgets/what_is_sent.py
+msgid "A file of the working folder"
+msgstr "Un fichier du dossier de travail"
+
+#: src/widgets/what_is_sent.py
+msgid "From Preferences, for every agent"
+msgstr "Des Préférences, pour tous les agents"
+
+#: src/widgets/what_is_sent.py
+msgid "Taken from the project as the session began"
+msgstr "Reprises du projet au début de la session"
+
+#: src/widgets/what_is_sent.py
+msgid "Kept from earlier sessions"
+msgstr "Conservées de sessions précédentes"
+
+#: src/widgets/what_is_sent.py
+msgid "Show Memory"
+msgstr "Afficher la mémoire"
+
+#: src/widgets/what_is_sent.py
+msgid "The Project’s Collections"
+msgstr "Les collections du projet"
+
+#: src/widgets/what_is_sent.py
+msgid "Their names, from the project"
+msgstr "Leurs noms, d’après le projet"
+
+#: src/widgets/what_is_sent.py
+msgid "The skills the run is offered"
+msgstr "Les compétences proposées à l’exécution"
+
+#: src/widgets/what_is_sent.py
+msgid "Until the plan is approved"
+msgstr "Jusqu’à l’approbation du plan"
+
+#: src/widgets/what_is_sent.py
+msgid "The Agent’s Instructions"
+msgstr "Les instructions de l’agent"
+
+#: src/widgets/what_is_sent.py
+msgid "This session’s own, or the default"
+msgstr "Celles de cette session, ou celles par défaut"
+
+#: src/widgets/what_is_sent.py
+msgid "A run asks before it reads this file."
+msgstr "Une exécution demande avant de lire ce fichier."
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "about {n} tokens"
+msgstr "environ {n} jetons"
+
+#: src/widgets/what_is_sent.py
+msgid "What Is Sent"
+msgstr "Ce qui est envoyé"
+
+#: src/widgets/what_is_sent.py
+msgid "Last Request Sent"
+msgstr "Dernière requête envoyée"
+
+#: src/widgets/what_is_sent.py
+msgid "Preview Next Request"
+msgstr "Aperçu de la prochaine requête"
+
+#: src/widgets/what_is_sent.py
+msgid "The tools’ definitions, the conversation and what tools gave back take context too. They are not shown here."
+msgstr "Les définitions des outils, la conversation et ce que les outils ont renvoyé occupent aussi le contexte. Elles ne sont pas affichées ici."
+
+#: src/widgets/what_is_sent.py
+msgid "No request was sent yet."
+msgstr "Aucune requête n’a encore été envoyée."
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "Earlier: planning, {time}"
+msgstr "Précédente : planification, {time}"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "Earlier: at work, {time}"
+msgstr "Précédente : travail, {time}"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "A run would not begin now: {0}"
+msgstr "Une exécution ne commencerait pas maintenant : {0}"
+
+#: src/widgets/what_is_sent.py
+msgid "Last request unavailable"
+msgstr "Dernière requête indisponible"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "Sent to {model} on {time}, while planning. Its instructions could not be stored."
+msgstr "Envoyée à {model} le {time}, pendant la planification. Ses instructions n’ont pas pu être enregistrées."
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "Sent to {model} on {time}, at work. Its instructions could not be stored."
+msgstr "Envoyée à {model} le {time}, pendant le travail. Ses instructions n’ont pas pu être enregistrées."
+
+#: src/widgets/what_is_sent.py
+msgid "The instructions of this run were not kept."
+msgstr "Les instructions de cette exécution n’ont pas été conservées."
+
+#: src/widgets/what_is_sent.py
+msgid "What the next run would begin with, under the settings as they are now."
+msgstr "Ce avec quoi la prochaine exécution commencerait, selon les paramètres actuels."
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "Sent to {model} since {time}, while planning"
+msgstr "Envoyée à {model} depuis {time}, pendant la planification"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "Sent to {model} since {time}, at work"
+msgstr "Envoyée à {model} depuis {time}, pendant le travail"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "A run asks before it begins: {0}"
+msgstr "Une exécution demande avant de commencer : {0}"
+
+#: src/widgets/what_is_sent.py
+msgid "Made without asking the host for the model’s details. Refresh asks it."
+msgstr "Établi sans demander à l’hôte les détails du modèle. Actualiser les lui demande."
+
+#: src/widgets/what_is_sent.py
+msgid "A run asks before it offers this folder’s skills. They are not in this preview."
+msgstr "Une exécution demande avant de proposer les compétences de ce dossier. Elles ne sont pas dans cet aperçu."

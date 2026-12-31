@@ -1096,6 +1096,17 @@ class ServerChangeTests(ImportCase):
         self.assertEqual(done['refused'], [])
         self.assertEqual(self.db.rules.rules(), [])
         self.assertEqual(self.db.servers.tool_list(tooled), [])
+        # A server whose one rule is a project's loses that too, and the note says so.
+        project = self.db.projects.put({'name': 'Heron'})[0]['id']
+        self.db.rules.add('mcp_tool', 'deny', tool='found', server_id=tooled, project_id=project)
+        document = self.document()
+        self.entry(document, 'tooled')['arguments'] = ['--c']
+        self.assertEqual(document['rules'], [])
+        made = self.imported(document)
+        change, = made['waiting']
+        self.assertIn('approval rules', change['notes'][0])
+        self.assertEqual(self.confirmed(made['importId'], [change['id']])['refused'], [])
+        self.assertEqual(self.db.rules.in_projects(), 0)
         # A change that keeps it the same program says nothing of it.
         document = self.document()
         self.entry(document, 'tooled')['callSeconds'] = 77
@@ -1270,7 +1281,7 @@ class PlanTests(unittest.TestCase):
                     'tureen': None, 'settings': [], 'rules': [], 'allowedModels': [], 'roles': [], 'hosts': [],
                     'mcpServers': [], 'folders': []}
         settings_changes.check(document, default_registry())
-        held = settings_changes.Held([], [], {}, [], [], [], [], {})
+        held = settings_changes.Held([], [], {}, {}, [], [], [], [], {})
         plan = settings_changes.plan(document, default_registry(), held, lambda path: (path, None))
         self.assertEqual((plan.apply, plan.changes), ([], []))
 
@@ -1318,7 +1329,7 @@ class PlanTests(unittest.TestCase):
         self.assertLessEqual(len(data), settings_changes.MOST_BYTES)
         document = settings_changes.read(data)
         settings_changes.check(document, default_registry())
-        held = settings_changes.Held([], [], {}, [], [], [], [], {})
+        held = settings_changes.Held([], [], {}, {}, [], [], [], [], {})
         plan = settings_changes.plan(document, default_registry(), held, lambda path: (path, None))
         self.assertEqual(len(plan.changes), most + 1)
         allowed = plan.change('allowedModels[1]')

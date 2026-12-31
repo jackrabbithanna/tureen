@@ -89,6 +89,11 @@ class UseTests(kit.Fixture, Case):
         self.assertTrue(self.heard.empty())
         self.assertFalse(self.elsewhere)
 
+    def figures(self, task):
+        """What the run's row says it cost (`run_costs`): (the cost known, whether some is not, whether some was on a plan)."""
+        with self.db._get_conn() as conn:
+            return tuple(conn.execute('SELECT cost, cost_unknown, on_plan FROM runs WHERE id=?', (task['id'],)).fetchone())
+
     def sign_in(self, host=HOST, scopes=(PLAN,)):
         """The window's sign-in, its browser and OpenAI's answer scripted."""
         generation = self.sessions.generation(host)
@@ -179,6 +184,7 @@ class UseTests(kit.Fixture, Case):
                     task = self.first.send(params)
                     self.allowed(task, action, asking)
                     self.finished(task, 1)
+                    self.assertEqual(self.figures(task), (None, 0, 1))
             for action, calls in (('tool', [call('generate_text', prompt='Say', model=MODEL)]),
                                   ('tool', [call('generate_text', prompt='By role', role='writer')]),
                                   ('subagent', [spawn('Child.', name='a', model=MODEL), wait('a', seconds=5)])):
@@ -188,6 +194,7 @@ class UseTests(kit.Fixture, Case):
                     task = self.local(*calls)
                     self.allowed(task, action, asking)
                     self.finished(task, 1)
+                    self.assertEqual(self.figures(task), (None, 1, 1))  # the run's own model, on this computer, gave none
             with self.subTest(asking=asking, action='planner'):
                 self.clear()
                 self.transport.replies = [REPLY]
@@ -565,3 +572,6 @@ class CompactTests(kit.Fixture, NowCase):
             self.reach(made['taskId'], *rec.TERMINAL)
             self.assertEqual({found for found in heard if found[0] in (names.PLAN_ASK, names.PLAN_USE)}, {(method, made['taskId'])})
             self.assertGreaterEqual(len(self.transport.posts), 1)
+            with self.db._get_conn() as conn:
+                self.assertEqual(tuple(conn.execute('SELECT cost, cost_unknown, on_plan FROM runs WHERE id=?', (made['taskId'],)).fetchone()),
+                                 (None, 0, 1))

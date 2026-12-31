@@ -6,6 +6,7 @@ An absent field is left out, never written as null.
 """
 from typing import Any, Iterable, NamedTuple, Optional
 
+from ..project_models import unsaid
 from .schema import InvalidEvent, SchemaViolation, validate, validate_event
 
 PROTOCOL_VERSION = '1.0'
@@ -82,8 +83,10 @@ INSTRUCTIONS = TUREEN + ':instructions'
 OWN_INSTRUCTIONS = TUREEN + ':ownInstructions'
 # The name of the `CUSTOM` event by which an agent's run keeps, once, before its first request, the notes of earlier
 # sessions it is sent (`agent.notes`, step 17, WP-374): its `value` holds the `folder` whose notes were read (None: none),
-# the `notes`, each `{id, day, here, words}`, `here` false for one for every folder, which every request of the run sends in
-# its system prompt, how many they are (`count`), how many `more` there were, and whether the run has `recall`. Not written
+# the `notes`, each `{id, day, here, words}`, `here` false for one for every folder, a further folder's with its `folder` and one
+# of the project the run began in with the project's name (`project`), which every request of the run sends in
+# its system prompt, how many they are (`count`), how many `more` there were, whether the run has `recall`, and the
+# `project` it began in, `{id, name}`, where it began in one. Not written
 # where there is no note. The run's own, never a message to the model; a run's head says how many it read.
 NOTES = TUREEN + ':notes'
 # The name of the `CUSTOM` event by which an agent's run keeps, once, before its first request, the list of the skills
@@ -121,6 +124,11 @@ PLANNING_BEGUN = TUREEN + ':planningBegun'
 # `approved`. Each reply of the run's first agent after it is that model's, a reader's word for which model a reply was;
 # the timeline, `tureen run` and `tureen history show` say a note at an `approved` one.
 STRETCH_MODEL = TUREEN + ':stretchModel'
+# The name of the `CUSTOM` event by which an agent's run says that the instructions of a request it is about to send could
+# not be kept beside it (`agent.loop.AgentKind._kept`, step 23, WP-448), once for each such request: its `value` holds the
+# `turn` they are sent for, whether the run was planning (`phase`, of `run_instructions.PHASES`), the `model` and, as it was
+# called, its host (`hostName`). No view shows it but What Is Sent, and a sub-agent's none.
+INSTRUCTIONS_NOT_KEPT = TUREEN + ':instructionsNotKept'
 RESOLVED, CANCELLED = 'resolved', 'cancelled'
 ALLOW_ONCE, ALLOW_ALWAYS, REJECT_ONCE, REJECT_ALWAYS = 'allow_once', 'allow_always', 'reject_once', 'reject_always'
 OPTION_KINDS = (ALLOW_ONCE, ALLOW_ALWAYS, REJECT_ONCE, REJECT_ALWAYS)
@@ -363,8 +371,8 @@ def tool(name: str, description: str, parameters: Any = None) -> dict:
 # The request, echoed on the first event of every stretch.
 
 def forwarded_props(task_id: str, request: dict) -> dict:
-    """`forwardedProps`: under `TUREEN`, the run's id and its request record."""
-    return {TUREEN: {'taskId': task_id, 'request': request}}
+    """`forwardedProps`: under `TUREEN`, the run's id and its request record, without the hosts it was sent for (`project_models.unsaid`)."""
+    return {TUREEN: {'taskId': task_id, 'request': unsaid(request)}}
 
 
 def read_forwarded(input: Any):

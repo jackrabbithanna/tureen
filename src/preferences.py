@@ -25,14 +25,15 @@ from dataclasses import replace
 from gettext import gettext as _
 from typing import Optional
 
-from gi.repository import Adw, GLib, Gtk
+from gi.repository import Adw, GLib, Gtk, Pango
 
 from . import flatpak
 from .cli import names
 from .drafts import Lane
 from .engine import own
 from .engine.errors import EngineError
-from .rule_words import rule_words
+from .rule_words import folder_lines
+from .run_words import project_title
 from .settings_descriptors import (ACTIVITY, APPROVALS, DESKTOP_SEARCH, FOLDER_COMMANDS, FOLDER_FILES, FOLDER_LIST,
                                    FOLDER_RULES, GENERAL, MEMORY_PAGE, MEMORY_SWITCH, NOTIFICATIONS, OWN_WORDS, RULES, TOOLS, Group, Page)
 from .allowed_entries import merged
@@ -46,6 +47,7 @@ from .widgets.mcp_clients import McpCollections, McpHttp, McpModels, McpTools
 from .widgets.mcp_servers import McpServers
 from .widgets.memory_page import MemoryNotes
 from .widgets.own_instructions import AgentWords, OwnInstructions
+from .widgets.project_rules import AddNeverDialog, let_go, never_button, read_rules, replaced_words, rule_title
 from .widgets.role_picker import RolePicker, entries_of
 from .widgets.session_guards import RISK_ASKING, role_words
 from .widgets.setting_rows import ModelSettingRow, SettingRow, UnstoppedNotes
@@ -493,8 +495,9 @@ def _when(stamp) -> str:
 
 
 def rule_details(rule: dict) -> str:
-    """When a rule was made and last used, and where it came from when that was not a tab, one to a line."""
-    lines = [_('Added {date}').format(date=_when(rule['addedAt'])),
+    """Where a project's allowance for a command holds, then when a rule was made and last used, and where it came from when that
+    was not a tab, one to a line."""
+    lines = [*folder_lines(rule, visible_line), _('Added {date}').format(date=_when(rule['addedAt'])),
              _('Last used {date}').format(date=_when(rule['lastUsedAt'])) if rule['lastUsedAt']
              else _('Never used')]
     origin = {'cli': _('Added from the command line'), 'mcp': _('Added from an MCP client'),
@@ -513,29 +516,49 @@ class RulesList:
     the list says so. A removal that fails leaves its row, which says so. A rule names a tool by its title
     (`Directory.tools`), a host by its name, or as removed, and an outside MCP server by its name (`servers/list`,
     read with the rules where one names a server, and again when a server one names changes). Given `kind`, the rules
-    of that kind alone."""
+    of that kind alone.
+
+    **The list is of the rules for everywhere.** Under it, where `in_projects`, each project that has rules of its own (step 23,
+    WP-439), an archived one too, since its rules hold in its sessions, has a group under its name (`groups`, by the project's
+    id, each with its `rows` by the rule's id), the projects in the order the directory has them: an allowance for a command says
+    the folders it holds in, and one that holds nowhere says so. **Add Never…** in its heading is `rules/addNever`'s dialog. The
+    groups follow the notices of the rules and of the projects, a folder taken out of one among these; a group stays the same
+    widget while its project has rules. A rule whose project the window does not know yet, or no more, is shown nowhere: never
+    among those for everywhere."""
     profile: Optional[str] = None
     kind: Optional[str] = None
+    in_projects = True
 
     def __init__(self, context) -> None:
         self.context = context
         self.engine, self.directory = context.engine, context.directory
         self.rules = None  # as the last `rules/list` gave them; None until read
-        self.rows: dict = {}  # id -> Adw.ActionRow
-        self.buttons: dict = {}  # id -> its row's remove button
+        self.of_projects: list = []  # the rules of projects, as read with them
+        self.rows: dict = {}  # id -> Adw.ActionRow, of those for everywhere
+        self.buttons: dict = {}  # id -> its row's remove button, a project's rules' too
         self.removing: set = set()
         self.failures: dict = {}  # id -> why its removal failed
         self.closed = False
         self._reading = self._again = False
-        self.row = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
-        self.row.add_css_class('boxed-list')
+        self.list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
+        self.list.add_css_class('boxed-list')
         self.placeholder = Gtk.Label(wrap=True, margin_top=12, margin_bottom=12, margin_start=12, margin_end=12)
         self.placeholder.add_css_class('dim-label')
-        self.row.set_placeholder(self.placeholder)
+        self.list.set_placeholder(self.placeholder)
+        self.groups: dict = {}  # a project's id -> its parts: `box`, `heading`, `add`, `list` and `rows`
+        self.dialog: Optional[AddNeverDialog] = None  # the last one opened here
+        self._wanted: Optional[str] = None  # the project whose group is to come into view (`show_project`)
+        self.projects = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18, visible=False)
+        self.row = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18)
+        self.row.append(self.list)
+        self.row.append(self.projects)
         self.servers: dict = {}  # an outside MCP server's id -> its name, for its tools' rules
         self._disconnect = [self.directory.connect('rules', lambda ids: self.refresh()),
                             self.directory.connect('tools', lambda: self._show()),
                             self.directory.connect('servers', self._servers_moved)]
+        if self.in_projects:
+            # A folder taken out of a project changes where its rules hold, with no notice of the rules.
+            self._disconnect.append(self.directory.connect('projects', self.refresh))
         if self.directory.tools is None:
             self.directory.reload_tools()
         self.refresh()
@@ -556,13 +579,12 @@ class RulesList:
         params = {**({'profile': self.profile} if self.profile is not None else {}),
                   **({'kind': self.kind} if self.kind else {})}
 
+        asked = [params, *([{**params, 'ofProjects': True}] if self.in_projects else [])]
+
         def work():
             listing = error = None
             try:
-                listing = engine.list_rules(params) if params else engine.list_rules()
-                if any(rule['kind'] == 'mcp_tool' for rule in listing['rules']):
-                    listing = dict(listing, servers={server['id']: server['name']
-                                                     for server in engine.list_servers()['servers']})
+                listing = read_rules(engine, *asked)
             except Exception as exc:
                 log.exception('The rules could not be read')
                 error = str(exc) or _('Error occurred.')
@@ -572,7 +594,8 @@ class RulesList:
     def _servers_moved(self, ids):
         """A server changed: its rules' words read again only where a rule shown is of one of them, a server's
         start, failure or ending among the changes told."""
-        if any(rule['kind'] == 'mcp_tool' and rule.get('serverId') in (ids or ()) for rule in self.rules or ()):
+        if any(rule['kind'] == 'mcp_tool' and rule.get('serverId') in (ids or ())
+               for rule in (*(self.rules or ()), *self.of_projects)):
             self.refresh()
 
     def _read(self, listing, error):
@@ -582,39 +605,123 @@ class RulesList:
         if self._again:
             self.refresh()
         if listing is not None:
-            self.rules = listing['rules']
-            self.servers = listing.get('servers', self.servers)
-            ids = {rule['id'] for rule in self.rules}
+            self.rules, *projects, self.servers = listing
+            self.of_projects = projects[0] if projects else []
+            ids = {rule['id'] for rule in (*self.rules, *self.of_projects)}
             self.failures = {key: value for key, value in self.failures.items() if key in ids}
             self._show()
-        elif not self.rows:
-            self.placeholder.set_label(error)
+            if not self._reading:
+                self._reveal()
+        else:
+            if not self.rows:
+                self.placeholder.set_label(error)
+            if not self._reading:
+                self._wanted = None  # a later read, for another reason, brings nothing into view
         return False
 
     def empty(self) -> str:
-        return _('No remembered rules')
-
-    def _title(self, name):
-        found = self.directory.tool(name)
-        return found['title'] if found else name
-
-    def _host(self, host_id):
-        found = self.directory.host(host_id)
-        return found['name'] if found else _('a host that was removed')
+        return _('No remembered rules for everywhere') if self.of_projects else _('No remembered rules')
 
     def _show(self):
         if self.closed or self.rules is None:
             return
-        for row in self.rows.values():
-            self.row.remove(row)
-        self.rows, self.buttons = {}, {}
+        self.buttons = {}
         self.placeholder.set_label(self.empty())
-        for rule in self.rules:
-            self.rows[rule['id']] = self._make(rule)
-            self.row.append(self.rows[rule['id']])
+        self.rows = self._fill(self.list, self.rows, self.rules)
+        self._show_projects()
+
+    def _fill(self, listed, rows, rules) -> dict:
+        """Have `listed`, whose rows are `rows`, show these rules; its rows now, by the rule's id."""
+        let_go(listed)
+        for row in rows.values():
+            listed.remove(row)
+        rows = {rule['id']: self._make(rule) for rule in rules}
+        for row in rows.values():
+            listed.append(row)
+        return rows
+
+    def _show_projects(self):
+        """The groups, in the projects' order; one of a project with no rule left goes, its rows and buttons with it."""
+        held: dict = {}
+        for rule in self.of_projects:
+            held.setdefault(rule['projectId'], []).append(rule)
+        shown = [project for project in self.directory.projects if project['id'] in held]
+        for gone in set(self.groups) - {project['id'] for project in shown}:
+            box = self.groups.pop(gone)['box']
+            let_go(box)
+            self.projects.remove(box)
+        before = None
+        for project in shown:
+            group = self.groups.get(project['id']) or self._group(project['id'])
+            # As the notes' groups are headed: a project named Everywhere does not read as the rules for everywhere.
+            title = project_title(project['name'], project['archivedAt'] is not None)
+            if group['heading'].get_text() != title:
+                group['heading'].set_text(title)
+                group['add'].update_property([Gtk.AccessibleProperty.DESCRIPTION], [title])
+                group['list'].update_property([Gtk.AccessibleProperty.LABEL], [title])
+            group['add'].set_visible(project['archivedAt'] is None)  # an archived one takes no new rule from the person
+            group['rows'] = self._fill(group['list'], group['rows'], held[project['id']])
+            if group['box'].get_prev_sibling() is not before:
+                self.projects.reorder_child_after(group['box'], before)
+            before = group['box']
+        self.projects.set_visible(bool(shown))
+
+    def _group(self, project_id) -> dict:
+        heading = Gtk.Label(xalign=0, hexpand=True, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, css_classes=['heading'],
+                            accessible_role=Gtk.AccessibleRole.HEADING)
+        add = never_button()
+        add.connect('clicked', lambda *_args: self.add_never(project_id))
+        head = Gtk.Box(spacing=12)
+        head.append(heading)
+        head.append(add)
+        about = Gtk.Label(xalign=0, wrap=True, css_classes=['dim-label', 'caption'])
+        about.set_text(_('These hold in this project alone, beside those for everywhere. A Never wins over an Always, whichever of '
+                         'the two is the project’s.'))
+        listed = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=['boxed-list'])
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        for part in (head, about, listed):
+            box.append(part)
+        self.projects.append(box)
+        self.groups[project_id] = {'box': box, 'heading': heading, 'add': add, 'list': listed, 'rows': {}}
+        return self.groups[project_id]
+
+    def add_never(self, project_id):
+        """Add Never…, for a project that has rules; the rule it writes comes with its notice."""
+        project = self.directory.project(project_id)
+        if project is None or self.closed:
+            return
+
+        def added(result):
+            preferences = self.row.get_ancestor(Adw.PreferencesDialog)
+            if result['replaced'] and preferences is not None and not self.closed:
+                preferences.add_toast(Adw.Toast(title=replaced_words(project['name']), use_markup=False))
+        self.dialog = AddNeverDialog(self.context, project, added)
+        self.dialog.present(self.row)
+
+    def show_project(self, project_id):
+        """Bring a project's group into view, once the rules are read anew; nothing where it has none by then."""
+        self._wanted = project_id
+        self.refresh()
+
+    def _reveal(self):
+        group = self.groups.get(self._wanted)
+        self._wanted = None
+        if group is None:
+            return
+
+        def laid(box, _clock):
+            if box.get_height() <= 0:
+                return GLib.SOURCE_CONTINUE  # shown just now, or the dialog with it: it has no place yet
+            view = box.get_ancestor(Gtk.Viewport)
+            if view is not None:
+                view.scroll_to(box, None)
+            if group['add'].get_visible():
+                group['add'].grab_focus()
+            return GLib.SOURCE_REMOVE
+        group['box'].add_tick_callback(laid)
 
     def _make(self, rule):
-        words = rule_words(rule, self._title, self._host, plain, self.servers.get)
+        words = rule_title(self.directory, rule, self.servers)
         failure = self.failures.get(rule['id'])
         row = Adw.ActionRow(title=words, use_markup=False,
                             subtitle=failure or rule_details(rule))
@@ -668,6 +775,8 @@ class RulesList:
         self.closed = True
         for disconnect in self._disconnect:
             disconnect()
+        if self.dialog is not None:
+            self.dialog.force_close()
 
 
 class RolesList:
@@ -787,6 +896,7 @@ class RolesList:
 class McpRulesList(RulesList):
     """The rules made for outside MCP clients alone (`rules/list` of profile `mcp`), as the Tools page lists them all."""
     profile = 'mcp'
+    in_projects = False  # no rule of a project reaches an outside client's call
 
     def empty(self) -> str:
         return _('No rules for MCP clients')
@@ -796,20 +906,24 @@ class CommandRulesList(RulesList):
     """The command prefixes allowed or never allowed (`rules/list` of kind `command`) for the window's profile, ''
     (the user's own work: a tab's, and an agent's runs, judged as profile `agent`), on the Folders page; the Tools
     page lists them too, among every rule. A rule is kept for the profile, not for a folder: it covers a command in any
-    folder. Each prefix is shown as a shell reads it, in a monospace font, as one line, marked Allow or Never."""
+    folder, but for what a project allows, which says its folders. Each prefix is shown as a shell reads it, in a monospace
+    font, as one line, marked Allow or Never."""
     kind = 'command'
     profile = ''
 
     def empty(self) -> str:
-        return _('No command rule: each command asks as the mode above says')
+        return (_('No command rule for everywhere: each command asks as the mode above says, but where a project below has a rule')
+                if self.of_projects else _('No command rule: each command asks as the mode above says'))
 
     def _make(self, rule):
         row = super()._make(rule)
         row.set_title(visible_line(shlex.join(rule['prefix'])))
         row.add_css_class('monospace')
         effect = _('Allow: runs without asking') if rule['effect'] == 'allow' else _('Never: refused without asking')
+        if 'folders' in rule:  # a project's allowance, whose folders are in the details, or that it holds nowhere
+            effect = _('Allow in this project: runs without asking in the folders below') if rule['holdsIn'] else ''
         if rule['id'] not in self.failures:
-            row.set_subtitle(f'{effect}\n{rule_details(rule)}')
+            row.set_subtitle('\n'.join([*([effect] if effect else []), rule_details(rule)]))
         return row
 
 
@@ -1061,6 +1175,13 @@ class PreferencesDialog(Adw.PreferencesDialog):
         for row in self.column_rows:
             if isinstance(row, AgentFolders):
                 row.show_folder(folder_id)
+
+    def show_project_rules(self, project_id):
+        """Show the Tools page at a project's approval rules, every kind of them."""
+        self.set_visible_page_name(RULES.page.id)
+        for row in self.column_rows:
+            if type(row) is RulesList:
+                row.show_project(project_id)
 
     def _closed(self, *args):
         if self.closed:

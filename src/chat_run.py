@@ -278,11 +278,11 @@ def settings_from_record(record):
     return RequestSettings(target=target_of(record), wire=wire, view=view)
 
 
-def request_message(prompt, attachments=(), context_id=None, message_id=None, draft=None, names=None):
+def request_message(prompt, attachments=(), context_id=None, message_id=None, draft=None, names=None, project_id=None):
     """The message of a turn: its prompt as text, then each attachment, an artifact's (id, media type), by its
     URL, with its file's name where `names` has one by its id: kept here, and sent to no model's host. A text's is where it
     came from (`attached_text.Served`), which is sent with it, but for its address. `draft` is the
-    (id, revision) of the draft it was written in."""
+    (id, revision) of the draft it was written in, `project_id` the project the session it makes is put in."""
     def named(artifact_id, media_type):
         name = (names or {}).get(artifact_id)
         if isinstance(name, attached_text.Served):
@@ -293,11 +293,11 @@ def request_message(prompt, attachments=(), context_id=None, message_id=None, dr
     parts = [rec.text_part(prompt)] if prompt else []
     parts += [named(artifact_id, media_type) for artifact_id, media_type in attachments]
     return rec.message(message_id or str(uuid.uuid4()), rec.ROLE_USER, parts, context_id=context_id,
-                       metadata=rec.draft_metadata(*draft) if draft else None)
+                       metadata=rec.start_metadata(draft, project_id=project_id))
 
 
 def send_params(settings, prompt, attachments=(), context_id=None, draft=None, supersedes=None, tool_names=None,
-                quick=False, names=None, ask_search=False, quick_host=None):
+                quick=False, names=None, ask_search=False, quick_host=None, project_id=None):
     """`SendMessage` params that start a turn in the session `context_id`, or in a new one; `tool_names` are the
     tools of Tureen's the turn's model may call, `ask_search` is `request_record`'s, `names` the attachments' files' (`request_message`). With `quick`, the new session is a quick ask's (`quick`), which no
     list shows; a later turn in it needs no mark."""
@@ -308,7 +308,8 @@ def send_params(settings, prompt, attachments=(), context_id=None, draft=None, s
             record['quickProvider'] = quick_host['provider']
             if quick_host['provider'] == 'chatgpt':
                 record['quickGeneration'] = quick_host['session_generation']
-    return rec.send_params(request_message(prompt, attachments, context_id, draft=draft, names=names), record)
+    return rec.send_params(request_message(prompt, attachments, context_id, draft=draft, names=names, project_id=project_id),
+                           record)
 
 
 def _asker(item: dict):
@@ -460,13 +461,13 @@ def request_from_arguments(arguments, target=None, resolve=None, context_id=None
 # The checks.
 
 # Why a request cannot be sent as it stands (`CannotSend.reason`).
-NO_HOST, NO_MODEL, UNLOADING, LOADING, GONE, NO_VISION, NO_DOCUMENTS = (
-    'no_host', 'no_model', 'unloading', 'loading', 'gone', 'no_vision', 'no_documents')
+NO_HOST, NO_MODEL, UNLOADING, LOADING, GONE, NO_VISION, NO_DOCUMENTS, NOT_AGREED = (
+    'no_host', 'no_model', 'unloading', 'loading', 'gone', 'no_vision', 'no_documents', 'not_agreed')
 
 
 class CannotSend(ValueError):
     """A request that cannot be sent as it stands, for `reason` (`NO_HOST`, `NO_MODEL`, `UNLOADING`, `LOADING`,
-    `GONE`, `NO_VISION`, `NO_DOCUMENTS`): its words are a tab's, translated, for a person; a tool that asks a model says the
+    `GONE`, `NO_VISION`, `NO_DOCUMENTS`, `NOT_AGREED`): its words are a tab's, translated, for a person; a tool that asks a model says the
     reason in its own English (`tools.tureen.cannot_send`)."""
 
     def __init__(self, reason: str, words: str):
@@ -474,13 +475,16 @@ class CannotSend(ValueError):
         self.reason = reason
 
 
-def check_target(app, target, wire, images=False, cancellable=None, documents=False, access=None, action=None, agent=None):
+def check_target(app, target, wire, images=False, cancellable=None, documents=False, access=None, action=None, agent=None,
+                 led=None):
     """(host, connection, sees images, the model's details or None) for the record's target, or ValueError
     (`CannotSend` for what has to change first, as the tab says it; ProviderError for an address that is not one, or
     a host that cannot say). `images` says whether this turn attaches any, `documents` whether it attaches a PDF.
     Asks the host for its models, and for the model's details when the catalog holds none, so it is called off the
     main loop. A chat says no `documents`: a model that reads no PDF is sent its text (`prepare`). `access` is the run's
-    use of a ChatGPT plan (`engine.plans.Access`), `action` what asks for it and `agent` the sub-agent that does, by its id."""
+    use of a ChatGPT plan (`engine.plans.Access`), `action` what asks for it and `agent` the sub-agent that does, by its id. `led`
+    is the run's look at what its project's default lets it ask (`RunContext.led`), made of the very row the connection is, before
+    the host is asked anything (`NOT_AGREED`)."""
     cancellable = cancellable or Gio.Cancellable()
     host = app.storage.get_host(target['hostId']) if target.get('hostId') else None
     if not host:
@@ -491,6 +495,9 @@ def check_target(app, target, wire, images=False, cancellable=None, documents=Fa
     model = target.get('model')
     if not model:
         raise CannotSend(NO_MODEL, _('Select an available model before sending.'))
+    refused = led(host, model) if led is not None else None
+    if refused is not None:
+        raise CannotSend(NOT_AGREED, refused)
     if model_key(host, model) in app.services.models.loading:
         raise CannotSend(LOADING, _('Wait for this model to finish loading before sending.'))
     if model_key(host, model) in app.services.models.reserved:
@@ -2249,7 +2256,7 @@ class ChatKind(RunKind):
         images = attached_kinds(context.message)[0] if first_ask else False
         try:
             host, connection, sees, details = check_target(app, record['target'], sending, images, cancel,
-                                                            access=context.plan_access)
+                                                            access=context.plan_access, led=context.led)
             if first_ask and knowledge.get('enabled') and choice != WITHOUT:
                 validate_rag(knowledge)
         except RequestCancelled:
@@ -2364,7 +2371,7 @@ class ChatKind(RunKind):
         offered = [*(wire.tools or []), *tools.wire_tools()] or None
         attached = _attachments(files, attached_text.served_of((reading.message or {}).get('parts'), rec.EXT))
         _host, connection, sees, found = check_target(app, target, dataclasses.replace(wire, tools=offered),
-                                                      attached.get('images', []), cancel)
+                                                      attached.get('images', []), cancel, led=getattr(reading, 'led', None))
         wire, sizes = with_sizes(app, connection, target['model'], found, wire, values, cancel)
         if host_search.NAME in tools.hosted() and connection.model_capabilities(found).web_search:
             offered = [host_search.entry(None, None, host_search.most_searches(values)), *(offered or [])]

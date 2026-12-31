@@ -91,9 +91,9 @@ class PartTests(unittest.TestCase):
             {'id': 1, 'day': 'd', 'here': True, 'words': 'Mine.'}, {'id': 2, 'day': 'd', 'here': False, 'words': 'For all.'}]}
         self.assertEqual(notes.block(value), f'{notes.WORDS}\nFor this folder:\n#1 (d) Mine.\nFor every folder:\n#2 (d) For all.\n'
                                              f'{notes.ENDS}')
-        self.assertEqual([(here, folder, [note['words'] for note in found])
-                          for here, folder, found in notes_by_place(notes_read(value))],
-                         [(True, None, ['Mine.']), (False, None, ['For all.'])])
+        self.assertEqual([(place, name, [note['words'] for note in found])
+                          for place, name, found in notes_by_place(notes_read(value))],
+                         [('here', None, ['Mine.']), ('everywhere', None, ['For all.'])])
 
 
 class RunTests(test_memory.Memory, NewAgentCase):
@@ -186,7 +186,7 @@ class RunTests(test_memory.Memory, NewAgentCase):
         self.assertEqual(self.question(task)[1], [f'For this folder: {self.work}', 'Note: New.'])
         task = self.respond(task['id'], 'allow_once')
         self.assertEqual(self.question(task)[0], 'Allow the agent to change this note?')
-        self.assertEqual(self.notes.of(self.work)[0]['author'], AGENT)
+        self.assertEqual(self.notes.of(test_memory.place(self.work))[0]['author'], AGENT)
 
 
 class ChildTests(test_memory.Memory, RecipeFolderCase):

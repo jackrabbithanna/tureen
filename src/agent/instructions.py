@@ -188,10 +188,8 @@ def most_bytes(values: Any) -> int:
     return 1024 * figure(values, INSTRUCTIONS_KIB)
 
 
-def read(folders: paths.Folders, extra: Any = (), most: int = 1024 * DEFAULT_INSTRUCTIONS_KIB) -> Optional[dict]:
-    """The file at the top of the working folder of `folders` as the event keeps it (see the module), `extra` the
-    person's own patterns of files that may hold secrets, `most` the bytes of it at most (`most_bytes`); None where it is
-    not read."""
+def _path(folders: paths.Folders, extra: Any) -> Optional[str]:
+    """The real path the file would be read at, whether or not one is there; None where none may be read (see the module)."""
     working = folders.working
     if not working:
         return None
@@ -204,8 +202,29 @@ def read(folders: paths.Folders, extra: Any = (), most: int = 1024 * DEFAULT_INS
             or not paths.within(where.path, working) or _guarded(where.path, given, extra):
         log.info('The instructions file in %s is not read: it leads out of the folder or is guarded', working)
         return None
+    return where.path
+
+
+def there(folders: paths.Folders, extra: Any = ()) -> bool:
+    """Whether there is a file with something in it to ask about, for a preview: it is looked for and never opened, so that one of
+    white space alone, which a run does not ask about, counts."""
+    path = _path(folders, extra)
     try:
-        fd = paths.open_checked(where.path, os.O_RDONLY | os.O_NONBLOCK)
+        found = os.lstat(path) if path is not None else None
+    except OSError:
+        return False
+    return found is not None and stat.S_ISREG(found.st_mode) and found.st_size > 0
+
+
+def read(folders: paths.Folders, extra: Any = (), most: int = 1024 * DEFAULT_INSTRUCTIONS_KIB) -> Optional[dict]:
+    """The file at the top of the working folder of `folders` as the event keeps it (see the module), `extra` the
+    person's own patterns of files that may hold secrets, `most` the bytes of it at most (`most_bytes`); None where it is
+    not read."""
+    working, path = folders.working, _path(folders, extra)
+    if path is None:
+        return None
+    try:
+        fd = paths.open_checked(path, os.O_RDONLY | os.O_NONBLOCK)
     except FileNotFoundError:
         return None
     except (OSError, paths.PathError) as exc:
@@ -249,6 +268,32 @@ def _write(context, found: Optional[dict]) -> None:
             context.emit(ev.custom(ev.INSTRUCTIONS, found))
 
 
+def _row(store, folders: paths.Folders) -> Optional[dict]:
+    """The granted folder's row whose switch says of the file; None for a run's own grant. paths.PathError where the working
+    folder leads nowhere a run may work."""
+    grant = folders.where(folders.working or '').grant
+    return store.get(grant.folder_id) if store is not None and grant is not None and grant.folder_id is not None else None
+
+
+def _setting(row: Optional[dict]) -> str:
+    return row['instructions'] if row is not None else ASK
+
+
+def preview(context, store, folders: paths.Folders) -> bool:
+    """The decision of a run that would begin now, for the preview of what it sends (`agent.preview`), by the same switch: the file
+    read and kept in the preview's log where it is read unasked. Whether the run would ask about it first: then it is not opened."""
+    if not folders.working:
+        return False
+    extra = (context.settings or {}).get(SECRET_PATTERNS)
+    try:
+        setting = _setting(_row(store, folders))
+    except paths.PathError:
+        return False
+    if setting == YES:
+        _write(context, read(folders, extra, most_bytes(context.settings)))
+    return setting == ASK and asks(context) and there(folders, extra)
+
+
 def decide(context, store, folders: paths.Folders) -> Optional[Any]:
     """The decision as the run's first agent makes it before the run's first request (see the module): None once it
     is made (the file read and kept, or not), or the stretch's end that asks. `store` is the granted folders'
@@ -258,11 +303,9 @@ def decide(context, store, folders: paths.Folders) -> Optional[Any]:
         return None
     extra, most = (context.settings or {}).get(SECRET_PATTERNS), most_bytes(context.settings)
     try:
-        grant = folders.where(folders.working).grant
+        row = _row(store, folders)
     except paths.PathError:
         return None
-    row = store.get(grant.folder_id) if store is not None and grant is not None and grant.folder_id is not None \
-        else None
     answer = answered(context)
     if answer is not None:
         choice = answer['choice']
@@ -280,7 +323,7 @@ def decide(context, store, folders: paths.Folders) -> Optional[Any]:
     found = read(folders, extra, most)
     if found is None:
         return None
-    setting = row['instructions'] if row is not None else ASK
+    setting = _setting(row)
     if setting == YES:
         _write(context, found)
         return None
@@ -291,4 +334,4 @@ def decide(context, store, folders: paths.Folders) -> Optional[Any]:
 
 __all__ = ['ASK', 'KEY', 'NAME', 'NO', 'PROJECT', 'PROJECT_BEGINS', 'PROJECT_CUT', 'PROJECT_ENDS',
            'READ', 'SKIP', 'YES', 'answered', 'asked_before', 'asks', 'block', 'decide', 'kept', 'kept_words',
-           'most_bytes', 'note_words', 'question', 'question_words', 'read', 'same_folder']
+           'most_bytes', 'note_words', 'preview', 'question', 'question_words', 'read', 'same_folder', 'there']

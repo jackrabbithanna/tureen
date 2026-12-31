@@ -768,6 +768,39 @@ class ActivityTests(AgentCase):
         self.assertIs(window.activity, activity)
         self.assertIs(activity.page, page)
 
+    def unread(self):
+        """The state of each command's session that is not read, by its id."""
+        listed = self.runtime.engine.list_sessions({'origin': ['cli']})['sessions']
+        return {session['contextId']: session['state'] for session in listed if session.get('state') is not None}
+
+    def test_what_came_of_a_session_is_read_once_its_page_has_loaded_and_not_before(self):
+        chosen, opened = self.chat_session(), self.chat_session()
+        self.chat.side_effect = RuntimeError('It broke.')
+        failed = self.command(chat_params(RequestSettings(ModelTarget(self.host['id'], None, 'test')), 'Hi.'))
+        self.assertEqual(self.unread(), {chosen: 'finished', opened: 'finished', failed: 'failed'})
+        window, _tab = self.window()
+        held, arrived = [], tl.Timeline._piece_arrived
+
+        def holding(timeline, piece):
+            held.append((timeline, piece))
+        # By a link or a project's page, and by its row in the window.
+        for session, left in ((failed, {chosen: 'finished', opened: 'finished'}), (opened, {chosen: 'finished'}), (chosen, {})):
+            with self.subTest(session=session), patch.object(tl.Timeline, '_piece_arrived', holding):
+                before = self.unread()
+                if session == chosen:
+                    activity = self.activity(window)
+                    activity.rows.emit('row-activated', self.row(activity, session))
+                else:
+                    window.open_session(session)
+                pump_until(lambda: bool(held) and self.context.services.idle, timeout=WAIT)
+                self.assertEqual(window.activity.page.session_id, session)
+                self.assertFalse(window.activity.page.timeline.complete)
+                self.assertEqual(self.unread(), before)
+                while held:
+                    arrived(*held.pop(0))
+                pump_until(lambda: self.unread() == left, timeout=WAIT)
+        self.opened_windows[:] = [window.activity]
+
     def test_the_menu_item_opens_the_window_and_again_presents_the_same_one(self):
         tree = ET.parse(ROOT / 'src/window.ui')
         actions = [item.find("attribute[@name='action']").text for item in tree.iter('item')]

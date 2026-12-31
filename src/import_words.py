@@ -390,3 +390,9 @@ def nothing_words() -> str:
 def no_secret_words() -> str:
     """Said where an export was written."""
     return _('No key or other secret is in the file.')
+
+
+def project_rules_words(count: int) -> str:
+    """Said beside it: how many approval rules the export left out as a project's; '' for none."""
+    return ngettext('{n} approval rule of a project is not in the file.', '{n} approval rules of projects are not in the file.',
+                    count).format(n=count) if count else ''

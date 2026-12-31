@@ -11,7 +11,7 @@ The **Chats** section is where you talk to models. It holds multi-turn chats and
 
 The composer is under the conversation, in every chat and response, and stays in reach however long the conversation is. From the top it has:
 
-- **The model's row:** **Toggle Bottom Panel**, the server, the model, **Thinking**, [**Speed**](#speed) and [**Reply Detail**](#reply-detail) where the model has them, what the model costs and can do, and **More Actions**, a menu with **Compact…** in a chat and **Discard Draft**. In a narrow window the row wraps.
+- **The model's row:** in a chat, the [project](projects.md) it is in, a button with the project's name, or a symbol alone (**No project**), whose menu has **Move to Project…** and, in a project, **Open Project**, **New Session in Project** and **Remove from Project**; **Toggle Bottom Panel**, the server, the model, **Thinking**, [**Speed**](#speed) and [**Reply Detail**](#reply-detail) where the model has them, what the model costs and can do, and **More Actions**, a menu with **Compact…** in a chat, **Save as Project Defaults** in a chat of a project (see [Setting the defaults](projects.md#setting-the-defaults)) and **Discard Draft**. In a narrow window the row wraps.
 - **The message,** with the attach buttons, **Send**, and what is attached.
 - **The lines that need you,** only while there is something to say: that the context is nearly full, that sources are being searched, that you are editing a message.
 - **The pages** of its settings, one at a time under a switcher.
@@ -125,6 +125,21 @@ The same servers may offer prompts. Begin a message with `/` and choose one from
 Unsent text, images, and settings are saved after 500 ms and flushed when the tab closes. Reopen an existing chat to recover its draft, or open **Drafts** in the sidebar for unsent Chat, Response, and Comparison editors. **Discard Draft**, under **More Actions**, removes the saved draft. Completed Response output stays temporary and is not saved to history.
 
 While you [edit a message](#run-again-and-edit), the draft that was in the composer is held aside, and that held draft is what is saved, even if the tab or Tureen is closed during the edit. **Cancel**, or sending the edit, puts it back in the composer.
+
+### When a model's host has changed
+
+A host's entry can be changed while a chat waits: its address, its type, or whether it is marked as paid. Before a message leaves, Tureen compares the host with what it was when you chose the model in the tab, or, in a chat that goes on, when the last message was sent. It asks **Use This Model?** and says what changed:
+
+- where the model is no longer on your computer or network, or its host is marked as paid now and was not;
+- where it was far or paid already, and the host has another address or type.
+
+**Cancel** sends nothing and leaves your message as it is. **Yes** sends it, and the next message is not asked about unless the host changes again. A host on your computer or network that is not marked as paid is never asked about, and neither is one that was only renamed. A model Tureen chose for you, such as the first in the list or the default from Preferences, is used as its host is when you send.
+
+**A tab that opens on such a host asks it nothing**, neither for its models nor for what a model can do. It has the model as it was kept, and a line under the model says that its host is not what it was, or that Tureen could not find out whether it is. In the side pane of an agent's tab the line stands under a role's model and under **Model for Compact** too; in the form of a recipe, and on a card that asks for a role's model, rest the pointer on the model to read it. The question comes as you send. Open the list of models, or choose the host yourself, and the host is asked for its models. After a **Yes** the list is read as in any tab.
+
+**A chat that waits for your answer** is compared too. If a host changed while a tool waits to be allowed or for its results, **Use This Model?** comes as you answer, before the tool runs and before anything is sent. **Cancel** leaves the question as it was, to be answered later, and **Stop** still ends the chat's turn. **Yes** gives your answer, and the chat goes on with the host as it is now. An answer after which nothing is sent to a model is taken without the question: **Cancel Tool Round** on a round of tools whose results you type yourself, and **Keep Draft** or **Adjust Sources** after a failed search.
+
+It is the same in a single response, a comparison, a model conversation, a decision, an image and an agent's session, with a [project](projects.md#asked-before-anything-is-sent) or without, and for **Compact** and **Count Exactly**. Every model that your settings, the tab or a recipe you saved lead the words to is compared: those of an agent's roles, those a recipe's steps name, and the one **Model for Compact** names, for an agent's run, for a compact and, with **Autocompact in chats** on, for a chat's message. A **Compact** compares the chat's own model as well, which writes where the other cannot. Only a model that an agent picks by itself in a call is not asked about here. A message that waits in the queue while the host changes is not sent: the session says so, and its next message asks. A model conversation that paused asks as you resume it. A session last used before Tureen kept this is compared from its next message on. A [quick ask](desktop.md#quick-ask) is not compared.
 
 ## Run Again and Edit
 
@@ -302,14 +317,35 @@ Every chat, comparison, and model conversation is saved automatically, together 
 
 The Chats sidebar separates **Recent chats**, **Recent comparisons**, and **Recent model conversations**; pinned items share **Pinned**, and unsent editors appear under **Drafts**. Each category shows its five most recently updated entries, each with its own icon. **Show more** expands a category to its full list; **Show less** returns to five. Categories with five or fewer entries need no expansion control. Library lists load in pages of 100.
 
-Use the three-dot menu on any saved item to **Pin**, **Rename**, or **Delete** it.
+Under **Drafts** and **Pinned**, each [project](projects.md#in-the-sidebars) with sessions in the section has a group of its own, headed by its name. The categories below them then hold the sessions that are in no project.
+
+A symbol at the end of a session's row says how its newest run stands, in every section's sidebar. Its tooltip has the words:
+
+- **Waiting for you:** the run asked for an answer or an approval. So does a model conversation whose turn failed, until you retry the turn.
+- **Paused:** you paused it.
+- **Working:** it is at work.
+- **Queued:** four runs work already, and it begins as soon as its turn comes. Its tab says how many begin before it, such as **Queued: 2 runs begin before this one.**
+- **Failed, not read yet** and **Finished, not read yet:** the run ended while its tab was not in view. The symbol goes once you open the session's tab, and never comes for a run that ends in the tab you have in view.
+
+A session with no symbol has nothing new. A run you stopped has none either. A run cut off as Tureen's background service ended counts as failed.
+
+Use the three-dot menu on any saved item to **Pin**, **Rename**, or **Delete** it, or to put it in a project with **Move to Project…**. A draft has **Move to Project…** too, in the menu a right click on it opens, but for a single response's, which is kept in no history and in no project. What a move changes, and when Tureen asks first, is under [Moving a session](projects.md#moving-a-session).
 
 ![History sidebar](../screenshots/tureen-history.png)
+
+### A project's page
+
+**Projects** in the header lists your projects, and beside them the page of the one you choose: its folders and repository, what a new session of it takes, its sessions and unfinished plans, its collections and approval rules, and what it cost. See [The project's page](projects.md#the-projects-page) and [What Spending counts](projects.md#what-spending-counts).
+
+### What a project gives a new session
+
+A new chat, decision or image made in a project begins with the model the project has for that kind, and a new chat has the project's instructions as its **System prompt**. A chat's sources list the project's collections first. A comparison and a model conversation take no model and no instructions. [Projects](projects.md#what-a-project-gives-a-new-session) says all of it, and when Tureen [asks before anything is sent](projects.md#asked-before-anything-is-sent).
 
 ### Search
 
 Search filters every category as you type, including entries hidden by the five-item limit. It searches titles, user and assistant messages, and draft text using literal token prefixes.
 
+- A search goes through every project, an archived one too, and through folded groups. What it finds is listed by category, each entry with its project's name under its title.
 - Matching message passages appear below conversation titles. Selecting a conversation opens it at its matching message.
 - The autocomplete menu suggests titles: choose one with the mouse, or use Up/Down followed by Enter or Tab, to fill the search field. Escape dismisses the suggestions.
 - Each filtered category can expand independently. Clearing the search restores your previous expansions.
@@ -324,7 +360,20 @@ A chat with [earlier versions](#earlier-versions) exports its current turns only
 
 ## Navigation
 
-The header switches between five sections: **Chats**, **Decisions**, **Images**, **Agents**, and **Knowledge**. Chats, Decisions, Images, and [Agents](agents.md) each have their own tabs and their own sidebar, with its own search and its own Drafts and Pinned groups. Starting or reopening a decision, an image, or an agent run shows its section.
+The header switches between six sections: **Projects**, **Chats**, **Decisions**, **Images**, **Agents**, and **Knowledge**. Chats, Decisions, Images, and [Agents](agents.md) each have their own tabs and their own sidebar, with its own search and its own Drafts and Pinned groups. Starting or reopening a decision, an image, or an agent run shows its section.
+
+### What waits and what works
+
+A button in the header, beside the menu, says in every section how many sessions wait for you and how many work, those queued among them. With neither it is a symbol alone, and in a narrow window it has only the number that waits. A dot on it says that a run failed and is not read yet. Its tooltip says all of it in words.
+
+Press it for the list, in the parts **Waiting for You**, **Failed, Not Read Yet** and **Working**, each session with its project. It holds sessions of every project, archived ones too, and those in no project. A run of a command or of an outside MCP client is in it while it waits for the window.
+
+- **Open** shows the session in its own section, or a command's or client's in the [Activity window](agents.md#the-activity-window). Nothing is answered from the list: a question is answered on its card.
+- **Show Activity** opens the Activity window.
+- A run you paused is not counted and not listed.
+- The list has 200 sessions at most, and says how many more there are.
+
+### Tabs and sidebars
 
 - Tabs can be reordered and show a loading indicator while a response is running.
 - Sidebars collapse on narrow windows.

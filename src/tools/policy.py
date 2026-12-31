@@ -45,7 +45,8 @@ besides: a `trusted` folder lets it through only as `approval.network` would, `-
 (`by` `contained`); then a single plain command on the unasked list runs (`unasked`); then the prefix rules: a line
 runs when each of its pieces is covered by an `allow` rule of its words or by the unasked list, one rule at least
 covers one, and no piece a rule covers is fed by a pipe (`echo x | make check -f -` asks; `make check | tail` does
-not) (`by` `rule`); then `approval.execute` and the run's answers (below); else it asks, offering "always" and "never"
+not) (`by` `rule`; a project's `allow` rule holds only in the folders it was given for, which `RuleDatabase.matching`
+decides, WP-439); then `approval.execute` and the run's answers (below); else it asks, offering "always" and "never"
 only where the line has a prefix to remember (`commands.prefix`, in `Ask.prefix`), and never where it names a file of a
 skill (`Risk.script`, WP-301), offered once or no: the rule would outlive the check of whose scripts may run. A `tool` rule's allow is not read
 for a command: no rule allows every command. Not contained, it is the same from the unasked list on, but in a folder
@@ -53,6 +54,11 @@ made `read_only`: a command run there that is not on the unasked list is asked a
 whatever the rules, `approval.execute` or earlier answers say (typed, it runs). Contained, the sandbox holds that
 folder read-only (WP-176), and nothing changes. A deny `command` rule is matched against each command the line runs
 through its wrappers, its program by name (`Call.command_denies`); an allow rule only against a piece as typed.
+
+**In a project** (`Call.project`, step 23, WP-439): the rules found are those for everywhere and those of the project the run
+began in, together, so a deny of either refuses (step 3) before an allow of either is read (step 6). Where "always" or "never"
+is offered, its second form, in this project alone, is offered after it (`IN_PROJECT`); for a command "always in this project"
+only where the command works inside a folder the project has, as the rule could not hold there otherwise.
 
 **Answers** cover by source (`Call.source`, `Answer.source`): under `once_per_run` an earlier yes covers a call only
 of the same source and class, and the same folder for a path (none for a call that names none). For a command, a yes to
@@ -95,6 +101,7 @@ from ..settings_descriptors import PROFILES, finite_number
 from ..settings_policy import (ASKING, COST_BUDGET, DESCRIPTORS, HOST_SEARCH_ASKING, MAX_MINUTES, MAX_TOOL_CALLS,
                                MAX_TURNS, SKIPPABLE, WINDOW_PROFILES)
 from . import commands
+from .paths import within
 from .types import EXECUTE, NETWORK, PAID, WRITE, Risk, Tool, as_risk
 
 # The answers an approval may offer, in the order they are offered.
@@ -104,11 +111,18 @@ ALLOW_ALWAYS = 'allow_always'  # writes a `tool` rule
 ALLOW_SITE = 'allow_site'  # writes a `site` rule
 REJECT_ONCE = 'reject_once'
 REJECT_ALWAYS = 'reject_always'  # writes a `deny` rule
-OPTION_IDS = (ALLOW_ONCE, ALLOW_RUN, ALLOW_ALWAYS, ALLOW_SITE, REJECT_ONCE, REJECT_ALWAYS)
-ALLOWING = (ALLOW_ONCE, ALLOW_RUN, ALLOW_ALWAYS, ALLOW_SITE)
+# The same three for the project the run began in alone (WP-439), each by its plain form.
+ALLOW_PROJECT = 'allow_project'
+ALLOW_SITE_PROJECT = 'allow_site_project'
+REJECT_PROJECT = 'reject_project'
+IN_PROJECT = {ALLOW_ALWAYS: ALLOW_PROJECT, ALLOW_SITE: ALLOW_SITE_PROJECT, REJECT_ALWAYS: REJECT_PROJECT}
+OPTION_IDS = (ALLOW_ONCE, ALLOW_RUN, ALLOW_ALWAYS, ALLOW_PROJECT, ALLOW_SITE, ALLOW_SITE_PROJECT, REJECT_ONCE, REJECT_ALWAYS,
+              REJECT_PROJECT)
+ALLOWING = (ALLOW_ONCE, ALLOW_RUN, ALLOW_ALWAYS, ALLOW_PROJECT, ALLOW_SITE, ALLOW_SITE_PROJECT)
 # Each option's kind, ACP's four, for `events.permission_option`.
 OPTION_KINDS = {ALLOW_ONCE: 'allow_once', ALLOW_RUN: 'allow_always', ALLOW_ALWAYS: 'allow_always',
-                ALLOW_SITE: 'allow_always', REJECT_ONCE: 'reject_once', REJECT_ALWAYS: 'reject_always'}
+                ALLOW_PROJECT: 'allow_always', ALLOW_SITE: 'allow_always', ALLOW_SITE_PROJECT: 'allow_always',
+                REJECT_ONCE: 'reject_once', REJECT_ALWAYS: 'reject_always', REJECT_PROJECT: 'reject_always'}
 
 # The options a terminal offers (the `cli` profile): its answers write no rule. An always-ask call is offered
 # `allow_once` and `reject_once` alone, as from any profile.
@@ -219,7 +233,8 @@ class Call:
     for `npm publish`; an allow is matched only as typed. `planning` is whether the run plans first and its plan is
     not approved yet (`agent.plan_first.planning`, WP-285), for every agent of it. `documents` is whether the agent
     that made the call may write the plan document (`agent.loop.AgentKind.writes_document`, WP-322a), read only while
-    the run plans, for the refusal's words."""
+    the run plans, for the refusal's words. `project` is the project the run began in, its `id`, `name` and `folders` as they
+    are now, None for none and for whatever an outside client started: it says which answers are offered, and nothing else."""
     tool: Tool
     risk: Union[str, Risk]
     arguments: Mapping[str, Any]
@@ -245,6 +260,7 @@ class Call:
     command_denies: Sequence[Mapping[str, Any]] = ()
     planning: bool = False
     documents: bool = False
+    project: Optional[Mapping[str, Any]] = None
 
 
 @dataclass(frozen=True)
@@ -261,7 +277,8 @@ class Allow:
 class Ask:
     """A person is asked. `options` are the option ids to offer, in order; the rest is what the card is worded
     from: for an OS tool's call, the `risk` with where it works and what it runs, and for a command the `prefix` an
-    "always" would remember (None where none is offered) and whether a yes `covers` the run's later commands."""
+    "always" would remember (None where none is offered) and whether a yes `covers` the run's later commands; and the
+    `project` (`Call.project`) an answer in this project is for, None where none is offered."""
     risk_class: str
     options: tuple
     tool: Tool
@@ -273,6 +290,7 @@ class Ask:
     risk: Optional[Risk] = field(default=None, compare=False)
     prefix: Optional[tuple] = None
     covers: bool = False
+    project: Optional[Mapping[str, Any]] = None
 
 
 @dataclass(frozen=True)
@@ -427,6 +445,16 @@ def edit_limit(failures: Mapping[str, int], raised: Mapping[str, float]) -> Opti
     return None
 
 
+def _offered(call: Call, risk: Risk, line: Optional[commands.Line], options: tuple) -> tuple:
+    """`options`, with after each that lasts its form for the run's project alone where there is one (see the module)."""
+    if call.project is None:
+        return options
+    folder = risk.where.path if risk.where is not None else None
+    here = line is None or folder is not None and any(within(folder, one) for one in call.project['folders'])
+    return tuple(each for option in options for each in (option, IN_PROJECT.get(option))
+                 if each is not None and (each != ALLOW_PROJECT or here))
+
+
 def _ask(call: Call, risk: Risk, every: bool = False, line: Optional[commands.Line] = None,
          covers: bool = False) -> Verdict:
     """Ask, or refuse with nobody to ask. `every`: the call is asked every time, as an always-ask call is, offered
@@ -449,8 +477,10 @@ def _ask(call: Call, risk: Risk, every: bool = False, line: Optional[commands.Li
         options = (ALLOW_ONCE, ALLOW_RUN, REJECT_ONCE)
     else:
         options = (ALLOW_ONCE, ALLOW_RUN, ALLOW_SITE if risk.site else ALLOW_ALWAYS, REJECT_ONCE, REJECT_ALWAYS)
+    options = _offered(call, risk, line, options)
     return Ask(risk.risk_class, options, call.tool, call.arguments, call.host_id, call.model, risk.site,
-               risk.always_ask, risk, found if ALLOW_ALWAYS in options else None, covers)
+               risk.always_ask, risk, found if ALLOW_ALWAYS in options else None, covers,
+               call.project if any(option in options for option in IN_PROJECT.values()) else None)
 
 
 def _fixed(call: Call, risk: Risk, line: Optional[commands.Line]) -> Optional[Refuse]:

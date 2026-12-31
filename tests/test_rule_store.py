@@ -212,7 +212,7 @@ class StoreTests(Fixture):
         self.assertEqual(self.rules.rules(), [dict(
             id=first, kind='tool', effect='deny', profile='', tool='fetch_url', host_id=None, model=None,
             server_id=None, prefix=None, site=None, added_by='approval', added_ref='run-2', added_profile='cli',
-            added_at=40.0, last_used_at=None)])
+            added_at=40.0, last_used_at=None, project_id=None, folders=None, holds_in=None)])
         self.assertEqual(verdict(self.rules.matching('tab', tool='fetch_url')), 'deny')
         # An answer's "always" never undoes a "never": with keep_deny the deny stays, as it was.
         with self.assertLogs('src.rule_store', 'INFO'):

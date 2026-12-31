@@ -195,6 +195,18 @@ class ExportTests(ImportWindowCase):
         self.assertEqual(next(host for host in made['hosts'] if host['name'] == 'Router')['apiKey'],
                          {'secret': True})
 
+    def test_an_export_says_how_many_rules_of_projects_it_left_out(self):
+        project = self.engine.put_project({'name': 'Heron'})['project']['id']
+        self.db.rules.add('tool', 'deny', tool='kit_network', project_id=project)
+        rows = self.file_rows(self.preferences())
+        path = os.path.join(self.root, 'left.json')
+        save = chooser('save', path)
+        with save[0], save[1]:
+            self.click(rows.export_button)
+        pump_until(lambda: bool(rows.export_row.get_subtitle()), timeout=WAIT)
+        self.assertEqual(rows.export_row.get_subtitle(), f'Written: {path}\nNo key or other secret is in the file.\n'
+                                                         '1 approval rule of a project is not in the file.')
+
 
 class ConfirmTests(ImportWindowCase):
     def test_three_changes_wait_one_is_set_two_switched_on_are_applied_and_preferences_shows_them(self):

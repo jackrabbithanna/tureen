@@ -16,6 +16,7 @@ from src.diagrams import files, raster, settings
 from src.diagrams.renderer import Renderer
 from src.engine import records as rec
 from src.tools import os_write
+from src.tools.types import STALE
 from test_diagram_faults import FLOW, TALK, document, fenced
 from test_diagram_set import FOLDER
 from test_os_write import EVERY, NAMES, PATH_OPTIONS, WriteCase, edit, write
@@ -200,6 +201,24 @@ class ExportTests(DiagramCase):
             found, = self.ran(export(FLOW + ' --> C', 'a.svg'))
         self.assertEqual((found.ending, found.content), ('error', os_write.NONE_HERE))
         self.assertEqual(os.listdir(self.work), [])
+
+    def test_a_picture_that_is_not_what_was_last_seen_is_not_replaced(self):
+        path = os.path.join(self.work, 'a.svg')
+
+        def then(why, change, *before):
+            def changing(_context):
+                change()
+            task_id = self.run_script([[*[self.calling([each]) for each in before], changing,
+                                        self.calling([export(FLOW, 'a.svg')])]], self.record())
+            _id, said, found = self.results(task_id)[-1]
+            self.assertEqual((found['ending'], said), ('error', os_write.STALE_WORDS[why].format(path=path)))
+            self.assertEqual(found['facts'], {STALE: {'path': path, 'why': why}})
+        look = call('read', {'path': 'a.svg'})
+        then(os_write.CHANGED, lambda: self.write('a.svg', '<svg/>'), export(FLOW, 'a.svg'))  # its own was a look
+        then(os_write.CHANGED, lambda: self.write('a.svg', '<svg />'), look)
+        then(os_write.DELETED, lambda: os.unlink(path), look)
+        then(os_write.MADE, lambda: self.write('a.svg', '<svg/>'), look)
+        self.assertEqual(self.read_file('a.svg'), b'<svg/>')
 
     def test_a_typed_call_draws(self):
         arguments = {'path': os.path.join(self.work, 'a.svg'), 'source': FLOW}

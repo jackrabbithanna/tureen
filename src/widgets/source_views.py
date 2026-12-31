@@ -16,8 +16,9 @@ from .json_view import TextEditor
 
 
 from .knowledge_common import (
-    actions, button, clear, config_label, dropdown, field, HostModels, label, section, WorkDialog,
+    actions, button, clear, collection_options, config_label, dropdown, field, HostModels, label, section, unready_words, WorkDialog,
 )
+from .timeline import visible_line
 
 def hit_picture(context, hit):
     """A thumbnail of an image hit, read on a worker; it says so if the image has left the library."""
@@ -134,10 +135,7 @@ class CollectionSearch(Gtk.Box):
         self.connect('destroy', lambda *args: self.stop())
 
     def options(self):
-        collection = self.collection
-        options = dict(copy.deepcopy(DEFAULT_RAG), enabled=True, config_id=collection['config_id'],
-                       host=collection['host'], host_kind=collection['host_kind'], model=collection['model'],
-                       collection_ids=[collection['id']])
+        options = collection_options(self.collection)
         options.update(self.settings)
         return options
 
@@ -207,12 +205,16 @@ class CollectionSearch(Gtk.Box):
 
 
 class SourcePicker(WorkDialog):
-    def __init__(self, context, options, on_apply=None, title=None, fixed_collections=False):
+    """The sources of a chat, or of a test search. `project_collections`: the ids of the collections of the project the chat is in,
+    which have a heading of their own (`show_project`); none of them is switched on by it."""
+
+    def __init__(self, context, options, on_apply=None, title=None, fixed_collections=False, project_collections=()):
         super().__init__(title or (_('Knowledge Sources') if on_apply else _('Test Search')))
         self.context, self.on_apply = context, on_apply
         self.directory = context.directory
         self.options = dict(copy.deepcopy(DEFAULT_RAG), **copy.deepcopy(options))
         self.collection_ids = set(self.options['collection_ids'])
+        self.project_collections = frozenset(project_collections)
         self._searching = None  # what stops the test search at work
         self._read_sources()
         self._refreshing = False
@@ -336,6 +338,12 @@ class SourcePicker(WorkDialog):
             'manhattan': _('Lower is closer. Adds absolute differences between vector components and can rank results differently from cosine.'),
         }.get(metric, _('Choose a supported similarity measure.')))
 
+    def show_project(self, project_collections):
+        """The project's collections, or the project, are others now: what is switched on stays on."""
+        self.project_collections = frozenset(project_collections)
+        if not self.closed:
+            self._render_sources()
+
     def _render_sources(self):
         self._render_collections(self.config())
 
@@ -348,23 +356,40 @@ class SourcePicker(WorkDialog):
         if missing:
             self.collection_box.append(label(_('Some selected collections were deleted. Choose sources again.')))
             self.collection_box.append(button(_('Clear missing collections'), lambda *args: self._clear_collections(missing)))
-        for collection in self.collections:
-            if self.collection_search.get_text().casefold() not in collection['name'].casefold():
-                continue
-            compatible = not self.collection_ids or (config is not None and collection['config_id'] == config['id'])
-            text = _('{0} · {1}/{2} documents ready').format(collection['name'], collection['ready'], collection['documents'])
-            if not compatible:
-                text += '\n' + _('Different embedding configuration: {0}').format(config_label(collection))
-            check = Gtk.CheckButton(child=label(text, selectable=False), sensitive=compatible,
-                                     active=collection['id'] in self.collection_ids)
-            check.connect('toggled', self._select_collection, collection)
-            self.collection_checks[collection['id']] = (check, collection)
-            self.collection_box.append(check)
+        wanted = self.collection_search.get_text().casefold()
+        shown = [collection for collection in self.collections if wanted in collection['name'].casefold()]
+        groups = [(None, shown)]
+        if any(collection['id'] in self.project_collections for collection in self.collections):
+            groups = [(title, [each for each in shown if (each['id'] in self.project_collections) is ours])
+                      for title, ours in ((_('Project Collections'), True), (_('Other Collections'), False))]
+        for title, collections in groups:
+            if title and collections:
+                self.collection_box.append(label(title, selectable=False, css_classes=['heading'],
+                                                 accessible_role=Gtk.AccessibleRole.HEADING))
+            for collection in collections:
+                check = Gtk.CheckButton(child=label(self._words(collection, config), selectable=False),
+                                        sensitive=self._fits(collection, config),
+                                        active=collection['id'] in self.collection_ids)
+                check.connect('toggled', self._select_collection, collection)
+                self.collection_checks[collection['id']] = (check, collection)
+                self.collection_box.append(check)
         if self.collections and not self.collection_checks:
             self.collection_box.append(label(_('No matching collections')))
         if not self.collections:
             self.collection_box.append(label(_('Create a collection and add text, files, or URLs in the Knowledge Library.')))
             self.collection_box.append(button(_('Open Knowledge Library'), self.open_library))
+
+    def _fits(self, collection, config):
+        """Whether the collection can be searched with those chosen, the first of which decided the embedding settings, `config`."""
+        return not self.collection_ids or (config is not None and collection['config_id'] == config['id'])
+
+    def _words(self, collection, config):
+        """What a collection's row says: its name, its documents and, in words, each reason it cannot be searched as it is."""
+        return '\n'.join(filter(None, (
+            _('{0} · {1}/{2} documents ready').format(visible_line(collection['name']), collection['ready'], collection['documents']),
+            unready_words(collection),
+            '' if self._fits(collection, config) else
+            _('Uses different embedding settings. Clear the current selection to choose this collection.'))))
 
     def _clear_collections(self, ids):
         self.collection_ids.difference_update(ids)
@@ -392,12 +417,8 @@ class SourcePicker(WorkDialog):
         config = self.config()
         # Keep the focused row alive while changing compatibility.
         for widget, value in self.collection_checks.values():
-            compatible = not self.collection_ids or (config is not None and value['config_id'] == config['id'])
-            widget.set_sensitive(compatible)
-            text = _('{0} · {1}/{2} documents ready').format(value['name'], value['ready'], value['documents'])
-            if not compatible:
-                text += '\n' + _('Uses different embedding settings. Clear the current selection to choose this collection.')
-            widget.get_child().set_text(text)
+            widget.set_sensitive(self._fits(value, config))
+            widget.get_child().set_text(self._words(value, config))
 
     def current_options(self):
         config, model = self.config(), self.host_models.model()
@@ -570,6 +591,7 @@ class KnowledgeControl(Gtk.Box):
         self.directory = context.directory
         self.options = copy.deepcopy(DEFAULT_RAG)
         self.dialog = None
+        self.project_collections = ()  # of the project the chat is in (`show_project`)
         self.restoring = False
         self.toggle = Gtk.CheckButton(label=_('Use Knowledge'))
         self.choose = button(_('Choose sources…'), self.open_picker)
@@ -599,7 +621,7 @@ class KnowledgeControl(Gtk.Box):
         if count:
             text += '\n' + _('Older individual sources: {0}. Choose collections to replace them.').format(count)
         if groups:
-            text += ', '.join(_('{0}: {1}/{2} ready').format(c['name'], c['ready'], c['documents']) for c in groups)
+            text += ', '.join(_('{0}: {1}/{2} ready').format(visible_line(c['name']), c['ready'], c['documents']) for c in groups)
         if ids - {c['id'] for c in groups}:
             text += '\n' + _('A selected collection was deleted. Choose sources again.')
         self.notice.set_text(text)
@@ -615,13 +637,22 @@ class KnowledgeControl(Gtk.Box):
             if self.options['enabled'] and not (self.options['selection'] or self.options['collection_ids']) and self.get_mapped():
                 self.open_picker()
 
+    def show_project(self, project):
+        """The project the chat is in, a row of `projects/list`, or None: its collections have a heading of their own in the list of
+        sources. Nothing is switched on or off."""
+        held = tuple(project['collectionIds']) if project is not None else ()
+        if held != self.project_collections:
+            self.project_collections = held
+            if self.dialog:
+                self.dialog.show_project(held)
+
     def open_picker(self, *args):
         if self.dialog or not self.get_root():
             return
         def apply(options):
             self.load(options)
             self.on_change()
-        self.dialog = SourcePicker(self.context, self.options, apply)
+        self.dialog = SourcePicker(self.context, self.options, apply, project_collections=self.project_collections)
         self.dialog.connect('closed', lambda *args: setattr(self, 'dialog', None))
         self.dialog.present(self.get_root())
 

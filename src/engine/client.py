@@ -87,11 +87,14 @@ SIGN_IN_SECONDS = KEYRING_SECONDS + 30.0
 # What a server offers is listed or read within the server's own times, which a person may set long (an hour for a call):
 # the engine ends it by those, and whoever waits gives it up (`cancel_search`).
 SERVER_READ_SECONDS = 2 * 3600.0
+# A project's repository is looked at for `agent.command_seconds` at most, a day being the most that takes: the engine ends
+# the look by it, and whoever waits gives it up (`cancel_search`).
+REPOSITORY_SECONDS = 86400.0 + CALL_SECONDS
 # A diagram waits for those before it `diagrams.renderer.TURN_SECONDS` at most, and is drawn within its `DRAW_SECONDS`.
 DIAGRAM_SECONDS = 60.0 + 10.0 + CALL_SECONDS
 TIMEOUTS = {'CancelTask': HOLD_SECONDS + CALL_SECONDS, 'sessions/delete': STOP_SECONDS + CALL_SECONDS,
             'sessions/deleteAll': DELETE_ALL_SECONDS,
-            'sessions/countTokens': HOST_CALL_SECONDS,
+            'sessions/countTokens': HOST_CALL_SECONDS, 'runs/instructionsPreview': HOST_CALL_SECONDS,
             'hosts/status': KEYRING_SECONDS, 'hosts/signIn': SIGN_IN_SECONDS, 'hosts/signOut': SIGN_IN_SECONDS,
             'hosts/finishSignIn': 600.0 + KEYRING_SECONDS,
             'plans/answer': HOST_CALL_SECONDS, 'hosts/test': HOST_CALL_SECONDS, 'hosts/account': HOST_CALL_SECONDS,
@@ -112,7 +115,7 @@ TIMEOUTS = {'CancelTask': HOLD_SECONDS + CALL_SECONDS, 'sessions/delete': STOP_S
             'servers/prompts': SERVER_READ_SECONDS, 'servers/getPrompt': SERVER_READ_SECONDS,
             'servers/completePrompt': SERVER_READ_SECONDS,
             'servers/signIn': SIGN_IN_SECONDS, 'servers/signOut': SIGN_IN_SECONDS,
-            'diagrams/draw': DIAGRAM_SECONDS,
+            'diagrams/draw': DIAGRAM_SECONDS, 'projects/repository': REPOSITORY_SECONDS,
             'changes/revert': REVERT_SECONDS, 'workspace/export': EXPORT_SECONDS,
             'settings/confirmImport': CONFIRM_IMPORT_SECONDS, 'skills/remove': REMOVE_SKILL_SECONDS,
             'skills/unpack': UNPACK_SKILLS_SECONDS, 'skills/install': INSTALL_SKILLS_SECONDS,
@@ -124,8 +127,10 @@ MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', '
             'delete_session', 'queue_limit', 'stopped',
             # Tureen's own calls on sessions, drafts and artifacts.
             'sessions_overview', 'list_sessions', 'search_sessions', 'update_session', 'delete_all_sessions',
+            'session_seen', 'sessions_attention', 'move_effects',
             'export_session', 'session_context', 'session_plan', 'session_plan_document', 'clear_plan_document',
             'restore_plan_document', 'session_diagrams', 'session_diagram', 'run_outline',
+            'run_instructions', 'instructions_preview',
             'compact_session', 'undo_compact', 'count_tokens',
             'listen_sessions', 'list_drafts', 'get_draft', 'save_draft', 'delete_draft', 'read_artifact', 'write_artifact',
             # On hosts, models, jobs and settings, and their notices.
@@ -140,13 +145,16 @@ MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', '
             # On a model's own settings.
             'get_model_settings', 'set_model_settings',
             # On the remembered answers to approvals.
-            'list_rules', 'delete_rule',
+            'list_rules', 'delete_rule', 'add_never',
             # On roles and allowed models.
             'list_roles', 'set_role', 'clear_role', 'list_allowed_models', 'set_allowed_models',
             # On recipes.
             'list_recipes', 'get_recipe', 'check_recipe', 'put_recipe', 'delete_recipe', 'import_recipe',
             # On saved agents.
             'list_agents', 'get_agent', 'put_agent', 'delete_agent', 'import_agent', 'agents_for_clients',
+            # On projects.
+            'list_projects', 'get_project', 'put_project', 'delete_project', 'used_folders', 'projects_from_folders',
+            'project_overview', 'project_repository',
             # On skills outside a project.
             'list_skills', 'get_skill', 'update_skill', 'remove_skill', 'unpack_skills', 'fetch_skills', 'check_skills',
             'preview_skill', 'install_skills', 'discard_skills',
@@ -158,7 +166,7 @@ MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', '
             'read_server_resource', 'list_server_prompts', 'get_server_prompt', 'complete_server_prompt',
             'sign_in_server', 'give_up_sign_in', 'sign_out_server',
             # On the folders granted to the agent.
-            'list_folders', 'add_folder', 'update_folder', 'remove_folder', 'workspace_files', 'export_workspace',
+            'list_folders', 'add_folder', 'update_folder', 'remove_folder', 'folder_workers', 'workspace_files', 'export_workspace',
             # On what the file tools changed.
             'list_changes', 'diff_changes', 'revert_changes',
             # On the notes agents keep between sessions.
@@ -183,6 +191,7 @@ NOT_MIRRORED = {
     'install_made': 'The same: installed once a person said yes to the approval, which is the only way to it.',
     'submit': "The engine's storage writer.",
     'published': "The engine's hand-over from the writer to a run's feed.",
+    'instructions_store': "What each run was sent; the client asks by `runs/instructions`.",
     'ended': "The engine's table of runs in memory.",
     'later': "The engine's timer thread.",
     'arm': "The engine's timer for interrupts that expire.",
@@ -196,6 +205,8 @@ NOT_MIRRORED = {
     'rule_store': 'A view never opens the store.',
     'recipe_store': 'A view never opens the store.',
     'agent_store': 'A view never opens the store.',
+    'project_store': 'A view never opens the store.',
+    'asking': 'What is asked of a project’s models is decided in the engine, and a client has it as an error.',
     'skill_store': 'A view never opens the store.',
     'server_store': 'A view never opens the store.',
     'folder_store': 'A view never opens the store.',
@@ -254,6 +265,8 @@ NOT_TAKEN = {
     ('answer_plan', 'holder'): "The connection answering its own pending operation.",
     ('ending_plans', 'holder'): "The window whose runs are asked about.",
     ('set_plan_use', 'holder'): "The window whose person chooses.",
+    ('get_project', 'with_notes'): "The server's, by who asks (`calls.may_call`).",
+    ('list_projects', 'described'): 'The same.',
     ('send', 'holder'): "The server's, for the connection that sends (`Engine.holder`); a client's connection is "
                         "its own.",
     ('send', 'title'): "The daemon's MCP server's, in process, for the session it makes; no client sends a title.",
@@ -365,6 +378,15 @@ class EngineClient:
     def update_session(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('sessions/update', params, timeout)
 
+    def session_seen(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('sessions/seen', params, timeout)
+
+    def sessions_attention(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('sessions/attention', params or {}, timeout)
+
+    def move_effects(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('sessions/moveEffects', params, timeout)
+
     def delete_all_sessions(self, params: Any = None, timeout: Optional[float] = None) -> dict:
         return self._call('sessions/deleteAll', params or {}, timeout)
 
@@ -388,6 +410,12 @@ class EngineClient:
 
     def run_outline(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('runs/outline', params, timeout)
+
+    def run_instructions(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('runs/instructions', params, timeout)
+
+    def instructions_preview(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('runs/instructionsPreview', params, timeout)
 
     def clear_plan_document(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('sessions/clearPlanDocument', params, timeout)
@@ -547,6 +575,9 @@ class EngineClient:
     def delete_rule(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('rules/delete', params, timeout)
 
+    def add_never(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('rules/addNever', params, timeout)
+
     # On roles and allowed models (`engine.roles`).
 
     def list_roles(self, params: Any = None, timeout: Optional[float] = None) -> dict:
@@ -603,6 +634,32 @@ class EngineClient:
 
     def agents_for_clients(self, params: Any = None, timeout: Optional[float] = None) -> dict:
         return self._call('agents/forClients', params or {}, timeout)
+
+    # On projects (`engine.projects`).
+
+    def list_projects(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('projects/list', params or {}, timeout)
+
+    def get_project(self, params: Any, timeout: Optional[float] = None) -> Optional[dict]:
+        return self._call('projects/get', params, timeout)
+
+    def put_project(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('projects/put', params, timeout)
+
+    def delete_project(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('projects/delete', params, timeout)
+
+    def used_folders(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('projects/usedFolders', params or {}, timeout)
+
+    def projects_from_folders(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('projects/fromFolders', params, timeout)
+
+    def project_overview(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('projects/overview', params, timeout)
+
+    def project_repository(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('projects/repository', params, timeout)
 
     # On skills outside a project (`engine.skills`).
 
@@ -709,6 +766,9 @@ class EngineClient:
 
     def add_folder(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('folders/add', params, timeout)
+
+    def folder_workers(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('folders/workers', params, timeout)
 
     def update_folder(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('folders/update', params, timeout)

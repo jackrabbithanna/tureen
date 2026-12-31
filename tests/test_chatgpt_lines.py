@@ -276,6 +276,12 @@ class RunTests(LinesCase):
         first.release()
         until(lambda: self.server.open == 2)
         self.assertEqual(sorted(str(key.agent is not None) for key in self.lines._table), ['False', 'True'])
+
+        def waited():
+            """Whether the first wait has been answered: the second is held until then, or the wait may find both ended."""
+            return any(item.get('type') == 'function_call_output' and item['call_id'] == 'w'
+                       for _number, body in list(self.server.seen) for item in body['input'])
+        until(waited, message='The first wait was not answered')
         second.release()
         self.completed(self.reach(task['id'], *rec.TERMINAL))
         self.kept()  # the first agent's alone

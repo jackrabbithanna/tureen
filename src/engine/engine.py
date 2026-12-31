@@ -36,19 +36,23 @@ from gi.repository import Gio
 
 from ..artifact_ids import URL_PREFIX, ArtifactError, parse_artifact_url
 from ..history import QUICK
-from .. import chatgpt_reasons, quick_model
+from .. import chatgpt_reasons, project_models, project_words, quick_model
 from ..providers import ProviderError, provider_class
+from ..project_store import ProjectError
 from ..run_store import KeptDetails, RunChange, RunFinished, SessionBusy, SessionTaken, StaleGeneration
 from ..settings_registry import RECORD_COMMANDS
 from ..settings_descriptors import MalformedSettings, SettingRefused
+from ..tools import target as targets
 from . import events as ev
 from . import names, own, plans
+from . import project_models as models_led
 from . import records as rec
 from .errors import (ClientNotPermittedError, ContentTypeNotSupportedError, EngineError, SessionNotFoundError,
                      TaskGenerationMismatchError,
                      TaskNotCancelableError, TaskNotFoundError, UnsupportedOperationError, invalid)
 from .feed import DELETED, ENDS, FINISHED, STOPPED, UNCLOSED, UNSUBSCRIBED, Feed, Outbox, key_of, replay_after
 from .agents import AgentCalls
+from .projects import ProjectCalls, refused as project_refused
 from .artifacts import ArtifactCalls
 from .diagrams import DiagramCalls
 from .drafts import DraftCalls
@@ -56,6 +60,7 @@ from .changes import ChangeCalls
 from .folders import FolderCalls
 from .hosts import HostCalls
 from .imports import ImportCalls
+from .instructions import InstructionCalls
 from .jobs import JobCalls
 from .library import LibraryCalls
 from .models import ModelCalls
@@ -201,16 +206,31 @@ def _request_layer(record: dict) -> Optional[dict]:
     return layer or None
 
 
+def _settled(looks: list, settings: dict) -> dict:
+    """A session's settings once a run may start of whose models `looks` were good or agreed to (`project_models.settled`)."""
+    if not settings.get(project_models.PART):
+        return settings
+    part = models_led.settled(settings, looks)
+    rest = {name: value for name, value in settings.items() if name != project_models.PART}
+    return rest if part is None else {**rest, project_models.PART: part}
+
+
 def _settings_for_new(context_id: str) -> Exception:
     return invalid(f'sessionSettings: the session {context_id} is there already; only a request that makes its session '
                    'gives it settings, and a session\'s settings are changed with sessions/update',
                    ('message', 'metadata', rec.EXT, 'sessionSettings'))
 
 
+def _project_for_new(context_id: str) -> Exception:
+    return invalid(f'projectId: the session {context_id} is there already; only a request that makes its session puts it in '
+                   'a project, and a session is moved with sessions/update', ('message', 'metadata', rec.EXT, 'projectId'))
+
+
 class _Reading:
     """What `chat_run.prepare` reads of a run's context, for a request no run is made of (`Engine.count_tokens`): it
-    writes nothing, and what would fail the run is raised in its words."""
+    writes nothing, and what would fail the run is raised in its words. `led` is as `RunContext.led`."""
     task_id = None
+    led: Any = None
 
     def __init__(self, engine, message: dict, context_id: Optional[str], values: dict):
         self._engine, self.message, self.context_id, self.settings = engine, message, context_id, values
@@ -716,12 +736,12 @@ class _Run:
 
     # Stretches.
 
-    def open_stretch(self, messages=(), resume=None, working=True, tools=None, before=(), expected=None):
+    def open_stretch(self, messages=(), resume=None, working=True, tools=None, before=(), expected=None, then=None):
         """Write `RUN_STARTED` echoing the request, and the results of tool calls the user answered. `lock` held.
 
         `tools` is what `tools()` gave, asked before the lock was taken. `before` are changes committed with
         `RUN_STARTED`, ahead of its WORKING (the answer that opens it), refused unless the run is at
-        `expected`. Raises when `RUN_STARTED` is not stored, and then nothing has changed; a result that
+        `expected`; `then` is called once they are, on the writer. Raises when `RUN_STARTED` is not stored, and then nothing has changed; a result that
         cannot be restated after it leaves the run failed, for the worker to close.
         """
         self._pause.clear()
@@ -735,7 +755,7 @@ class _Run:
         self.input = ev.run_input(self.context_id, self.stretch_id, self.task_id, self.request, messages, tools, resume)
         working_change = _status(self.task_id, self.context_id, rec.WORKING) if working else None
         self._write(ev.run_started(self.context_id, self.stretch_id, self.input), *before, working_change,
-                    expected=expected)
+                    then=then, expected=expected)
         self.stretch_open = True
         self._saved.clear()
         self._ends_with.clear()
@@ -1216,15 +1236,15 @@ class _Timers:
 
 
 class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, JobCalls, SettingCalls,
-             SettingImportCalls, RuleCalls, RoleCalls, RecipeCalls, AgentCalls, SkillCalls, SkillImportCalls, SkillUpdateCalls,
+             SettingImportCalls, RuleCalls, RoleCalls, RecipeCalls, AgentCalls, ProjectCalls, SkillCalls, SkillImportCalls, SkillUpdateCalls,
              SkillMakingCalls, SkillsMPCalls, ServerCalls, FolderCalls, ChangeCalls, NoteCalls, ToolCalls, LibraryCalls, ImportCalls, DiagramCalls, NoticeCalls,
-             MessageCalls, UpkeepCalls):
+             InstructionCalls, MessageCalls, UpkeepCalls):
     """Runs and their events, for every frontend. Construct over the storage, register kinds, `start`, `stop`.
 
     Tureen's own calls on sessions, drafts and artifacts, hosts, models, jobs, settings, rules, recipes, saved agents,
-    skills, outside MCP servers, granted folders, file changes, notes, tools, the knowledge library, diagrams and the store itself are
+    projects, skills, outside MCP servers, granted folders, file changes, notes, tools, the knowledge library, diagrams and the store itself are
     its too (`sessions`, `drafts`, `artifacts`, `hosts`, `models`, `jobs`, `settings`, `settings_import`, `rules`, `roles`,
-    `recipes`, `agents`, `skills`, `skill_imports`, `skill_updates`, `skill_making`, `skillsmp`, `servers`, `folders`, `changes`, `notes`, `tools`,
+    `recipes`, `agents`, `projects`, `skills`, `skill_imports`, `skill_updates`, `skill_making`, `skillsmp`, `servers`, `folders`, `changes`, `notes`, `tools`,
     `library`, `imports`, `diagrams`, `messages`, `upkeep`, and their notices, `notices`). The calls on hosts, models and the library need
     `context`, the application's services the window or daemon made the storage with, and `tools/list` lists its tools;
     the library's work runs as this engine's jobs."""
@@ -1239,6 +1259,12 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
         self.recipe_store, self.server_store, self.folder_store = stores.recipes, stores.servers, stores.folders
         self.agent_store, self.skill_store = stores.agents, stores.skills
         self.change_store, self.note_store, self.diagram_store = stores.changes, stores.notes, stores.diagrams
+        self.project_store, self.instructions_store = stores.projects, stores.instructions
+        # The question before a model a project's default did not mean is used (WP-436).
+        self.asking = models_led.Asking(lambda host_id: self.storage.get_host(host_id),
+                                        lambda host_id: self.settings_store.is_paid(host_id),
+                                        lambda role: self.settings_store.role_binding(role).value,
+                                        self._bound_roles, self._named_host)
         self.note_store.changed = self._notes_changed
         if hasattr(self.folder_store, 'changed'):
             self.folder_store.changed = self._folders_changed
@@ -1300,6 +1326,7 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
         self._init_skillsmp()
         self._init_servers()
         self._init_diagrams()
+        self._init_projects()
         self._init_messages()
         self._init_upkeep()
         if context is not None:
@@ -1921,6 +1948,11 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
         `sessions/update` checks `settings`; refused for a session there already): they are the run's session layer
         from its start (`_starting_session`) and are stored as the new session's in the run's own transaction.
 
+        It may name the project its session is made in as well (`projectId` beside them), from a window or a command alone
+        (`_check_project`): there and active as the session is made, in the same transaction, else nothing is made. A run
+        takes the project its session is in as it is stored (`RunDatabase.start_run`), and its record that project's collections
+        (`projectCollections`, `project_words`).
+
         What the request leaves out the kind may fill from the session's settings (`RunKind.fill`: an agent's tools,
         folders and system prompt), here, before the record is kept: a later stretch and a restart read what the run
         started with, however the session's settings change meanwhile.
@@ -1942,6 +1974,7 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
             for key in rec.MCP_FIELDS:
                 if key in record:
                     raise invalid(f'{key}: only an outside client\'s run may carry {key}', ('metadata', rec.EXT, key))
+        self._check_says(caller, sent.chosen, sent.agreed, ('message', 'metadata', rec.EXT), sent.named)
         context_id = message.get('contextId')
         session = self.run_store.get_session(context_id) if context_id else None
         quick = rec.is_quick(record) or (session is not None and session['origin'] == QUICK)
@@ -1952,6 +1985,8 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
                 raise ClientNotPermittedError(quick_model.changed(), {'reason': 'quickModel'})
         elif 'quickProvider' in record or 'quickGeneration' in record:
             raise invalid('quick: only a quick ask names its displayed host', ('metadata', rec.EXT, 'quick'))
+        if sent.project_id is not None:
+            self._check_project(sent.project_id, session, quick, caller)
         kind = self.kind(record['kind'])
         if kind is None:
             raise invalid(f"kind: no run of kind {record['kind']!r} can be started here", ('metadata', rec.EXT, 'kind'))
@@ -1980,30 +2015,26 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
             record = {**record, 'keep': keep}
         # The kind's look at what starts (a recipe's run: its document checked, its values filled, its message
         # written), and the recipe layer it resolves with.
-        begun = kind.begin(record, message, profile)
-        record, message, recipe, refusal = begun.record, begun.message, begun.recipe, begun.refusal
-        code, resolved = None, {}
-        try:
-            if refusal is None:
-                resolved = self.settings_store.resolve_all(profile, session=settings, recipe=recipe,
-                                                        request=_request_layer(record), yes=record.get('yes', ()))
-        except MalformedSettings as exc:
-            raise invalid(str(exc), ('metadata', rec.EXT)) from None
-        except SettingRefused as exc:
-            refusal = str(exc) if exc.layer != 'recipe' else _('This recipe cannot run here: {0}').format(exc)
-        if refusal is None:
-            layer = _request_layer(record)
-            for target in _targets(record):
-                if ((self.host_store.get_host(target['hostId']) or {}).get('provider') == 'chatgpt'
-                        and not plans.permitted(record, holder, profile)):
-                    refusal, code = plans.refused().message, names.REFUSED
-                    break
-                if not self.settings_store.is_allowed(profile, target['hostId'], target['model'],
-                                                   session=settings, recipe=recipe, request=layer):
-                    refusal, code = _('This model is not allowed.'), names.REFUSED
-                    break
-        if refusal is None:
-            refusal = kind.refuse(record, resolved)
+        record, message, resolved, refusal, code = self._begun(
+            kind, record, message, profile, settings, lambda record: plans.permitted(record, holder, profile))
+        carried = sent.session_settings
+        settled: Optional[Callable[[dict], dict]] = None
+        layered: dict = settings or {}
+        if refusal is None and not quick:
+            # Before anything of the message is stored: a model whose host is not what the person knew it as is asked about first.
+            part = layered.get(project_models.PART)
+            if session is None and part and project_models.answered(part):
+                raise invalid(f'sessionSettings: {project_models.PART}: a yes is said in {project_models.AGREED}',
+                              ('message', 'metadata', rec.EXT, 'sessionSettings'))
+            looks = self.asking.looks(settings, record, sent.chosen, None if record['kind'] == 'tool' else self._sent_before(context_id),
+                                      sent.named, profile, self._leads(record, resolved, profile, settings))
+            models_led.check(looks, sent.agreed, part['project'] if part else None)
+            if part:
+                settled = functools.partial(_settled, looks)
+                if session is None:
+                    carried = settled(layered)
+            if looks:
+                record = {**record, project_models.SENT: models_led.kept(looks)}
         # These callers share a window's settings profile. A later window answer
         # must not promote their run, even after a daemon restart.
         if caller.kind in ('search', 'notification'):
@@ -2056,6 +2087,11 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
         at = time.time()
 
         def job():
+            if refusal is None and profile != names.MCP and project_words.finds_collections(record):
+                # Read here, on the writer, so that they are those of the project the run is stored with.
+                told = self.project_store.collections_told(context_id, sent.project_id)
+                if told is not None:
+                    record[project_words.COLLECTIONS] = told  # the record the run made above goes by is this one
             # One transaction: the session when it is new, the run, its changes, the attachments' rows.
             first = rec.task_item(rec.task(task_id, context_id, rec.status(rec.SUBMITTED), 1))
             following = [RunChange(rec.message_update(task_id, context_id, echoed))]
@@ -2065,10 +2101,13 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
                 'kind': kind.session_kind or record['kind'], 'title': title,
                 'origin': (QUICK if quick else 'window' if keep == rec.HISTORY
                            else PROFILE_ORIGIN.get(profile, 'window')),
-                'settings': sent.session_settings}
+                'settings': carried, 'project_id': sent.project_id}
             self.run_store.start_run(context_id, task_id, record['kind'], record, first, at, changes=following,
                                      artifacts=files, session=new, taken=taken, draft=sent.draft,
                                      new_only=keep == rec.NOT_KEPT)
+            if new is None and settled is not None:
+                # After the run is stored: were this not written, the run would find no yes (`RunContext.led`).
+                self.run_store.change_session_settings(context_id, settled)
             # Moved only with a run that starts: a rejected turn changes nothing of where the session is kept.
             moved = (new is None and keep == rec.HISTORY and refusal is None
                      and self.run_store.move_to_history(context_id))
@@ -2101,6 +2140,8 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
             self._unkeep(context_id, keep, task_id)
             if sent.session_settings is not None:
                 raise _settings_for_new(context_id) from None
+            if sent.project_id is not None:
+                raise _project_for_new(context_id) from None
             raise invalid('keep: none is for a session the request makes, and this one is there already',
                           ('metadata', rec.EXT, 'keep')) from None
         except Exception as exc:
@@ -2109,6 +2150,8 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
             self._unkeep(context_id, keep, task_id)
             if isinstance(exc, EngineError):
                 raise
+            if isinstance(exc, ProjectError):  # deleted or archived since it was looked at
+                raise project_refused(exc) from None
             raise EngineFault(f'The request could not be stored: {exc}') from exc
         if session is not None:
             self.kept(context_id)  # a session not kept that has a second turn is kept from now on
@@ -2144,13 +2187,14 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
 
         `rebuild` summarises the session's full history again, with no earlier summary in its place (WP-343,
         `agent.summary.Rebuild`): between runs only. With `dryRun` it answers what that would do, and about how many
-        `requests` to the model it takes; `tokens` is still what the next request holds now. Refused, in words, where no
+        `requests` to the model it takes (left out where the person is to be asked first about the model that writes, whose host is asked nothing before that); `tokens` is still what the next request holds now. Refused, in words, where no
         summary is in force and while a run works, and beside `turn`.
 
         `turn` is a chat's Autocompact (WP-339): the new message a client is about to send, of which the engine cannot
         know, by its model (the session's own, for this), its context and its tokens. It is `started` only where the chat's setting is on
         and the message would nearly fill that context (`agent.compact_run.CompactKind._due`), else `nothing`; with
-        `dryRun`, `ready` in its place. Refused for an agent's session, whose run does it itself, and beside `keepWords` or
+        `dryRun`, `ready` in its place. It carries what the message will say of its model (`modelChosen`, `modelsAgreed`,
+        `project_models`), and is refused where that message would be (ProjectModelsError). Refused for an agent's session, whose run does it itself, and beside `keepWords` or
         `target`.
 
         Refused, in words: a session that is neither, a quick ask's, a run that waits for an answer or asks no model of its
@@ -2166,13 +2210,26 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
             raise UnsupportedOperationError(_('Only a chat or an agent’s session can be compacted.'))
         if session['origin'] == QUICK:
             raise UnsupportedOperationError("A quick ask's session is not compacted")
-        turn = given.get('turn')
+        chosen: Optional[tuple] = ()
+        turn, agreed = given.get('turn'), []
         if turn is not None:
             if session['kind'] != 'chat':
                 raise invalid("turn: an agent's run compacts by itself", ('turn',))
-            for key in ('keepWords', 'target', 'rebuild'):
+            for key in ('keepWords', 'target', 'rebuild', project_models.AGREED):
                 if key in given:
                     raise invalid(f'{key}: not given with a turn', (key,))
+            turn = dict(turn)
+            chosen, agreed = project_models.chosen_all(turn.pop(project_models.CHOSEN, None)), turn.pop(project_models.AGREED, [])
+            for key, reads in ((project_models.CHOSEN, chosen is not None),
+                               (project_models.AGREED, project_models.agreed_reads(agreed))):
+                if not reads:
+                    raise invalid(f'turn: {key}', ('turn', key))
+            self._check_says(holder or Holder(names.WINDOW), chosen, agreed, ('turn',))
+        elif project_models.AGREED in given:
+            agreed = given[project_models.AGREED]
+            if not project_models.agreed_reads(agreed):
+                raise invalid(project_models.AGREED, (project_models.AGREED,))
+            self._check_says(holder or Holder(names.WINDOW), None, agreed, ())
         kind: Any = self.kind(rec.COMPACT)
         if kind is None:
             raise UnsupportedOperationError('No run of kind compact can be started here')
@@ -2189,19 +2246,69 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
             if rebuild and look.found is None:
                 raise _no_summary()
             writer, named = self._compact_writer(kind, asked, look, session, waits)
+            requests = self._compact_requests(kind, asked, look, session, given.get('target') or writer) if rebuild else None
             return self._out({'state': 'waits' if waits else 'ready' if look.worth else 'nothing',
                               'figures': look.figures(), **({'attached': True} if look.attached else {}),
                               **({'writer': writer} if named and 'target' not in given else {}),
                               **({'earlier': True} if look.found is not None and not waits else {}),
-                              **({'requests': self._compact_requests(kind, asked, look, session, given.get('target') or writer)}
-                                 if rebuild else {})})
+                              **({'requests': requests} if requests is not None else {'writerChanged': True} if rebuild else {})})
         if waits:
             return self._out({'state': 'waits'})
-        made = self.compact(context_id, given.get('target'), keep_words=words, rebuild=rebuild, holder=holder) if turn is None else \
-            self.compact(context_id, reason=kind.automatic, turn=turn, holder=holder)
+        made = self.compact(context_id, given.get('target'), keep_words=words, rebuild=rebuild, holder=holder, agreed=agreed) if turn is None else \
+            self.compact(context_id, reason=kind.automatic, turn=turn, holder=holder, chosen=chosen or (), agreed=agreed)
         if made['task'] is None:
             return self._out({'state': 'nothing', 'figures': made['nothing']})
         return self._out({'state': 'started', 'taskId': made['task']['id']})
+
+    @staticmethod
+    def _check_says(caller: Holder, chosen: Any, agreed: Any, path: tuple, named: bool = False):
+        """Refuse what only a window may say of the models of a run: that one is the person's own choice, and that they said yes; and
+        what only a command may, that the person named the run's model in it (`named`). A command that Tureen's own agent started
+        starts no run at all: its connection is marked, and the server refuses its call before it comes here."""
+        for key, said in ((project_models.CHOSEN, chosen), (project_models.AGREED, agreed)):
+            if said and caller.kind != names.WINDOW:
+                raise invalid(f'{key}: only the window may send {key}', (*path, key))
+        if named and caller.kind != 'command':
+            raise invalid(f'{project_models.NAMED}: only a command may send {project_models.NAMED}', (*path, project_models.NAMED))
+
+    def _sent_before(self, context_id: Optional[str]) -> Optional[Callable]:
+        """What an earlier run of the session kept of a model it was sent for, by its host's id and its name (`RunStore.sent_for`)."""
+        return functools.partial(self.run_store.sent_for, context_id) if context_id else None
+
+    def _leads(self, record: dict, resolved: dict, profile: str, settings: Optional[dict]) -> list:
+        """(what leads there, the model) of each model a run of `record` is sent for beside its own and its roles' (`project_models.looks`):
+        those its recipe's steps name outright; and the one Model for Compact names, in the settings `resolved`, for a run that makes requests of its own, and for a
+        chat's turn from a window with Autocompact on, before which the chat may be compacted. One a step names by a result of a step
+        before it is not known yet: the player says it as it comes to it (`RunContext.keeps`)."""
+        from ..agent import summary as summaries
+        from ..settings_registry import CHAT_AUTOCOMPACT
+        values = {key: item['value'] for key, item in resolved.items()}
+        if models_led.has_steps(record):
+            return [(project_models.RECIPE, model) for model in models_led.step_models(record, self._named_host)]
+        if record['kind'] not in ('agent', 'recipe') and not (
+                record['kind'] == 'chat' and profile == 'tab' and values.get(CHAT_AUTOCOMPACT)):
+            return []
+        own = record.get('target') or self._bound_roles(settings or {}, record, profile).get(models_led.ORCHESTRATOR)
+        layer = _request_layer(record)
+        choice = summaries.chosen(values, own, lambda host_id, model: self.settings_store.is_allowed(
+            profile, host_id, model, session=settings, recipe=record.get('recipeLayer'), request=layer))
+        return [(project_models.COMPACT, choice.target)] if choice is not None and choice.allowed else []
+
+    def _bound_roles(self, settings: dict, record: dict, profile: str) -> dict:
+        """The model of each role a run of `record` may ask one by, as the executor resolves it (`tools.executor`). A role for embeddings is no
+        such: nothing of a run asks by it."""
+        layer = {key: record[key] for key in ('roles', 'allowedModels') if record.get(key) is not None}
+        found = {role['name']: self.settings_store.resolve_role(role['name'], profile, session=settings, recipe=record.get('recipeLayer'),
+                                                                request=layer or None).value
+                 for role in self.settings_store.roles() if role['kind'] != 'embedding'}
+        return {role: model for role, model in found.items() if model}
+
+    def _named_host(self, name: Any) -> Optional[str]:
+        """The id of the host a call names, as the tools find it (`tools.target`); None for none."""
+        try:
+            return targets.host_id(self.storage.get_all_hosts(), self.settings_store.host_by_short_name, name) if isinstance(name, str) else None
+        except targets.NoTarget:
+            return None
 
     def count_tokens(self, params: Any) -> dict:
         """`sessions/countTokens` (WP-349): the tokens (`tokens`) the host of a chat's next request counts in it before it is
@@ -2256,9 +2363,18 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
         if refusal is not None:
             raise UnsupportedOperationError(refusal)
         values = {key: item['value'] for key, item in resolved.items()}
+        reading = _Reading(self, message, context_id, values)
+        part = ((sent.session_settings if session is None else settings) or {}).get(project_models.PART)
+        if part is not None and not project_models.reads(part):
+            raise invalid(f'sessionSettings: {project_models.PART}', ('message', 'metadata', rec.EXT, 'sessionSettings'))
+        looks = [look for look in self.asking.looks({**(settings or {}), **({project_models.PART: part} if part else {})}, record, sent.chosen,
+                                                    self._sent_before(context_id)) if look.role is None]  # its roles are asked nothing
+        models_led.check(looks, sent.agreed, part['project'] if part else None)
+        judged = {**record, project_models.SENT: models_led.kept(looks)}
+        reading.led = lambda row, model: self.asking.refused(None, judged, row, model)
         try:
             connection, count = kind.count_request(record, ''.join(part.get('text', '') for part in parts), files, details,
-                                                   values, _Reading(self, message, context_id, values), Gio.Cancellable())
+                                                   values, reading, Gio.Cancellable())
         except (ValueError, ProviderError) as exc:
             raise UnsupportedOperationError(str(exc) or _('Error occurred.')) from None
         return self._out({'tokens': self.on_host(connection, count, ASKED_COUNT_SECONDS)})
@@ -2335,11 +2451,17 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
         return kind.writer(record, look, values, lambda host_id, model: self.settings_store.is_allowed(
             profile, host_id, model, session=settings, recipe=recipe if waits else None))
 
-    def _compact_requests(self, kind: Any, record: dict, look: Any, session: dict, target: Optional[dict]) -> int:
-        """`CompactKind.requests` for the compact of `record` in `session`, by the settings it is made with now."""
+    def _compact_requests(self, kind: Any, record: dict, look: Any, session: dict, target: Optional[dict]) -> Optional[int]:
+        """`CompactKind.requests` for the compact of `record` in `session`, by the settings it is made with now. None where the compact would be
+        refused until the person says yes to `target`: its host, which is asked for the model's context, is asked nothing before."""
         if look.last is None:
             return 0
-        settings = self._compact_settings(rec.profile_of(look.last['request']), session['settings'])
+        profile = rec.profile_of(look.last['request'])
+        if target is not None and any(found.role is None and found.asked is not None for found in self.asking.looks(
+                session['settings'], {'kind': rec.COMPACT}, (), self._sent_before(session['id']), profile=profile,
+                leads=[(project_models.COMPACT, target)])):
+            return None
+        settings = self._compact_settings(profile, session['settings'])
         return kind.requests(record, look, target, {key: item['value'] for key, item in settings.items()})
 
     def _compact_settings(self, profile: str, settings: dict) -> dict:
@@ -2384,7 +2506,7 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
 
     def compact(self, context_id: str, target: Optional[dict] = None, outline: Optional[str] = None, share: Optional[int] = None,
                 reason: Optional[str] = None, keep_words: Optional[str] = None, turn: Optional[dict] = None,
-                rebuild: bool = False, holder=None) -> dict:
+                rebuild: bool = False, holder=None, chosen: tuple = (), agreed: Any = ()) -> dict:
         """Compact the agent's session or chat `context_id` with no run of it under way (step 15, WP-336): a run of the kind
         `compact` (`agent.compact_run`) is started, given no message, in which the model `target` (`records.target`; None,
         the one `CompactKind.writer` chooses) summarises the session's earlier work for every later request. In process
@@ -2394,7 +2516,7 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
         the summary's record says of why; each left out is an agent's run's own or a chat's, the reason that it was asked for.
         `keep_words` are the person's on what to keep, at most `records.KEEP_WORDS` characters, added to the outline.
         `turn` is the message a chat's Autocompact is made for, and `rebuild` that it reads the full history
-        (`compact_session`).
+        (`compact_session`), of whose model `chosen` and `agreed` say what the message will (`project_models`).
 
         Returns `{'task': the task}`, or, where there is too little to win, `{'task': None, 'nothing': figures}` with no
         run started and no model asked (`agent.compact_run.Look.figures`). Refused: a session there is none of, one that
@@ -2423,7 +2545,8 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
         look = kind.look(given, self.run_store.context_details(context_id), self.run_store)
         if rebuild and look.found is None:
             raise _no_summary()
-        target = target or self._compact_writer(kind, given, look, session)[0]
+        writer, named = self._compact_writer(kind, given, look, session)
+        target = target or writer
         if look.last is None or target is None:
             return {'task': None, 'nothing': look.figures()}
         try:
@@ -2437,6 +2560,19 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
             raise UnsupportedOperationError(_('This model is not allowed.'), {'reason': names.REFUSED})
         if not look.worth:
             return {'task': None, 'nothing': look.figures()}
+        # Where the one Model for Compact names cannot write, the session's own does (`agent.compact_run`): both are sent for.
+        own = (turn or {}).get('target') or look.target
+        leads: list = []
+        if own is None or not models_led.same(own, target):
+            leads.append((project_models.COMPACT, target))
+            if own is not None and named and models_led.same(writer, target):
+                leads.append((None, own))
+        looks = [look for look in self.asking.looks(settings, record, chosen, self._sent_before(context_id), profile=profile, leads=leads)
+                 if look.role is None]
+        part = settings.get(project_models.PART)
+        models_led.check(looks, agreed, part['project'] if part else None)
+        if looks:
+            record = {**record, project_models.SENT: models_led.kept(looks)}
         record = rec.with_settings(record, resolved, profile)
         task_id = str(uuid.uuid4())
         feed = Feed(task_id, context_id, 0, 0, False)
@@ -2454,6 +2590,8 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
         def job():
             first = rec.task_item(rec.task(task_id, context_id, rec.status(rec.SUBMITTED), 1))
             self.run_store.start_run(context_id, task_id, rec.COMPACT, record, first, at)
+            if part:
+                self.run_store.change_session_settings(context_id, functools.partial(_settled, looks))
             feed.change(1, rec.stamp(first, 1, at))
             self._notice(context_id, task_id)
         try:
@@ -2496,6 +2634,49 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
             if 'text' not in part:
                 raise invalid(f"message/parts/{index}: a quick ask's session takes text alone, no attachment",
                               ('message', 'parts', index))
+
+    def _check_project(self, project_id: str, session: Optional[dict], quick: bool, caller: Holder):
+        """Refuse a message that names a project (`projectId`): from anyone but a window or a command, for a session there
+        already, for a quick ask's, and for a project there is none of or an archived one."""
+        if caller.kind not in (names.WINDOW, 'command'):
+            raise ClientNotPermittedError('Only the window or a command may start a session in a project')
+        if session is not None:
+            raise _project_for_new(session['id'])
+        if quick:
+            raise invalid("projectId: a quick ask's session is in no project",
+                          ('message', 'metadata', rec.EXT, 'projectId'))
+        try:
+            self.project_store.check_open(project_id)
+        except ProjectError as exc:
+            raise project_refused(exc) from None
+
+    def _begun(self, kind, record: dict, message: dict, profile: str, settings: Optional[dict], permitted: Callable) -> tuple:
+        """What a run of `kind` starts with, or why it cannot: (its record, its message, its settings resolved, the refusal's words or
+        None, their code or None). `settings` are its session's, and `permitted(record)` says whether it may ask a ChatGPT plan. It
+        writes nothing: a run that starts and the preview of one (`InstructionCalls.instructions_preview`) are judged alike."""
+        begun = kind.begin(record, message, profile)
+        record, message, recipe, refusal = begun.record, begun.message, begun.recipe, begun.refusal
+        code, resolved = None, {}
+        layer = _request_layer(record)
+        try:
+            if refusal is None:
+                resolved = self.settings_store.resolve_all(profile, session=settings, recipe=recipe, request=layer,
+                                                           yes=record.get('yes', ()))
+        except MalformedSettings as exc:
+            raise invalid(str(exc), ('metadata', rec.EXT)) from None
+        except SettingRefused as exc:
+            refusal = str(exc) if exc.layer != 'recipe' else _('This recipe cannot run here: {0}').format(exc)
+        if refusal is None:
+            for target in _targets(record):
+                if ((self.host_store.get_host(target['hostId']) or {}).get('provider') == 'chatgpt'
+                        and not permitted(record)):
+                    refusal, code = plans.refused().message, names.REFUSED
+                    break
+                if not self.settings_store.is_allowed(profile, target['hostId'], target['model'],
+                                                      session=settings, recipe=recipe, request=layer):
+                    refusal, code = _('This model is not allowed.'), names.REFUSED
+                    break
+        return record, message, resolved, kind.refuse(record, resolved) if refusal is None else refusal, code
 
     def _starting_session(self, session: Optional[dict], carried: Optional[dict], kind: str) -> Optional[dict]:
         """The session a run starts in, as its start reads it: `session`, the one stored; else, for the session the
@@ -2823,6 +3004,7 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
         if not client and not self.may_answer(row['id'], kind, holder):
             raise ClientNotPermittedError('Only a window, or the connection that started the run, may answer it',
                                           {'reason': names.NOT_YOURS})
+        self._check_says(holder or Holder(kind), sent.chosen, sent.agreed, ('message', 'metadata', rec.EXT), sent.named)
         if row['state'] in rec.TERMINAL:
             raise UnsupportedOperationError('The task has finished and takes no further message')
         run = self._run_for(row)
@@ -2863,15 +3045,23 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
                 run.fault = run.fault or error
                 run.end(None)
                 return self._task(row['id'])
+            # Before the answer is taken, and so before a tool it allows runs: a model whose host is not what the run kept is asked about.
+            looks = [] if client or not models_led.goes_on(run.request, run.last_asked or [], entries, results) else self._waiting_looks(run)
+            models_led.check(looks, sent.agreed, self._led_project(run), waits=True)
             # Everything is checked: the answer and the stretch it opens are one transaction, so a refusal
             # here changes nothing.
-            taken = RunChange(rec.message_update(row['id'], row['session_id'], message))
-            closing = run.feed.last_sequence
+            before, now = run.request.get(project_models.SENT), models_led.agreed_since(run.request, looks) if looks else None
+            taken = RunChange(rec.message_update(row['id'], row['session_id'], _without_draft(message) if sent.agreed else message), sent=now)
+            closing, opened = run.feed.last_sequence, False
             try:
+                if now is not None:
+                    run.request[project_models.SENT] = now  # the stretch goes by it
                 access = plans.Access(run, holder)
                 if not any(item.get('reason') == ev.PAUSED for item in run.last_asked):
                     access.carry(run.plan_access)
-                run.open_stretch(results, entries or None, tools=tools, before=[taken], expected=current['generation'])
+                run.open_stretch(results, entries or None, tools=tools, before=[taken], expected=current['generation'],
+                                 then=functools.partial(self._settle_agreed, row['session_id'], looks) if looks else None)
+                opened = True
                 run.plan_access = access
             except StaleGeneration:
                 raise TaskGenerationMismatchError('The task has moved on since the generation given') from None
@@ -2880,9 +3070,36 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
             except EngineFault:
                 run.fault = None  # nothing was written: the run still waits, and may be answered again
                 raise
+            finally:
+                if not opened and now is not None:  # the run is as it was
+                    run.request.pop(project_models.SENT)
+                    if before is not None:
+                        run.request[project_models.SENT] = before
         self._enqueue(run)
         self._settled(row['id'], closing)  # once the run counts as busy, as at an expiry
         return self._task(row['id'])
+
+    def _waiting_looks(self, run) -> list:
+        """The looks at the models of a run that waits, of which the person is asked before an answer to it is taken (`project_models.Asking.waiting`). A
+        quick ask's are not looked at, as at its send."""
+        if rec.is_quick(run.request):
+            return []
+        settings, profile = (self.run_store.get_session(run.context_id) or {}).get('settings'), rec.profile_of(run.request)
+        return self.asking.waiting(settings, run.request, profile,
+                                   self._leads(run.request, run.request.get('settings') or {}, profile, settings))
+
+    def _led_project(self, run) -> Optional[str]:
+        """The project whose default the session of `run` was begun with, None for none."""
+        settings = (self.run_store.get_session(run.context_id) or {}).get('settings') or {}
+        return (settings.get(project_models.PART) or {}).get('project')
+
+    def _settle_agreed(self, context_id: str, looks: list):
+        """Keep the yes said with an answer as the project's default's too, on the writer, once the answer is taken. The run goes by what it keeps itself: were
+        this not written, only the next message would ask again."""
+        try:
+            self.run_store.change_session_settings(context_id, functools.partial(_settled, looks))
+        except Exception:
+            log.exception('What was agreed to with an answer could not be kept for the session %s', context_id)
 
     @staticmethod
     def _check_plan_version(run, entries):

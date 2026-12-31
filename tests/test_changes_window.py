@@ -336,7 +336,8 @@ class OutsideShownTests(Shown, FolderCase):
         made_by = _('Changed by a command, by git or by something else')
         for outside, whole, said, total in (
                 ({'paths': [os.path.join(self.work, 'x.txt')], 'more': 2, 'words': 'by'}, False,
-                 [made_by, 'x.txt', '2 more'], '1 file changed, 1 line added, 1 removed, 3 more by commands or git'),
+                 [made_by, 'x.txt', '2 more', _('Tureen cannot tell who changed these files.')],
+                 '1 file changed, 1 line added, 1 removed, 3 more by commands or git'),
                 ({'followed': False}, False, [_('Commands ran in this run. What they changed is not followed.')],
                  '1 file changed, 1 line added, 1 removed'),
                 ({'unread': True}, True, [_('The git repository could not be read, or not in time: what commands or git '
@@ -364,7 +365,9 @@ class ShellLineTests(Shown, test_os_steps.UncommittedTests):
         task_id = self.ended(tab)['id']
         self.click(self.line(tab.timeline, task_id, '1 file changed by commands or git').show_button)
         shown = self.shown(tab.rows)
-        self.assertEqual(shown.outside_shown(), [_('Changed by a command, by git or by something else'), 'made.txt'])
+        self.assertEqual(shown.outside_shown(), [
+            _('Changed by a command, by git or by something else'), 'made.txt',
+            _('Tureen cannot tell who changed these files.')])
         self.assertEqual([run_id for run_id, _words in shown.choice.listed], [task_id])
         self.assertFalse(shown.revert_all.get_sensitive())
 

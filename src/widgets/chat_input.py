@@ -1,4 +1,4 @@
-from typing import Any, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional
 from gettext import gettext as _, ngettext
 from gi.repository import Gtk, GObject, Gio, GLib, Gdk, Pango
 import base64
@@ -6,7 +6,7 @@ import binascii
 import os
 import threading
 
-from .. import attached_text, image_files, pdf_text, sent_files
+from .. import attached_text, image_files, pdf_text, project_models, sent_files
 from ..context import estimate_tokens
 from ..import_words import thinking_labels
 from ..model_summary import ceiling_of, prices, summary_parts
@@ -95,6 +95,13 @@ class ChatInput(Gtk.Box):
         self._setting_models = False
         self._selection_explicit = False
         self.pending_model_selection = None  # The model to select once the list that holds it arrives.
+        self._selecting = False
+        # The tab's look at a host before it is asked its models (`host_look.HostLook`), None for a picker that has none; `picked()`, the
+        # choice a picker keeps itself; and whether the host is asked nothing until the person agrees (`held`), but what they ask for themselves (`read_held`).
+        self.look: Optional[Callable[..., None]] = None
+        self.picked: Callable[[], Optional[tuple]] = lambda: None
+        self.held = False
+        self._let: Optional[tuple] = None  # the host whose list they opened, as it was then
         self.services = None
         # The window's directory of hosts (`directory.Directory`): the engine's calls on models go through it.
         self.directory = None
@@ -159,7 +166,7 @@ class ChatInput(Gtk.Box):
         click.connect('pressed', self._retry_empty_models)
         self.model_dropdown.add_controller(click)
         focus = Gtk.EventControllerFocus()
-        focus.connect('enter', self._retry_empty_models)
+        focus.connect('enter', lambda *_args: None if self.held else self._retry_empty_models())
         self.model_dropdown.add_controller(focus)
         keys = Gtk.EventControllerKey()
         keys.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
@@ -421,6 +428,8 @@ class ChatInput(Gtk.Box):
             refused_documents = self._refused_documents()
             if refused_documents:
                 notices.append(refused_documents)
+            if self.held:
+                notices.append(self._model_list_notice)
             notice = ' '.join(notices)
         refused = (self.image_support is False and not self.takes_documents and not self.capabilities_loading and
                    self.get_selected_model())
@@ -460,12 +469,22 @@ class ChatInput(Gtk.Box):
             self._setting_models = False
         self._model_changed(preserve_selection=True)
 
+    @property
+    def listing(self):
+        """Whether the application selects in the drop-down, or puts the list of models in it, so that it is nobody's choice."""
+        return self._setting_models or self._selecting
+
     def select_model(self, model_name):
+        """Select it in the drop-down, as the application does: what a person selects, they select there."""
         model = self.model_dropdown.get_model()
         if model:
             for i in range(model.get_n_items()):
                 if (self._slugs[i] if self._slugs else model.get_item(i).get_string()) == model_name:
-                    self.model_dropdown.set_selected(i)
+                    self._selecting = True
+                    try:
+                        self.model_dropdown.set_selected(i)
+                    finally:
+                        self._selecting = False
                     return
 
     def get_selected_model(self):
@@ -490,8 +509,28 @@ class ChatInput(Gtk.Box):
                 cancellable.cancel()
 
     def _retry_empty_models(self, *args):
-        if self.discovery_enabled and self._host and not self.get_selected_model() and not self._models_loading:
+        if self.held:
+            self.read_held()
+        elif self.discovery_enabled and self._host and not self.get_selected_model() and not self._models_loading:
             self.fetch_models(self._host, refresh=True)
+
+    def read_held(self):
+        """The person opened the list of a host that is held: it is read."""
+        if self.held and self._host:
+            self._let = (self._host['id'], project_models.seen(self._host))
+            self.fetch_models(self._host, refresh=True)
+
+    def look_again(self):
+        """They said yes to a model of the host."""
+        if self.held:
+            self.fetch_models(self._host)
+
+    def _hold(self, words):
+        """Have the model as it was kept, and ask the host nothing: `words` say why."""
+        self.held, self._models_loading = True, False
+        self._model_list_notice = words
+        self.set_models([self.pending_model_selection] if self.pending_model_selection else [])
+        self.update_capability_controls()
 
     def _model_key_pressed(self, controller, key, code, state):
         if key in (Gdk.KEY_Return, Gdk.KEY_KP_Enter, Gdk.KEY_space, Gdk.KEY_Down, Gdk.KEY_F4):
@@ -519,7 +558,7 @@ class ChatInput(Gtk.Box):
         return _('No models found on this server. Load one there, then refresh.')
 
     def fetch_models(self, host, refresh=False):
-        """List the models of the host record `host` (`models/list`), in its server's lane."""
+        """List the models of the host record `host` (`models/list`), in its server's lane; but of one held (`look`), unless the person asked for them (`refresh`)."""
         if not self.discovery_enabled:
             return
         identity = host['id'] if host else None
@@ -528,6 +567,7 @@ class ChatInput(Gtk.Box):
         if identity == self._host_identity and not getattr(self, 'pending_model_selection', None):
             self.pending_model_selection = self.get_selected_model()
         self.cancel_fetches()
+        self.held = False
         self._host = host
         self._host_identity = identity
         if self.plan_bar is not None:
@@ -610,9 +650,18 @@ class ChatInput(Gtk.Box):
                 self._model_list_notice = ''
                 self.update_capability_controls()
             return
-        # Tabs on one server asking the same list share one call, and its answer or its error.
-        self.directory.shared(host, ('models/list', host['id'], self.kind, refresh),
-                              lambda: self.directory.engine.list_models(params), cancel).add_done_callback(finished)
+
+        def read(held):
+            if held:
+                self._hold(held)
+                return
+            # Tabs on one server asking the same list share one call, and its answer or its error.
+            self.directory.shared(host, ('models/list', host['id'], self.kind, refresh),
+                                  lambda: self.directory.engine.list_models(params), cancel).add_done_callback(finished)
+        if self.look is None or refresh or self._let == (host['id'], project_models.seen(host)):
+            read('')
+        else:
+            self.look(self, host, lambda: self.pending_model_selection, lambda: request_id == self._fetch_id, read, picked=self.picked)
 
     def _model_changed(self, *args, preserve_selection=False):
         if self._setting_models:
@@ -636,6 +685,9 @@ class ChatInput(Gtk.Box):
             return
         if cached is not None:
             self.set_model_details(cached)
+            return
+        if self.held:
+            self.set_model_details(None)
             return
         self.set_model_details(None, loading=bool(model and host))
         if not model or not host:

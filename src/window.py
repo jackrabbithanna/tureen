@@ -50,7 +50,8 @@ ENDING_SECONDS = 2.0
 def tab_session(session, match_uid=None):
     """A listed session's record (`sessions/get`) as its tab opens it, with the message a search found."""
     return dict(id=session['contextId'], kind=session['kind'], title=session['title'],
-                is_pinned=session['isPinned'], settings=session['settings'], match_uid=match_uid)
+                is_pinned=session['isPinned'], settings=session['settings'], match_uid=match_uid,
+                project_id=session['projectId'])
 
 
 def delete_question(title, confirmed):
@@ -71,6 +72,7 @@ def delete_question(title, confirmed):
 class TureenWindow(Adw.ApplicationWindow):
     __gtype_name__ = 'TureenWindow'
 
+    header = Gtk.Template.Child()
     section_stack = Gtk.Template.Child()
     narrow = Gtk.Template.Child()
 
@@ -86,6 +88,21 @@ class TureenWindow(Adw.ApplicationWindow):
         # the window lets go of.
         self.context = context
         diagram_block.tell(context.engine)
+        # What waits for the person and what works, in every section: a button beside the menu.
+        from .widgets.attention import Attention
+        self.attention = Attention(self.context)
+        self.header.pack_end(self.attention)
+        self.narrow.add_setter(self.attention, 'narrow', True)
+        # Projects is the first title in the header, and a view of its own, with no tabs. Nothing goes to a section by its
+        # number: each is shown by its name, so that one put before the others moves nothing.
+        from .widgets.projects_view import ICON as PROJECTS_ICON, ProjectsView
+        self.projects_view = ProjectsView(self.context)
+        self.projects_view.page.new_session = self.new_in_project
+        self.projects_view.page.use_in_chat = self.use_in_project
+        self.projects_view.page.show_plan = lambda session_id: self.open_session(session_id, 'plan')
+        self.projects_view.page.show_rules = self.show_project_rules
+        self.section_stack.add_titled_with_icon(self.projects_view, 'projects', _('Projects'), PROJECTS_ICON)
+        self.narrow.add_setter(self.projects_view.split, 'collapsed', True)
         # Chats, decisions, images and agents each have a section: its own sidebar and tabs.
         from .widgets.workspace_section import KINDS, WorkspaceSection
         self.sections = {}
@@ -95,6 +112,7 @@ class TureenWindow(Adw.ApplicationWindow):
             self.section_stack.add_titled_with_icon(section.split_view, kind.name, section.title, kind.icon)
             self.narrow.add_setter(section.split_view, 'collapsed', True)
         chats = self.sections['chats']
+        self.section_stack.set_visible_child_name(chats.name)  # the first added is shown until then, and Tureen opens on Chats
         # The chats section, by the names the window had before there were several.
         self.tab_view, self.history_sidebar, self.split_view = chats.tab_view, chats.sidebar, chats.split_view
         self._allow_close = False
@@ -104,8 +122,10 @@ class TureenWindow(Adw.ApplicationWindow):
         self.section_stack.add_titled_with_icon(self.knowledge_view, 'knowledge', _('Knowledge'), 'folder-documents-symbolic')
         self.context.directory.connect('knowledge', self._knowledge_changed)
         self.context.directory.connect('hosts', self.on_hosts_changed)
+        self.context.directory.connect('projects', self._projects_changed)
         self.context.directory.connect('storage', self._storage_noticed)
         self._shutting_down = False
+        self._seeing = 0  # the idle `see_session` asked for
         self._stop_runs = False
         self._runs_question = None
         # The quit: since when it waits for the calls asked, whether it is certain (nothing more to save), the runs
@@ -141,6 +161,7 @@ class TureenWindow(Adw.ApplicationWindow):
             section.sidebar.connect('setup-menu', self._setup_sidebar_menu)
             section.sidebar.connect('activated', self.on_history_activated)
             section.tab_view.connect('notify::selected-page', lambda *args, s=section: self.on_tab_switched(s))
+            section.tab_view.connect('notify::selected-page', lambda *args: self.see_session())
             section.tab_view.connect('close-page', self._on_close_page)
         # The recipes, under the Agents section's history, and the saved agents above them (WP-272).
         from .widgets.recipe_list import RecipeList
@@ -152,6 +173,9 @@ class TureenWindow(Adw.ApplicationWindow):
         self.draft_rows = ChainMap(*(section.history.draft_rows for section in self.sections.values()))
         self.history = chats.history
         self.history_search = self.history.search
+        # Moving a session or a draft to a project, from its row's menu and from its tab.
+        from .widgets.session_moves import Moves
+        self.moves = Moves(self)
         self._setup_actions()
         self.connect('close-request', self.on_close_request)
         self.load_css()
@@ -167,14 +191,16 @@ class TureenWindow(Adw.ApplicationWindow):
         self.imports = SettingsImports(self.context, self)
         self.imports.read(offer=True)
         self.load_history_sidebar()
+        self.attention.moved()
         self.new_chat_tab()
 
     def _restore_state(self):
         """Open at the saved size and keep it saved. The sections' sidebars are one to the user: shown or
         hidden together, and only while the window is wide; a narrow window hiding them is not the user's choice."""
         from .widgets.side_pane import PaneState
-        from .window_state import PANE_KEYS, WIDTH_KEY, WINDOW_KEYS, PaneRoom, window_settings
+        from .window_state import PANE_KEYS, WIDTH_KEY, WINDOW_KEYS, Folds, PaneRoom, window_settings
         self.settings = window_settings()
+        self.folds = Folds(self.settings)  # the projects' groups folded in the sidebars
         # The side pane of the tabs that have one: what they share, and what the window has widened by for it.
         self.pane_state, self.pane_room = PaneState(), PaneRoom()
         if self.settings is not None:
@@ -190,6 +216,7 @@ class TureenWindow(Adw.ApplicationWindow):
         self.connect('unmap', lambda *args: self._read_width())
         self.pane_state.connect('notify::open', self._pane_moved)
         self.section_stack.connect('notify::visible-child-name', self._pane_moved)
+        self.section_stack.connect('notify::visible-child-name', lambda *args: self._section_shown())
         for section in self.sections.values():
             section.tab_view.connect('notify::selected-page', self._pane_moved)
             section.tab_view.connect('notify::n-pages', self._pane_moved)
@@ -359,7 +386,7 @@ class TureenWindow(Adw.ApplicationWindow):
         return next((section for section in self.sections.values() if section.holds(tab)), None)
 
     def visible_section(self):
-        """The section shown, or None while Knowledge is."""
+        """The section shown, or None while Projects or Knowledge is."""
         return self.sections.get(self.section_stack.get_visible_child_name())
 
     def select_tab(self, tab):
@@ -447,10 +474,13 @@ class TureenWindow(Adw.ApplicationWindow):
             section.history.invalidate()
             section.history.popover.popdown()
             section.set_sensitive(False)
+        self.attention.hold()
+        self.moves.close()
         self.recipes.close()
         self.saved_agents.close()
-        self.knowledge_view.set_sensitive(False)
-        self.knowledge_view.close_dialogs()
+        for view in (self.projects_view, self.knowledge_view):
+            view.set_sensitive(False)
+            view.close_dialogs()
         keep_runs = self.context.runs_outlive and not stop_runs
         for tab in self.tabs():
             tab.prepare_shutdown(keep_runs=keep_runs)
@@ -537,6 +567,7 @@ class TureenWindow(Adw.ApplicationWindow):
                         ', '.join(self._stopped_runs))
         self.notices.close()
         self.link.close()
+        self.attention.close()
         self.context.close()
         Gio.Settings.sync()
         self._allow_close = True
@@ -683,7 +714,11 @@ class TureenWindow(Adw.ApplicationWindow):
                 self._stopped_runs = []
                 for section in self.sections.values():
                     section.set_sensitive(True)
-                self.knowledge_view.set_sensitive(True)
+                for view in (self.projects_view, self.knowledge_view):
+                    view.set_sensitive(True)
+                # What moved while the quit was under way was not read: a run that came to wait tells it once.
+                self.attention.release()
+                self.load_history_sidebar()
                 for tab in self.tabs():
                     if not tab.closing:
                         if hasattr(tab, 'cancel_shutdown'):
@@ -719,6 +754,8 @@ class TureenWindow(Adw.ApplicationWindow):
             action.connect('activate', lambda action, param, cb=callback: cb(action, param) if not self._shutting_down else None)
             self.add_action(action)
         for name, callback in [('history_pin', self.pin_chat), ('history_rename', self.rename_chat), ('history_delete', self.delete_chat), ('history_export_json', lambda id: self.export_chat(id, 'json')), ('history_export_md', lambda id: self.export_chat(id, 'markdown')),
+                               ('history_move', lambda id: self.moves.choose(self.moves.of_session(id))),
+                               ('draft_move', lambda id: self.moves.choose(self.moves.of_draft(id))),
                                ('draft_open', self.open_draft), ('draft_discard', self.discard_draft),
                                ('new_agent_from', lambda agent_id: self.new_agent_tab(agent_id)),
                                ('folder_settings', self.show_folder)]:
@@ -815,6 +852,13 @@ class TureenWindow(Adw.ApplicationWindow):
         dialog.show_folder(folder_id)
         return dialog
 
+    def show_project_rules(self, project_id):
+        """Preferences at a project's approval rules (the project's page)."""
+        self.present()
+        dialog = self.show_preferences()
+        dialog.show_project_rules(project_id)
+        return dialog
+
     def show_skill_manager(self):
         """Open the Skill Manager, or present the one open, its list read again. Returns it."""
         if self.skill_manager is None:
@@ -886,7 +930,10 @@ class TureenWindow(Adw.ApplicationWindow):
             self.preferences.hosts_changed()
         self.knowledge_view.refresh()
 
-    def _add_tab(self, tab):
+    def _add_tab(self, tab, project_id=None):
+        """Show a tab; a new one in the project `project_id`, which its first message makes its session in."""
+        if project_id is not None:
+            tab.project.put(project_id)
         from .widgets.workspace_section import section_name
         section = self.sections[section_name(getattr(tab, 'mode', 'chat'))]
         self.section_stack.set_visible_child_name(section.name)
@@ -909,34 +956,57 @@ class TureenWindow(Adw.ApplicationWindow):
         section.tab_view.set_selected_page(page)
         return tab
 
-    def new_comparison_tab(self):
+    def new_comparison_tab(self, project_id=None):
         from .widgets.comparison_view import ComparisonTab
-        return self._add_tab(ComparisonTab(self.context, self.context.engine))
+        return self._add_tab(ComparisonTab(self.context, self.context.engine), project_id)
 
-    def new_model_conversation_tab(self):
+    def new_model_conversation_tab(self, project_id=None):
         from .widgets.model_conversation_view import ModelConversationTab
-        return self._add_tab(ModelConversationTab(self.context, self.context.engine))
+        return self._add_tab(ModelConversationTab(self.context, self.context.engine), project_id)
 
-    def new_decision_tab(self):
+    def new_decision_tab(self, project_id=None):
         from .widgets.decision_view import DecisionTab
-        return self._add_tab(DecisionTab(self.context, self.context.engine))
+        return self._add_tab(DecisionTab(self.context, self.context.engine), project_id)
 
-    def new_image_tab(self):
+    def new_image_tab(self, project_id=None):
         from .widgets.image_view import ImageTab
-        return self._add_tab(ImageTab(self.context, self.context.engine))
+        return self._add_tab(ImageTab(self.context, self.context.engine), project_id)
 
-    def new_agent_tab(self, agent_id=None):
+    def new_agent_tab(self, agent_id=None, project_id=None):
         """A new Agents tab; with `agent_id`, the saved agent's settings chosen in it (WP-272)."""
         from .widgets.agent_view import AgentTab
-        return self._add_tab(AgentTab(self.context, self.context.engine, agent=agent_id))
+        return self._add_tab(AgentTab(self.context, self.context.engine, agent=agent_id), project_id)
 
     def new_tab(self):
         from .widgets.chat_view import GenerateTab
         return self._add_tab(GenerateTab(self.context, self.context.engine))
 
-    def new_chat_tab(self):
+    def new_chat_tab(self, project_id=None):
         from .widgets.chat_view import ChatTab
-        return self._add_tab(ChatTab(self.context, self.context.engine))
+        return self._add_tab(ChatTab(self.context, self.context.engine), project_id)
+
+    def new_in_project(self, mode, project_id):
+        """A new tab of this mode in a project: New on its page, New Session in Project in a tab, and + on its heading in a
+        sidebar. It takes the project's defaults as it opens, which no other way to a tab does (`widgets.project_defaults`)."""
+        tab = {'chat': self.new_chat_tab, 'comparison': self.new_comparison_tab, 'conversation': self.new_model_conversation_tab,
+         'decision': self.new_decision_tab, 'image': self.new_image_tab, 'agent': self.new_agent_tab}[mode](
+             project_id=project_id)
+        tab.project.giving.begin(project_id)
+        return tab
+
+    def use_in_project(self, project_id, collection):
+        """A new chat of a project that answers from this collection alone: Use in Chat on the project's page. It takes the project's
+        defaults as any new chat of it does; they hold no sources, so neither waits for the other."""
+        from .widgets.knowledge_common import collection_options
+        tab = self.new_in_project('chat', project_id)
+        tab.editor.use_collections(collection_options(collection))
+        tab.chat_input.entry.grab_focus()
+        return tab
+
+    def open_project(self, project_id):
+        """The Projects section at a project's page."""
+        self.section_stack.set_visible_child_name('projects')
+        self.projects_view.open_project(project_id)
 
     def open_chat_tab(self, chat_data):
         for tab in self.tabs():
@@ -971,10 +1041,22 @@ class TureenWindow(Adw.ApplicationWindow):
             section.history.reload()
         return False
 
+    def sidebars_moved(self):
+        """Sessions or runs moved: the sidebar in view is read again, each other as its section is shown."""
+        for section in self.sections.values():
+            section.history.moved()
+
+    def _projects_changed(self):
+        """The projects were read again: the sidebars have their names, and a group for each that is active."""
+        if not self._gone():
+            for section in self.sections.values():
+                section.history.projects_moved()
+
     def _fill_history_menu(self, menu, item):
         menu.remove_all()
         for label, action in [(_('Unpin Chat') if item.is_pinned else _('Pin Chat'), 'history_pin'),
-                              (_('Rename Chat'), 'history_rename'), (_('Export Markdown'), 'history_export_md'),
+                              (_('Rename Chat'), 'history_rename'), (_('Move to Project…'), 'history_move'),
+                              (_('Export Markdown'), 'history_export_md'),
                               (_('Export JSON'), 'history_export_json'), (_('Delete Chat'), 'history_delete')]:
             entry = Gio.MenuItem.new(label, None)
             entry.set_action_and_target_value('win.' + action, GLib.Variant('s', item.chat_id))
@@ -982,14 +1064,15 @@ class TureenWindow(Adw.ApplicationWindow):
 
     def _setup_sidebar_menu(self, sidebar, item):
         self._sidebar_menu.remove_all()
-        if item is None or hasattr(item, 'category_toggle'):
+        if item is None or hasattr(item, 'category_toggle') or hasattr(item, 'pressed'):
             return
         if hasattr(item, 'recipe_id'):
             self.recipes.menu(item.recipe_id, self._sidebar_menu)
         elif hasattr(item, 'agent_id'):
             self.saved_agents.menu(item.agent_id, self._sidebar_menu)
         elif hasattr(item, 'draft_id'):
-            for label, action in [(_('Continue'), 'draft_open'), (_('Discard Draft'), 'draft_discard')]:
+            moves = [(_('Move to Project…'), 'draft_move')] if item.mode != 'generate' else []  # whose tab is in no project
+            for label, action in [(_('Continue'), 'draft_open'), *moves, (_('Discard Draft'), 'draft_discard')]:
                 entry = Gio.MenuItem.new(label, None)
                 entry.set_action_and_target_value('win.' + action, GLib.Variant('s', item.draft_id))
                 self._sidebar_menu.append_item(entry)
@@ -1052,6 +1135,9 @@ class TureenWindow(Adw.ApplicationWindow):
 
     def _open_history_item(self, item):
         if item is None:
+            return
+        if hasattr(item, 'pressed'):  # a project's heading, or the last row of its group
+            item.pressed()
             return
         if hasattr(item, 'recipe_id'):
             # A recipe's row runs it, in an Agents tab of its own.
@@ -1116,6 +1202,8 @@ class TureenWindow(Adw.ApplicationWindow):
                     from .widgets.chat_view import ChatTab
                     self._add_tab(ChatTab(self.context, self.context.engine, draft=draft,
                                           mode='generate' if draft['mode'] == 'generate' else 'chat'))
+                if draft.get('left') is not None:
+                    next(tab for tab in self.tabs() if tab.draft.id == draft['id']).project.giving.opened(draft['left'])
             return False
         self.context.services.control.submit(read)
 
@@ -1125,10 +1213,11 @@ class TureenWindow(Adw.ApplicationWindow):
         session = self.context.engine.get_session({'contextId': chat_id})
         return tab_session(session, match_uid) if is_listed(session) else None
 
-    def open_session(self, chat_id):
+    def open_session(self, chat_id, panel=None):
         """Open a stored session of any kind by its id, or select its tab if it is open: the one way a link, a
         notification's Open and the `open-session` action show a session, and all they can do. A session there is
-        none of is said in a toast, and one a command made is shown in the Activity window (`_activity_session`)."""
+        none of is said in a toast, and one a command made is shown in the Activity window (`_activity_session`). `panel`: which panel of an agent's side
+        pane is shown with it, where its tab has that one."""
         def read():
             GLib.idle_add(deliver, self.context.engine.get_session({'contextId': chat_id}))
         def deliver(session):
@@ -1139,7 +1228,9 @@ class TureenWindow(Adw.ApplicationWindow):
             elif is_activity(session):
                 self._activity_session(session)
             elif is_listed(session):
-                self.open_chat_tab(tab_session(session))
+                side = getattr(self.open_chat_tab(tab_session(session)), 'side', None)
+                if panel is not None and side is not None and panel in side.buttons:
+                    side.show_panel(panel)
             else:
                 self.say(_('This session cannot be opened'))
             return False
@@ -1243,10 +1334,53 @@ class TureenWindow(Adw.ApplicationWindow):
             page = section.tab_view.get_selected_page()
             chat_id = getattr(page.get_child().strategy, 'chat_id', None) if page else None
             item = section.history.chat_rows.get(chat_id)
-            section.sidebar.set_selected(item.get_index() if item else Gtk.INVALID_LIST_POSITION)
+            # One in a folded group is not seen, and so not chosen.
+            section.sidebar.set_selected(item.get_index() if item and item.get_visible() else Gtk.INVALID_LIST_POSITION)
+
+    def session_in_view(self):
+        """The session of the tab in view: the one selected in the section shown, whether or not the window has the focus;
+        None for none."""
+        section = self.visible_section()
+        page = section.tab_view.get_selected_page() if section is not None else None
+        return getattr(page.get_child().strategy, 'chat_id', None) if page is not None else None
+
+    def _section_shown(self):
+        self.see_session()
+        section = self.visible_section()
+        if section is not None:
+            section.history.shown()
+
+    def see_session(self):
+        """The tab in view shows its session: what came of its newest run is read (`sessions/seen`, WP-435). Asked as a tab or a
+        section is chosen, as a run of the session in view moves, as a tab says what its session is (a first message refused was
+        told before the tab knew), as a sidebar leaves out that the session in view is not read, and as the window has attached
+        again. Decided once for all that ask, when the main loop is idle: a section is shown before the tab opened in it is
+        chosen, and the tab that was chosen there until then is not one the person saw."""
+        if not self._seeing and not self._shutting_down:
+            self._seeing = GLib.idle_add(self._see_session)
+
+    def _see_session(self):
+        self._seeing = 0
+        if not self._shutting_down:
+            self.mark_seen(self.session_in_view())
+        return GLib.SOURCE_REMOVE
+
+    def mark_seen(self, session_id):
+        """What came of the session's newest run is read: its tab is in view, or the Activity window shows it."""
+        if session_id is None or getattr(self.context.services.control, 'closed', False):
+            return
+        engine = self.context.engine
+
+        def work():
+            try:
+                engine.session_seen({'contextId': session_id})
+            except Exception:
+                log.info('A session was not marked as read', exc_info=True)  # it stays unread, and is asked again
+        self.context.services.control.submit(work)
 
     def on_chat_updated(self, tab, chat_id, title):
         self.update_tab_title(chat_id, title)
+        self.see_session()
         section = self.section_of(tab)
         if section is None:
             self.load_history_sidebar()

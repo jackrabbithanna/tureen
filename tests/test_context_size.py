@@ -415,7 +415,7 @@ class OllamaTests(SizeCase):
         app, target = self.runtime.context, {'hostId': 'a41d', 'model': 'one'}
         asked = questions.answerer(app, target, WireOptions(), None)
         with patch.object(questions, 'prompt', lambda question: [{'role': 'user', 'content': 'x'}]), \
-                patch.object(questions, 'check_target', lambda *args: chat_run.check_target(*args[:4])), \
+                patch.object(questions, 'check_target', lambda *args, **_more: chat_run.check_target(*args[:4])), \
                 patch.object(questions, 'stream_model', return_value=(['{"action": "decline"}'], {})) as stream:
             self.assertEqual(asked('question'), {'action': 'decline'})
             self.assertEqual(asked('another'), {'action': 'decline'})

@@ -80,7 +80,8 @@ class WindowStateTests(unittest.TestCase):
         # The four sections' sidebars are one: hidden in one, hidden in all.
         self.assertEqual(self.shown(window), [False, False, False, False])
         self.assertEqual(self.saved(), {'window-width': 1100, 'window-height': 650, 'window-maximized': None,
-                                        'sidebar-shown': False, 'side-pane-shown': None, 'side-pane-width': None})
+                                        'sidebar-shown': False, 'side-pane-shown': None, 'side-pane-width': None,
+                                        'folded-projects': None})
         self.close(window)
         window = self.make_window()
         self.assertEqual(window.get_default_size(), (1100, 650))
@@ -88,6 +89,24 @@ class WindowStateTests(unittest.TestCase):
         window.sections['images'].split_view.set_show_sidebar(True)
         self.assertEqual(self.shown(window), [True, True, True, True])
         self.assertTrue(self.settings.get_boolean('sidebar-shown'))
+
+    def test_folded_groups_are_kept_by_section_without_the_projects_that_are_gone_and_no_more_than_the_most(self):
+        for settings in (self.settings, None):  # and with no schema, while the window is there
+            with self.subTest(settings=settings):
+                folds = window_state.Folds(settings)
+                folds.fold('chats', 'one', True, ['one', 'two'])
+                folds.fold('agents', 'one', True, ['one', 'two'])
+                folds.fold('chats', 'two', True, ['one', 'two'])
+                again = window_state.Folds(settings) if settings is not None else folds
+                self.assertEqual([again.folded(section) for section in ('chats', 'agents', 'images')],
+                                 [{'one', 'two'}, {'one'}, set()])
+                again.fold('chats', 'one', False, ['one', 'two'])
+                self.assertEqual([again.folded(section) for section in ('chats', 'agents')], [{'two'}, {'one'}])
+                again.fold('images', 'two', True, ['two'])  # the project one is gone
+                self.assertEqual(again._read(), ['chats:two', 'images:two'])
+                with patch.object(window_state, 'MOST_FOLDS', 2):
+                    again.fold('decisions', 'two', True, ['two'])
+                self.assertEqual(again._read(), ['images:two', 'decisions:two'])
 
     def test_a_maximized_window_keeps_its_normal_size(self):
         # Asked of a window not yet shown, so the answer is GTK's own: a display with no window manager (the

@@ -179,7 +179,9 @@ class WorkflowTests(unittest.TestCase):
             target = menu.get_item_attribute_value(index, 'target', None)
             self.assertEqual(target.get_string(), draft_id)
             entries[action] = target
-        self.assertEqual(set(entries), {'win.draft_open', 'win.draft_discard'})
+        # A single response is in no history, and so in no project (WP-434).
+        moves = set() if window.draft_rows[draft_id].mode == 'generate' else {'win.draft_move'}
+        self.assertEqual(set(entries), {'win.draft_open', 'win.draft_discard'} | moves)
         return entries
 
     def test_draft_sidebar_icon_loads_from_bundled_resources(self):

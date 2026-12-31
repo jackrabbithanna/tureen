@@ -259,6 +259,32 @@ class ServerReadError(EngineError):
     code, name = -32079, 'ServerReadError'
 
 
+class ProjectNotFoundError(EngineError):
+    """Tureen: no project of that id (step 23, WP-432); `data` names it."""
+    code, name = -32080, 'ProjectNotFoundError'
+
+
+class ProjectRefusedError(EngineError):
+    """Tureen: a project that cannot be kept as given, `data.field` naming where (another project has its name, or something
+    of it does not fit; `data.reason` `taken` and `data.name` for a name another has), or that takes no session, `data.reason` `archived`; the message says why, in words."""
+    code, name = -32081, 'ProjectRefusedError'
+
+
+class ProjectBusyError(EngineError):
+    """Tureen: a project not deleted, since runs that began in it are not finished: `data.runs` holds each, `{taskId,
+    contextId, title, kind, origin, state}`, the title, kind and origin its session's."""
+    code, name = -32082, 'ProjectBusyError'
+
+
+class ProjectModelsError(EngineError):
+    """Tureen: nothing sent, since a model the session would use is not what the person knew its host as, and they have not said yes to it
+    (step 23, WP-436, WP-445, `engine.project_models`). The message says all of it, in words. `data.project` is the id of the project whose
+    default the session was begun with, null for none, and `data.models` each that is asked about: `{role, hostId, model, hostName, hostType, typeName, address, near,
+    paid, was}`, `role` null for the session's own model, `was` what the default kept, or, with `chosen` true, what the person chose, or, with
+    `sent` true, what an earlier run of the session kept. `among` is true for one of several models of a comparison or a conversation."""
+    code, name = -32083, 'ProjectModelsError'
+
+
 ERRORS = {error.code: error for error in (EngineError, ParseError, InvalidRequestError, MethodNotFoundError,
                                           InvalidParamsError, TaskNotFoundError, TaskNotCancelableError,
                                           PushNotificationNotSupportedError, UnsupportedOperationError,
@@ -274,7 +300,8 @@ ERRORS = {error.code: error for error in (EngineError, ParseError, InvalidReques
                                           RecipeRefusedError, ServerNotFoundError, FolderRefusedError,
                                           FolderNotFoundError, ImportRefusedError, ImportNotFoundError,
                                           AgentNotFoundError, AgentRefusedError, SkillNotFoundError,
-                                          SkillRefusedError, SignInRefusedError, ServerReadError)}
+                                          SkillRefusedError, SignInRefusedError, ServerReadError,
+                                          ProjectNotFoundError, ProjectRefusedError, ProjectBusyError, ProjectModelsError)}
 
 
 def from_error(error: dict) -> EngineError:

@@ -43,13 +43,15 @@ def _taken(name: str) -> dict:
 class AgentCalls(own.Part):
     """The engine's calls on saved agents (`Engine` is made of this)."""
 
-    def _agent_checked(self, document: Any, imported: bool = False, agent_id: Optional[str] = None) -> list:
+    def _agent_checked(self, document: Any, imported: bool = False, agent_id: Optional[str] = None,
+                       held: Optional[str] = None) -> list:
         """What the checks find in a document: for one imported, for every profile a run of it may have; for one put
-        in place of the agent `agent_id`, with the name that one has allowed."""
-        held = self.agent_store.get(agent_id) if agent_id is not None else None
+        in place of the agent `agent_id`, with the name that one has allowed; `held`, a name allowed for one of no such agent's
+        (a project's default, which may be a built-in's: `engine.project_defaults`)."""
+        stored = self.agent_store.get(agent_id) if agent_id is not None else None
         registry = self.context.tools if self.context is not None else None
         return saved.check(document, registry if registry is not None else ToolRegistry(), self.settings_store,
-                           self.recipe_store, imported, held['name'] if held is not None else None)
+                           self.recipe_store, imported, stored['name'] if stored is not None else held)
 
     def _agent_put(self, document: dict, agent_id: Optional[str]) -> tuple:
         """Store a checked document; (its row, whether it is new), told."""

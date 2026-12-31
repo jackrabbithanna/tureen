@@ -3,7 +3,7 @@
 # zsh completion for tureen, Tureen's command line. Installed where zsh looks for completion functions
 # (data/meson.build). The commands and their options are fixed text, kept in step with the command line's parsers
 # by tests/test_cli_complete.py. The names of hosts, collections, tools, sessions, settings, recipes, saved agents,
-# skills, a recipe's variables and the roles the user added come from `tureen complete`, which asks a Tureen that is
+# projects, skills, a recipe's variables and the roles the user added come from `tureen complete`, which asks a Tureen that is
 # running and never starts one: with none running, nothing is offered. compadd quotes each name as one word as it
 # inserts it.
 
@@ -81,6 +81,7 @@ _tureen() {
         'mcp:serve Tureen'\''s tools to an MCP client over standard input and output'
         'memory:list the notes agents keep between sessions'
         'models:list the models a command may use'
+        'projects:list the projects'
         'quick-ask:open quick ask, a small window to ask a model a question'
         'recipe:list, show, run, import and export recipes'
         'revert:put back the files a run changed'
@@ -178,6 +179,7 @@ _tureen__chat() {
     '--host=[the model'\''s host]:host:_tureen_names hosts' \
     '--model=[the model]:model: ' \
     '--role=[a role whose model to use]:role:_tureen_roles chat "writer orchestrator planner"' \
+    '--project=[the project the new session is made in]:project:_tureen_names projects' \
     $_tureen_run \
     '1::prompt: '
 }
@@ -237,6 +239,7 @@ _tureen__decide() {
     '--host=[the model'\''s host]:host:_tureen_names hosts' \
     '--model=[the model]:model: ' \
     '--role=[a role whose model to use]:role:_tureen_roles decision judge' \
+    '--project=[the project the new session is made in]:project:_tureen_names projects' \
     $_tureen_run
 }
 
@@ -354,6 +357,7 @@ _tureen__image() {
     '--host=[the model'\''s host]:host:_tureen_names hosts' \
     '--model=[the model]:model: ' \
     '--role=[a role whose model to use]:role:_tureen_roles image illustrator' \
+    '--project=[the project the new session is made in]:project:_tureen_names projects' \
     $_tureen_run \
     '1:prompt: '
 }
@@ -380,6 +384,17 @@ _tureen__models() {
     '--query=[only the models whose name holds these words]:words: ' \
     '--limit=[the most models to list]:number: ' \
     $_tureen_run
+}
+
+_tureen__projects() {
+  _tureen_group projects list
+}
+
+_tureen__projects_list() {
+  _arguments \
+    '(- : *)-h[show this help and exit]' \
+    '(- : *)--help[show this help and exit]' \
+    '--json[print the projects as JSON]'
 }
 
 _tureen__recipe() {
@@ -411,6 +426,7 @@ _tureen__recipe_run() {
     '--explain[print what would run, and run nothing]' \
     '--folder=[for a recipe that works in a folder, the folder it works in]:folder:_files -/' \
     '*--allow-folder=[a further folder the recipe may use]:folder:_files -/' \
+    '--project=[the project the new session is made in]:project:_tureen_names projects' \
     $_tureen_run \
     '1:recipe:{ if (( $+opt_args[--file] )); then _files; else _tureen_names recipes; fi }'
 }
@@ -472,6 +488,7 @@ _tureen__run() {
     '--host=[the model'\''s host]:host:_tureen_names hosts' \
     '--model=[the model]:model: ' \
     '--role=[a role whose model to use]:role:_tureen_roles chat "writer orchestrator planner"' \
+    '--project=[the project the new session is made in]:project:_tureen_names projects' \
     $_tureen_run \
     '1::task: '
 }

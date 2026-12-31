@@ -11,17 +11,19 @@ import io
 import json
 import os
 import re
+import shutil
 import sys
 import tempfile
 import time
 import unittest
 import uuid
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from src import run_words, settings_file
 from src.cli import history, statuses
-from src.cli.output import MARK
+from src.cli.output import MARK, Output
 from src.cli.service import marked_words
 from src.engine import records as rec
 from src.settings_registry import KEEP_DAYS, default_registry
@@ -174,7 +176,11 @@ class ShowTests(HistoryCase):
         found = json.loads(out)
         self.assertEqual((status, err, found['session']), (statuses.OK, '', self.client().get_session(
             {'contextId': session})))
-        self.assertEqual(found['runs'], self.client().read_session({'contextId': session})['runs'])
+        # But for what each run keeps of its hosts (`sentFor`, WP-445), which holds their addresses and is a window's alone to read.
+        runs = self.client().read_session({'contextId': session})['runs']
+        self.assertTrue(all('sentFor' in run['request'] for run in runs))
+        self.assertEqual(found['runs'], [{**run, 'request': {name: value for name, value in run['request'].items() if name != 'sentFor'}}
+                                         for run in runs])
 
     def test_a_decision_its_questions_and_answers(self):
         questions = {'billing': {'type': 'noul'},
@@ -495,6 +501,13 @@ class SettingsFileTests(HistoryCase):
         self.assertNotIn(b'cli-planted-secret-31d', data)
         self.assertEqual(json.loads(data)['settings'], made['settings'])
 
+    def test_export_says_how_many_rules_of_projects_it_left_out(self):
+        real = type(self.client()).export_settings
+        with patch.object(type(self.client()), 'export_settings', lambda client: {**real(client), 'projectRules': 2}):
+            status, _out, err = self.tureen('settings', 'export', '-o', self.folder)
+        self.assertEqual((status, err.split('\n')[1:]), (statuses.OK, ['tureen: No key or other secret is in the file.',
+                                                                       'tureen: 2 approval rules of projects are not in the file.', '']))
+
     def test_import_says_what_it_set_what_waits_or_that_nothing_changes_and_ends_with_0(self):
         document = dict(self.exported(), settings=[{'key': 'notify.approval', 'profile': '', 'value': False},
                                                    {'key': 'limits.max_turns', 'profile': '', 'value': 7}],
@@ -567,10 +580,67 @@ class RulesTests(HistoryCase):
         status, out, err = self.tureen('rules', 'list')
         self.assertEqual((status, err), (statuses.OK, ''))
         self.assertEqual(sorted(out.splitlines()),
-                         ['Never used\tFor MCP clients only\tNever allow Fetch to reach example.com',
-                          'Never used\tTabs, commands and agent runs\tAlways allow Look'])
+                         ['Never used\tFor MCP clients only\tEverywhere\tNever allow Fetch to reach example.com',
+                          'Never used\tTabs, commands and agent runs\tEverywhere\tAlways allow Look'])
         status, out, _err = self.tureen('rules', 'list', '--json')
         self.assertEqual(json.loads(out), self.client().list_rules())
+
+    def test_a_project_s_rules_are_listed_under_its_name_with_the_folders_each_holds_in(self):
+        window = self.client()
+        kept, gone = (tempfile.mkdtemp(prefix='tureen-rules-') for _number in range(2))
+        for folder in (kept, gone):
+            self.addCleanup(os.rmdir, folder)
+        kept, gone = os.path.realpath(kept), os.path.realpath(gone)
+        for folder in (kept, gone):
+            window.add_folder({'path': folder, 'trust': 'ask'})
+        heron, old = (window.put_project({'name': name, 'folder': kept})['project']['id'] for name in ('<b>Heron</b>', 'Everywhere'))
+        window.put_project({'name': 'Bare'})
+        call = window.connection.call
+        window.add_never({'project': old, 'from': {'command': ['rm']}})
+        window.put_project({'id': old, 'archived': True})
+        status, out, err = self.tureen('rules', 'list')  # with none for everywhere
+        self.assertEqual((status, err), (statuses.OK, ''))
+        self.assertEqual(out.splitlines(), ['Never used\tTabs, commands and agent runs\tProject: Everywhere (archived)\t'
+                                            'Never allow commands starting with rm'])
+        call('test/rule', {'args': ['tool', 'allow'], 'named': {'tool': 'kit_read'}}, WAIT)
+        for prefix, folders in ((['make'], [kept, gone]), (['npm', 'test'], [gone])):
+            call('test/rule', {'args': ['command', 'allow'], 'named': {'prefix': prefix, 'project_id': heron, 'folders': folders}}, WAIT)
+        status, out, err = self.tureen('rules', 'list')
+        self.assertEqual((status, err), (statuses.OK, ''))
+        lines = out.splitlines()
+        every = 'Never used\tTabs, commands and agent runs\t'
+        no_more = f'{gone}: No longer a folder of the project'
+        self.assertEqual(lines[0], f'{every}Everywhere\tAlways allow Look')
+        self.assertEqual(lines[1:3], [
+            f'{every}Project: <b>Heron</b>\tAlways allow commands starting with make; Holds in {kept}; {no_more}',
+            f'{every}Project: <b>Heron</b>\tAlways allow commands starting with npm test; Holds nowhere: none of its folders is a folder of '
+            f'the project now; {no_more}'])
+        self.assertEqual(len(lines), 4)
+        status, out, _err = self.tureen('rules', 'list', '--json')
+        found = json.loads(out)
+        self.assertEqual(found['rules'], window.list_rules()['rules'])  # those for everywhere, as before
+        self.assertEqual([(each['id'], each['name'], each['archived'], each['rules']) for each in found['projects']],
+                         [(each, name, archived, window.list_rules({'project': each})['rules'])
+                          for each, name, archived in ((heron, '<b>Heron</b>', False), (old, 'Everywhere', True))])
+
+    def test_a_folder_is_printed_whole_and_what_works_a_terminal_in_it_as_its_code_point(self):
+        window = self.client()
+        root = os.path.realpath(tempfile.mkdtemp(prefix='tureen-rules-'))
+        self.addCleanup(shutil.rmtree, root)
+        dotted, odd = os.path.join(root, 'v1.'), os.path.join(root, 'a\x1b[31m\nb')
+        for folder in (dotted, odd):
+            os.mkdir(folder)
+        heron = window.put_project({'name': 'He\x1bron', 'folder': dotted, 'folders': [odd]})['project']['id']
+        window.connection.call('test/rule', {'args': ['command', 'allow'], 'named': {
+            'prefix': ['make'], 'project_id': heron, 'folders': [dotted, odd]}}, WAIT)
+        shown = os.path.join(root, 'a⟨U+001B⟩[31m⟨U+000A⟩b')
+        for folders, said in ((None, f'Holds in {dotted}; Holds in {shown}'), ([], f'Holds in {dotted}; {shown}: No longer a folder of the project')):
+            if folders is not None:
+                window.put_project({'id': heron, 'folders': folders})
+            status, out, err = self.tureen('rules', 'list')
+            self.assertEqual((status, err), (statuses.OK, ''))
+            self.assertEqual(out, 'Never used\tTabs, commands and agent runs\tProject: He⟨U+001B⟩ron\t'
+                                  f'Always allow commands starting with make; {said}\n')
 
     def test_a_rule_for_an_outside_tool_names_its_server(self):
         server = self.client().add_server({'name': 'files', 'transport': 'stdio', 'command': 'not-run'})
@@ -579,7 +649,7 @@ class RulesTests(HistoryCase):
         status, out, err = self.tureen('rules', 'list')
         self.assertEqual((status, err), (statuses.OK, ''))
         self.assertEqual(out.splitlines(),
-                         ['Never used\tTabs, commands and agent runs\tAlways allow look.up of the server files'])
+                         ['Never used\tTabs, commands and agent runs\tEverywhere\tAlways allow look.up of the server files'])
 
 
 class MarkedTests(HistoryCase):
@@ -674,8 +744,21 @@ class OsStepTests(HistoryCase):
         self.assertTrue(lines[at - 1].startswith('  Tool call write (done): '), lines)
         self.assertIn(f'    Step: {notes}: 1 line added, 1 line removed', lines)
         status, said, _err = self.tureen('history', 'show', session, '--json')
-        facts = [facts for facts in re.findall(r'"facts":\s*(\{[^{}]*\})', said)]
-        self.assertIn({'path': new, 'created': True, 'added': 2, 'removed': 0}, [json.loads(found) for found in facts])
+        facts: list = []  # every call's facts, wherever the record holds them
+
+        def gather(part):
+            if isinstance(part, dict):
+                if isinstance(part.get('facts'), dict):
+                    facts.append(part['facts'])
+                for each in part.values():
+                    gather(each)
+            elif isinstance(part, list):
+                for each in part:
+                    gather(each)
+        gather(json.loads(said))
+        # What the call changed, beside what its agent saw of the file after (`saw`, WP-440).
+        wanted = {'path': new, 'created': True, 'added': 2, 'removed': 0}
+        self.assertTrue(any(all(found.get(key) == value for key, value in wanted.items()) for found in facts), facts)
 
     def test_a_typed_command_s_step_shows_the_command_and_its_exit_code(self):
         session = self.tool('shell', '--folder', self.work, '--args', json.dumps({'command': 'cat notes.txt'}))
@@ -689,10 +772,53 @@ class OsStepTests(HistoryCase):
 class StepWordsTests(unittest.TestCase):
     """The one line of an OS tool's step, and a run's notes, as a run and `history` say them."""
 
+    def test_a_fact_of_an_odd_shape_is_no_file_that_changed_since(self):
+        for facts in (None, [], 'stale', {}, {'stale': None}, {'stale': []}, {'stale': 'session'}, {'stale': {}},
+                      {'stale': {'contextId': 'other'}}, {'stale': {'why': 'later', 'contextId': 'other'}},
+                      {'stale': {'why': None}}, {'stale': {'why': ['session']}}, {'stale': {'why': {'a': 1}}}):
+            with self.subTest(facts=facts):
+                self.assertIsNone(run_words.stale_words(facts, 'Tidy'))
+                self.assertIsNone(run_words.stale_session(facts))
+        # A known reason whose session is no id says it with no name.
+        odd = {'stale': {'why': 'session', 'contextId': ['other']}}
+        self.assertIsNone(run_words.stale_session(odd))
+        self.assertEqual(run_words.stale_words(odd),
+                         'Another session changed the file since this agent read it. Nothing was written.')
+
+    def test_a_file_changed_by_another_session_names_it_by_its_title_now_in_a_run_s_steps_and_in_history(self):
+        from src.cli import runner
+        from src.engine import events as ev
+        from src.engine.client import CallTimedOut
+        stale = {'stale': {'path': '/w/a', 'why': 'session', 'contextId': 'other', 'runId': 'r'}}
+        known = 'tureen: write: failed · “Tidy” changed the file since this agent read it. Nothing was written.'
+        unknown = 'tureen: write: failed · Another session changed the file since this agent read it. Nothing was written.'
+
+        def late(_params, timeout=None):
+            raise CallTimedOut('sessions/get', timeout)
+        for get_session, said in ((lambda _params, timeout=None: {'title': 'Tidy'}, known),
+                                  (lambda _params, timeout=None: None, unknown), (late, unknown)):
+            err = io.StringIO()
+            made = runner.Runner(SimpleNamespace(output=Output(io.StringIO(), err)), runner.Options(), titles={})
+            made.engine = SimpleNamespace(get_session=get_session)
+            made.printer.steps.take(ev.TOOL_CALL_RESULT, {'toolCallId': 'c', 'metadata': {ev.TUREEN: {
+                'ending': 'error', 'facts': stale}}}, {'c': ['write', '{}']})
+            self.assertEqual(err.getvalue().strip(), said)
+        fields = {'name': 'write', 'arguments': '{}', 'metadata': {ev.TUREEN: {'facts': stale}}}
+        self.assertEqual(history.ran(fields, '  ', lambda session_id: {'other': 'Tidy'}[session_id]),
+                         ['  Step: “Tidy” changed the file since this agent read it. Nothing was written.'])
+
     def test_each_step_s_line(self):
         from src.agent import presets
         from src.cli import runner
         from src.cli.runner import ran_words
+        # A file that is not what its agent last saw (WP-440): the window's words, a session by its title as it is looked up.
+        asked = []
+        stale = {'stale': {'path': '/w/a', 'why': 'session', 'contextId': 'other', 'runId': 'r'}}
+        self.assertEqual(ran_words('write', '{}', stale, lambda session_id: asked.append(session_id) or 'Tidy'),
+                         '“Tidy” changed the file since this agent read it. Nothing was written.')
+        self.assertEqual(asked, ['other'])
+        self.assertEqual(ran_words('export_diagram', '{}', stale, lambda _id: None),
+                         'Another session changed the file since this agent read it. Nothing was written.')
         self.assertEqual(ran_words('edit', '{}', {'path': '/w/a\nb', 'created': False, 'added': 3, 'removed': 1}),
                          '/w/a⟨U+000A⟩b: 3 lines added, 1 line removed')
         self.assertEqual(ran_words('export_diagram', '{}', {'path': '/w/a\nb.png', 'created': True}), '/w/a⟨U+000A⟩b.png')

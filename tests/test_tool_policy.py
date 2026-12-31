@@ -448,8 +448,9 @@ class PolicyTests(unittest.TestCase):
                 imported.update(alias.name for alias in node.names)
             elif isinstance(node, ast.ImportFrom):
                 imported.add('.' * node.level + (node.module or ''))
+        # `from . import commands`, which reads text alone, and `.paths`, for whether one path lies within another
         self.assertEqual(imported, {'dataclasses', 'typing', '..settings_descriptors', '..settings_policy', '.types',
-                                    '.'})  # `from . import commands`, which reads text alone
+                                    '.', '.paths'})
         called = {node.func.id for node in ast.walk(tree)
                   if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)}
         self.assertFalse(called & {'open', 'exec', 'eval', '__import__'})

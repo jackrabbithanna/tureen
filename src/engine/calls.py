@@ -15,12 +15,13 @@ from typing import Any, Callable, Optional
 from . import events as ev
 from . import own
 from . import records as rec
+from ..project_models import unsaid
 from .errors import (ExtendedAgentCardNotConfiguredError, ExtensionSupportRequiredError, InvalidParamsError,
                      PushNotificationNotSupportedError, UnsupportedOperationError, VersionNotSupportedError)
 from .names import (A2A_VERSION, BRIDGE, BRIDGE_FORM, BRIDGE_FORMS, BRIDGE_MCP, CLIENT_KINDS, LIST_CHANGED, MCP,
                     PROTOCOL_VERSION, SESSIONS_CHANGED)
 from ..mcp import server as mcp_server
-from .server import READ, WINDOW, WRITE, Caller, McpSide, Method, Methods, Service
+from .server import READ, WINDOW, WRITE, Caller, McpSide, Method, Methods, Service, access_refusal
 
 log = logging.getLogger(__name__)
 
@@ -171,6 +172,13 @@ OWN_ACCESS = {
     'sessions/undoCompact': WRITE,
     # It writes nothing, but sends a chat and a draft to a host at a person's word: the window's, whose button it is.
     'sessions/countTokens': WINDOW,
+    # What instructions a run was sent and the next would be: the person's own words and files in them, shown in the window. No
+    # command reads them, an agent's own among them, and no outside client.
+    'runs/instructions': WINDOW, 'runs/instructionsPreview': WINDOW,
+    # What the person had in view is the window's to say, and what asks for a look, over the whole history, its own to ask.
+    'sessions/seen': WINDOW, 'sessions/attention': WINDOW,
+    # What a move to a project would change, asked by the window's question before it.
+    'sessions/moveEffects': WINDOW,
     'sessions/export': WRITE, 'sessions/update': WRITE, 'sessions/deleteAll': WINDOW,
     'drafts/list': READ, 'drafts/get': READ, 'drafts/save': WRITE, 'drafts/delete': WRITE,
     'artifacts/read': READ, 'artifacts/write': WRITE,
@@ -182,6 +190,7 @@ OWN_ACCESS = {
     'models/load': WRITE, 'models/pull': WRITE, 'models/delete': WINDOW,
     'jobs/list': READ, 'jobs/get': READ, 'jobs/cancel': WRITE,
     'settings/get': READ, 'settings/set': WINDOW, 'settings/clear': WINDOW, 'rules/list': READ, 'rules/delete': WINDOW,
+    'rules/addNever': WINDOW,
     # The settings file: Read, so that a command the agent started may make it (step 9, WP-227). It stores the file as
     # an artifact no run takes, let go as `sessions/export`'s is, and holds nothing the Read calls do not give.
     'settings/export': READ,
@@ -203,6 +212,13 @@ OWN_ACCESS = {
     'agents/list': READ, 'agents/get': READ, 'agents/put': WINDOW, 'agents/delete': WRITE, 'agents/import': WRITE,
     # What outside clients may start, as the window that sets it shows it (WP-360).
     'agents/forClients': WINDOW,
+    # Projects (step 23): anyone may read them; only the window makes, changes or deletes one, for what a project allows its
+    # runs do. Moving a session to one is the window's too (`projects.move_refusal`).
+    'projects/list': READ, 'projects/get': READ, 'projects/put': WINDOW, 'projects/delete': WINDOW,
+    'projects/usedFolders': WINDOW, 'projects/fromFolders': WINDOW,
+    # The plans and the costs are in what `sessions/plan` and `events/read` give anyone. The repository's look starts a program and
+    # names files of a folder the caller's run may not have: it writes nothing, and is WRITE so that a marked connection is refused it.
+    'projects/overview': READ, 'projects/repository': WRITE,
     # Skills outside a project (step 13): a command may switch one, as `tureen skills on` does, and a marked one not, so
     # that no agent's own command switches a skill on, lets its scripts run, removes one or brings one in.
     'skills/list': READ, 'skills/get': READ, 'skills/update': WRITE, 'skills/remove': WRITE,
@@ -219,6 +235,8 @@ OWN_ACCESS = {
     'servers/signIn': WINDOW, 'servers/giveUpSignIn': WINDOW, 'servers/signOut': WINDOW,
     # The folders granted to the agent: anyone may read the list; only the window may change it.
     'folders/list': READ, 'folders/add': WINDOW, 'folders/update': WINDOW, 'folders/remove': WINDOW,
+    # The titles of the sessions with an unfinished run in a folder, for the person at the window: told to no command and no agent.
+    'folders/workers': WINDOW,
     'workspace/files': WINDOW, 'workspace/export': WINDOW,
     # What the file tools changed: anyone may read it; the window and the person's terminal (`tureen revert`, WP-377) may
     # put a change back, and a command an agent runs never.
@@ -240,6 +258,11 @@ OWN_ACCESS = {
     'notices/get': WINDOW, 'notices/settle': WINDOW, 'notices/answer': WINDOW, 'storage/retry': WINDOW}
 
 
+def may_call(method: str, caller: Caller) -> bool:
+    """Whether the server would let `caller` make this call of Tureen's own."""
+    return access_refusal(OWN_ACCESS[method], caller) is None
+
+
 def _own(engine, name) -> Callable:
     call = getattr(engine, name)
     return lambda _caller, params: call(params)
@@ -257,6 +280,12 @@ def own_methods(engine, holder_of: Callable = lambda caller: None) -> list:
              'servers/resources': engine._list_resources, 'servers/readResource': engine._read_resource,
              'servers/prompts': engine._list_prompts, 'servers/getPrompt': engine._get_prompt,
              'servers/completePrompt': engine._complete_prompt,
+             # How many notes a project has is told to none that is refused the notes themselves (WP-438), nor is what the person
+             # wrote of it (WP-442): a command Tureen's agent started.
+             'projects/list': lambda params, caller: engine.list_projects(params, may_call('notes/list', caller)),
+             'projects/get': lambda params, caller: engine.get_project(params, may_call('notes/list', caller)),
+             'projects/repository': engine._project_repository,
+             'sessions/get': lambda params, caller: _asks_for(caller, engine.get_session(params)),
              'collections/cancelSearch': engine._cancel_search, 'sessions/update': engine.update_session,
              'roles/set': engine.set_role,
              'roles/clear': engine.clear_role, 'allowedModels/set': engine.set_allowed_models,
@@ -278,6 +307,33 @@ def own_methods(engine, holder_of: Callable = lambda caller: None) -> list:
                    for method, call in owned.items()]
 
 
+def _run_for(caller: Caller, run: Optional[dict]) -> Optional[dict]:
+    """A run's row as this caller is given it: what the run was sent for (`project_models.SENT`) holds the addresses of hosts, which are a window's to read."""
+    if run is None or caller.kind == 'window' and not caller.marked:
+        return run
+    return {**run, 'request': unsaid(run['request'])}
+
+
+def _page_for(caller: Caller, page: dict) -> dict:
+    return {**page, 'runs': [_run_for(caller, run) for run in page['runs']]}
+
+
+def _asks_for(caller: Caller, session: Optional[dict]) -> Optional[dict]:
+    """A session as this caller is given it, where it asked what a model would be asked about (`asks`): a window has all of it; a command the person typed
+    what its words say of what the model is judged by (`project_models.body`), so a host's name only where that is of another model; and a marked
+    connection, a program an agent started, that something is asked and nothing of what was kept."""
+    if session is None or 'asks' not in session or caller.kind == 'window' and not caller.marked:
+        return session
+
+    def given(item: dict) -> dict:
+        if caller.marked:
+            return {key: item[key] for key in ('role', 'hostId', 'model')}
+        was = item['was']
+        same = (was['hostId'], was['model']) == (item['hostId'], item['model'])
+        return {**item, 'was': {key: value for key, value in was.items() if key != 'hostName' or not same}}
+    return {**session, 'asks': [given(item) for item in session['asks']]}
+
+
 def engine_methods(engine, holder_of: Callable = lambda caller: None) -> list:
     """Every call the in-process engine has, and A2A's others answered as the specification says. `holder_of(caller)`
     is the connection's holder (`Engine.holder`): the starter of its runs, and of the sessions it asks not to keep;
@@ -293,9 +349,9 @@ def engine_methods(engine, holder_of: Callable = lambda caller: None) -> list:
         Method('events/subscribe', READ, _stream(engine, engine.subscribe_events, EVENT_NOTICE), stream=True),
         Method('runs/pause', WRITE, lambda _caller, params: engine.pause(params)),
         Method('runs/stopSubagent', WRITE, lambda _caller, params: engine.stop_subagent(params)),
-        Method('runs/get', READ, lambda _caller, params: engine.get_run(params)),
+        Method('runs/get', READ, lambda caller, params: _run_for(caller, engine.get_run(params))),
         Method('events/read', READ, lambda _caller, params: engine.read_events(params)),
-        Method('sessions/read', READ, lambda _caller, params: engine.read_session(params)),
+        Method('sessions/read', READ, lambda caller, params: _page_for(caller, engine.read_session(params))),
         Method('sessions/delete', WRITE, lambda _caller, params: engine.delete_session(params)),
         Method('SendStreamingMessage', WRITE,
                _unsupported(UnsupportedOperationError('Send the message, then subscribe to the task'))),

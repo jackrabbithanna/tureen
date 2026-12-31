@@ -11,6 +11,9 @@ file: an argument that is an existing file, ends in `.json` or holds a path sepa
 `--file` and `--name` say which. A file is read by the command (`export.read_recipe`, as the window reads one), and
 its document is carried with the run; the daemon checks it again as the run starts.
 
+**`run --project NAME`** makes the session in a project, whose rules and spending are then the run's, and takes none of its defaults,
+folders, instructions or notes (`in_project`), as a recipe's tab takes none.
+
 **Variables** (`--var NAME=VALUE`, once each): text as given; a number as the window reads one
 (`saving.read_number`); yes or no as `yes`, `no`, `true` or `false`; a choice as one of its choices; a file as
 `NAME=@PATH`, read by the command and sent with the run as the window sends it (`files.send`), the k-th such file
@@ -41,7 +44,7 @@ import os
 from gettext import gettext as _
 from typing import Optional
 
-from . import files, folders, options, statuses
+from . import files, folders, in_project, options, statuses
 from .output import INDENT, cell_text
 
 # The request's kind (`agent.request.RECIPE`), the preset whose default `tools/list` gives, the one default
@@ -91,6 +94,8 @@ def add(commands):
                            'commands. A folder no grant holds is asked about on the terminal, for this run only'),
                 _('A further folder a recipe that works in a folder may use; may be given more than once. Needs '
                   '--folder'))
+    in_project.add(running, _('The project the new session is made in, by its name, as tureen projects list gives it. A recipe takes '
+                              'none of the project’s defaults: no model, folder or instructions'))
     options.add(running)
     running.set_defaults(run=run_recipe)
     importing = actions.add_parser('import', help=_('Import a recipe from a file'),
@@ -577,6 +582,7 @@ def run_recipe(arguments, service) -> int:
     if chosen.keep == options.NOT_KEPT:
         output.say(no_log_words())
         return statuses.USAGE
+    place = in_project.read(arguments, service, starts=not arguments.explain)
     where = folders.read(arguments, output, service, run=True)
     if where is None:
         return statuses.USAGE
@@ -645,7 +651,8 @@ def run_recipe(arguments, service) -> int:
             parts = [rec.text_part(MESSAGE), *files.send(service, sent)]
     except files.Interrupted as stopped:
         return 128 + stopped.number
-    return run.follow_granted(service, record, parts, chosen, words.titles(), grants, after=run.recipe_ending)
+    return run.follow_granted(service, record, parts, chosen, words.titles(), grants, after=run.recipe_ending,
+                              project=in_project.Taken(place['id']) if place is not None else None)
 
 
 def _send_limit() -> int:

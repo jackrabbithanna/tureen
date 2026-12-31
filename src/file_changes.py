@@ -33,7 +33,8 @@ run in a repository, `run_repositories` holds the files that differed as the run
 (`tools.git.Git.differing`), and `outside_changes` the paths that differ as its last stretch ended and did not then, or
 differ otherwise, but for those that hold what a `write` or an `edit` of the run left in them: the first `OUTSIDE_MOST`
 by name, and how many more. `unread` says the repository could not be read in time, or at all, and that it is not
-looked at again for the run."""
+looked at again for the run. A file that a file tool of another run changed while the run worked is among them, and that
+run is named with it (`outside`), which does not say that it alone changed the file."""
 import hashlib
 import json
 import os
@@ -86,7 +87,7 @@ REVERTED, LOST, PROTECTED, MOVED, KEPT, FAILED = 'reverted', 'lost', 'protected'
 REASONS = (REVERTED, LOST, PROTECTED, MOVED, KEPT, FAILED)
 # A file's state that no hash equals: its path goes through a link now; it cannot be read, or is not a file; it is
 # larger than the file tools write.
-_MOVED, _UNREADABLE, _LARGE = 'moved', 'unreadable', 'large'
+_MOVED, _UNREADABLE, _LARGE = 'moved', 'unreadable', files.LARGE
 _COLUMNS = '''f.id, f.run_id, r.session_id, f.tool_call_id, f.path, f.before_artifact, f.before_mode, a.sha256 AS
               before_sha256, f.after_artifact, f.after_sha256, f.guarded, f.changed_at, f.reverted_at'''
 _JOINED = 'file_changes f JOIN runs r ON r.id=f.run_id LEFT JOIN artifacts a ON a.id=f.before_artifact'
@@ -196,6 +197,24 @@ class FileChangeDatabase(Repository):
             rows = conn.execute(f'SELECT {_COLUMNS} FROM {_JOINED} WHERE {column}=? ORDER BY f.id', (value,)).fetchall()
         return [dict(row) for row in rows]
 
+    def changed_by(self, path: str, since: float, holds: str, run_id: Optional[str], mine: Any) -> Optional[dict]:
+        """Whose the newest change of `path` is that was made since an agent of the run `run_id` saw it hold `holds`
+        (`tools.files.holds`), at `since` or after, and not put back (WP-440): `{run_id, session_id, another_session}`,
+        another agent's of the run or one of another session's. None where none is kept; where the newest is one of the
+        agent's own calls (`mine`, their ids), wrote what it saw, or is of this session and not of the run: no older one is
+        named in its place."""
+        with self._get_conn() as conn:
+            row = conn.execute("""SELECT f.run_id, f.tool_call_id, f.after_sha256, r.session_id,
+                    r.session_id IS NOT (SELECT session_id FROM runs WHERE id=?) AS another_session
+                FROM file_changes f JOIN runs r ON r.id=f.run_id
+                WHERE f.path=? AND f.changed_at>=? AND f.reverted_at IS NULL ORDER BY f.id DESC LIMIT 1""",
+                               (run_id, path, since)).fetchone()
+        if row is None or row['after_sha256'] == holds or row['run_id'] == run_id and row['tool_call_id'] in mine:
+            return None
+        if row['run_id'] != run_id and not row['another_session']:
+            return None
+        return {'run_id': row['run_id'], 'session_id': row['session_id'], 'another_session': bool(row['another_session'])}
+
     def before(self, row: dict) -> Optional[bytes]:
         """What the file held before the change, read whole and checked; None when it is lost."""
         return self._kept(row['before_artifact'])
@@ -264,8 +283,11 @@ class FileChangeDatabase(Repository):
             conn.commit()
 
     def outside(self, run_id: str) -> Optional[dict]:
-        """What is kept of a run's repository: `{paths, more, unread, looked_at}` (`looked_at` None until a stretch of
-        the run has ended); None for a run with none."""
+        """What is kept of a run's repository: `{paths, more, unread, looked_at, changed_by}` (`looked_at` None until a
+        stretch of the run has ended); None for a run with none. `changed_by` names, of the paths, those that a file tool
+        of another run changed while this one worked, each with that run and its session, `{path: {run_id, session_id}}`
+        (WP-440, `_changed_meanwhile`): not that it alone did, since a command may have changed the file too. Of any other,
+        nothing is known of who changed it."""
         with self._get_conn() as conn:
             row = conn.execute('SELECT looked_at, unread, more FROM run_repositories WHERE run_id=?',
                                (run_id,)).fetchone()
@@ -273,7 +295,27 @@ class FileChangeDatabase(Repository):
                 return None
             paths = [found['path'] for found in conn.execute(
                 'SELECT path FROM outside_changes WHERE run_id=? ORDER BY path', (run_id,))]
-        return {'paths': paths, 'more': row['more'], 'unread': bool(row['unread']), 'looked_at': row['looked_at']}
+            changed_by = self._changed_meanwhile(conn, run_id, row['looked_at'])
+        return {'paths': paths, 'more': row['more'], 'unread': bool(row['unread']), 'looked_at': row['looked_at'],
+                'changed_by': changed_by}
+
+    @staticmethod
+    def _changed_meanwhile(conn, run_id: str, until: Optional[float]) -> dict:
+        """Of the paths kept of what else changed in a run's repository, those whose newest change by a file tool, from the
+        run's start to its last look, `until`, was another run's: that run and its session. It says that its file
+        tool changed the path while the run worked, not that it alone did, nor that the file still held what it wrote. One
+        that this run's own file tools changed after is left out."""
+        if until is None:
+            return {}
+        found: dict = {}
+        for row in conn.execute("""SELECT f.path, f.run_id, r.session_id
+                FROM file_changes f JOIN outside_changes o ON o.run_id=? AND o.path=f.path JOIN runs r ON r.id=f.run_id
+                WHERE f.changed_at<=? AND (f.reverted_at IS NULL OR f.reverted_at>?)
+                  AND f.changed_at>=(SELECT min(e.at) FROM run_events e JOIN runs w ON w.session_id=e.session_id
+                                     AND w.ordinal=e.ordinal WHERE w.id=?)
+                ORDER BY f.id""", (run_id, until, until, run_id)):
+            found[row['path']] = {'run_id': row['run_id'], 'session_id': row['session_id']}
+        return {path: by for path, by in found.items() if by['run_id'] != run_id}
 
     # Putting back.
 

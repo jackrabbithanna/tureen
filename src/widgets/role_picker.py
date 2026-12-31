@@ -13,9 +13,11 @@ The hosts are the window's (`Directory.hosts`), followed as they change; a host'
 from gettext import gettext as _
 from typing import Callable, List, Optional, Union
 
-from gi.repository import Adw, Gio, GLib, GObject, Gtk, Pango
+from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk, Pango
 
+from .. import project_models
 from ..providers import RequestCancelled
+from .host_look import chosen_look
 from .timeline import plain
 from . import chatgpt
 
@@ -120,6 +122,7 @@ def session_picker(directory, engine, call: Callable, kind: str, role: str, sess
     """A picker for a role's question in a session's timeline: the allowed models of `kind` its runs may use
     (`allowedModels/list`'s `applies`), read with `call(work, then)` on a worker."""
     picker = RolePicker(directory, kind, role)
+    picker.look = chosen_look
     params = {'profile': profile, **({'contextId': session} if session else {})}
     call(lambda: engine.list_allowed_models(params),
          lambda result, error: picker.set_allowed(entries_of(result['applies'])) if result else None)
@@ -164,6 +167,28 @@ class RolePicker(Gtk.Box):
         self._disposed = False
         self._cancel: Optional[Gio.Cancellable] = None
         self._asked = 0
+        # As `chat_input.ChatInput` has them; `place`, what a tab's model here is for (`host_look.HostLook`); and what the person chose themselves here,
+        # by which a host with no model yet is judged: (its host's id, None, what the host was then).
+        self.look: Optional[Callable[..., None]] = None
+        self.place: Optional[dict] = None
+        self.picked: Callable[[], Optional[tuple]] = lambda: None
+        self._by_hand: Optional[tuple] = None
+        # Under the drop-downs of a narrow picker, why its host is asked nothing; a wide one's says it on its models alone.
+        self.reason: Optional[Gtk.Label] = None
+        if narrow:
+            self.reason = Gtk.Label(wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, xalign=0, visible=False, max_width_chars=CUT_CHARS * 2,
+                                    css_classes=['dim-label', 'caption'])
+            self.append(self.reason)
+        self.held = False
+        self._let: Optional[tuple] = None
+        click = Gtk.GestureClick()
+        click.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
+        click.connect('pressed', lambda *_args: self.read_held())
+        self.models.add_controller(click)
+        keys = Gtk.EventControllerKey()
+        keys.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
+        keys.connect('key-pressed', self._key_pressed)
+        self.models.add_controller(keys)
         self.hosts.connect('notify::selected', self._host_chosen)
         self.models.connect('notify::selected', self._model_chosen)
         self._disconnect: Callable[[], None] = directory.connect('hosts', self._fill_hosts)
@@ -243,14 +268,19 @@ class RolePicker(Gtk.Box):
         index = self.hosts.get_selected()
         return self._host_ids[index] if 0 <= index < len(self._host_ids) else None
 
-    def _fill_models(self, host_id: Optional[str], names: Optional[list] = None, labels=None) -> None:
-        """The models of the chosen host the kind lists and the list allows; asked for when `names` is None."""
+    def _fill_models(self, host_id: Optional[str], names: Optional[list] = None, labels=None, person: bool = False) -> None:
+        """The models of the chosen host the kind lists and the list allows; asked for when `names` is None. `person`: they just chose the host."""
         shown = self._binding[1] if self._binding and self._binding[0] == host_id else None
         host = self.directory.host(host_id) if host_id else None
         plan = host and host.get('provider') == 'chatgpt'
         self.list_plan.set_visible(bool(host and (self.explicit or self.plans and plan and self.kind == 'chat')))
+        if host_id is None or names is None:
+            self._hold('')
         if host_id is not None and names is None and (plan or not self.explicit):
-            self._ask(host_id)
+            if host is None or self.look is None or person or self._let == (host_id, project_models.seen(host)):
+                self._ask(host_id)
+            else:
+                self._look(host, shown)
         offered = [model for model in names or () if allows(self.allowed, host_id, model)] if host_id else []
         if shown is not None and shown not in offered:
             offered.append(shown)
@@ -264,6 +294,41 @@ class RolePicker(Gtk.Box):
             self.models.set_sensitive(host_id is not None)
         finally:
             self._setting = False
+
+    def _look(self, host: dict, model: Optional[str]) -> None:
+        self._asked += 1
+        asked = self._asked
+        assert self.look is not None
+        self.look(self, host, lambda: model, lambda: asked == self._asked and not self._disposed and self._chosen_host() == host['id'],
+                  lambda words: self._hold(words) if words else self._ask(host['id']), place=self.place,
+                  picked=lambda: self._by_hand if model is None or self.look is chosen_look else self.picked())
+
+    def _hold(self, words: str) -> None:
+        """Why the host is asked nothing yet, '' where it may be: the model is shown as it was kept, and why there are no others."""
+        self.held = bool(words)
+        self.models.set_tooltip_text(words or None)
+        if self.reason is not None:
+            self.reason.set_text(words)
+            self.reason.set_visible(bool(words))
+
+    def read_held(self) -> None:
+        """The person opened the list of a host that is held: it is read."""
+        host = self.directory.host(self._chosen_host()) if self.held else None
+        if host is not None:
+            self._let = (host['id'], project_models.seen(host))
+            self._chosen_now()
+            self._hold('')
+            self._ask(host['id'])
+
+    def look_again(self) -> None:
+        """They said yes to a model of the host."""
+        if self.held and not self._disposed:
+            self._fill_hosts()
+
+    def _key_pressed(self, _controller, key, _code, _state) -> bool:
+        if key in (Gdk.KEY_Return, Gdk.KEY_KP_Enter, Gdk.KEY_space, Gdk.KEY_Down, Gdk.KEY_F4):
+            self.read_held()
+        return False
 
     def _list_models(self, *_args):
         host_id = self._chosen_host()
@@ -320,6 +385,12 @@ class RolePicker(Gtk.Box):
 
     # A person's choice.
 
+    def _chosen_now(self) -> None:
+        """They chose the host, or a model of it: as the host is now."""
+        host_id = self._chosen_host()
+        facts = project_models.seen(self.directory.host(host_id)) if host_id else None
+        self._by_hand = (host_id, None, facts) if host_id and facts is not None else None
+
     def _host_chosen(self, *_args) -> None:
         if self._setting:
             return
@@ -330,7 +401,8 @@ class RolePicker(Gtk.Box):
             if self.default is not None and had is not None:
                 self.emit('changed')
             return
-        self._fill_models(host_id)
+        self._chosen_now()
+        self._fill_models(host_id, person=True)
         if self.explicit and (self.directory.host(host_id) or {}).get('provider') != 'chatgpt':
             self._ask(host_id)
 
@@ -344,4 +416,5 @@ class RolePicker(Gtk.Box):
         if self._binding == (host_id, model):
             return
         self._binding = (host_id, model)
+        self._chosen_now()
         self.emit('changed')

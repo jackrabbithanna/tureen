@@ -10,6 +10,9 @@ under a line naming it: the chat takes text and images, as a chat tab does, so a
 refused, and an image goes with `--image`. With no text at all, an option given empty, or anything not as said, the
 command says what is wrong and sends nothing (bad arguments).
 
+**`--project NAME`** makes the session in a project, with its model for chats and its instructions as the system prompt
+(`in_project`). `--continue` keeps the session's own project, so the two are refused together.
+
 **Images** (`--image`) are read by the command and sent in the message as the window sends a chat's (`files.read`,
 `files.send`); a file whose first bytes are not a PNG, JPEG, GIF or WebP image's is refused, whatever its name. They
 are never named to a tool: `attachment#k` is a `tool` run's alone. **A PDF** (`--document`) goes the same way, after
@@ -29,7 +32,8 @@ own lookup), which says in its words why there is none (bad arguments). A role i
 settings table alone (not the session's own bindings, with `--continue` too), whether or not its model may be used:
 a model the `cli` profile may not use is refused by the daemon as the run is asked for, with the status for a
 refusal, named by a role or not. With `--continue`, the session's last turn's system prompt unless `--system` gives
-one, and its model unless a model option names one: nothing else of the earlier turn (its tools, its schema, its
+one, and its model unless a model option names one: one named is used as its host is now, whatever it was (`project_models.NAMED`), and
+the session's own is refused where its host is another than the session knew it as. Nothing else of the earlier turn (its tools, its schema, its
 images) is carried over.
 
 **Tools** (`--tool`): Tureen's tools the model may call, each as `tureen tools list` names it, checked before
@@ -58,7 +62,7 @@ from gettext import gettext as _
 from typing import Optional
 
 from .. import sent_files
-from . import files, model_options, options, statuses
+from . import files, in_project, model_options, options, statuses
 
 # The most a schema file may hold, and how deep its objects and lists may nest.
 SCHEMA_BYTES = 1024 * 1024
@@ -99,6 +103,7 @@ def add(commands):
                       help=_('A new turn in this chat session, a command’s or the window’s. Its last turn’s model '
                              'and system prompt are used unless given; nothing else of it is'))
     model_options.add(chat)
+    in_project.add(chat)
     options.add(chat)
     chat.set_defaults(run=run_chat)
 
@@ -302,6 +307,10 @@ def run_chat(arguments, service) -> int:
         from .approver import no_log_words
         output.say(no_log_words())
         return statuses.USAGE
+    if arguments.project is not None and arguments.session is not None:
+        output.say(_('--project cannot be given with --continue: the session keeps its project. It is moved to another in Tureen’s '
+                     'window.'))
+        return statuses.USAGE
     schema = read_schema(arguments.schema, output) if arguments.schema is not None else None
     if arguments.schema is not None and schema is None:
         return statuses.USAGE
@@ -326,11 +335,20 @@ def run_chat(arguments, service) -> int:
     from ..engine import records as rec
     from . import approver
     earlier = last_turn(service, arguments.session) if arguments.session is not None else None
+    place, given, project = in_project.read(arguments, service), None, None
+    if place is not None:
+        given, project = in_project.taken(service, place, 'chat', in_project.named_model(arguments))
     system = arguments.system
+    if system is None and given is not None and given.instructions is not None:
+        system = given.instructions['text']
     if system is None and earlier and isinstance(earlier.get('system'), str):
         system = earlier['system']
     if earlier and earlier.get('target') and (arguments.host, arguments.model, arguments.role) == (None, None, None):
         target = {'hostId': earlier['target']['hostId'], 'model': earlier['target']['model']}
+        if tools or documents:  # its host is asked whether the model takes them, so it is looked at before that
+            in_project.judged_again(service, arguments.session, target)
+    elif given is not None and given.model is not None:
+        target = {'hostId': given.model.host_id, 'model': given.model.model}
     else:
         model = model_options.read(arguments, service)
         if model is None:
@@ -363,7 +381,8 @@ def run_chat(arguments, service) -> int:
             parts = [rec.text_part(prompt), *files.send(service, images)]
     except files.Interrupted as stopped:
         return 128 + stopped.number
-    return approver.run(service, record, parts, chosen, context_id=arguments.session,
+    return approver.run(service, record, parts, chosen, context_id=arguments.session, project=project,
+                        model_named=arguments.session is not None and in_project.named_model(arguments),
                         after=lambda runner, status: ended(runner, status, schema is not None))
 
 

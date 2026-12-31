@@ -118,11 +118,35 @@ def options_of(given) -> List[Option]:
                    str(option.get('kind') or '')) for option in given or () if isinstance(option, dict)]
 
 
+def project_of(fields: dict) -> dict:
+    """The project an approval's answers in this project are for (`inProject`: its `name`, and for a command that may be allowed
+    there the `folders` it had as it was asked); {} where the question offers none."""
+    found = (fields.get('metadata') or {}).get('inProject')
+    return found if isinstance(found, dict) else {}
+
+
+def project_lines(fields: dict) -> List[str]:
+    """What the card says above its buttons of the answers in this project: which project that is, and for a command the folders
+    where an allowance would hold, every one of them, each a line, as the rule is written for them (`executor._remember`)."""
+    found = project_of(fields)
+    if not found:
+        return []
+    lines = [_('This project: {name}').format(name=tl.visible_line(str(found.get('name') or '')))]
+    folders = [path for path in found.get('folders') or () if isinstance(path, str)]
+    if folders:
+        lines.append(_('Always Allow in This Project would hold in these folders alone:'))
+        lines += [tl.visible_line(path) for path in folders]
+    return lines
+
+
 def option_button(option: Option, large: bool = False, prefix: Optional[str] = None) -> Gtk.Button:
     """A button for an option: destructive for a refusal; on the large card, suggested for allowing once. An option that
     writes a command's rule (`RULE_OPTIONS`) names the prefix the rule covers (`prefix`), where the question gives
-    one."""
-    if prefix is not None and option.id in RULE_OPTIONS:
+    one; its form for this project alone (`PROJECT_OPTIONS`) names it in its tooltip, as its name is long already."""
+    if prefix is not None and option.id in PROJECT_OPTIONS:
+        button = Gtk.Button(label=option.name)
+        button.set_tooltip_text(_('Writes a rule for this project alone, for every command that starts with {0}.').format(prefix))
+    elif prefix is not None and option.id in RULE_OPTIONS:
         # The prefix may be long: the label is cut at its end, and the whole is in the tooltip and the line above the
         # buttons (`ApprovalCard.prefix`).
         button = Gtk.Button(label=_('{0}: {1} …').format(option.name, prefix))
@@ -200,6 +224,8 @@ def fact_lines(fields: dict, host: Optional[str] = None) -> List[str]:
 
 # The options an "always" or "never" of a command's question writes a rule for (`tools.policy`), by their ids.
 RULE_OPTIONS = ('allow_always', 'reject_always')
+# Their forms for the run's project alone.
+PROJECT_OPTIONS = ('allow_project', 'reject_project')
 # The most of an edit's own text a card shows, as `tools.os_write` bounds a diff (`DIFF_LINES`, `DIFF_BYTES`).
 SHOWN_LINES = 120
 SHOWN_BYTES = 8 * 1024
@@ -557,6 +583,7 @@ class ApprovalCard(Gtk.Box):
         self.prefix_text = tl._label(css_classes=['monospace'])
         self.prefix_text.set_direction(Gtk.TextDirection.LTR)
         self.prefix.append(self.prefix_text)
+        self.project = tl._label(css_classes=['dim-label'])  # what "in this project" is, and where it would hold
         self.boxes = TickBoxes()  # what an approval asks beside its options (WP-312)
         self.actions = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, column_spacing=6, row_spacing=6,
                                    max_children_per_line=7, homogeneous=False)
@@ -564,7 +591,7 @@ class ApprovalCard(Gtk.Box):
         self.answered = tl._label(css_classes=['dim-label'])
         for widget in (self.kind, top, self.message, self.facts, self.details, self.arguments_heading, self.arguments,
                        self.expires,
-                       self.choice, self.prefix, self.boxes, self.actions, self.chosen, self.answered):
+                       self.choice, self.prefix, self.project, self.boxes, self.actions, self.chosen, self.answered):
             self.append(widget)
         self.buttons: List[Gtk.Button] = []  # the answers, then Stop Run when offered
         self.stop_button: Optional[Gtk.Button] = None
@@ -716,6 +743,7 @@ class ApprovalCard(Gtk.Box):
         prefix = key[-1] if offer and any(option_id in RULE_OPTIONS for option_id in self._ids) else None
         self.prefix_text.set_text(prefix or '')
         self.prefix.set_visible(prefix is not None)
+        self._show(self.project, '\n'.join(project_lines(fields)) if offer else None)
         self._show(self.chosen, said.get('chosen') if waiting else None)
         answered = role_words(fields, said.get('hosts')) if role else tl.answered_words(fields, given)
         self._show(self.answered, None if waiting else answered)

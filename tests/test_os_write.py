@@ -850,11 +850,11 @@ class AgentsOrderTests(OrderCase):
         real = executor.Executor._seen
         failed = []
 
-        def seen(found, context, folders, call_id):
+        def seen(found, context, one, calls):
             if owners.of(context) == 'a' and not failed:
-                failed.append(call_id)
+                failed.append(one.written.call_id)
                 raise RuntimeError('No tool context for this call.')
-            return real(found, context, folders, call_id)
+            return real(found, context, one, calls)
         patcher = patch.object(executor.Executor, '_seen', seen)
         patcher.start()
         self.addCleanup(patcher.stop)

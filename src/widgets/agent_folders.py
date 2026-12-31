@@ -471,6 +471,7 @@ class FolderPicker(Gtk.Box):
         self._choices: list = [None]  # the working folder's choices, by index, as shown
         self.removers: dict = {}  # a further folder's path -> its remove button
         self.settings: dict = {}  # a further folder's path, where it is granted -> its Folder Settings… button
+        self.grants: dict = {}  # a further folder's path, where it is not granted and may be from here -> its Grant… button
         self.offers: dict = {}  # a granted folder Add Folder… offers: its path -> its button there
         self.granting = Granting(context, self, lambda: self.granted, self._chose_working, self._say, True,
                                  self._show_buttons, self.level)
@@ -539,6 +540,11 @@ class FolderPicker(Gtk.Box):
         self.files_note = _label('dim-label')
         self.workspace_box.append(self.files_note)
         self.append(self.workspace_box)
+        # The owner's: whether a folder chosen that is not granted may be granted from here, as a project's may.
+        self.grantable: Callable[[Optional[str]], bool] = lambda _path: False
+        self.missing: Callable[[str], bool] = lambda _path: False  # whether one is known not to be there any more
+        self.given = Granting(context, self, lambda: self.granted, lambda *_args: self.refresh(), self._say, True,
+                              self._show_buttons, self.level)
         self._disconnect = [self.directory.connect('folders', self.refresh),
                             self.directory.connect('settings', lambda keys: self.refresh()
                                                    if WRITE_ASKING in (keys or ()) else None)]
@@ -558,7 +564,17 @@ class FolderPicker(Gtk.Box):
 
     @property
     def busy(self) -> bool:
-        return self.granting.busy or self.adding.busy
+        return self.granting.busy or self.adding.busy or self.given.busy
+
+    def show_missing(self) -> None:
+        """What `missing` says is another now."""
+        self._show_further()
+
+    def grant(self, path: Optional[str]) -> None:
+        """Ask about granting a folder chosen, by the question one chosen in the dialog is asked about with. The Flatpak reaches
+        a folder only once it is chosen in the desktop's dialog, which is then shown first."""
+        self.given.chooser = select_folder if flatpak.in_flatpak() else lambda _widget, chosen: chosen(path)
+        self.given.choose()
 
     def paths(self) -> Optional[list]:
         """The granted folders' paths; None until read."""
@@ -758,15 +774,21 @@ class FolderPicker(Gtk.Box):
         remove button; and what Add Folder… offers: each granted folder neither chosen nor the working one, then the
         dialog."""
         _clear(self.further_list)
-        self.removers, self.settings = {}, {}
+        self.removers, self.settings, self.grants = {}, {}, {}
         for path in self.further:
             folder = self.holder(path)
             row = Adw.ActionRow(title=visible_line(path), use_markup=False,
-                                subtitle=_('Not granted') if folder is None else self._level(path, folder))
+                                subtitle=_('Not there any more') if self.missing(path) else
+                                _('Not granted') if folder is None else self._level(path, folder))
             if folder is not None:
                 settings = self.settings[path] = _settings_button()
                 _lead(settings, folder)
                 row.add_suffix(settings)
+            elif self.loaded and self.grantable(path) and not self.missing(path) and not self.read_only:
+                grant = self.grants[path] = Gtk.Button(label=_('Grant…'), valign=Gtk.Align.CENTER)
+                grant.update_property([Gtk.AccessibleProperty.DESCRIPTION], [visible_line(path)])
+                grant.connect('clicked', lambda _button, path=path: self.grant(path))
+                row.add_suffix(grant)
             remove = Gtk.Button(icon_name='list-remove-symbolic', tooltip_text=_('Remove'), valign=Gtk.Align.CENTER,
                                 css_classes=['flat'], visible=not self.read_only)
             remove.update_property([Gtk.AccessibleProperty.LABEL],
@@ -870,6 +892,7 @@ class FolderPicker(Gtk.Box):
             disconnect()
         self.granting.close()
         self.adding.close()
+        self.given.close()
         if self.export_question is not None:
             self.export_question.force_close()
 

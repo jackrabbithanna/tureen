@@ -283,15 +283,15 @@ class ModelCatalog:
         """The image models of a host, each entry with the settings it takes; shared and cached as the chat list is."""
         return self._request(connection, 'image_models', cancel, refresh=refresh)
 
-    def cached_list(self, connection, kind):
+    def cached_list(self, connection, kind, aged=False):
         """The names in a host's list of `kind` (`LISTS`: 'models', 'decision_models', 'image_models') as the cache
-        holds it now, or None when it holds none: nothing is asked."""
+        holds it now, or None when it holds none: nothing is asked. `aged`, however long it is held."""
         if connection.kind == 'chatgpt':
             connection.guard()
         key = self.connection_key(connection)
         with self._condition:
             cached = self._cache.get((key, kind, None, self._digests.get((key, None), '')))
-            if not cached or time.monotonic() - cached[0] >= 60:
+            if not cached or not aged and time.monotonic() - cached[0] >= 60:
                 return None
             return [tag['name'] for tag in cached[1] if isinstance(tag, dict) and tag.get('name')]
 
@@ -303,14 +303,15 @@ class ModelCatalog:
             return None
         return self.cached_list(connection, KIND_LISTS[kind]) or None
 
-    def cached_details(self, connection, name):
+    def cached_details(self, connection, name, aged=False):
+        """A model's details as the cache holds them, None when it holds none: nothing is asked. `aged` as `cached_list`'s."""
         if connection.kind == 'chatgpt':
             connection.guard()
         key = self.connection_key(connection)
         with self._condition:
             cache_key = (key, 'details', name, self._digests.get((key, name), ''))
             cached = self._cache.get(cache_key)
-            return copy.deepcopy(cached[1]) if cached and time.monotonic() - cached[0] < 60 else None
+            return copy.deepcopy(cached[1]) if cached and (aged or time.monotonic() - cached[0] < 60) else None
 
     def models(self, connection, cancel=None, refresh=False):
         tags = self.request_models(connection, cancel, refresh).result()

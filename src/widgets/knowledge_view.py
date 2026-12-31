@@ -1,7 +1,6 @@
 """Adaptive Knowledge Library, source selection, and retrieval inspection. Everything it reads and changes is the
 engine's calls on the library (`engine.library`), made on workers; it reads again when the library changes
 (the directory's `knowledge` signal) and shows the library's jobs as they move (its `jobs` signal)."""
-import copy
 import json
 import time
 from gettext import gettext as _, ngettext
@@ -9,18 +8,38 @@ from gi.repository import Adw, Gtk, Gio, GLib
 
 from ..directory import ENDED, read_document, view_collection, view_index, view_member
 from ..image_files import texture
-from ..knowledge import DEFAULT_RAG, LIMITS, check_caption
+from ..knowledge import LIMITS, check_caption
 from ..notifications import plain
 from ..run_words import origin_words
 from .json_view import TextEditor
 
 
 from .knowledge_common import (
-    actions, button, clear, config_label, document_status, dropdown, HostModels, IndexDialog, label,
+    actions, button, clear, collection_options, collection_ready, config_label, document_status, dropdown, HostModels, IndexDialog, label,
     plain_editor, preview_text, section, verification_notice, WorkDialog,
 )
 from .collection_views import CollectionDialog, CollectionDestination, DocumentPicker
 from .source_views import CollectionSearch, ChunkPicker
+from .timeline import visible_line
+
+# How many of the projects a collection is in are named; of others their number is said.
+NAMED = 3
+
+
+def projects_words(collection_id, projects):
+    """Which of the `projects` (rows of `projects/list`, the active ones first) the collection is in, in words; '' for none."""
+    held = [project for project in projects if collection_id in project['collectionIds']]
+    names = [visible_line(project['name']) if project['archivedAt'] is None
+             else _('{project} (archived)').format(project=visible_line(project['name'])) for project in held[:NAMED]]
+    if not names:
+        return ''
+    if len(held) > NAMED:
+        count = len(held) - NAMED
+        return ngettext('In {first}, {second}, {third} and {n} more', 'In {first}, {second}, {third} and {n} more', count).format(
+            first=names[0], second=names[1], third=names[2], n=count)
+    return (_('In {project}'), _('In {first} and {second}'), _('In {first}, {second} and {third}'))[len(names) - 1].format(
+        **({'project': names[0]} if len(names) == 1 else dict(zip(('first', 'second', 'third'), names))))
+
 
 class KnowledgeView(Gtk.Box):
     def __init__(self, context):
@@ -85,9 +104,21 @@ class KnowledgeView(Gtk.Box):
                                        hscrollbar_policy=Gtk.PolicyType.NEVER))
         self.append(self.jobs_expander)
         self._disconnect = [self.directory.connect('knowledge', self.refresh),
+                            self.directory.connect('projects', self._projects_read),
                             self.directory.connect('jobs', self._job_moved)]
+        self._in_projects = self._projects_key()
         self.connect('destroy', self._destroyed)
         self.refresh()
+
+    def _projects_key(self):
+        """What a collection's words say of the projects: they are read again at each move of a run, and most reads change none of it."""
+        return [(each['id'], each['name'], each['archivedAt'] is None, each['collectionIds']) for each in self.directory.projects]
+
+    def _projects_read(self):
+        found = self._projects_key()
+        if found != self._in_projects:
+            self._in_projects = found
+            self.refresh()
 
     def _destroyed(self, *args):
         self.closed = True
@@ -177,7 +208,7 @@ class KnowledgeView(Gtk.Box):
                 self._refreshing_collections = True
                 self._library_choices = ['collections', 'all', 'ungrouped'] + [c['id'] for c in collections]
                 self.collection_dropdown.set_model(Gtk.StringList.new(
-                    [_('Collections'), _('All Documents'), _('Ungrouped Documents')] + [c['name'] for c in collections]))
+                    [_('Collections'), _('All Documents'), _('Ungrouped Documents')] + [visible_line(c['name']) for c in collections]))
                 self.collection_dropdown.set_selected(self._library_choices.index(scope) if scope in self._library_choices else 0)
                 self._refreshing_collections = False
                 if scope not in self._library_choices:
@@ -199,12 +230,16 @@ class KnowledgeView(Gtk.Box):
                         if query not in group['name'].casefold():
                             continue
                         desired.add(group['id'])
-                        if group['id'] in self._document_rows:
+                        row = self._document_rows.get(group['id'])
+                        words = '\n'.join(filter(None, (
+                            _('{0}/{1} documents ready').format(group['ready'], group['documents']),
+                            projects_words(group['id'], self.directory.projects))))
+                        if row is not None:
+                            row.set_title(visible_line(group['name']))
+                            row.set_subtitle(words)
                             shown += 1
                             continue
-                        row = Adw.ActionRow(title=group['name'],
-                            subtitle=_('{0}/{1} documents ready').format(group['ready'], group['documents']),
-                            activatable=True, use_markup=False)
+                        row = Adw.ActionRow(title=visible_line(group['name']), subtitle=words, activatable=True, use_markup=False)
                         row.add_suffix(Gtk.Image(icon_name='go-next-symbolic'))
                         row.connect('activated', lambda row, id=group['id']: self.open_collection(id))
                         self.documents.append(row)
@@ -239,6 +274,7 @@ class KnowledgeView(Gtk.Box):
                        json.dumps(document.get('web_source'), sort_keys=True) if document else '',
                        scope, tuple((c['id'], c['name']) for c in memberships),
                        tuple(collection.items()) if collection else (),
+                       projects_words(collection['id'], self.directory.projects) if collection else '',
                        tuple(tuple(m.items()) for m in members),
                        tuple((i['id'], i['status'], i['chunks'], i['error'], self.availability.get(i['id'])) for i in indexes))
                 if key != self._render_key:
@@ -294,12 +330,15 @@ class KnowledgeView(Gtk.Box):
                 self.detail.append(label(_('Select a document to inspect it. New imports always ask for a destination collection.')))
                 self.detail.append(self.import_actions())
             return
-        self.detail_page.set_title(collection['name'])
+        self.detail_page.set_title(visible_line(collection['name']))
         self.detail.append(label(_('{0}/{1} documents ready').format(collection['ready'], collection['documents'])))
+        projects = projects_words(collection['id'], self.directory.projects)
+        if projects:
+            self.detail.append(label(projects))
         self.detail.append(label(_('Add text, files, or URLs to this collection. Tureen prepares the documents automatically so chats can search them.')))
         self.detail.append(self.import_actions())
         self.detail.append(button(_('Add Existing Documents…'), lambda *args: self.present_dialog(DocumentPicker(self.context, collection['id'], self.refresh))))
-        if collection['documents'] and collection['ready'] == collection['documents']:
+        if collection_ready(collection):
             use = button(_('Use in New Chat'), lambda *args: self.use_collection(collection))
             use.add_css_class('suggested-action')
             self.detail.append(use)
@@ -363,10 +402,7 @@ class KnowledgeView(Gtk.Box):
         root = self.get_root()
         if hasattr(root, 'new_chat_tab'):
             tab = root.new_chat_tab()
-            options = dict(copy.deepcopy(DEFAULT_RAG), enabled=True, config_id=collection['config_id'],
-                           host=collection['host'], host_kind=collection['host_kind'], model=collection['model'],
-                           collection_ids=[collection['id']])
-            tab.knowledge_control.load(options)
+            tab.knowledge_control.load(collection_options(collection))
             tab.knowledge_control.on_change()
             tab.chat_input.entry.grab_focus()
 

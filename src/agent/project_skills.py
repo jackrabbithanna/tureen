@@ -191,18 +191,28 @@ def decide(context, of: Project) -> Optional[dict]:
             except Exception:
                 log.exception('The answer about the project’s skills of run %s could not be kept', context.task_id)
         return None
+    names = _asked_about(context, held)
+    return question(context, held.working, names, held.row['path'] if held.row is not None else None) if names else None
+
+
+def _asked_about(context, held: Held) -> list:
+    """The names of the project's skills a run with no answer yet asks about, in order; [] where it asks nothing."""
     if held.row is not None and held.row['skills'] != ASK or not instructions.asks(context):
-        return None
+        return []
     try:
         found = project.find(held.working, held.reach)
     except Exception:
         log.exception('The project’s skills of run %s could not be looked for', context.task_id)
-        return None
-    if not found.skills:
-        return None
-    return question(context, held.working, sorted(each.skill.name for each in found.skills),
-                    held.row['path'] if held.row is not None else None)
+        return []
+    return sorted(each.skill.name for each in found.skills)
 
 
-__all__ = ['ASK', 'KEY', 'NAMED', 'NO', 'Project', 'READ', 'SKIP', 'YES', 'answer_of', 'answered', 'decide', 'named',
+def asks_first(context, of: Project) -> bool:
+    """Whether a run that would begin now would ask about the project's skills, for the preview of what it sends
+    (`agent.preview`), by the same switch and the same look."""
+    held = of.held()
+    return held is not None and bool(_asked_about(context, held))
+
+
+__all__ = ['ASK', 'KEY', 'NAMED', 'NO', 'Project', 'READ', 'SKIP', 'YES', 'answer_of', 'answered', 'asks_first', 'decide', 'named',
            'question', 'question_words']

@@ -1,6 +1,7 @@
 """Shared host/model selection with optional participant settings."""
 from gettext import gettext as _
 from gi.repository import Gtk
+from ..drafts import picked_reads
 from ..sending import ComposerInput, ModelLimits
 from ..decision import check_request
 from ..image_generation import ImageParameters, image_parameters, unavailable
@@ -10,11 +11,14 @@ from .options_panel import OptionsPanel
 
 
 class TargetPicker(Gtk.Box):
-    def __init__(self, context, changed, target=None, participant=False, kind='chat'):
-        """`kind` is the list of models offered: 'chat', 'decision', or 'image'."""
+    def __init__(self, context, changed, target=None, participant=False, kind='chat', look=None):
+        """`kind` is the list of models offered: 'chat', 'decision', or 'image'; `look`, the tab's `host_look.HostLook`."""
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=6, hexpand=True)
         self.participant = participant
         self.context, self.limits = context, ModelLimits(context)
+        # The model the person chose here themselves, as `drafts.DraftController.own` is, None for none: a comparison's and a model
+        # conversation's tab writes it (`project_defaults.Choices`), and keeps it with its draft.
+        self.picked = picked_reads((target or {}).get('picked'))
         self.panel = OptionsPanel()
         self.panel.directory = context.directory
         self.panel.update_hosts()
@@ -22,6 +26,7 @@ class TargetPicker(Gtk.Box):
         self.input.services = context.services
         self.input.directory = context.directory
         self.input.kind = kind
+        self.input.look, self.input.picked = look, lambda: self.picked
         self.input.connection_box.get_parent().remove(self.input.connection_box)
         self.input.connection_box.prepend(self.panel.host_row)
         self.input.thinking_dropdown.get_parent().set_visible(participant)
@@ -62,7 +67,7 @@ class TargetPicker(Gtk.Box):
                 self.panel.host_dropdown.set_selected(Gtk.INVALID_LIST_POSITION)
             for index, host in enumerate(self.panel.host_list):
                 if host['id'] == target.get('host_id'):
-                    self.panel.host_dropdown.set_selected(index)
+                    self.panel.select_host_at(index)
             self.input.pending_model_selection = target.get('model')
         self.panel.host_dropdown.connect('notify::selected-item', refresh)
         self.input.model_dropdown.connect('notify::selected', lambda *args: changed())
@@ -96,10 +101,11 @@ class TargetPicker(Gtk.Box):
 
     def select(self, target):
         """Choose a saved host and model. A host that is gone leaves the one selected."""
+        self.picked = picked_reads(target.get('picked'))
         self.input.pending_model_selection = target.get('model')
         for index, host in enumerate(self.panel.host_list):
             if host['id'] == target.get('host_id') and index != self.panel.host_dropdown.get_selected():
-                self.panel.host_dropdown.set_selected(index)
+                self.panel.select_host_at(index)
                 return
         self.refresh()
 

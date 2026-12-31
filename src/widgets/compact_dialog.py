@@ -9,7 +9,7 @@ session's own to write the summary (`writer`, WP-340), it is named, and that the
 
 Where a summary is in force (`earlier`) there is a choice, Rebuild from the full history (WP-343), made with a second
 look's answer (`rebuild`): switched on, the dialog says what that look found, and about how many requests to the model it
-takes. `looked` asks the engine both, off the main loop. The dialog calls nothing of the engine's:
+takes, or why that is not known (the writer's host has changed, and is asked nothing before a yes). `looked` asks the engine both, off the main loop. The dialog calls nothing of the engine's:
 `compact(words)` is told the words, '' for none, once Compact is pressed, and `compact(words, True)` with the choice on."""
 from gettext import gettext as _
 import logging
@@ -19,7 +19,8 @@ from gi.repository import Adw, Gtk, Pango
 
 from ..engine.records import KEEP_WORDS
 from ..run_words import (compact_files_words, compact_nothing_words as nothing_words,
-                         compact_requests_words as requests_words, compact_size_words as size_words, compact_waits_words,
+                         compact_requests_words as requests_words, compact_size_words as size_words,
+                         compact_unasked_words as unasked_words, compact_waits_words,
                          compact_writer_words)
 
 ACTION = 'compact'
@@ -103,8 +104,8 @@ class CompactDialog(Adw.AlertDialog):
         self.writer.set_text(compact_writer_words(writer) if writer else '')
         self.writer.set_visible(bool(writer) and not self.nothing)
         requests = look.get('requests')
-        self.requests.set_text(requests_words(requests) if requests else '')
-        self.requests.set_visible(bool(requests) and not self.nothing)
+        self.requests.set_text(requests_words(requests) if requests else unasked_words() if look.get('writerChanged') is True else '')
+        self.requests.set_visible(bool(self.requests.get_text()) and not self.nothing)
         self._changed()
 
     @staticmethod

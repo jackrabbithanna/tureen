@@ -339,6 +339,7 @@ case $2 in
     chat-roles) printf '%s\\n' 'poet' ;;
     recipes) printf '%s\\n' 'Weekly report' ;;
     agents) printf '%s\\n' 'Code review' ;;
+    projects) printf '%s\\n' 'Garden survey' ;;
     skills) printf '%s\\n' 'sums' 'summary' ;;
     library-skills) printf '%s\\n' 'mine' ;;
     variables) [ "$3" = 'Weekly report' ] && printf '%s\\n' 'topic=' 'tone=' ;;
@@ -445,7 +446,7 @@ class BashTests(unittest.TestCase):
         self.assertEqual(replies[4:8], [['driver.sh'], [], ['driver.sh'], ['driver.sh']])
         self.assertEqual(replies[8], ['Weekly\\ report'])
         self.assertEqual(replies[9], ['--help', '--file', '--name', '--var', '--explain', '--folder',
-                                      '--allow-folder', '--json', '--trace', '--no-stream', '--yes', '--ask-window',
+                                      '--allow-folder', '--project', '--json', '--trace', '--no-stream', '--yes', '--ask-window',
                                       '--save', '--no-log'])
         self.assertEqual(asked, ['complete recipes ', 'complete variables Weekly report ',
                                  'complete variables Weekly report t', 'complete variables driver.sh ',
@@ -463,6 +464,13 @@ class BashTests(unittest.TestCase):
         self.assertEqual(replies[6:], [['Code\\ review']] * 2)
         self.assertEqual(asked, ['complete agents ', 'complete agents C', 'complete agents ', 'complete agents ',
                                  'complete agents '])
+
+    def test_projects_and_the_commands_that_make_a_session_in_one(self):
+        named = [['tureen', *command, '--project', ''] for command in (('chat',), ('decide',), ('image',), ('run',), ('recipe', 'run'))]
+        replies, asked = self.complete(['tureen', 'projects', ''], ['tureen', 'projects', 'list', '--'], *named,
+                                       ['tureen', 'run', '--project', '=', 'G'])
+        self.assertEqual(replies, [['list'], ['--help', '--json'], *[['Garden\\ survey']] * 6])
+        self.assertEqual(asked, [*['complete projects '] * 5, 'complete projects G'])
 
     def test_skills_their_commands_and_places(self):
         replies, asked = self.complete(['tureen', 'skills', ''], ['tureen', 'skills', 'show', ''],
@@ -593,6 +601,29 @@ class HelperTests(Case):
             client.put_agent({'document': {'format': 1, 'name': name}})
         self.assertEqual(sorted(self.complete('agents')), ['Code review', 'Copy editor'])
         self.assertEqual(self.complete('agents', 'Code'), ['Code review'])
+
+    def test_projects_that_are_active(self):
+        client = self.client()
+        self.assertEqual(self.complete('projects'), [])
+        for name in ('Garden survey', 'Gate', 'Gone'):
+            made = client.put_project({'name': name})['project']['id']
+        client.put_project({'id': made, 'archived': True})  # none is started in an archived one
+        self.assertEqual(sorted(self.complete('projects')), ['Garden survey', 'Gate'])
+        self.assertEqual(self.complete('projects', 'Gar'), ['Garden survey'])
+
+    def test_a_project_whose_name_begins_with_a_dash_is_not_offered_and_the_error_says_how_it_is_given(self):
+        client = self.client()
+        for name in ('-x', '--json', 'x-ray'):
+            client.put_project({'name': name})
+        self.assertEqual((self.complete('projects'), self.complete('projects', '-')), (['x-ray'], []))
+        words = 'tureen: A name that begins with a dash is given with an equals sign: --project=-x\n'
+        for argv in (['chat', 'Hi.', '--project', '-x'], ['recipe', 'run', 'Asked', '--project', '--json']):
+            with patch.object(sys, 'stderr', io.StringIO()) as err:
+                self.assertEqual(cli.main(argv, '0.0-test'), 2)
+            self.assertTrue(err.getvalue().endswith(words), err.getvalue())
+        with patch.object(sys, 'stderr', io.StringIO()) as err:
+            self.assertEqual(cli.main(['chat', 'Hi.', '--host'], '0.0-test'), 2)
+        self.assertNotIn(words, err.getvalue())
 
     def test_skills(self):
         self.assertEqual(self.complete('skills'), [])

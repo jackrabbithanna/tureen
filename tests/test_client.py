@@ -140,7 +140,8 @@ class MemberTests(unittest.TestCase):
         self.assertEqual((client_module.HOST_SECONDS, client_module.WRITE_SECONDS, client_module.EMBEDDING_SECONDS),
                          (hosts.HOST_SECONDS, models.WRITE_SECONDS, models.EMBEDDING_SECONDS))
         # Its time in the host's lane, then its own.
-        for method in ('plans/answer', 'hosts/test', 'hosts/account', 'models/get', 'models/running', 'sessions/countTokens'):
+        for method in ('plans/answer', 'hosts/test', 'hosts/account', 'models/get', 'models/running', 'sessions/countTokens',
+                       'runs/instructionsPreview'):
             self.assertGreater(client_module.TIMEOUTS[method], 2 * hosts.HOST_SECONDS)
         self.assertGreater(client_module.TIMEOUTS['models/list'], models.EMBEDDING_SECONDS)
         # A search, or a check of indexes' models, waits for the host's lane, then takes the library's time.
@@ -442,7 +443,8 @@ class DeadlineTests(ClientCase):
         self.assertEqual(found.pop('sessions/delete'), engine_module.STOP_SECONDS + CALL_SECONDS)
         self.assertEqual(found.pop('sessions/deleteAll'), names.DELETE_ALL_SECONDS)
         # A call that asks a host outlasts the engine's own deadline on it; a host's write, the keyring's prompt.
-        for method in ('plans/answer', 'hosts/test', 'hosts/account', 'models/get', 'models/running', 'sessions/countTokens'):
+        for method in ('plans/answer', 'hosts/test', 'hosts/account', 'models/get', 'models/running', 'sessions/countTokens',
+                       'runs/instructionsPreview'):
             self.assertEqual(found.pop(method), 2 * hosts.HOST_SECONDS + 10.0)
         self.assertEqual(found.pop('models/list'), models.EMBEDDING_SECONDS + CALL_SECONDS)
         # What a server offers is asked within the server's own times, and given up by whoever waits.
@@ -487,8 +489,9 @@ class DeadlineTests(ClientCase):
         self.assertEqual(found.pop('hosts/finishSignIn'), 600 + client_module.KEYRING_SECONDS)
         for method in ('plans/prepare', 'plans/ending', 'hosts/giveUpSignIn', 'hosts/reviewUsage', 'hosts/planUse'):
             self.assertEqual(found.pop(method), CALL_SECONDS)
+        self.assertEqual(found.pop('projects/repository'), client_module.REPOSITORY_SECONDS)  # as long as a command may take
         self.assertEqual(set(found.values()), {CALL_SECONDS})
-        self.assertEqual(len(found), 117)  # a version of the plan restored (`sessions/restorePlanDocument`, WP-418), what a run came to (`runs/outline`, WP-402), the session's diagrams and one of them (`sessions/diagrams`, `sessions/diagram`, WP-401), with the notes' 5 (WP-375), hosts/address, models/load (a job: the call returns at once), the library's 20 others, the store's 3, an agent's message answered (WP-372), the rules' 2,
+        self.assertEqual(len(found), 130)  # what instructions a run was sent (`runs/instructions`, WP-444), a project's plans and costs (`projects/overview`, WP-441), a project's Never (`rules/addNever`, WP-439), what a move to a project changes (`sessions/moveEffects`, WP-434), what the person saw and what asks for a look (`sessions/seen`, `sessions/attention`, WP-435), the folders used and the projects made of them (WP-433), who works in a folder (`folders/workers`, WP-440), the projects' 4 (WP-432), a version of the plan restored (`sessions/restorePlanDocument`, WP-418), what a run came to (`runs/outline`, WP-402), the session's diagrams and one of them (`sessions/diagrams`, `sessions/diagram`, WP-401), with the notes' 5 (WP-375), hosts/address, models/load (a job: the call returns at once), the library's 20 others, the store's 3, an agent's message answered (WP-372), the rules' 2,
         # tools/list, models/resolve, the roles' 3, the allowed models' 2, the recipes' 6, the saved agents' 6, the
         # skills' 3 beside their removal, a fetch of one from GitHub and a check for updates (jobs), a preview of an import and its letting go,
         # the servers' 2 reads, and their test (a job: the call returns at once), accept, setTool, log and giveUpSignIn, the granted folders' 4, the workspace's

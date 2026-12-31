@@ -110,7 +110,7 @@ class SettingImportCalls(own.Part):
     def _stores_held(self) -> settings_changes.Held:
         store = self.settings_store
         return settings_changes.Held(
-            settings=store.rows(), rules=self.rule_store.rules(),
+            settings=store.rows(), rules=self.rule_store.rules(), server_rules=self.rule_store.of_servers(),
             allowed={profile: store.allowed_models(profile) for profile in ('tab', 'cli', 'mcp', 'agent')},
             roles=store.roles(), hosts=[self._host_record(row) for row in self.storage.get_all_hosts()],
             servers=self.server_store.servers(), folders=self.folder_store.folders(),

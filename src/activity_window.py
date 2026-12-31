@@ -18,7 +18,7 @@ A row opens its session on a page of its own, read-only, in the shared `Timeline
 answer. A command's run that waits for the window (`--ask-window`, WP-108) shows its question as the large card the
 Agents tab draws, answered the same way (`answering`), the window being a window client; so does an outside client's
 call that waits for the window, its page titled by the session's, which names the client ("MCP: …"). A run that works
-is followed as it goes; a run whose client asks its own user shows its question with no answer to give. A run with
+is followed as it goes, and once a page has loaded what came of its session is read (`sessions/seen`); a run whose client asks its own user shows its question with no answer to give. A run with
 sub-agents (WP-262) says how many and how many work, and lists them above its timeline, each with its state and Stop
 while it works (`runs/stopSubagent`), as its timeline draws each under the call that started it. Keep in
 History moves a command's session of a kind the history lists to the history (`sessions/update`, origin `cli` to
@@ -44,6 +44,7 @@ from .settings_registry import KEEP_DAYS
 from .widgets import timeline as tl
 from .widgets.agent_view import AgentRows, AgentsList
 from .widgets.answering import Answering, asks_client, newest, waits
+from .widgets.project_defaults import AsksModels
 
 log = logging.getLogger(__name__)
 
@@ -194,11 +195,12 @@ class SessionPage(Adw.NavigationPage):
         # Drawn as the Agents tab draws a session, whatever its kind; nothing is opened from it.
         self.rows = AgentRows(self.engine, self.context.directory, self._submit)
         self.timeline = self.rows.make_timeline(vexpand=True)
+        self.asks = AsksModels(self, self.engine, self.context.directory)
         # Closing the page leaves its run as it is: an answer in flight goes on, and nothing is stopped.
         self.answers = self.rows.answers = Answering(
             self.engine, self.context.directory, self.timeline, window.call, session=lambda: self.session_id,
             profile=PROFILE, closing=lambda: False, blocked=lambda: self.closed, gone=lambda: self.closed,
-            said=self._said, refresh=self._refresh, cancel=self._cancel)
+            said=self._said, refresh=self._refresh, cancel=self._cancel, ask=self.asks.ask_answer)
         self.timeline.connect('answer', lambda _timeline, task_id, interrupt_id, payload:
                               self.answers.answered(task_id, interrupt_id, payload))
         self.timeline.connect('stop', lambda *args: self.stop())
@@ -206,7 +208,7 @@ class SessionPage(Adw.NavigationPage):
         self.timeline.connect('stop-subagent', lambda _timeline, task_id, subagent: window.call(
             lambda: self.engine.stop_subagent({'taskId': task_id, 'subagentRunId': subagent})))
         self.timeline.connect('run-changed', lambda *args: self._run_changed())
-        self.timeline.connect('loaded', lambda *args: self._run_changed())
+        self.timeline.connect('loaded', lambda *args: self._loaded())
         self.notice = Gtk.Label(wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, xalign=0, selectable=True,
                                 margin_start=12, margin_end=12, visible=False, css_classes=['error'])
         # The newest run's sub-agents (WP-262), each with Stop while it works.
@@ -288,6 +290,13 @@ class SessionPage(Adw.NavigationPage):
         self._stopping = True
         self._cancel(reader.task_id)
         self._refresh()
+
+    def _loaded(self):
+        """The person sees the session: what came of it is read (`sessions/seen`). It is in no tab, and one of a project that failed would
+        stay under Needs attention on that one's page."""
+        if not self.closed:
+            self.window.main.mark_seen(self.session_id)
+        self._run_changed()
 
     def _run_changed(self):
         if self.closed:
@@ -390,6 +399,7 @@ class SessionPage(Adw.NavigationPage):
         if self.closed:
             return
         self.closed = True
+        self.asks.close()
         self.rows.close()
         self.timeline.close()
         self.answers.close()

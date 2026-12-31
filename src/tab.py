@@ -38,6 +38,7 @@ class ChatEditor(Gtk.Box):
     fold_button: Gtk.ToggleButton = Gtk.Template.Child()
     menu_button: Gtk.MenuButton = Gtk.Template.Child()
     compact_button: Gtk.Button = Gtk.Template.Child()
+    defaults_button: Gtk.Button = Gtk.Template.Child()
     discard_button: Gtk.Button = Gtk.Template.Child()
     chat_input: ChatInput = Gtk.Template.Child()
     # The lines by the message: the context nearly full, the sources searched, and the owner's.
@@ -50,7 +51,7 @@ class ChatEditor(Gtk.Box):
     switcher: Adw.InlineViewSwitcher = Gtk.Template.Child()
     pages: Adw.ViewStack = Gtk.Template.Child()
 
-    def __init__(self, context, mode: str, discover_models=True, **kwargs: Any) -> None:
+    def __init__(self, context, mode: str, discover_models=True, look=None, **kwargs: Any) -> None:
         super().__init__(**kwargs)
         self.init_template()
         self.context = context
@@ -70,6 +71,7 @@ class ChatEditor(Gtk.Box):
         self.chat_input.services = context.services
         self.chat_input.directory = context.directory
         self.chat_input.discovery_enabled = discover_models
+        self.chat_input.look = look  # the owner's `host_look.HostLook`
         # A chat's turn takes a PDF, sent as its text to a model that reads none; a single response does not.
         self.chat_input.takes_documents = mode == 'chat'
         if mode == 'chat':
@@ -109,7 +111,7 @@ class ChatEditor(Gtk.Box):
         self.options_panel.watch_draft(self._settings_edited)
         self.chat_input.thinking_dropdown.connect('notify::selected', self._settings_edited)
         self.chat_input.connect('choice-changed', self._settings_edited)
-        self.options_panel.host_dropdown.connect('notify::selected', self._settings_edited)
+        self.options_panel.host_dropdown.connect('notify::selected', self._host_edited)
         self.chat_input.model_dropdown.connect('notify::selected', self._model_edited)
         self.fold_button.connect('notify::active', lambda *args: self._folded())
         self.pages.connect('notify::visible-child-name', lambda *args: self.update_context())
@@ -152,7 +154,7 @@ class ChatEditor(Gtk.Box):
             described.set_valign(Gtk.Align.CENTER)
             described.set_margin_bottom(0)
             self.row.insert_child_after(described, before)
-        for button in (self.compact_button, self.discard_button):
+        for button in (self.compact_button, self.defaults_button, self.discard_button):
             button.get_child().set_xalign(0)
             button.connect('clicked', lambda _button: self.menu_button.popdown())
 
@@ -334,15 +336,34 @@ class ChatEditor(Gtk.Box):
     def _model_edited(self, *args):
         if self.chat_input.get_selected_model() and self.draft is not None:
             # Model discovery is not an explicit settings edit.
+            if not self.draft.restoring and not self.chat_input.listing:
+                self.draft.chosen = True
             if self.draft.dirty:
                 self.draft.changed()
+
+    def _host_edited(self, *args):
+        if not self.options_panel.listing_hosts:
+            self._settings_edited()
+            return
+        # The hosts were listed again, as one was added, changed or removed: no setting the person changed.
+        if self.draft is not None and self.draft.dirty:
+            self.draft.changed()
+        self.drop_count()
 
     def _settings_edited(self, *args):
         if (self.draft is not None and not self.draft.restoring
                 and not getattr(self.chat_input, '_setting_thinking', False)):
             self._configured = True
-            self.draft.changed()
+            self.draft.chose()
             self.drop_count()
+
+    def use_collections(self, options):
+        """Answer from these sources, as another view asks (Use in Chat on a project's page): kept with the draft, and no setting the
+        person changed (`DraftController.chose`), so that no question about a project's settings, which hold no sources, follows."""
+        self.knowledge_control.load(options)
+        self._configured = True
+        self.draft.changed()
+        self.drop_count()
 
     def read_draft(self):
         host = self.options_panel.get_selected_host()
@@ -394,10 +415,17 @@ class ChatEditor(Gtk.Box):
                 self.chat_input.select_model(target.model)
         self.chat_input.load_choices(settings.wire.speed, settings.wire.verbosity)
 
+    def choose(self, host_id, model):
+        """The host and the model chosen for the person, as soon as the host has listed it. The owner holds its draft's
+        `restoring`."""
+        self.select_host(host_id)
+        self.chat_input.pending_model_selection = model
+        self.on_host_changed()
+
     def select_host(self, host_id):
         for index, host in enumerate(self.options_panel.host_list):
             if host['id'] == host_id:
-                self.options_panel.host_dropdown.set_selected(index)
+                self.options_panel.select_host_at(index)
                 return
 
     def read_input(self, prompt):

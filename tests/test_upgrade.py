@@ -5,6 +5,7 @@ import os
 import re
 import sqlite3
 import tempfile
+import time
 import types
 import unittest
 import uuid
@@ -22,10 +23,13 @@ from src.database import DatabaseManager, DatabaseUpgradeError
 from src.engine import records as rec
 from src.knowledge import make_document, new_config
 from src.knowledge_store import KnowledgeDatabase
+from src.notes_store import EVERYWHERE, in_folder
 from src.origin_store import FIELDS
+from src.rule_store import INDEX as RULES_KEY
 from src.runtime import Runtime
 from src.vectors import vector_table
 from src.search_reader import SCHEMA_VERSION
+from src.session_states import states_of
 from test_vectors import add_index
 import store_reads
 
@@ -35,6 +39,25 @@ PHOTO = PNG + os.urandom(3 * 1024 * 1024)
 TOOL = {'kind': 'tool', 'name': 'echo'}
 # The full-text tables' shadow tables.
 SHADOW = re.compile(r'^(title_search|message_search)_(data|idx|content|docsize|config)$')
+
+
+def before_costs(conn):
+    """Take from a database what version 61 adds to the runs (WP-441), and version 62 (WP-444)."""
+    conn.execute('DROP TABLE run_instructions')
+    conn.execute('DROP INDEX runs_of_project')
+    for column in ('cost', 'cost_unknown', 'on_plan'):
+        conn.execute(f'ALTER TABLE runs DROP COLUMN {column}')
+    conn.execute('CREATE INDEX runs_of_project ON runs(project_id, created_at DESC)')
+
+
+def before_rules(conn):
+    """Take from a database what version 60 adds to the approval rules (WP-439), version 61 (WP-441) and 62 (WP-444)."""
+    before_costs(conn)
+    for index in ('approval_rules_project', 'approval_rules_key'):
+        conn.execute(f'DROP INDEX {index}')
+    for column in ('folders', 'project_id'):  # the first's check names the second
+        conn.execute(f'ALTER TABLE approval_rules DROP COLUMN {column}')
+    conn.execute(RULES_KEY)
 
 
 def master(conn):
@@ -314,10 +337,10 @@ class ReleaseUpgradeTests(UpgradeCase):
                     self.assertEqual([row[1] for row in master(conn) if row[0] == 'table'], ['sessions'])
         self.assertEqual(list(self.folder.glob('*.bak')), [])
 
-    def test_the_version_after_is_57(self):
-        self.assertEqual([database.version_of(index) for index in (0, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25)],
-                         [2, 16, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57])
-        self.assertEqual(len(database.MIGRATIONS), 25)
+    def test_the_version_after_is_64(self):
+        self.assertEqual([database.version_of(index) for index in (0, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32)],
+                         [2, 16, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64])
+        self.assertEqual(len(database.MIGRATIONS), 32)
         self.assertEqual(database.target_version(), SCHEMA_VERSION)
 
     def test_an_outside_server_of_version_51_has_its_resources_switched_off(self):
@@ -335,7 +358,7 @@ class ReleaseUpgradeTests(UpgradeCase):
         self.assertEqual((upgraded.upgraded_from, self.version(self.path)), (51, SCHEMA_VERSION))
         self.assertEqual(upgraded.servers.get(kept['id']), kept)
         self.assertIs(kept['resources'], False)
-        self.assertEqual(len(list(self.folder.glob('*.pre-v56-*.bak'))), 1)
+        self.assertEqual(len(list(self.folder.glob('*.pre-v63-*.bak'))), 1)
 
     def test_the_documents_of_version_52_came_from_nowhere_told_and_a_new_one_may_say(self):
         """WP-369: the table added to a database that has a document, which is kept as it was and has no origin."""
@@ -354,14 +377,28 @@ class ReleaseUpgradeTests(UpgradeCase):
         self.assertEqual((upgraded.upgraded_from, self.version(self.path)), (52, SCHEMA_VERSION))
         self.assertEqual(upgraded.knowledge.knowledge_document(document['id']), kept)
         self.assertIsNone(kept['origin'])
-        self.assertEqual(len(list(self.folder.glob('*.pre-v56-*.bak'))), 1)
+        self.assertEqual(len(list(self.folder.glob('*.pre-v63-*.bak'))), 1)
         with upgraded._get_conn() as conn:
             self.assertEqual([row['name'] for row in conn.execute('PRAGMA table_info(knowledge_origins)')],
                              ['document_id', *FIELDS])
 
     @staticmethod
-    def before_what_was_written(conn):
-        """Take from a database what version 54 adds (WP-376), version 55 (WP-374) and version 56 (WP-401)."""
+    def before_projects(conn):
+        """Take from a database what version 57 adds (WP-432), version 58 (WP-435), 59 (WP-438), 60 (WP-439), 61 (WP-441) and 62 (WP-444)."""
+        before_rules(conn)
+        conn.execute('ALTER TABLE sessions DROP COLUMN seen_at')
+        conn.execute('DROP INDEX notes_project')
+        conn.execute('ALTER TABLE notes DROP COLUMN project_id')
+        for table, index in (('sessions', 'sessions_of_project'), ('runs', 'runs_of_project'), ('drafts', None)):
+            if index is not None:
+                conn.execute(f'DROP INDEX {index}')
+            conn.execute(f'ALTER TABLE {table} DROP COLUMN project_id')
+        conn.execute('DROP TABLE project_collections')
+        conn.execute('DROP TABLE projects')
+
+    def before_what_was_written(self, conn):
+        """Take from a database what version 54 adds (WP-376), version 55 (WP-374), 56 (WP-401), 57 (WP-432), 58 (WP-435), 59 (WP-438), 60 (WP-439), 61 (WP-441) and 62 (WP-444)."""
+        self.before_projects(conn)
         conn.execute('DROP TABLE named_diagrams')
         conn.execute('DROP TABLE notes')
         conn.execute('DROP INDEX file_changes_by_after')
@@ -389,13 +426,14 @@ class ReleaseUpgradeTests(UpgradeCase):
         self.assertEqual((change['after_artifact'], change['guarded']), (None, 0))
         self.assertEqual((upgraded.changes.before(change), upgraded.changes.after(change)), (b'one', None))
         self.assertIsNone(upgraded.changes.outside('r'))
-        self.assertEqual(len(list(self.folder.glob('*.pre-v56-*.bak'))), 1)
+        self.assertEqual(len(list(self.folder.glob('*.pre-v63-*.bak'))), 1)
 
     def test_a_database_of_version_54_has_room_for_notes_and_none_to_begin_with(self):
         """WP-374: the table added to a database that has a session, which keeps its own."""
         db = self.open()
         db.runs.start_run('s', 'r', 'agent', {}, {}, session={'kind': 'agent', 'title': 'A'})
         with db._get_conn() as conn:
+            self.before_projects(conn)
             conn.execute('DROP TABLE named_diagrams')
             conn.execute('DROP TABLE notes')
             conn.execute('PRAGMA user_version=54')
@@ -403,32 +441,86 @@ class ReleaseUpgradeTests(UpgradeCase):
         db.close()
         upgraded = self.open()
         self.assertEqual((upgraded.upgraded_from, self.version(self.path)), (54, SCHEMA_VERSION))
-        self.assertEqual(len(list(self.folder.glob('*.pre-v56-*.bak'))), 1)
-        self.assertEqual((upgraded.notes.of(None), upgraded.runs.get_session('s')['title']), ([], 'A'))
-        first = upgraded.notes.add('One.', '/work', 'agent', 'Reviewer', 's', 'r')
+        self.assertEqual(len(list(self.folder.glob('*.pre-v63-*.bak'))), 1)
+        self.assertEqual((upgraded.notes.of(EVERYWHERE), upgraded.runs.get_session('s')['title']), ([], 'A'))
+        first = upgraded.notes.add('One.', in_folder('/work'), 'agent', 'Reviewer', 's', 'r')
         self.assertEqual((first['id'], first['author'], first['agent']), (1, 'agent', 'Reviewer'))
         self.assertTrue(upgraded.notes.forget(1, 'One.'))
-        self.assertEqual(upgraded.notes.add('Two.', None, 'person')['id'], 2)
+        self.assertEqual(upgraded.notes.add('Two.', EVERYWHERE, 'person')['id'], 2)
 
     def test_a_database_of_version_55_has_room_for_diagrams_and_keeps_its_plan_document_and_notes(self):
         """WP-401: the table added to a database that has a session, a version of its plan document and a note."""
         db = self.open()
         db.runs.start_run('s', 'r', 'agent', {}, {}, session={'kind': 'agent', 'title': 'A'})
         db.runs.write_plan_document('s', 'r', lambda _newest: 'The plan.')
-        note = db.notes.add('One.', '/work', 'agent', 'Reviewer', 's', 'r')
+        note = db.notes.add('One.', in_folder('/work'), 'agent', 'Reviewer', 's', 'r')
         kept = db.runs.plan_document_versions('s')
         with db._get_conn() as conn:
+            self.before_projects(conn)
             conn.execute('DROP TABLE named_diagrams')
             conn.execute('PRAGMA user_version=55')
             conn.commit()
         db.close()
         upgraded = self.open()
         self.assertEqual((upgraded.upgraded_from, self.version(self.path)), (55, SCHEMA_VERSION))
-        self.assertEqual(len(list(self.folder.glob('*.pre-v56-*.bak'))), 1)
-        self.assertEqual((upgraded.runs.plan_document_versions('s'), upgraded.notes.of('/work')), (kept, [note]))
+        self.assertEqual(len(list(self.folder.glob('*.pre-v63-*.bak'))), 1)
+        self.assertEqual((upgraded.runs.plan_document_versions('s'), upgraded.notes.of(in_folder('/work'))), (kept, [note]))
         self.assertEqual(upgraded.diagrams.listed('s'), [])
         upgraded.diagrams.write('s', 'r', 'flow', lambda _newest: ('Flow', 'flowchart LR\n  A --> B'))
         self.assertEqual(upgraded.diagrams.versions('s', 'flow')[0]['version'], 1)
+
+    def test_every_session_of_a_database_of_version_57_is_read_and_a_run_after_it_is_not(self):
+        """WP-435: the column added to a database that has sessions whose runs ended, one that waits and one with none."""
+        db = self.open()
+        states = {'done': 'TASK_STATE_COMPLETED', 'failed': 'TASK_STATE_FAILED', 'waits': 'TASK_STATE_INPUT_REQUIRED', 'none': None}
+
+        def run(conn, session, state, ordinal, at):
+            ended = at if state in ('TASK_STATE_COMPLETED', 'TASK_STATE_FAILED') else None
+            conn.execute("INSERT INTO runs(id,session_id,ordinal,kind,state,request,created_at,updated_at,finished_at) "
+                         "VALUES (?,?,?,'agent',?,'{}',?,?,?)", (f'{session}-{ordinal}', session, ordinal, state, at, at, ended))
+        with db._get_conn() as conn:
+            for session, state in states.items():
+                conn.execute("INSERT INTO sessions(id,kind,title,created_at,updated_at) VALUES (?,'agent','A',1,2)", (session,))
+                if state is not None:
+                    run(conn, session, state, 1, time.time() - 60)
+            before_rules(conn)
+            conn.execute('ALTER TABLE sessions DROP COLUMN seen_at')
+            conn.execute('DROP INDEX notes_project')
+            conn.execute('ALTER TABLE notes DROP COLUMN project_id')
+            conn.execute('PRAGMA user_version=57')
+            conn.commit()
+        db.close()
+        upgraded = self.open()
+        self.assertEqual((upgraded.upgraded_from, self.version(self.path)), (57, SCHEMA_VERSION))
+        self.assertEqual(len(list(self.folder.glob('*.pre-v63-*.bak'))), 1)
+        with upgraded._get_conn() as conn:
+            self.assertEqual(states_of(conn, states), {'done': None, 'failed': None, 'waits': 'waiting', 'none': None})
+            for session in ('done', 'none'):
+                run(conn, session, 'TASK_STATE_FAILED', 2, time.time() + 60)
+            conn.commit()
+            self.assertEqual(states_of(conn, states), {'done': 'failed', 'failed': None, 'waits': 'waiting', 'none': 'failed'})
+
+    def test_a_run_at_work_or_queued_at_the_upgrade_is_cut_off_and_its_session_failed(self):
+        """WP-435: read as the version says, but not what came of a run that the start after the upgrade closes."""
+        db = self.open()
+        with db._get_conn() as conn:
+            for session, state in (('works', 'TASK_STATE_WORKING'), ('queued', 'TASK_STATE_SUBMITTED')):
+                conn.execute("INSERT INTO sessions(id,kind,title,created_at,updated_at) VALUES (?,'agent','A',1,2)", (session,))
+                conn.execute("INSERT INTO runs(id,session_id,ordinal,kind,state,request,created_at,updated_at) "
+                             "VALUES (?,?,1,'agent',?,'{}',5,5)", (session, session, state))
+            before_rules(conn)
+            conn.execute('ALTER TABLE sessions DROP COLUMN seen_at')
+            conn.execute('DROP INDEX notes_project')
+            conn.execute('ALTER TABLE notes DROP COLUMN project_id')
+            conn.execute('PRAGMA user_version=57')
+            conn.commit()
+        db.close()
+        upgraded = self.open()
+        with upgraded._get_conn() as conn:
+            self.assertEqual(states_of(conn, ('works', 'queued')), {'works': 'working', 'queued': 'queued'})
+        self.assertEqual(len(upgraded.runs.close_interrupted()), 2)  # as the daemon does once it has opened it
+        with upgraded._get_conn() as conn:
+            self.assertEqual(states_of(conn, ('works', 'queued')), {'works': 'failed', 'queued': 'failed'})
 
     def test_a_database_from_a_newer_version_is_refused_and_left_alone(self):
         version_0_21_0(self.path)
