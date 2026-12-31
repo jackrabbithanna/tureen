@@ -10,9 +10,11 @@ Tureen's own tools are a row each. An outside MCP server's tools (those with `ou
 in a row that opens (`groups`), the servers sorted by name: its heading has the server's name, how many of its tools
 are chosen, and a switch for all of them (`server_switches`); each tool has its row inside. None is on to begin with.
 In a chat (`chat`), a tool its server does not mark read-only is listed and cannot be turned on, with the reason
-(decision 2 of step 6). Over `limit` outside tools chosen (`mcp_client.max_tools`), a row at the top says how many
-are chosen and that the model will search among them (`over`): a run then starts with `find_tools` in their place
-(WP-160).
+(decision 2 of step 6); a server's heading there counts what a chat can choose, and how many more there are in Agents
+(WP-462), and where a chat can choose none it says why and has no switch. One check, `_allowed`, decides the switch, the
+heading's count and `choosable`, by which the composer counts its tools; a search changes none of them. Over `limit`
+outside tools chosen (`mcp_client.max_tools`), a row at the top says how many are chosen and that the model will search
+among them (`over`): a run then starts with `find_tools` in their place (WP-160).
 
 The agent tab draws its groups under the list (`flat`, a box; step 11, WP-268), each a heading and a list of its own
 (`ToolGroup`): the file tools the tab names (`files`) are one, Files and Commands, always open, whose one switch
@@ -30,7 +32,7 @@ switch for each saved prompt recipe the session's sub-agents may run (`agentReci
 session listed and not to be turned on, with why (`recipe.unfit_words`). The agent's plan's switch is a group
 of its own on the Plan panel (`plan_page`, WP-426).
 """
-from gettext import gettext as _
+from gettext import gettext as _, ngettext
 from typing import Any, Callable, Dict, List, Optional
 
 from gi.repository import Adw, Gtk, Pango
@@ -43,6 +45,12 @@ def outside(tool: dict) -> Optional[dict]:
     """An outside server's tool's `outside` (`{serverId, server, tool, readOnly}`), or None for Tureen's own."""
     found = tool.get('outside')
     return found if isinstance(found, dict) else None
+
+
+def agents_only_words(count: int) -> str:
+    """Why a chat can use none of a server's `count` tools, and where they can be used."""
+    return ngettext('The server hasn’t marked this tool read-only. You can use it in Agents.',
+                    'The server hasn’t marked these tools read-only. You can use them in Agents.', count)
 
 
 def boxed(name: str) -> Gtk.ListBox:
@@ -142,7 +150,7 @@ class ToolSwitches:
         self.tools: Optional[List[Dict[str, Any]]] = None
         self.switches: Dict[str, Adw.SwitchRow] = {}
         self.groups: Dict[str, Any] = {}  # a server's id -> its Adw.ExpanderRow, or its ToolGroup in `flat`
-        self.server_switches: Dict[str, Gtk.Switch] = {}
+        self.server_switches: Dict[str, Gtk.Switch] = {}  # none for a server with no tool that may be turned on here
         self.names: List[str] = []
         self.restoring = False
         self.over_row: Optional[Adw.ActionRow] = None
@@ -240,20 +248,24 @@ class ToolSwitches:
 
     def _group(self, server_id: str, listed: list) -> Gtk.Widget:
         name = str((outside(listed[0]) or {}).get('server') or server_id)
+        allowed = [tool for tool in listed if self._allowed(tool)]
         switch = Gtk.Switch(valign=Gtk.Align.CENTER)
-        switch.update_property([Gtk.AccessibleProperty.LABEL], [_('Every tool of {0}').format(name)])
+        words = _('Every tool of {0}') if len(allowed) == len(listed) else _('All chat tools from {0}')
+        switch.update_property([Gtk.AccessibleProperty.LABEL], [words.format(name)])
         switch.connect('notify::active', self._server_switched, server_id)
         group: Any
         if self.flat is not None:
             group = ToolGroup(name, switch, folds=True)
         else:
             group = Adw.ExpanderRow(title=name, use_markup=False)
-            group.add_suffix(switch)
+            if allowed:
+                group.add_suffix(switch)
         group.set_expanded(server_id in self.expanded)
         for tool in listed:
             group.add_row(self._row(tool))
         self.groups[server_id] = group
-        self.server_switches[server_id] = switch
+        if allowed:
+            self.server_switches[server_id] = switch
         return group
 
     def _allowed(self, tool: Optional[dict]) -> bool:
@@ -265,6 +277,10 @@ class ToolSwitches:
 
     def can(self, name: str) -> bool:
         return self._allowed(self.tool(name))
+
+    def choosable(self) -> list:
+        """The names of the tools listed that may be turned on here, on or off."""
+        return [tool['name'] for tool in self.tools or () if self._allowed(tool)]
 
     def set_names(self, names):
         """Switch on `names` and no other; before the list is read they are kept as given."""
@@ -316,18 +332,23 @@ class ToolSwitches:
         return [name for name in self.on() if name in self.files]
 
     def _count(self):
-        """Each server's heading: how many of its tools are chosen, and its switch on when all it may have are; the
+        """Each server's heading: how many of the tools it may have here are chosen, and its switch on when all are; the
         file tools' heading, its switch on while any is; and the row that says the limit is passed."""
         restoring, self.restoring = self.restoring, True
         try:
             for server_id, group in self.groups.items():
                 listed = [tool for tool in self.tools or () if (outside(tool) or {}).get('serverId') == server_id]
                 on = [tool for tool in listed if tool['name'] in self.names]
-                group.set_subtitle(_('{on} of {total} chosen').format(on=len(on), total=len(listed)))
                 allowed = [tool for tool in listed if self._allowed(tool)]
-                switch = self.server_switches[server_id]
-                switch.set_sensitive(bool(allowed))
-                switch.set_active(bool(allowed) and len(on) == len(allowed))
+                if not allowed:
+                    group.set_subtitle(agents_only_words(len(listed)))
+                    continue
+                if len(allowed) == len(listed):
+                    group.set_subtitle(_('{on} of {total} chosen').format(on=len(on), total=len(listed)))
+                else:
+                    group.set_subtitle(_('{on} of {total} chosen for chat · {more} more in Agents').format(
+                        on=len(on), total=len(allowed), more=len(listed) - len(allowed)))
+                self.server_switches[server_id].set_active(len(on) == len(allowed))
             if self.files_group is not None and self.files_switch is not None:
                 on = self.files_on()
                 self.files_group.set_subtitle(_('{on} of {total} chosen').format(on=len(on),

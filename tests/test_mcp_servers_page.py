@@ -39,6 +39,7 @@ from test_ui import pump_until
 WAIT = 60.0
 READ_ONLY = {'readOnlyHint': True}
 TOOLS = [tool('echo', 'Says it back.', annotations=READ_ONLY), tool('change', 'Changes something.')]
+UNMARKED = 'The server hasn’t marked these tools read-only. You can use them in Agents.'
 CHANGED = [dict(TOOLS[0], description='Says something else.'), TOOLS[1]]
 
 
@@ -182,6 +183,8 @@ class ServersPageTests(ServersPageCase):
         self.fill(editor, 'scripted', self.script())
         self.assertEqual(self.run_test(editor), 'completed')
         self.assertEqual(editor.test_row.get_subtitle(), 'Tools found: 2. Saving the server accepts them.')
+        self.assertEqual((editor.found_note.get_visible(), editor.found_note.get_text()),
+                         (True, 'The server marks 1 of 2 tools read-only for chats.'))
         found = []
         row = editor.found_list.get_first_child()
         while row is not None:
@@ -204,6 +207,42 @@ class ServersPageTests(ServersPageCase):
         pump_until(lambda: self.registered() == ['scripted__echo'])
         self.assertEqual([(row['tool'], row['is_enabled']) for row in self.store.tool_switches(server['id'])],
                          [('change', False)])
+
+    def test_a_line_after_a_test_says_which_tools_the_server_marks_for_chats(self):
+        script = self.script()
+        editor = self.editor()
+        self.fill(editor, 'scripted', script)
+        for tools, state, line in (
+                ([tool('a'), tool('b', annotations={'readOnlyHint': False})], 'completed', UNMARKED),
+                ([], 'completed', None),
+                ([tool('a')], 'completed', 'The server hasn’t marked this tool read-only. You can use it in Agents.'),
+                ([tool('a', annotations=READ_ONLY), tool('b', annotations=READ_ONLY)], 'completed', None),
+                (TOOLS, 'completed', 'The server marks 1 of 2 tools read-only for chats.'),
+                (None, 'failed', None)):
+            with self.subTest(tools=tools):
+                self.write_script(script, **({'tools': tools} if tools is not None else {'exit': 3}))
+                self.assertEqual(self.run_test(editor), state)
+                self.assertEqual(editor.found_note.get_text() if editor.found_note.get_visible() else None, line)
+                said = editor.test_row.get_subtitle()
+                if tools:
+                    self.assertEqual(said, f'Tools found: {len(tools)}. Saving the server accepts them.')
+                elif tools is not None:
+                    self.assertEqual(said, 'The server started and offers no tools.')
+                else:
+                    self.assertTrue(said.startswith('The server could not be reached: '), said)
+
+    def test_when_to_ask_says_it_makes_no_tool_available_in_chats(self):
+        said = ('This setting controls approval prompts. Choosing Allow Without Asking won’t make a tool available in '
+                'chats.')
+        editor = self.editor()
+        self.assertEqual(editor.trust.get_subtitle().split('\n')[1], said)
+        self.fill(editor, 'scripted', self.script())
+        self.assertEqual(self.run_test(editor), 'completed')
+        editor = self.editor(self.saved(editor, 'scripted')['id'])
+        self.assertEqual((editor.level_note.get_visible(), editor.level_note.get_text()), (True, said))
+        # Over the tools, whose drop-downs stay as they were.
+        self.assertTrue(editor.level_note.is_ancestor(editor.tools_group))
+        self.assertFalse(editor.level_note.is_ancestor(editor.tools_list))
 
     def test_a_changed_description_is_shown_beside_the_one_accepted_and_accepted(self):
         script = self.script()
@@ -437,6 +476,7 @@ class ServersPageTests(ServersPageCase):
         pump_until(lambda: self.subtitle(server['id']) == 'Not started\nThe server offers no tools.')
         editor = self.editor(server['id'])
         self.assertEqual(editor.tools_note.get_text(), 'The server offers no tools.')
+        self.assertFalse(editor.level_note.get_visible())
         editor.remove_button.emit('clicked')
         pump_until(lambda: editor.question is not None)
         self.assertEqual(editor.question.get_heading(), 'Remove empty?')

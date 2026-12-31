@@ -6,6 +6,7 @@ import re
 import unittest
 import uuid
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from gi.repository import Adw, Gdk, Gtk
@@ -15,12 +16,15 @@ from provider_fixture import provider_patch
 from src.context import full_words
 from src.providers import OllamaProvider
 from src.tab import SHARE
+from src.tools import switched_off
 from src.widgets.chat_input import ChatInput
 from src.widgets.chat_view import ChatTab, GenerateTab
 from src.widgets.comparison_view import ComparisonTab
 from src.widgets.model_target import TargetPicker
 from src.widgets.run_split import OPEN_DRAG, RUN_AREA_LEAST, RunSplit, page_scroller
 from test_chat_view import GIF, KNOWLEDGE, WAIT, WEATHER, ViewCase
+from test_mcp_client_forms import tool as unmarked
+from test_mcp_runs_view import OutsideViewCase, tool as marked
 from test_ui import pump_until
 
 
@@ -311,6 +315,73 @@ class PageTests(ComposerCase):
         self.assertRegex(self.tools_title(tab), '^Tools: 2/')
         panel.tool_search.set_text('')
         pump_until(lambda: all(each.get_visible() for each in panel._tool_switches.values()), timeout=WAIT)
+
+    serve = OutsideViewCase.serve
+
+    def counts(self, tab, server):
+        """The composer's own count, what the group of the server says, and what a chat's model would be told of the server:
+        how many are on, and how many of its tools a chat can choose."""
+        panel = tab.options_panel
+        told = next((each for each in switched_off.counted(
+            self.runtime.context, SimpleNamespace(names=panel.tool_names), chat=True) if each['serverId'] == server), None)
+        return (self.tools_title(tab), panel.tool_switches.groups[server].get_subtitle(),
+                None if told is None else (told['on'], told['on'] + told['off']))
+
+    def test_the_total_is_of_the_tools_a_chat_can_choose_whatever_is_searched_and_after_a_changed_mark(self):
+        _window, tab = self.window()
+        panel = tab.options_panel
+        switches = panel.tool_switches
+        pump_until(lambda: panel.tools_on() is not None, timeout=WAIT)
+        on, total = panel.tools_on()
+        self.assertEqual(total, len(panel.tool_list) + 2)  # Tureen's own, the host's search and Manual Tools
+        notion = self.serve('notion', marked('find'), marked('read'), unmarked('write'), marked('change', read_only=False))
+        pump_until(lambda: notion in switches.groups, timeout=WAIT)
+
+        def title(more, chosen=0):
+            return f'Tools: {on + chosen}/{total + more}'
+        self.assertEqual(self.counts(tab, notion), (title(2), '0 of 2 chosen for chat · 2 more in Agents', (0, 2)))
+        switches.server_switches[notion].set_active(True)
+        # With each on, a chat's model is told of none switched off.
+        full = (title(2, 2), '2 of 2 chosen for chat · 2 more in Agents', None)
+        pump_until(lambda: self.counts(tab, notion) == full, timeout=WAIT)
+        # A search for one a chat cannot choose shows it, with why, and leaves both counts and the switch.
+        panel.tool_search.set_text('write')
+        pump_until(lambda: [name for name, row in switches.switches.items() if row.get_visible()] == ['notion__write'],
+                   timeout=WAIT)
+        self.assertFalse(switches.switches['notion__write'].get_sensitive())
+        self.assertTrue(switches.groups[notion].get_visible() and switches.switches['notion__write'].get_subtitle())
+        self.assertEqual(self.counts(tab, notion), full)
+        switches.server_switches[notion].set_active(False)
+        pump_until(lambda: self.counts(tab, notion) == (title(2), '0 of 2 chosen for chat · 2 more in Agents', (0, 2)),
+                   timeout=WAIT)
+        switches.server_switches[notion].set_active(True)
+        pump_until(lambda: self.counts(tab, notion) == full, timeout=WAIT)
+        panel.tool_search.set_text('')
+        pump_until(lambda: all(row.get_visible() for row in switches.switches.values()), timeout=WAIT)
+        self.assertEqual(self.counts(tab, notion), full)
+        # The server marks one more, and that is accepted: a chat can choose it, and has not.
+        listed = [marked('find'), marked('read'), marked('write'), marked('change', read_only=False)]
+        self.runtime.engine.write(lambda: self.storage.db.servers.keep_tool_list(notion, {
+            each['name']: (each, f'notion-{each["name"]}' + ('-2' if each['name'] == 'write' else '')) for each in listed}))
+        self.runtime.engine.accept_server_tools({'id': notion, 'tools': ['write']})
+        pump_until(lambda: 'notion__write' in switches.switches and self.counts(tab, notion) ==
+                   (title(3, 2), '2 of 3 chosen for chat · 1 more in Agents', (2, 3)), timeout=WAIT)
+        self.assertFalse(switches.server_switches[notion].get_active())
+
+    def test_a_restored_draft_does_not_switch_on_a_tool_a_chat_cannot_choose(self):
+        notion = self.serve('notion', marked('find'), unmarked('write'))
+        window, _first = self.window()
+        settings = {**ONE_OF_EACH, 'panel': {**ONE_OF_EACH['panel'],
+                                             'tool_names': ['fetch_url', 'notion__write', 'notion__find']}}
+        draft = dict(id=str(uuid.uuid4()), mode='chat', revision=0, text='Unsent', images=[], settings=settings)
+        tab = window._add_tab(ChatTab(self.context, self.context.engine, draft=draft))
+        self.tabs.append(tab)
+        test_ui.wait_for_model(tab)
+        panel = tab.options_panel
+        pump_until(lambda: sorted(panel.tool_names()) == ['fetch_url', 'notion__find'], timeout=WAIT)
+        self.assertFalse(panel.tool_switches.switches['notion__write'].get_active())
+        self.assertEqual(panel.tool_switches.groups[notion].get_subtitle(), '1 of 1 chosen for chat · 1 more in Agents')
+        self.assertRegex(self.tools_title(tab), '^Tools: 3/')  # with Manual Tools
 
     def test_a_response_s_and_a_comparison_s_pages(self):
         _window, tab = self.response()

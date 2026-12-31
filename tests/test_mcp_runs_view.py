@@ -1,12 +1,15 @@
 """Outside MCP servers' tools in the windows (step 6, WP-158): the tool panel's group for each server, with its switch
 and its count, sorted by name; the panel read again when the tools change; a tool its server does not mark
-read-only listed in a chat and not to be turned on; over the limit, the panel saying the model searches among them
+read-only listed in a chat and not to be turned on, and what a chat's folded group says of that (WP-462); over the limit, the panel saying the model searches among them
 and Run staying on (WP-160); and a
 server's start for a run shown as a step with its time and a Cancel that stops that start alone; a chat's answer to a
 start out of time; and an outside call's step saying where it comes from.
 
 No server's program is started: a server is kept in the store with its tool list as if read, and accepted; the start
 step's connection is a stand-in that waits until it is ended. Needs a display."""
+import gettext
+import os
+from pathlib import Path
 import threading
 import unittest
 from types import SimpleNamespace
@@ -22,6 +25,7 @@ from src.widgets.mcp_servers import McpServers
 from src.widgets.tool_switches import ToolGroup
 from test_agent_view import AgentCase, WAIT, made
 from test_chat_view import ViewCase, answer, calls, texts
+import test_mcp_client_forms as forms
 from test_ui import pump_until
 
 SCHEMA = {'type': 'object', 'properties': {'q': {'type': 'string'}}}
@@ -206,7 +210,7 @@ class PanelTests(OutsideViewCase):
         switches.server_switches[alpha].set_active(True)
         pump_until(lambda: switches.outside_on() == ['alpha__find'], timeout=WAIT)
         self.assertTrue(switches.server_switches[alpha].get_active())  # all it may have
-        self.assertEqual(switches.groups[alpha].get_subtitle(), '1 of 2 chosen')
+        self.assertEqual(switches.groups[alpha].get_subtitle(), '1 of 1 chosen for chat · 1 more in Agents')
         # A name given from elsewhere (a draft, a run) is not switched on either.
         switches.set_names(['alpha__change', 'alpha__find'])
         self.assertEqual(switches.outside_on(), ['alpha__find'])
@@ -214,6 +218,182 @@ class PanelTests(OutsideViewCase):
         tab = self.conductor(window)
         self.group(tab.switches, alpha)
         self.assertTrue(tab.switches.switches['alpha__change'].get_sensitive())
+
+
+NONE = 'The server hasn’t marked these tools read-only. You can use them in Agents.'
+ONE = 'The server hasn’t marked this tool read-only. You can use it in Agents.'
+REASON = 'Only in an agent run: its server does not mark it read-only.'
+
+
+def header(group):
+    """The row of an `Adw.ExpanderRow` that has its name and is pressed to open it."""
+    waiting = [group.get_first_child()]
+    while waiting:
+        widget = waiting.pop(0)
+        if isinstance(widget, Adw.ActionRow):
+            return widget
+        child = widget.get_first_child()
+        while child is not None:
+            waiting.append(child)
+            child = child.get_next_sibling()
+    raise AssertionError('The group has no heading.')
+
+
+def labels(widget):
+    found, child = [widget] if isinstance(widget, Gtk.Label) else [], widget.get_first_child()
+    while child is not None:
+        found += labels(child)
+        child = child.get_next_sibling()
+    return found
+
+
+class ChatGroupTests(OutsideViewCase):
+    """What a server's group says and does on a chat's Tools page, by which of its tools a chat can use (WP-462). Every
+    server is at Allow Without Asking (`serve`), which changes none of it."""
+
+    def chat_switches(self):
+        window, chat = self.window()
+        return window, chat, chat.options_panel.tool_switches
+
+    def switches_in(self, group):
+        """The switches shown on the group's heading (an `Adw.ExpanderRow` has one of its own, hidden)."""
+        found, waiting = [], [header(group)]
+        while waiting:
+            widget = waiting.pop()
+            if isinstance(widget, Gtk.Switch) and widget.get_visible():
+                found.append(widget)
+            child = widget.get_first_child()
+            while child is not None:
+                waiting.append(child)
+                child = child.get_next_sibling()
+        return found
+
+    def test_with_no_tool_marked_the_group_says_why_has_no_switch_and_agents_can_choose_each(self):
+        ddg = self.serve('ddg', forms.tool('search'), tool('fetch', read_only=False),
+                         forms.tool('expand', annotations={'readOnlyHint': 'true'}))
+        single = self.serve('single', forms.tool('search'))
+        self.assertEqual(self.storage.db.servers.get(ddg)['trust'], 'never_ask')
+        window, _chat, switches = self.chat_switches()
+        group = self.group(switches, ddg)
+        self.assertEqual((group.get_subtitle(), self.group(switches, single).get_subtitle()), (NONE, ONE))
+        self.assertFalse(group.get_expanded())
+        self.assertEqual((self.switches_in(group), ddg in switches.server_switches), ([], False))
+        # What a screen reader is told of the heading: its words describe it.
+        self.assertTrue(Gtk.test_accessible_has_relation(header(group), Gtk.AccessibleRelation.DESCRIBED_BY))
+        for name in ('ddg__search', 'ddg__fetch', 'ddg__expand'):
+            row = switches.switches[name]
+            self.assertEqual((row.get_sensitive(), row.get_active(), row.get_subtitle()), (False, False, REASON))
+        switches.set_names(['ddg__search', 'ddg__fetch', 'ddg__expand'])
+        self.assertEqual((switches.on(), group.get_subtitle()), ([], NONE))
+        # In the agent's panel the same server's switch chooses all three.
+        tab = self.conductor(window)
+        self.assertEqual(self.group(tab.switches, ddg).get_subtitle(), '0 of 3 chosen')
+        tab.switches.server_switches[ddg].set_active(True)
+        self.assertEqual((sorted(tab.switches.outside_on()), tab.switches.groups[ddg].get_subtitle()),
+                         (['ddg__expand', 'ddg__fetch', 'ddg__search'], '3 of 3 chosen'))
+
+    def test_a_group_with_no_switch_opens_by_the_mouse_and_by_the_keys(self):
+        from test_tools_folded import KEYS, key, unanimated  # which imports this module
+        unanimated(self)
+        ddg = self.serve('ddg', forms.tool('search'))
+        _window, chat, switches = self.chat_switches()
+        group = self.group(switches, ddg)
+        heading, row = header(group), switches.switches['ddg__search']
+        pump_until(heading.get_mapped, timeout=WAIT)
+        pressed = SimpleNamespace(get_root=group.get_root, heading=heading)
+        for way in (lambda: heading.get_parent().emit('row-activated', heading),
+                    *(lambda each=each: key(pressed, each) for each in KEYS)):
+            way()
+            pump_until(lambda: group.get_expanded() and row.get_mapped(), timeout=WAIT)
+            way()
+            pump_until(lambda: not group.get_expanded() and not row.get_mapped(), timeout=WAIT)
+        self.assertEqual(chat.options_panel.tool_switches.outside_on(), [])
+
+    def test_with_some_marked_the_count_and_the_switch_are_of_those_a_chat_can_use(self):
+        names = []
+        real = Gtk.Switch.update_property
+
+        def told(switch, properties, values):
+            names.extend(values)
+            return real(switch, properties, values)
+        with patch.object(Gtk.Switch, 'update_property', told):
+            notion = self.serve('notion', tool('find'), tool('read'), forms.tool('write'))
+            whole = self.serve('whole', tool('find'), tool('read'))
+            _window, _chat, switches = self.chat_switches()
+            group, full = self.group(switches, notion), self.group(switches, whole)
+        self.assertEqual({each for each in names if 'notion' in each or 'whole' in each},
+                         {'All chat tools from notion', 'Every tool of whole'})
+        switch = switches.server_switches[notion]
+        self.assertEqual((self.switches_in(group), self.switches_in(full)), ([switch], [switches.server_switches[whole]]))
+        self.assertEqual((group.get_subtitle(), full.get_subtitle()),
+                         ('0 of 2 chosen for chat · 1 more in Agents', '0 of 2 chosen'))
+        self.assertTrue(switch.get_sensitive())
+        switch.set_active(True)
+        self.assertEqual((switches.on(), group.get_subtitle()),
+                         (['notion__find', 'notion__read'], '2 of 2 chosen for chat · 1 more in Agents'))
+        switches.switches['notion__read'].set_active(False)
+        self.assertEqual((group.get_subtitle(), switch.get_active()), ('1 of 2 chosen for chat · 1 more in Agents', False))
+        switch.set_active(True)
+        switch.set_active(False)
+        self.assertEqual(switches.on(), [])
+        # With every tool marked, as it was.
+        switches.server_switches[whole].set_active(True)
+        self.assertEqual(full.get_subtitle(), '2 of 2 chosen')
+
+    def test_a_server_with_no_tools_has_no_group(self):
+        engine, store = self.runtime.engine, self.storage.db.servers
+        empty = engine.write(lambda: store.add({'name': 'empty', 'transport': 'stdio', 'command': 'absent-program'}))['id']
+        engine.write(lambda: store.keep_tool_list(empty, {}))
+        alpha = self.serve('alpha', tool('find'))
+        _window, _chat, switches = self.chat_switches()
+        self.group(switches, alpha)
+        self.assertNotIn(empty, switches.groups)
+
+    def test_a_server_s_name_and_the_words_under_it_are_plain_text(self):
+        _window, _chat, switches = self.chat_switches()
+        pump_until(lambda: switches.tools is not None, timeout=WAIT)
+        switches.set_tool_list([{'name': f's__{name}', 'title': name, 'description': '', 'outside': {
+            'serverId': 'id-s', 'server': '<b>&amp;</b>', 'tool': name, 'readOnly': name == 'find'}}
+            for name in ('find', 'write')])
+        shown = [label.get_text() for label in labels(header(switches.groups['id-s'])) if label.get_text()]
+        self.assertEqual(shown, ['<b>&amp;</b>', '0 of 1 chosen for chat · 1 more in Agents'])
+
+    def test_the_words_are_whole_in_a_narrow_page_and_make_it_no_wider_in_english_and_german(self):
+        po = Path(os.environ['TUREEN_TEST_RESOURCE']).parents[1] / 'po'
+        domain, folder = gettext.textdomain(), gettext.bindtextdomain('tureen')
+        self.addCleanup(gettext.textdomain, domain)
+        self.addCleanup(gettext.bindtextdomain, 'tureen', folder)
+        gettext.bindtextdomain('tureen', str(po))
+        gettext.textdomain('tureen')
+        window, _first = self.window()
+        for language, none, some in (
+                ('en', NONE, '0 of 1 chosen for chat · 1 more in Agents'),
+                ('de', 'Der Server hat diese Werkzeuge nicht als nur lesend gekennzeichnet. Sie können sie unter '
+                       '„Agenten“ verwenden.', '0 von 1 für den Chat gewählt · 1 weitere unter „Agenten“')):
+            with self.subTest(language=language), patch.dict(os.environ, LANGUAGE=language):
+                chat = window.new_chat_tab()
+                self.tabs.append(chat)
+                panel = chat.options_panel
+                pump_until(lambda: panel.tool_list is not None and not panel.tool_switches.groups, timeout=WAIT)
+
+                def least(widget):
+                    return widget.measure(Gtk.Orientation.HORIZONTAL, -1).minimum
+                before = least(panel.tools_box)
+                ids = [self.serve(f'{language}-{"m" * 29}', forms.tool('a'), forms.tool('b')),
+                       self.serve(f'{language}-some', tool('a'), forms.tool('b'))]
+                groups = [self.group(panel.tool_switches, each) for each in ids]
+                self.assertEqual([group.get_subtitle() for group in groups], [none, some])
+                self.assertEqual(least(panel.tools_box), before)
+                for group, words in zip(groups, (none, some)):
+                    # At the page's least width the heading is as high as all its words need.
+                    self.assertGreater(group.measure(Gtk.Orientation.VERTICAL, before).minimum,
+                                       group.measure(Gtk.Orientation.VERTICAL, 2000).minimum)
+                    label, = (each for each in labels(header(group)) if each.get_text() == words)
+                    self.assertTrue(label.get_wrap() and label.get_lines() <= 0, words)
+                    self.assertFalse(label.get_layout().is_ellipsized())
+                for each in ids:
+                    self.runtime.engine.remove_server({'id': each})
+                pump_until(lambda: not any(tab.options_panel.tool_switches.groups for tab in self.tabs), timeout=WAIT)
 
 
 class StartTests(OutsideViewCase):

@@ -3307,8 +3307,24 @@ msgstr "{total} में से {on} चुने गए"
 
 #: src/widgets/tool_switches.py
 #, python-brace-format
+msgid "{on} of {total} chosen for chat · {more} more in Agents"
+msgstr "चैट के लिए {total} में से {on} चुने गए · “एजेंट” में {more} और"
+
+#: src/widgets/tool_switches.py
+msgid "The server hasn’t marked this tool read-only. You can use it in Agents."
+msgid_plural "The server hasn’t marked these tools read-only. You can use them in Agents."
+msgstr[0] "सर्वर ने इस टूल को केवल-पढ़ने वाला चिह्नित नहीं किया है। आप इसे “एजेंट” में उपयोग कर सकते हैं।"
+msgstr[1] "सर्वर ने इन टूल को केवल-पढ़ने वाला चिह्नित नहीं किया है। आप इन्हें “एजेंट” में उपयोग कर सकते हैं।"
+
+#: src/widgets/tool_switches.py
+#, python-brace-format
 msgid "Every tool of {0}"
 msgstr "{0} के सभी टूल"
+
+#: src/widgets/tool_switches.py
+#, python-brace-format
+msgid "All chat tools from {0}"
+msgstr "{0} के सभी चैट टूल"
 
 #: src/widgets/tool_switches.py
 msgid "Files and Commands"
@@ -11791,6 +11807,10 @@ msgid "For each call of this server’s tools, unless a tool has a level of its 
 msgstr "इस सर्वर के टूल की हर कॉल के लिए, जब तक किसी टूल का अपना स्तर न हो।"
 
 #: src/widgets/mcp_servers.py
+msgid "This setting controls approval prompts. Choosing Allow Without Asking won’t make a tool available in chats."
+msgstr "यह सेटिंग स्वीकृति के अनुरोधों को नियंत्रित करती है। “बिना पूछे अनुमति दें” चुनने से कोई टूल चैट में उपलब्ध नहीं हो जाता।"
+
+#: src/widgets/mcp_servers.py
 msgid "Required"
 msgstr "आवश्यक"
 
@@ -11854,6 +11874,13 @@ msgstr "इसके टूल पढ़े जा रहे हैं…"
 #, python-brace-format
 msgid "Tools found: {0}. Saving the server accepts them."
 msgstr "मिले टूल: {0}। सर्वर सहेजने से वे स्वीकार हो जाते हैं।"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "The server marks {count} of {total} tool read-only for chats."
+msgid_plural "The server marks {count} of {total} tools read-only for chats."
+msgstr[0] "सर्वर {total} टूल में से {count} को चैट के लिए केवल-पढ़ने वाला चिह्नित करता है।"
+msgstr[1] "सर्वर {total} टूल में से {count} को चैट के लिए केवल-पढ़ने वाला चिह्नित करता है।"
 
 #: src/widgets/mcp_servers.py
 msgid "The server started and offers no tools."

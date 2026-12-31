@@ -3345,8 +3345,25 @@ msgstr "Вибрано {on} з {total}"
 
 #: src/widgets/tool_switches.py
 #, python-brace-format
+msgid "{on} of {total} chosen for chat · {more} more in Agents"
+msgstr "Вибрано для чату {on} з {total} · ще {more} у розділі «Агенти»"
+
+#: src/widgets/tool_switches.py
+msgid "The server hasn’t marked this tool read-only. You can use it in Agents."
+msgid_plural "The server hasn’t marked these tools read-only. You can use them in Agents."
+msgstr[0] "Сервер не позначив ці інструменти як лише для читання. Ви можете використовувати їх у розділі «Агенти»."
+msgstr[1] "Сервер не позначив ці інструменти як лише для читання. Ви можете використовувати їх у розділі «Агенти»."
+msgstr[2] "Сервер не позначив ці інструменти як лише для читання. Ви можете використовувати їх у розділі «Агенти»."
+
+#: src/widgets/tool_switches.py
+#, python-brace-format
 msgid "Every tool of {0}"
 msgstr "Усі інструменти {0}"
+
+#: src/widgets/tool_switches.py
+#, python-brace-format
+msgid "All chat tools from {0}"
+msgstr "Усі інструменти для чату від {0}"
 
 #: src/widgets/tool_switches.py
 msgid "Files and Commands"
@@ -11877,6 +11894,10 @@ msgid "For each call of this server’s tools, unless a tool has a level of its 
 msgstr "Для кожного виклику інструментів цього сервера, якщо інструмент не має власного рівня."
 
 #: src/widgets/mcp_servers.py
+msgid "This setting controls approval prompts. Choosing Allow Without Asking won’t make a tool available in chats."
+msgstr "Це налаштування керує запитами на схвалення. Вибір «Дозволяти без запитання» не робить інструмент доступним у чатах."
+
+#: src/widgets/mcp_servers.py
 msgid "Required"
 msgstr "Обов’язковий"
 
@@ -11940,6 +11961,14 @@ msgstr "Читання його інструментів…"
 #, python-brace-format
 msgid "Tools found: {0}. Saving the server accepts them."
 msgstr "Знайдено інструментів: {0}. Збереження сервера приймає їх."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "The server marks {count} of {total} tool read-only for chats."
+msgid_plural "The server marks {count} of {total} tools read-only for chats."
+msgstr[0] "Сервер позначає {count} з {total} інструмента як лише для читання для чатів."
+msgstr[1] "Сервер позначає {count} з {total} інструментів як лише для читання для чатів."
+msgstr[2] "Сервер позначає {count} з {total} інструментів як лише для читання для чатів."
 
 #: src/widgets/mcp_servers.py
 msgid "The server started and offers no tools."

@@ -3348,8 +3348,28 @@ msgstr "{on} من {total} مختارة"
 
 #: src/widgets/tool_switches.py
 #, python-brace-format
+msgid "{on} of {total} chosen for chat · {more} more in Agents"
+msgstr "{on} من {total} مختارة للدردشة · {more} أخرى في «الوكلاء»"
+
+#: src/widgets/tool_switches.py
+msgid "The server hasn’t marked this tool read-only. You can use it in Agents."
+msgid_plural "The server hasn’t marked these tools read-only. You can use them in Agents."
+msgstr[0] "لم يصف الخادم هذه الأدوات بأنها للقراءة فقط. يمكنك استخدامها في «الوكلاء»."
+msgstr[1] "لم يصف الخادم هذه الأداة بأنها للقراءة فقط. يمكنك استخدامها في «الوكلاء»."
+msgstr[2] "لم يصف الخادم هاتين الأداتين بأنهما للقراءة فقط. يمكنك استخدامهما في «الوكلاء»."
+msgstr[3] "لم يصف الخادم هذه الأدوات بأنها للقراءة فقط. يمكنك استخدامها في «الوكلاء»."
+msgstr[4] "لم يصف الخادم هذه الأدوات بأنها للقراءة فقط. يمكنك استخدامها في «الوكلاء»."
+msgstr[5] "لم يصف الخادم هذه الأدوات بأنها للقراءة فقط. يمكنك استخدامها في «الوكلاء»."
+
+#: src/widgets/tool_switches.py
+#, python-brace-format
 msgid "Every tool of {0}"
 msgstr "كل أدوات {0}"
+
+#: src/widgets/tool_switches.py
+#, python-brace-format
+msgid "All chat tools from {0}"
+msgstr "كل أدوات الدردشة من {0}"
 
 #: src/widgets/tool_switches.py
 msgid "Files and Commands"
@@ -11905,6 +11925,10 @@ msgid "For each call of this server’s tools, unless a tool has a level of its 
 msgstr "لكل استدعاء لأدوات هذا الخادم، ما لم يكن للأداة مستوى خاص بها."
 
 #: src/widgets/mcp_servers.py
+msgid "This setting controls approval prompts. Choosing Allow Without Asking won’t make a tool available in chats."
+msgstr "يتحكم هذا الإعداد في طلبات الموافقة. اختيار «السماح دون سؤال» لا يجعل أداة متاحة في الدردشات."
+
+#: src/widgets/mcp_servers.py
 msgid "Required"
 msgstr "مطلوب"
 
@@ -11968,6 +11992,17 @@ msgstr "جارٍ قراءة أدواته…"
 #, python-brace-format
 msgid "Tools found: {0}. Saving the server accepts them."
 msgstr "الأدوات التي وُجدت: {0}. حفظ الخادم يقبلها."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "The server marks {count} of {total} tool read-only for chats."
+msgid_plural "The server marks {count} of {total} tools read-only for chats."
+msgstr[0] "يصف الخادم {count} من أصل {total} أداة بأنها للقراءة فقط للدردشات."
+msgstr[1] "يصف الخادم {count} من أصل {total} أداة بأنها للقراءة فقط للدردشات."
+msgstr[2] "يصف الخادم {count} من أصل أداتين ({total}) بأنها للقراءة فقط للدردشات."
+msgstr[3] "يصف الخادم {count} من أصل {total} أدوات بأنها للقراءة فقط للدردشات."
+msgstr[4] "يصف الخادم {count} من أصل {total} أداة بأنها للقراءة فقط للدردشات."
+msgstr[5] "يصف الخادم {count} من أصل {total} أداة بأنها للقراءة فقط للدردشات."
 
 #: src/widgets/mcp_servers.py
 msgid "The server started and offers no tools."

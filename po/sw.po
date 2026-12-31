@@ -3337,8 +3337,24 @@ msgstr "{on} kati ya {total} zimechaguliwa"
 
 #: src/widgets/tool_switches.py
 #, python-brace-format
+msgid "{on} of {total} chosen for chat · {more} more in Agents"
+msgstr "{on} kati ya {total} zimechaguliwa kwa gumzo · {more} zaidi katika Mawakala"
+
+#: src/widgets/tool_switches.py
+msgid "The server hasn’t marked this tool read-only. You can use it in Agents."
+msgid_plural "The server hasn’t marked these tools read-only. You can use them in Agents."
+msgstr[0] "Seva haijaiweka zana hii alama ya kusoma tu. Unaweza kuitumia katika Mawakala."
+msgstr[1] "Seva haijaziweka zana hizi alama ya kusoma tu. Unaweza kuzitumia katika Mawakala."
+
+#: src/widgets/tool_switches.py
+#, python-brace-format
 msgid "Every tool of {0}"
 msgstr "Kila zana ya {0}"
+
+#: src/widgets/tool_switches.py
+#, python-brace-format
+msgid "All chat tools from {0}"
+msgstr "Zana zote za gumzo za {0}"
 
 #: src/widgets/tool_switches.py
 msgid "Files and Commands"
@@ -11846,6 +11862,10 @@ msgid "For each call of this server’s tools, unless a tool has a level of its 
 msgstr "Kwa kila mwito wa zana za seva hii, isipokuwa zana iwe na kiwango chake."
 
 #: src/widgets/mcp_servers.py
+msgid "This setting controls approval prompts. Choosing Allow Without Asking won’t make a tool available in chats."
+msgstr "Mpangilio huu unadhibiti maombi ya idhini. Kuchagua “Ruhusu bila kuuliza” hakufanyi zana ipatikane katika mazungumzo."
+
+#: src/widgets/mcp_servers.py
 msgid "Required"
 msgstr "Inahitajika"
 
@@ -11909,6 +11929,13 @@ msgstr "Inasoma zana zake…"
 #, python-brace-format
 msgid "Tools found: {0}. Saving the server accepts them."
 msgstr "Zana zilizopatikana: {0}. Kuhifadhi seva kunazikubali."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "The server marks {count} of {total} tool read-only for chats."
+msgid_plural "The server marks {count} of {total} tools read-only for chats."
+msgstr[0] "Seva inaweka alama ya kusoma tu kwa mazungumzo kwenye {count} kati ya zana {total}."
+msgstr[1] "Seva inaweka alama ya kusoma tu kwa mazungumzo kwenye {count} kati ya zana {total}."
 
 #: src/widgets/mcp_servers.py
 msgid "The server started and offers no tools."

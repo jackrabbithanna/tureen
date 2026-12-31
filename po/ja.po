@@ -3236,8 +3236,23 @@ msgstr "{total} 個中 {on} 個を選択"
 
 #: src/widgets/tool_switches.py
 #, python-brace-format
+msgid "{on} of {total} chosen for chat · {more} more in Agents"
+msgstr "チャット用に {total} 個中 {on} 個を選択 · 「エージェント」にあと {more} 個"
+
+#: src/widgets/tool_switches.py
+msgid "The server hasn’t marked this tool read-only. You can use it in Agents."
+msgid_plural "The server hasn’t marked these tools read-only. You can use them in Agents."
+msgstr[0] "サーバーはこれらのツールを読み取り専用と示していません。「エージェント」で使えます。"
+
+#: src/widgets/tool_switches.py
+#, python-brace-format
 msgid "Every tool of {0}"
 msgstr "{0} のすべてのツール"
+
+#: src/widgets/tool_switches.py
+#, python-brace-format
+msgid "All chat tools from {0}"
+msgstr "{0} のチャット用のすべてのツール"
 
 #: src/widgets/tool_switches.py
 msgid "Files and Commands"
@@ -11611,6 +11626,10 @@ msgid "For each call of this server’s tools, unless a tool has a level of its 
 msgstr "このサーバーのツールの各呼び出しについて。ツールに独自のレベルがある場合を除きます。"
 
 #: src/widgets/mcp_servers.py
+msgid "This setting controls approval prompts. Choosing Allow Without Asking won’t make a tool available in chats."
+msgstr "この設定は承認の確認を制御します。「確認せずに許可」を選んでも、ツールがチャットで使えるようにはなりません。"
+
+#: src/widgets/mcp_servers.py
 msgid "Required"
 msgstr "必須"
 
@@ -11674,6 +11693,12 @@ msgstr "ツールを読み取っています…"
 #, python-brace-format
 msgid "Tools found: {0}. Saving the server accepts them."
 msgstr "見つかったツール: {0}。サーバーを保存すると承認されます。"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "The server marks {count} of {total} tool read-only for chats."
+msgid_plural "The server marks {count} of {total} tools read-only for chats."
+msgstr[0] "サーバーは {total} 個のツールのうち {count} 個をチャット用に読み取り専用と示しています。"
 
 #: src/widgets/mcp_servers.py
 msgid "The server started and offers no tools."

@@ -3349,8 +3349,24 @@ msgstr "{on} από {total} επιλεγμένα"
 
 #: src/widgets/tool_switches.py
 #, python-brace-format
+msgid "{on} of {total} chosen for chat · {more} more in Agents"
+msgstr "{on} από {total} επιλεγμένα για συνομιλία · {more} ακόμη στους «Πράκτορες»"
+
+#: src/widgets/tool_switches.py
+msgid "The server hasn’t marked this tool read-only. You can use it in Agents."
+msgid_plural "The server hasn’t marked these tools read-only. You can use them in Agents."
+msgstr[0] "Ο διακομιστής δεν έχει σημειώσει αυτό το εργαλείο ως μόνο για ανάγνωση. Μπορείτε να το χρησιμοποιήσετε στους «Πράκτορες»."
+msgstr[1] "Ο διακομιστής δεν έχει σημειώσει αυτά τα εργαλεία ως μόνο για ανάγνωση. Μπορείτε να τα χρησιμοποιήσετε στους «Πράκτορες»."
+
+#: src/widgets/tool_switches.py
+#, python-brace-format
 msgid "Every tool of {0}"
 msgstr "Όλα τα εργαλεία του {0}"
+
+#: src/widgets/tool_switches.py
+#, python-brace-format
+msgid "All chat tools from {0}"
+msgstr "Όλα τα εργαλεία συνομιλίας του {0}"
 
 #: src/widgets/tool_switches.py
 msgid "Files and Commands"
@@ -11886,6 +11902,10 @@ msgid "For each call of this server’s tools, unless a tool has a level of its 
 msgstr "Για κάθε κλήση των εργαλείων αυτού του διακομιστή, εκτός αν ένα εργαλείο έχει δικό του επίπεδο."
 
 #: src/widgets/mcp_servers.py
+msgid "This setting controls approval prompts. Choosing Allow Without Asking won’t make a tool available in chats."
+msgstr "Αυτή η ρύθμιση ελέγχει τα αιτήματα έγκρισης. Η επιλογή «Να επιτρέπεται χωρίς ερώτηση» δεν κάνει ένα εργαλείο διαθέσιμο στις συνομιλίες."
+
+#: src/widgets/mcp_servers.py
 msgid "Required"
 msgstr "Απαιτείται"
 
@@ -11949,6 +11969,13 @@ msgstr "Ανάγνωση των εργαλείων του…"
 #, python-brace-format
 msgid "Tools found: {0}. Saving the server accepts them."
 msgstr "Εργαλεία που βρέθηκαν: {0}. Η αποθήκευση του διακομιστή τα αποδέχεται."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "The server marks {count} of {total} tool read-only for chats."
+msgid_plural "The server marks {count} of {total} tools read-only for chats."
+msgstr[0] "Ο διακομιστής σημειώνει {count} από {total} εργαλείο ως μόνο για ανάγνωση για συνομιλίες."
+msgstr[1] "Ο διακομιστής σημειώνει {count} από {total} εργαλεία ως μόνο για ανάγνωση για συνομιλίες."
 
 #: src/widgets/mcp_servers.py
 msgid "The server started and offers no tools."

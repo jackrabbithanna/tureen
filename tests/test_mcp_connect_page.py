@@ -150,6 +150,48 @@ class WholeWayTests(ConnectCase):
         self.accepted(editor)
         self.assertEqual(len(self.store.servers()), 1)
 
+    def test_a_line_over_the_tools_found_says_which_the_server_marks_for_chats(self):
+        read_only = {'readOnlyHint': True}
+        for name, tools, line in (
+                ('none', [tool('look'), tool('add', annotations={'readOnlyHint': False})],
+                 'The server hasn’t marked these tools read-only. You can use them in Agents.'),
+                ('some', [tool('look', annotations=read_only), tool('see', annotations=read_only), tool('add')],
+                 'The server marks 2 of 3 tools read-only for chats.'),
+                ('all', [tool('look', annotations=read_only), tool('see', annotations=read_only)], None),
+                ('empty', [], None)):
+            with self.subTest(name=name):
+                harness = Harness({'form': 'second', 'tools': tools})
+                self.addCleanup(harness.stop)
+                editor = self.form(name, harness.url)
+                self.press(editor)
+                self.assertIsNone(self.line(editor))
+                self.until_stands(editor, f'{len(tools)} tools found' if tools else 'The server started and offers no tools.',
+                                  '')
+                self.assertEqual(self.line(editor), line)
+                self.assertEqual(self.store.servers(), [])  # said before anything is accepted
+                self.leave()
+
+    @staticmethod
+    def line(editor):
+        return editor.connect_note.get_text() if editor.connect_note.get_visible() else None
+
+    def test_no_such_line_stands_while_a_sign_in_is_asked_nor_after_a_failure(self):
+        self.site.harness.script.versions = [[tool('look', 'Looks.')]]
+        editor = self.form()
+        asking = self.dialog_of(editor)
+        self.assertEqual((self.stands(editor), self.line(editor)), ((ASKS, 'Saved.'), None))
+        self.reply(asking.dialog, 'open')
+        self.until_stands(editor, *FOUND)
+        self.assertEqual(self.line(editor), 'The server hasn’t marked this tool read-only. You can use it in Agents.')
+        # Another address, at which nothing answers: what was found goes, its line too.
+        editor.url.set_text('http://127.0.0.1:9/mcp')
+        pump_until(lambda: self.buttons(editor) == ['Connect'], timeout=WAIT)
+        self.assertIsNone(self.line(editor))
+        self.press(editor)
+        pump_until(lambda: not editor.connecting and editor.connect_row.get_subtitle(), timeout=WAIT)
+        self.assertTrue(editor.connect_row.get_subtitle().startswith('The server could not be reached: '))
+        self.assertIsNone(self.line(editor))
+
     def test_a_server_saved_and_signed_out_is_connected_to(self):
         editor = self.opened_editor()
         self.connected(editor)

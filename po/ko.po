@@ -3236,8 +3236,23 @@ msgstr "{total}개 중 {on}개 선택됨"
 
 #: src/widgets/tool_switches.py
 #, python-brace-format
+msgid "{on} of {total} chosen for chat · {more} more in Agents"
+msgstr "채팅용 {total}개 중 {on}개 선택됨 · “에이전트”에 {more}개 더 있음"
+
+#: src/widgets/tool_switches.py
+msgid "The server hasn’t marked this tool read-only. You can use it in Agents."
+msgid_plural "The server hasn’t marked these tools read-only. You can use them in Agents."
+msgstr[0] "서버가 이 도구들을 읽기 전용으로 표시하지 않았습니다. “에이전트”에서 사용할 수 있습니다."
+
+#: src/widgets/tool_switches.py
+#, python-brace-format
 msgid "Every tool of {0}"
 msgstr "{0}의 모든 도구"
+
+#: src/widgets/tool_switches.py
+#, python-brace-format
+msgid "All chat tools from {0}"
+msgstr "{0}의 모든 채팅용 도구"
 
 #: src/widgets/tool_switches.py
 msgid "Files and Commands"
@@ -11614,6 +11629,10 @@ msgid "For each call of this server’s tools, unless a tool has a level of its 
 msgstr "이 서버 도구의 각 호출에 적용됩니다. 도구에 자체 수준이 있는 경우는 제외합니다."
 
 #: src/widgets/mcp_servers.py
+msgid "This setting controls approval prompts. Choosing Allow Without Asking won’t make a tool available in chats."
+msgstr "이 설정은 승인 요청을 제어합니다. “묻지 않고 허용”을 선택해도 도구를 채팅에서 사용할 수 있게 되지는 않습니다."
+
+#: src/widgets/mcp_servers.py
 msgid "Required"
 msgstr "필수"
 
@@ -11677,6 +11696,12 @@ msgstr "도구를 읽는 중…"
 #, python-brace-format
 msgid "Tools found: {0}. Saving the server accepts them."
 msgstr "찾은 도구: {0}. 서버를 저장하면 승인됩니다."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "The server marks {count} of {total} tool read-only for chats."
+msgid_plural "The server marks {count} of {total} tools read-only for chats."
+msgstr[0] "서버가 도구 {total}개 중 {count}개를 채팅용 읽기 전용으로 표시합니다."
 
 #: src/widgets/mcp_servers.py
 msgid "The server started and offers no tools."

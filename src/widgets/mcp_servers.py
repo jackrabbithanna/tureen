@@ -14,7 +14,8 @@ change made anywhere, a server's start, failure or ending among them, comes back
   A value marked secret is sent once and kept in the keyring: once saved it is never shown again, only said to be
   kept. **Test**, for a server started by a command, starts the server as the form has it without saving it, as the
   engine's job (`servers/test`), shown as a task that can be cancelled, as a model's download is, and lists the tools it
-  found or says why it failed.
+  found or says why it failed. Over the tools found, by Test and by Connect alike, a line says how many the server marks
+  read-only, which are those a chat can use, unless it marks them all (`marks_words`; WP-462).
   **Saving after a test accepts the tools it found** (`servers/accept` with the test's job, decision 3); a server
   saved untested has no tool accepted, and the list and the editor say so. Changing the command, arguments or
   address asks first, since its rules and accepted tools are then removed (S21).
@@ -28,7 +29,8 @@ change made anywhere, a server's start, failure or ending among them, comes back
 - **Its tools** (a saved server's): a switch for each (`ToolSwitches`) and a trust level of its own; a new or changed
   tool is marked and off, a changed description shown beside the one accepted; turning one on accepts it, and
   "Accept All" accepts every one marked, each switch left as it is (one switched off stays off); a tool the registry
-  left out says why. A server that offers no tools says so.
+  left out says why. A server that offers no tools says so. Over the tools, as beside the server's own When to Ask, it is
+  said that a level makes no tool available in chats (`level_words`).
 - **Its sandbox** (a stdio server's, natively; step 7, WP-188): "Run in a Sandbox", off to begin with, which
   says what the sandbox hides and what it does not; turning it on asks nothing, turning it off asks first, since the
   server can then read and change every file the person can. While it is on, "Network" (step 9, WP-224, on to begin
@@ -82,7 +84,7 @@ from ..notifications import plain
 from ..sites import site_at
 from .agent_folders import ask, select_folder
 from .timeline import visible_line
-from .tool_switches import ToolSwitches
+from .tool_switches import ToolSwitches, agents_only_words
 
 STDIO, HTTP = TRANSPORTS
 # What of a server's record is its sandbox, and what else of it a try of the sandbox starts it with.
@@ -209,6 +211,22 @@ def no_tools_words(server: dict) -> str:
     if server.get('transport') == HTTP:
         return _('No tool is accepted yet: connect to the server to accept its tools.')
     return _('No tool is accepted yet: test the server, then save it, to accept its tools.')
+
+
+def marks_words(found: list) -> Optional[str]:
+    """What the server said of the tools `found` that decides which a chat can use; None where it marks each read-only."""
+    marked = sum(1 for tool in found if tool['readOnly'])
+    if marked == len(found):
+        return None
+    if not marked:
+        return agents_only_words(len(found))
+    return ngettext('The server marks {count} of {total} tool read-only for chats.',
+                    'The server marks {count} of {total} tools read-only for chats.', len(found)).format(
+                        count=marked, total=len(found))
+
+
+def level_words() -> str:
+    return _('This setting controls approval prompts. Choosing Allow Without Asking won’t make a tool available in chats.')
 
 
 def _boxed(name: str) -> Gtk.ListBox:
@@ -818,9 +836,9 @@ class ServerEditor:
         content.add(self.headers_group)
         self._build_sign_in(content)
         use = Adw.PreferencesGroup(title=_('Use'))
-        self.trust = Adw.ComboRow(title=_('When to Ask'), subtitle=_('For each call of this server’s tools, unless '
-                                                                      'a tool has a level of its own.'),
-                                  model=Gtk.StringList.new(trust_words()))
+        self.trust = Adw.ComboRow(title=_('When to Ask'), subtitle='\n'.join([
+            _('For each call of this server’s tools, unless a tool has a level of its own.'), level_words()]),
+            subtitle_lines=0, model=Gtk.StringList.new(trust_words()))
         self.required = Adw.SwitchRow(title=_('Required'), subtitle=_('A run that uses this server fails when it '
                                                                       'does not start.'))
         self.model_answers = Adw.SwitchRow(title=_('Let an Agent’s Model Answer Its Questions'),
@@ -848,6 +866,8 @@ class ServerEditor:
         for widget in (self.spinner, self.test_button, self.cancel_button):
             self.test_row.add_suffix(widget)
         test.add(self.test_row)
+        self.found_note = _label('dim-label')
+        test.add(self.found_note)
         self.found_list = _boxed(_('Tools'))
         self.found_list.set_visible(False)
         test.add(self.found_list)
@@ -861,9 +881,12 @@ class ServerEditor:
         self.accept_all.connect('clicked', lambda _button: self._accept(self._marked()))
         self.tools_group.set_header_suffix(self.accept_all)
         self.tools_note = _label('dim-label')
+        self.level_note = _label('dim-label')
+        self.level_note.set_text(level_words())
         self.tools_list = _boxed(_('Tools'))
         self.switches = ToolSwitches(self.tools_list, self._tool_switched)
         self.tools_group.add(self.tools_note)
+        self.tools_group.add(self.level_note)
         self.tools_group.add(self.tools_list)
         content.add(self.tools_group)
         self.remove_group = Adw.PreferencesGroup(visible=self.server is not None)
@@ -895,6 +918,8 @@ class ServerEditor:
         for widget in (self.connect_spinner, self.connect_button, self.stop_button, self.accept_button):
             self.connect_row.add_suffix(widget)
         self.connect_group.add(self.connect_row)
+        self.connect_note = _label('dim-label')
+        self.connect_group.add(self.connect_note)
         self.connect_list = _boxed(_('Tools'))
         self.connect_group.add(self.connect_list)
         content.add(self.connect_group)
@@ -1499,6 +1524,7 @@ class ServerEditor:
         self.test_button.set_visible(not running)
         self.cancel_button.set_visible(running)
         self.cancel_button.set_sensitive(self.test_state == 'working')
+        self.found_note.set_visible(False)
         self.found_list.set_visible(False)
 
     def _test_ended(self, state: str, error: Optional[str], code: Optional[str] = None) -> None:
@@ -1516,16 +1542,18 @@ class ServerEditor:
             words = _('The server could not be reached: {0}').format(plain(error))
         self._test_shown(words)
         self._transported()
-        self._list_found(self.found_list)
+        self._list_found(self.found_list, self.found_note)
 
-    def _list_found(self, listbox: Gtk.ListBox) -> None:
-        """The tools the last test found, listed; none where it failed."""
+    def _list_found(self, listbox: Gtk.ListBox, note: Gtk.Label) -> None:
+        """The tools the last test found, listed, with what `note` says of them; none where it failed."""
         _clear(listbox)
         for tool in self.found or ():
             row = Adw.ActionRow(title=plain(tool['title'] or tool['name']), subtitle=plain(tool['description']),
                                 use_markup=False, subtitle_lines=3)
             listbox.append(row)
         listbox.set_visible(bool(self.found))
+        note.set_text(marks_words(self.found or []) or '')
+        note.set_visible(bool(note.get_text()))
 
     # Connect (see the module).
 
@@ -1575,6 +1603,7 @@ class ServerEditor:
         self.stop_button.set_sensitive(self.test_state != 'cancelling')
         self.accept_button.set_visible(offered)
         self.accept_button.set_sensitive(not self.saving)
+        self.connect_note.set_visible(offered and bool(self.connect_note.get_text()))
         self.connect_list.set_visible(offered)
         if held:
             shown = next((button for button in (self.accept_button, self.connect_button, self.stop_button)
@@ -1638,7 +1667,7 @@ class ServerEditor:
     def _tried_out(self, state: str, error: str, code: Optional[str]) -> None:
         """How trying the server ended (`_test_ended`)."""
         if state == 'completed':
-            self._list_found(self.connect_list)
+            self._list_found(self.connect_list, self.connect_note)
             self._stand(FOUND)
         elif state == 'canceled':
             self._stand(None, _('Connecting was cancelled.'))
@@ -1980,6 +2009,7 @@ class ServerEditor:
         else:
             self.tools_note.set_text('')
         self.tools_note.set_visible(bool(self.tools_note.get_text()))
+        self.level_note.set_visible(bool(tools))
         self.switches.set_tool_list([{'name': tool['name'], 'title': plain(tool['title'] or tool['name']),
                                       'description': plain(tool['description'])} for tool in tools])
         self._on = {tool['name'] for tool in tools if self.is_on(tool)}

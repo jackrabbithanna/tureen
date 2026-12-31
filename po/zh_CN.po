@@ -3231,8 +3231,23 @@ msgstr "已选择 {on}/{total}"
 
 #: src/widgets/tool_switches.py
 #, python-brace-format
+msgid "{on} of {total} chosen for chat · {more} more in Agents"
+msgstr "已为聊天选择 {on}/{total} · “智能体”中还有 {more} 个"
+
+#: src/widgets/tool_switches.py
+msgid "The server hasn’t marked this tool read-only. You can use it in Agents."
+msgid_plural "The server hasn’t marked these tools read-only. You can use them in Agents."
+msgstr[0] "服务器未将这些工具标记为只读。您可以在“智能体”中使用它们。"
+
+#: src/widgets/tool_switches.py
+#, python-brace-format
 msgid "Every tool of {0}"
 msgstr "{0} 的所有工具"
+
+#: src/widgets/tool_switches.py
+#, python-brace-format
+msgid "All chat tools from {0}"
+msgstr "{0} 的所有聊天工具"
 
 #: src/widgets/tool_switches.py
 msgid "Files and Commands"
@@ -11597,6 +11612,10 @@ msgid "For each call of this server’s tools, unless a tool has a level of its 
 msgstr "适用于此服务器工具的每次调用，除非某个工具有自己的级别。"
 
 #: src/widgets/mcp_servers.py
+msgid "This setting controls approval prompts. Choosing Allow Without Asking won’t make a tool available in chats."
+msgstr "此设置控制批准提示。选择“无需询问即允许”不会让工具在聊天中可用。"
+
+#: src/widgets/mcp_servers.py
 msgid "Required"
 msgstr "必需"
 
@@ -11660,6 +11679,12 @@ msgstr "正在读取其工具…"
 #, python-brace-format
 msgid "Tools found: {0}. Saving the server accepts them."
 msgstr "找到的工具：{0}。保存服务器即接受这些工具。"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "The server marks {count} of {total} tool read-only for chats."
+msgid_plural "The server marks {count} of {total} tools read-only for chats."
+msgstr[0] "服务器将 {total} 个工具中的 {count} 个标记为聊天可用的只读工具。"
 
 #: src/widgets/mcp_servers.py
 msgid "The server started and offers no tools."

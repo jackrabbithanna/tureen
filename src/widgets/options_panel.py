@@ -487,12 +487,13 @@ class OptionsPanel(Gtk.Box):
                 and any(name not in self.started for name in self._tool_names))
 
     def tools_on(self):
-        """(how many of the tools' switches are on, of how many): those a turn is sent with, the host's search and Manual
-        Tools among them, the search where the model's host can; None while Tureen's tools are not read."""
+        """(how many of the tools' switches are on, of how many a chat can turn on): those a turn is sent with, the host's
+        search and Manual Tools among them, the search where the model's host can; None while Tureen's tools are not
+        read."""
         if self.tool_list is None:
             return None
         return (len(self.tool_names()) + int(self.get_tools_options()['tools_enabled']),
-                len(self._tool_switches) + int(bool(self.capabilities.web_search)) + 1)
+                len(self.tool_switches.choosable()) + int(bool(self.capabilities.web_search)) + 1)
 
     def tool_definitions(self):
         """The tools a turn is sent with, as a model is offered them: for the context estimate."""

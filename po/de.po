@@ -3360,8 +3360,24 @@ msgstr "{on} von {total} gewählt"
 
 #: src/widgets/tool_switches.py
 #, python-brace-format
+msgid "{on} of {total} chosen for chat · {more} more in Agents"
+msgstr "{on} von {total} für den Chat gewählt · {more} weitere unter „Agenten“"
+
+#: src/widgets/tool_switches.py
+msgid "The server hasn’t marked this tool read-only. You can use it in Agents."
+msgid_plural "The server hasn’t marked these tools read-only. You can use them in Agents."
+msgstr[0] "Der Server hat dieses Werkzeug nicht als nur lesend gekennzeichnet. Sie können es unter „Agenten“ verwenden."
+msgstr[1] "Der Server hat diese Werkzeuge nicht als nur lesend gekennzeichnet. Sie können sie unter „Agenten“ verwenden."
+
+#: src/widgets/tool_switches.py
+#, python-brace-format
 msgid "Every tool of {0}"
 msgstr "Alle Werkzeuge von {0}"
+
+#: src/widgets/tool_switches.py
+#, python-brace-format
+msgid "All chat tools from {0}"
+msgstr "Alle Chat-Werkzeuge von {0}"
 
 #: src/widgets/tool_switches.py
 msgid "Files and Commands"
@@ -11895,6 +11911,10 @@ msgid "For each call of this server’s tools, unless a tool has a level of its 
 msgstr "Für jeden Aufruf der Werkzeuge dieses Servers, sofern ein Werkzeug keine eigene Stufe hat."
 
 #: src/widgets/mcp_servers.py
+msgid "This setting controls approval prompts. Choosing Allow Without Asking won’t make a tool available in chats."
+msgstr "Diese Einstellung steuert die Nachfragen zur Genehmigung. „Ohne Nachfrage erlauben“ macht ein Werkzeug nicht in Chats verfügbar."
+
+#: src/widgets/mcp_servers.py
 msgid "Required"
 msgstr "Erforderlich"
 
@@ -11958,6 +11978,13 @@ msgstr "Seine Werkzeuge werden gelesen…"
 #, python-brace-format
 msgid "Tools found: {0}. Saving the server accepts them."
 msgstr "Gefundene Werkzeuge: {0}. Das Speichern des Servers nimmt sie an."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "The server marks {count} of {total} tool read-only for chats."
+msgid_plural "The server marks {count} of {total} tools read-only for chats."
+msgstr[0] "Der Server kennzeichnet {count} von {total} Werkzeug als nur lesend für Chats."
+msgstr[1] "Der Server kennzeichnet {count} von {total} Werkzeugen als nur lesend für Chats."
 
 #: src/widgets/mcp_servers.py
 msgid "The server started and offers no tools."
