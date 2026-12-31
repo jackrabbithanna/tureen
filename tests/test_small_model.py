@@ -45,8 +45,8 @@ the next step.
 in plain text."""
 # The default agent's instructions in the scripted run below, with what WP-381 added on when to choose for a sub-agent: their
 # length and SHA-256, the folder's path written WORK. A change of those instructions on purpose changes these.
-IN_FOLDER = (3670, '28373a6840c986131fa646541e3d7ef20b1e509a678a856d2f288a6a7664bee2')
-IN_NONE = (2161, '39e59e9f241bc420dc1883f1d1b22386b40a7d9b5ade95925bf4d7131557c633')
+IN_FOLDER = (3722, '59952634f87453b5c922d392e1696b2e0e4bb95475c0af05dd5a41c5dd3050b3')
+IN_NONE = (2213, '8e90f841c78a4512dd4c17a70d109bf354cbbda69b2c59186ee72708994bb338')
 
 
 def german(text):

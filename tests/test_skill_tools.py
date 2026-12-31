@@ -546,7 +546,7 @@ class PathTests(ToolCase):
             (inside / 'table.md').write_text('| 40 |\n')
             self.assertEqual(between(self.read(f'c40/{chain(inside, 40, "table.md")}').summary), '| 40 |')
         with patch.object(paths, 'FOLLOW_SECONDS', -1.0), patch.object(
-                skill_tools, '_read', return_value=(SimpleNamespace(file='SKILL.md'), '', str(self.folder))):
+                skill_tools, '_read', return_value=(SimpleNamespace(file='SKILL.md'), '', str(self.folder), b'')):
             self.refused(self.read('references/table.md'), 'could not be followed in time')
         self.refused(self.read('a/' * 3000), 'cannot be read: File name too long.')
 

@@ -199,7 +199,7 @@ class BetweenTests(CompactCase):
         session, asked = task['contextId'], len(self.calls)
         found = self.engine.compact(session, SMALL, share=0)
         nothing = found['nothing']
-        self.assertEqual((found['task'], nothing['least'], nothing['limit']), (None, 178, 20000))
+        self.assertEqual((found['task'], nothing['least'], nothing['limit']), (None, 180, 20000))
         # Twice a summary's cap, by what the session holds and not by the model's context (WP-337).
         self.assertLess(nothing['older'], nothing['least'])
         self.assertGreater(nothing['tokens'], nothing['older'])
