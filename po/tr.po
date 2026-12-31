@@ -13325,6 +13325,152 @@ msgid ""
 msgstr ""
 "Bu oturum hiçbir projede değil, bu yüzden planı bir proje planı olamaz."
 
+#: src/task_words.py
+#, python-brace-format
+msgid "Task {number} of the plan was taken out."
+msgstr "Planın {number} numaralı görevi çıkarıldı."
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Task {number} of the plan was marked done."
+msgstr "Planın {number} numaralı görevi yapıldı olarak işaretlendi."
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Task {number} of the plan was reworded."
+msgstr "Planın {number} numaralı görevi yeniden yazıldı."
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Task {number} of the plan was given another section."
+msgstr "Planın {number} numaralı görevine başka bir bölüm verildi."
+
+#: src/task_words.py
+#, python-brace-format
+msgid "It was: {text}"
+msgstr "Eskiden: {text}"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "It is now: {text}"
+msgstr "Şimdi: {text}"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "It reads: {text}"
+msgstr "Metni: {text}"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Its section was: {section}"
+msgstr "Bölümü şuydu: {section}"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Its section is now: {section}"
+msgstr "Bölümü şimdi: {section}"
+
+#: src/task_words.py
+msgid ""
+"This run waited meanwhile and has not begun. Is it to go on with the task "
+"as it is now?"
+msgstr ""
+"Bu çalıştırma bu arada bekledi ve başlamadı. Göreve şimdiki hâliyle devam "
+"etsin mi?"
+
+#: src/task_words.py
+msgid ""
+"This run waited meanwhile, so it did not begin, and no model was asked."
+msgstr ""
+"Bu çalıştırma bu arada bekledi, bu yüzden başlamadı ve hiçbir modele "
+"sorulmadı."
+
+#: src/task_words.py
+msgid "The plan was marked as finished."
+msgstr "Plan bitti olarak işaretlendi."
+
+#: src/task_words.py
+msgid "You stopped this run before it began, and no model was asked."
+msgstr "Bu çalıştırmayı başlamadan durdurdunuz ve hiçbir modele sorulmadı."
+
+#: src/task_words.py
+msgid ""
+"Nobody said whether this run is to go on, so it did not begin, and no "
+"model was asked."
+msgstr ""
+"Bu çalıştırmanın devam edip etmeyeceğini kimse söylemedi, bu yüzden "
+"başlamadı ve hiçbir modele sorulmadı."
+
+#: src/task_words.py
+msgid ""
+"What waits for an answer was asked for before that, so nothing was run "
+"yet. It can be answered in Tureen’s window."
+msgstr ""
+"Yanıt bekleyen şey bundan önce istendi, bu yüzden henüz hiçbir şey "
+"çalıştırılmadı. Tureen’in penceresinde yanıtlanabilir."
+
+#: src/engine/plan_work.py
+msgid "Go On with the New Words"
+msgstr "Yeni metinle devam et"
+
+#: src/engine/plan_work.py
+msgid "What this run works on was changed."
+msgstr "Bu çalıştırmanın üzerinde çalıştığı şey değiştirildi."
+
+#: src/widgets/task_question.py
+msgid ""
+"You allowed something the agent asked for before that. Do Not Run tells "
+"the agent that it was not run, with the task as it is now."
+msgstr ""
+"Ajanın bundan önce istediği bir şeye izin verdiniz. “Çalıştırma”, ajana "
+"bunun çalıştırılmadığını, görevin şimdiki hâliyle birlikte bildirir."
+
+#: src/widgets/task_question.py
+msgid "Do Not Run"
+msgstr "Çalıştırma"
+
+#: src/widgets/task_question.py
+msgid "Run It All the Same"
+msgstr "Yine de çalıştır"
+
+#: src/widgets/task_question.py
+msgid "Run It All the Same?"
+msgstr "Yine de çalıştırılsın mı?"
+
+#: src/cli/approver.py
+msgid "yes, go on with the new words"
+msgstr "evet, yeni metinle devam et"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"The plan {name} is marked as finished, so no agent takes a task of it."
+msgstr ""
+"{name} planı bitti olarak işaretli, bu yüzden hiçbir ajan ondan görev "
+"almaz."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Another agent is at work on task {number}, in {title}."
+msgstr "Başka bir ajan {number} numaralı görev üzerinde çalışıyor: {title}."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} is marked done."
+msgstr "{number} numaralı görev yapıldı olarak işaretli."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} was taken out, so nothing was sent."
+msgstr "{number} numaralı görev çıkarıldı, bu yüzden hiçbir şey gönderilmedi."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} was changed since, so nothing was sent."
+msgstr ""
+"Bu arada {number} numaralı görev değiştirildi, bu yüzden hiçbir şey "
+"gönderilmedi."
+
 #: src/engine/projects.py
 msgid "There is no such project."
 msgstr "Böyle bir proje yok."

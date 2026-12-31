@@ -29,6 +29,9 @@ as the run ends, in whatever way, the task is free. `session_id` is the session 
 the marks of who changed what. An agent takes a task by marking it in progress (`change`), Tureen for a run as it is stored (`hold`), and a
 session has back what it had in progress with its next run (`hold_again`).
 
+**What a run goes by** of each task it holds is kept as it takes it (`follow`, into `run_plan_tasks`, whose rules are `plan_work_store`'s): its words and its section
+at a revision. What the run's own agent changes of a task it keeps moves that on, since that is no news to it.
+
 Callers write on the writer thread, which writes every run's start too."""
 from functools import cached_property
 import json
@@ -37,7 +40,7 @@ from typing import Any, Dict, Iterable, List, NamedTuple, Optional, Tuple
 
 from .engine.records import OPEN
 from .plan_sections import FOUND, Section, Sections
-from .project_store import PlanFinished, PlanGone, ProjectError, VersionGone
+from .project_store import PlanFinished, PlanGone, ProjectError, TaskGone, VersionGone
 from .session_states import STATE
 from .store_common import Repository
 
@@ -110,14 +113,6 @@ class BadChange(ProjectError):
     """A change no caller that knows the task makes: a number that is not there yet, one left out, a task named twice. In words."""
 
 
-class TaskGone(ProjectError):
-    """The plan has no task of that `number`, and had none."""
-
-    def __init__(self, number: int):
-        super().__init__(number)
-        self.number = number
-
-
 class TooManyTasks(ProjectError):
     """The plan would have more than `MOST_TASKS` that are not taken out."""
 
@@ -136,6 +131,7 @@ class TaskRefused(ProjectError):
     def __init__(self, task: dict):
         super().__init__(task['number'])
         self.task = task
+        self.was: Optional[dict] = None  # as a send that is refused went by it (`plan_work_store.start`)
 
 
 class TaskChanged(TaskRefused):
@@ -271,6 +267,11 @@ def _row(conn, plan_id: str, number: int) -> Any:
     if row is None:
         raise TaskGone(number)
     return row
+
+
+def one(conn, plan_id: str, number: int) -> dict:
+    """In a caller's transaction: a task as `ProjectTaskDatabase.tasks` gives it, one taken out too. `TaskGone`."""
+    return _task(_row(conn, plan_id, number), _Document(conn, plan_id))
 
 
 def _set(conn, plan_id: str, number: int, columns: dict) -> None:
@@ -435,9 +436,34 @@ def _done_by(documents: _Documents, given: dict, section: Optional[str], who: Wh
     return {'done_version': document.version, 'done_section': document.fingerprint(section), 'done_had': given['had'] if who.by == AGENT else ALL}
 
 
-def change(conn, plan_id: str, changes: Iterable[dict], who: Who) -> Tuple[List[int], bool]:
+def follow(conn, plan_id: str, number: int, run_id: str, told: bool = True) -> None:
+    """In a caller's transaction: have the run go by a task as it is now, its words, its section and whether it is done; `told`, whether its agent is given
+    that with it, or knows it."""
+    conn.execute(f'''INSERT INTO run_plan_tasks(run_id, plan_id, number, revision, text, section, done, told_revision, told_done)
+        SELECT ?1, plan_id, number, revision, text, section, status='{DONE}', revision, status='{DONE}' FROM project_tasks WHERE plan_id=?2 AND number=?3
+        ON CONFLICT(run_id, plan_id, number) DO UPDATE SET revision=excluded.revision, text=excluded.text, section=excluded.section, done=excluded.done
+        {', told_revision=excluded.told_revision, told_done=excluded.told_done' if told else ''}''', (run_id, plan_id, number))
+
+
+def _knows(conn, plan_id: str, row: Any, given: dict, run_id: str) -> bool:
+    """Whether an agent's change of the task, as `row` had it before, shows that it knows the task as it was then: it took the task with it, or it was made from the newest revision
+    and, where the task was done, from its newest state or by a run that goes by that. One made from an older revision was asked for of words that are no longer there, also where it changed
+    nothing and so was not refused."""
+    if given.get('status') == IN_PROGRESS and row['holder'] != run_id:
+        return True
+    return given.get('revision') == row['revision'] and (row['status'] != DONE or given.get('state') == row['state'] or conn.execute(
+        'SELECT EXISTS(SELECT 1 FROM run_plan_tasks WHERE run_id=? AND plan_id=? AND number=? AND done=1)', (run_id, plan_id, row['number'])).fetchone()[0] == 1)
+
+
+def _known(conn, plan_id: str, number: int, run_id: str) -> bool:
+    """Whether the run holds the task, or keeps what it goes by of it (a review)."""
+    return conn.execute('''SELECT EXISTS(SELECT 1 FROM project_tasks WHERE plan_id=?1 AND number=?2 AND run_id=?3)
+        OR EXISTS(SELECT 1 FROM run_plan_tasks WHERE plan_id=?1 AND number=?2 AND run_id=?3)''', (plan_id, number, run_id)).fetchone()[0] == 1
+
+
+def change(conn, plan_id: str, changes: Iterable[dict], who: Who, told: bool = True) -> Tuple[List[int], bool]:
     """`ProjectTaskDatabase.change`, in a caller's transaction, which is not to be kept where this raises; the numbers of the tasks named and
-    made, in the order of `changes`, and whether anything was written."""
+    made, in the order of `changes`, and whether anything was written. `told` is `follow`'s, of an agent's change."""
     changes = list(changes)
     if len(changes) > MOST_CHANGES:
         raise BadChange(f'changes: {len(changes)} are more than the {MOST_CHANGES} a call may have')
@@ -459,7 +485,12 @@ def change(conn, plan_id: str, changes: Iterable[dict], who: Who) -> Tuple[List[
         elif number in named:
             raise BadChange(f'number: task {number} is named twice')
         else:
-            written = _changed(conn, plan, documents, _row(conn, plan_id, number), given, who) or written
+            row = _row(conn, plan_id, number)
+            written = _changed(conn, plan, documents, row, given, who) or written
+            # A task taken by its number alone is gone by as it is now; one held already is known by naming its newest revision (`_knows`).
+            if who.by == AGENT and who.run_id is not None and _knows(conn, plan_id, row, given, who.run_id) \
+                    and _known(conn, plan_id, number, who.run_id):
+                follow(conn, plan_id, number, who.run_id, told)
         named.add(number)
         numbers.append(number)
         if 'after' in given:
@@ -486,6 +517,7 @@ def hold(conn, plan_id: str, number: int, session_id: str, run_id: str, revision
         if refused:
             raise why(_task(row, _Document(conn, plan_id)))
     _set(conn, plan_id, number, {'session_id': session_id, 'run_id': run_id})
+    follow(conn, plan_id, number, run_id)
 
 
 def hold_again(conn, plan_id: str, session_id: str, run_id: str) -> List[int]:
@@ -498,6 +530,7 @@ def hold_again(conn, plan_id: str, session_id: str, run_id: str) -> List[int]:
         (plan_id, session_id, run_id)).fetchall()]
     for number in numbers:
         _set(conn, plan_id, number, {'run_id': run_id})
+        follow(conn, plan_id, number, run_id)
     return numbers
 
 
@@ -614,5 +647,5 @@ class ProjectTaskDatabase(Repository):
 
 __all__ = ['AGENT', 'ALL', 'BadChange', 'CHANGED', 'COPIED', 'DONE', 'HAD', 'HOLDS', 'IN_PROGRESS', 'MIGRATION', 'MOST_CHANGES', 'MOST_TASKS', 'NEVER', 'NONE', 'PART', 'PENDING',
            'PERSON', 'ProjectTaskDatabase', 'RESULT_CHARS', 'SAME', 'STATUSES', 'TASK_CHARS', 'TaskChanged', 'TaskDone', 'TaskGone', 'TaskHeld',
-           'TaskMarked', 'TaskOut', 'TaskRefused', 'TooManyTasks', 'Who', 'WordsRefused', 'change', 'copy_steps', 'counts', 'hold', 'hold_again',
-           'left_without', 'revisions', 'since']
+           'TaskMarked', 'TaskOut', 'TaskRefused', 'TooManyTasks', 'Who', 'WordsRefused', 'change', 'copy_steps', 'counts', 'follow', 'hold', 'hold_again',
+           'left_without', 'one', 'revisions', 'since']

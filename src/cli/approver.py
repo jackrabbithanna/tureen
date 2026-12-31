@@ -26,7 +26,8 @@ ASCII letters, never translated (a script's answers and a keyboard without the l
 key), and only those of options the interrupt offers are shown: **y** `allow_once`, **a** `allow_run` (the rest of
 this run), **n** `reject_once`; the limit's **c** `limit_raise` and **f** `limit_finish`; whether a run reads its
 project's instructions file (WP-264), **y** read it and **n** not; whether it reads its project's skills (WP-302), the
-same two, every name the question gives shown; the plan's question of a run that plans first
+same two, every name the question gives shown; whether it goes on with a task of its project's plan that was changed before it began
+(WP-465), the same two, both texts shown; the plan's question of a run that plans first
 (WP-285), **y** approve it, **e** send it back with words, a line of them read next, and **n** stop the run, where
 Enter alone is asked again and the end of input leaves it unanswered (never Stop, nor Approve). The agent's questions
 (`ask_user`, WP-290) are asked one after another, each with its options numbered and the recommended marked: the answer
@@ -124,20 +125,24 @@ LIMIT_RAISE, LIMIT_FINISH = 'limit_raise', 'limit_finish'
 # Whether a run reads its project's instructions file (`agent.instructions.READ`, `SKIP`, WP-264), named here so that
 # a command loads none of the agent: answered as any other question, never a rule.
 READ_INSTRUCTIONS, SKIP_INSTRUCTIONS = 'read_instructions', 'skip_instructions'
+# Whether a run goes on with a task of its project's plan that was changed before it began (`engine.plan_work`; a test holds the two together).
+TASK_GO_ON, TASK_STOP = 'task_go_on', 'task_stop'
 # Whether it is offered its project's skills (`agent.project_skills`, WP-302): that question's member and options, and how
 # long its message is shown, whose names of skills the run has bounded.
 SKILLS_KEY = 'skills'
 READ_SKILLS, SKIP_SKILLS = 'read_skills', 'skip_skills'
 SKILLS_WIDTH = 4000
+# And of the question of a run whose task changed before it began: both texts, of up to 500 characters each, and its two sections.
+TASK_WIDTH = 4000
 # The plan's question of a run that plans first (`agent.plan_first`, WP-285), its member and its options.
 PLAN_KEY = 'planApproval'
 PLAN_APPROVE, PLAN_REVISE, PLAN_STOP = 'plan_approve', 'plan_revise', 'plan_stop'
 # The most characters of an answer in words of the person's own (`agent.ask_user.WORDS_CHARS`).
 WORDS_CHARS = 2000
 KEYS = {ALLOW_ONCE: 'y', ALLOW_RUN: 'a', REJECT_ONCE: 'n', LIMIT_RAISE: 'c', LIMIT_FINISH: 'f', READ_INSTRUCTIONS: 'y',
-        SKIP_INSTRUCTIONS: 'n', READ_SKILLS: 'y', SKIP_SKILLS: 'n', PLAN_APPROVE: 'y', PLAN_REVISE: 'e', PLAN_STOP: 'n'}
+        SKIP_INSTRUCTIONS: 'n', TASK_GO_ON: 'y', TASK_STOP: 'n', READ_SKILLS: 'y', SKIP_SKILLS: 'n', PLAN_APPROVE: 'y', PLAN_REVISE: 'e', PLAN_STOP: 'n'}
 # The options that say no: the answer to Enter alone, to the end of input and to what is never understood.
-SAYS_NO = (REJECT_ONCE, LIMIT_FINISH, SKIP_INSTRUCTIONS, SKIP_SKILLS)
+SAYS_NO = (REJECT_ONCE, LIMIT_FINISH, SKIP_INSTRUCTIONS, SKIP_SKILLS, TASK_STOP)
 # A server's question's keys (`tureen:elicitation`), by action, in the order shown.
 FORM_KEYS = {questions.ACCEPT: 'a', questions.DECLINE: 'd', questions.CANCEL: 'c'}
 # How many times an answer not understood is asked for again.
@@ -411,7 +416,9 @@ def _facts(interrupt) -> dict:
 
 
 def _message_width(interrupt) -> int:
-    """The characters a question's message is shown in: more for the one that names a project's skills."""
+    """The characters a question's message is shown in: more for the one that names a project's skills, and all of a task's two texts."""
+    if ev.asks_to_begin(interrupt):
+        return TASK_WIDTH
     return SKILLS_WIDTH if isinstance(_facts(interrupt).get(SKILLS_KEY), dict) else MESSAGE_WIDTH
 
 
@@ -440,6 +447,10 @@ def _option_words(option: str, facts: dict) -> str:
         return _('yes, read it')
     if option == SKIP_INSTRUCTIONS:
         return _('no, do not read it')
+    if option == TASK_GO_ON:
+        return _('yes, go on with the new words')
+    if option == TASK_STOP:
+        return _('stop the run')
     if option == READ_SKILLS:
         return _('yes, read them')
     if option == SKIP_SKILLS:

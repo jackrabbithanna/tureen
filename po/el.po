@@ -13402,6 +13402,153 @@ msgstr ""
 "Αυτή η συνεδρία δεν ανήκει σε κανένα έργο, οπότε το σχέδιό της δεν μπορεί να "
 "γίνει σχέδιο έργου."
 
+#: src/task_words.py
+#, python-brace-format
+msgid "Task {number} of the plan was taken out."
+msgstr "Η εργασία {number} του σχεδίου αφαιρέθηκε."
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Task {number} of the plan was marked done."
+msgstr "Η εργασία {number} του σχεδίου σημειώθηκε ως ολοκληρωμένη."
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Task {number} of the plan was reworded."
+msgstr "Η εργασία {number} του σχεδίου αναδιατυπώθηκε."
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Task {number} of the plan was given another section."
+msgstr "Στην εργασία {number} του σχεδίου δόθηκε άλλη ενότητα."
+
+#: src/task_words.py
+#, python-brace-format
+msgid "It was: {text}"
+msgstr "Ήταν: {text}"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "It is now: {text}"
+msgstr "Τώρα είναι: {text}"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "It reads: {text}"
+msgstr "Γράφει: {text}"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Its section was: {section}"
+msgstr "Η ενότητά της ήταν: {section}"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Its section is now: {section}"
+msgstr "Η ενότητά της είναι τώρα: {section}"
+
+#: src/task_words.py
+msgid ""
+"This run waited meanwhile and has not begun. Is it to go on with the task "
+"as it is now?"
+msgstr ""
+"Αυτή η εκτέλεση περίμενε στο μεταξύ και δεν έχει ξεκινήσει. Να συνεχίσει "
+"με την εργασία όπως είναι τώρα;"
+
+#: src/task_words.py
+msgid ""
+"This run waited meanwhile, so it did not begin, and no model was asked."
+msgstr ""
+"Αυτή η εκτέλεση περίμενε στο μεταξύ, οπότε δεν ξεκίνησε και δεν ρωτήθηκε "
+"κανένα μοντέλο."
+
+#: src/task_words.py
+msgid "The plan was marked as finished."
+msgstr "Το σχέδιο σημειώθηκε ως τελειωμένο."
+
+#: src/task_words.py
+msgid "You stopped this run before it began, and no model was asked."
+msgstr ""
+"Διακόψατε αυτή την εκτέλεση πριν ξεκινήσει και δεν ρωτήθηκε κανένα "
+"μοντέλο."
+
+#: src/task_words.py
+msgid ""
+"Nobody said whether this run is to go on, so it did not begin, and no "
+"model was asked."
+msgstr ""
+"Κανείς δεν είπε αν αυτή η εκτέλεση θα συνεχίσει, οπότε δεν ξεκίνησε και "
+"δεν ρωτήθηκε κανένα μοντέλο."
+
+#: src/task_words.py
+msgid ""
+"What waits for an answer was asked for before that, so nothing was run "
+"yet. It can be answered in Tureen’s window."
+msgstr ""
+"Αυτό που περιμένει απάντηση ζητήθηκε πριν από αυτό, οπότε δεν εκτελέστηκε "
+"ακόμη τίποτα. Μπορεί να απαντηθεί στο παράθυρο του Tureen."
+
+#: src/engine/plan_work.py
+msgid "Go On with the New Words"
+msgstr "Συνέχεια με τη νέα διατύπωση"
+
+#: src/engine/plan_work.py
+msgid "What this run works on was changed."
+msgstr "Αυτό πάνω στο οποίο εργάζεται αυτή η εκτέλεση άλλαξε."
+
+#: src/widgets/task_question.py
+msgid ""
+"You allowed something the agent asked for before that. Do Not Run tells "
+"the agent that it was not run, with the task as it is now."
+msgstr ""
+"Επιτρέψατε κάτι που ο πράκτορας ζήτησε πριν από αυτό. Το «Να μην "
+"εκτελεστεί» λέει στον πράκτορα ότι δεν εκτελέστηκε, μαζί με την εργασία "
+"όπως είναι τώρα."
+
+#: src/widgets/task_question.py
+msgid "Do Not Run"
+msgstr "Να μην εκτελεστεί"
+
+#: src/widgets/task_question.py
+msgid "Run It All the Same"
+msgstr "Εκτέλεση παρ’ όλα αυτά"
+
+#: src/widgets/task_question.py
+msgid "Run It All the Same?"
+msgstr "Εκτέλεση παρ’ όλα αυτά;"
+
+#: src/cli/approver.py
+msgid "yes, go on with the new words"
+msgstr "ναι, συνέχεια με τη νέα διατύπωση"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"The plan {name} is marked as finished, so no agent takes a task of it."
+msgstr ""
+"Το σχέδιο {name} είναι σημειωμένο ως τελειωμένο, οπότε κανένας πράκτορας "
+"δεν αναλαμβάνει εργασία του."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Another agent is at work on task {number}, in {title}."
+msgstr "Ένας άλλος πράκτορας εργάζεται στην εργασία {number}, στο {title}."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} is marked done."
+msgstr "Η εργασία {number} είναι σημειωμένη ως ολοκληρωμένη."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} was taken out, so nothing was sent."
+msgstr "Η εργασία {number} αφαιρέθηκε, οπότε δεν στάλθηκε τίποτα."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} was changed since, so nothing was sent."
+msgstr "Η εργασία {number} άλλαξε στο μεταξύ, οπότε δεν στάλθηκε τίποτα."
+
 #: src/engine/projects.py
 msgid "There is no such project."
 msgstr "Δεν υπάρχει τέτοιο έργο."

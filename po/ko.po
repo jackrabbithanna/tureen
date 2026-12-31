@@ -13104,6 +13104,140 @@ msgid ""
 "This session is in no project, so its plan cannot become a project plan."
 msgstr "이 세션은 어떤 프로젝트에도 속하지 않아 그 계획을 프로젝트 계획으로 만들 수 없습니다."
 
+#: src/task_words.py
+#, python-brace-format
+msgid "Task {number} of the plan was taken out."
+msgstr "계획의 작업 {number}이(가) 제외되었습니다."
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Task {number} of the plan was marked done."
+msgstr "계획의 작업 {number}이(가) 완료로 표시되었습니다."
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Task {number} of the plan was reworded."
+msgstr "계획의 작업 {number}의 문구가 변경되었습니다."
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Task {number} of the plan was given another section."
+msgstr "계획의 작업 {number}에 다른 섹션이 지정되었습니다."
+
+#: src/task_words.py
+#, python-brace-format
+msgid "It was: {text}"
+msgstr "이전: {text}"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "It is now: {text}"
+msgstr "현재: {text}"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "It reads: {text}"
+msgstr "내용: {text}"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Its section was: {section}"
+msgstr "이전 섹션: {section}"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Its section is now: {section}"
+msgstr "현재 섹션: {section}"
+
+#: src/task_words.py
+msgid ""
+"This run waited meanwhile and has not begun. Is it to go on with the task "
+"as it is now?"
+msgstr "이 실행은 그사이 대기했으며 아직 시작되지 않았습니다. 현재의 작업으로 계속할까요?"
+
+#: src/task_words.py
+msgid ""
+"This run waited meanwhile, so it did not begin, and no model was asked."
+msgstr "이 실행은 그사이 대기하고 있어서 시작되지 않았고, 어떤 모델에도 요청하지 않았습니다."
+
+#: src/task_words.py
+msgid "The plan was marked as finished."
+msgstr "계획이 종료로 표시되었습니다."
+
+#: src/task_words.py
+msgid "You stopped this run before it began, and no model was asked."
+msgstr "이 실행이 시작되기 전에 중지했으며, 어떤 모델에도 요청하지 않았습니다."
+
+#: src/task_words.py
+msgid ""
+"Nobody said whether this run is to go on, so it did not begin, and no "
+"model was asked."
+msgstr "이 실행을 계속할지 아무도 답하지 않아 시작되지 않았고, 어떤 모델에도 요청하지 않았습니다."
+
+#: src/task_words.py
+msgid ""
+"What waits for an answer was asked for before that, so nothing was run "
+"yet. It can be answered in Tureen’s window."
+msgstr "답을 기다리는 것은 그 전에 요청된 것이므로 아직 아무것도 실행되지 않았습니다. Tureen 창에서 답할 수 있습니다."
+
+#: src/engine/plan_work.py
+msgid "Go On with the New Words"
+msgstr "새 문구로 계속"
+
+#: src/engine/plan_work.py
+msgid "What this run works on was changed."
+msgstr "이 실행이 다루는 내용이 변경되었습니다."
+
+#: src/widgets/task_question.py
+msgid ""
+"You allowed something the agent asked for before that. Do Not Run tells "
+"the agent that it was not run, with the task as it is now."
+msgstr ""
+"에이전트가 그 전에 요청한 것을 허용했습니다. ‘실행 안 함’을 선택하면 실행되지 않았다는 사실이 현재의 작업과 함께 에이전트에게 "
+"전달됩니다."
+
+#: src/widgets/task_question.py
+msgid "Do Not Run"
+msgstr "실행 안 함"
+
+#: src/widgets/task_question.py
+msgid "Run It All the Same"
+msgstr "그래도 실행"
+
+#: src/widgets/task_question.py
+msgid "Run It All the Same?"
+msgstr "그래도 실행할까요?"
+
+#: src/cli/approver.py
+msgid "yes, go on with the new words"
+msgstr "예, 새 문구로 계속"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"The plan {name} is marked as finished, so no agent takes a task of it."
+msgstr "계획 {name}은(는) 종료로 표시되어 있어 어떤 에이전트도 그 작업을 맡지 않습니다."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Another agent is at work on task {number}, in {title}."
+msgstr "다른 에이전트가 {title}에서 작업 {number}을(를) 진행하고 있습니다."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} is marked done."
+msgstr "작업 {number}이(가) 완료로 표시되어 있습니다."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} was taken out, so nothing was sent."
+msgstr "작업 {number}이(가) 제외되어 아무것도 전송되지 않았습니다."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} was changed since, so nothing was sent."
+msgstr "그사이 작업 {number}이(가) 변경되어 아무것도 전송되지 않았습니다."
+
 #: src/engine/projects.py
 msgid "There is no such project."
 msgstr "그런 프로젝트가 없습니다."

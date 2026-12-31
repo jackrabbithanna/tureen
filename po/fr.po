@@ -13413,6 +13413,154 @@ msgstr ""
 "Cette session n’est dans aucun projet ; son plan ne peut donc pas devenir un "
 "plan de projet."
 
+#: src/task_words.py
+#, python-brace-format
+msgid "Task {number} of the plan was taken out."
+msgstr "La tâche {number} du plan a été retirée."
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Task {number} of the plan was marked done."
+msgstr "La tâche {number} du plan a été marquée comme faite."
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Task {number} of the plan was reworded."
+msgstr "La tâche {number} du plan a été reformulée."
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Task {number} of the plan was given another section."
+msgstr "La tâche {number} du plan a reçu une autre section."
+
+#: src/task_words.py
+#, python-brace-format
+msgid "It was: {text}"
+msgstr "Avant : {text}"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "It is now: {text}"
+msgstr "Maintenant : {text}"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "It reads: {text}"
+msgstr "Texte : {text}"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Its section was: {section}"
+msgstr "Sa section était : {section}"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Its section is now: {section}"
+msgstr "Sa section est maintenant : {section}"
+
+#: src/task_words.py
+msgid ""
+"This run waited meanwhile and has not begun. Is it to go on with the task "
+"as it is now?"
+msgstr ""
+"Cette exécution a attendu entre-temps et n’a pas commencé. Doit-elle "
+"continuer avec la tâche telle qu’elle est maintenant ?"
+
+#: src/task_words.py
+msgid ""
+"This run waited meanwhile, so it did not begin, and no model was asked."
+msgstr ""
+"Cette exécution a attendu entre-temps ; elle n’a donc pas commencé et "
+"aucun modèle n’a été interrogé."
+
+#: src/task_words.py
+msgid "The plan was marked as finished."
+msgstr "Le plan a été marqué comme terminé."
+
+#: src/task_words.py
+msgid "You stopped this run before it began, and no model was asked."
+msgstr ""
+"Vous avez arrêté cette exécution avant qu’elle ne commence et aucun modèle "
+"n’a été interrogé."
+
+#: src/task_words.py
+msgid ""
+"Nobody said whether this run is to go on, so it did not begin, and no "
+"model was asked."
+msgstr ""
+"Personne n’a dit si cette exécution doit continuer ; elle n’a donc pas "
+"commencé et aucun modèle n’a été interrogé."
+
+#: src/task_words.py
+msgid ""
+"What waits for an answer was asked for before that, so nothing was run "
+"yet. It can be answered in Tureen’s window."
+msgstr ""
+"Ce qui attend une réponse a été demandé avant cela ; rien n’a donc encore "
+"été exécuté. Vous pouvez y répondre dans la fenêtre de Tureen."
+
+#: src/engine/plan_work.py
+msgid "Go On with the New Words"
+msgstr "Continuer avec le nouveau texte"
+
+#: src/engine/plan_work.py
+msgid "What this run works on was changed."
+msgstr "Ce sur quoi travaille cette exécution a été modifié."
+
+#: src/widgets/task_question.py
+msgid ""
+"You allowed something the agent asked for before that. Do Not Run tells "
+"the agent that it was not run, with the task as it is now."
+msgstr ""
+"Vous avez autorisé quelque chose que l’agent avait demandé avant cela. « "
+"Ne pas exécuter » indique à l’agent que cela n’a pas été exécuté, avec la "
+"tâche telle qu’elle est maintenant."
+
+#: src/widgets/task_question.py
+msgid "Do Not Run"
+msgstr "Ne pas exécuter"
+
+#: src/widgets/task_question.py
+msgid "Run It All the Same"
+msgstr "Exécuter quand même"
+
+#: src/widgets/task_question.py
+msgid "Run It All the Same?"
+msgstr "Exécuter quand même ?"
+
+#: src/cli/approver.py
+msgid "yes, go on with the new words"
+msgstr "oui, continuer avec le nouveau texte"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"The plan {name} is marked as finished, so no agent takes a task of it."
+msgstr ""
+"Le plan {name} est marqué comme terminé ; aucun agent n’en prend donc de "
+"tâche."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Another agent is at work on task {number}, in {title}."
+msgstr "Un autre agent travaille sur la tâche {number}, dans {title}."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} is marked done."
+msgstr "La tâche {number} est marquée comme faite."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} was taken out, so nothing was sent."
+msgstr "La tâche {number} a été retirée ; rien n’a donc été envoyé."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} was changed since, so nothing was sent."
+msgstr ""
+"La tâche {number} a été modifiée entre-temps ; rien n’a donc été envoyé."
+
 #: src/engine/projects.py
 msgid "There is no such project."
 msgstr "Ce projet n’existe pas."

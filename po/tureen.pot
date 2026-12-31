@@ -6566,6 +6566,138 @@ msgid ""
 "This session is in no project, so its plan cannot become a project plan."
 msgstr ""
 
+#: src/task_words.py
+#, python-brace-format
+msgid "Task {number} of the plan was taken out."
+msgstr ""
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Task {number} of the plan was marked done."
+msgstr ""
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Task {number} of the plan was reworded."
+msgstr ""
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Task {number} of the plan was given another section."
+msgstr ""
+
+#: src/task_words.py
+#, python-brace-format
+msgid "It was: {text}"
+msgstr ""
+
+#: src/task_words.py
+#, python-brace-format
+msgid "It is now: {text}"
+msgstr ""
+
+#: src/task_words.py
+#, python-brace-format
+msgid "It reads: {text}"
+msgstr ""
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Its section was: {section}"
+msgstr ""
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Its section is now: {section}"
+msgstr ""
+
+#: src/task_words.py
+msgid ""
+"This run waited meanwhile and has not begun. Is it to go on with the task "
+"as it is now?"
+msgstr ""
+
+#: src/task_words.py
+msgid ""
+"This run waited meanwhile, so it did not begin, and no model was asked."
+msgstr ""
+
+#: src/task_words.py
+msgid "The plan was marked as finished."
+msgstr ""
+
+#: src/task_words.py
+msgid "You stopped this run before it began, and no model was asked."
+msgstr ""
+
+#: src/task_words.py
+msgid ""
+"Nobody said whether this run is to go on, so it did not begin, and no "
+"model was asked."
+msgstr ""
+
+#: src/task_words.py
+msgid ""
+"What waits for an answer was asked for before that, so nothing was run "
+"yet. It can be answered in Tureen’s window."
+msgstr ""
+
+#: src/engine/plan_work.py
+msgid "Go On with the New Words"
+msgstr ""
+
+#: src/engine/plan_work.py
+msgid "What this run works on was changed."
+msgstr ""
+
+#: src/widgets/task_question.py
+msgid ""
+"You allowed something the agent asked for before that. Do Not Run tells "
+"the agent that it was not run, with the task as it is now."
+msgstr ""
+
+#: src/widgets/task_question.py
+msgid "Do Not Run"
+msgstr ""
+
+#: src/widgets/task_question.py
+msgid "Run It All the Same"
+msgstr ""
+
+#: src/widgets/task_question.py
+msgid "Run It All the Same?"
+msgstr ""
+
+#: src/cli/approver.py
+msgid "yes, go on with the new words"
+msgstr ""
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"The plan {name} is marked as finished, so no agent takes a task of it."
+msgstr ""
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Another agent is at work on task {number}, in {title}."
+msgstr ""
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} is marked done."
+msgstr ""
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} was taken out, so nothing was sent."
+msgstr ""
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} was changed since, so nothing was sent."
+msgstr ""
+
 #: src/engine/projects.py
 msgid "There is no such project."
 msgstr ""

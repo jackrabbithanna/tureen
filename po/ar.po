@@ -13436,6 +13436,144 @@ msgid ""
 "This session is in no project, so its plan cannot become a project plan."
 msgstr "هذه الجلسة ليست في أي مشروع، لذا لا يمكن أن تصبح خطتها خطة مشروع."
 
+#: src/task_words.py
+#, python-brace-format
+msgid "Task {number} of the plan was taken out."
+msgstr "أُخرجت المهمة {number} من الخطة."
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Task {number} of the plan was marked done."
+msgstr "وُضعت على المهمة {number} في الخطة علامة الإنجاز."
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Task {number} of the plan was reworded."
+msgstr "أُعيدت صياغة المهمة {number} في الخطة."
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Task {number} of the plan was given another section."
+msgstr "أُعطيت المهمة {number} في الخطة قسمًا آخر."
+
+#: src/task_words.py
+#, python-brace-format
+msgid "It was: {text}"
+msgstr "كانت: {text}"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "It is now: {text}"
+msgstr "أصبحت: {text}"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "It reads: {text}"
+msgstr "نصها: {text}"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Its section was: {section}"
+msgstr "كان قسمها: {section}"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Its section is now: {section}"
+msgstr "قسمها الآن: {section}"
+
+#: src/task_words.py
+msgid ""
+"This run waited meanwhile and has not begun. Is it to go on with the task "
+"as it is now?"
+msgstr ""
+"كان هذا التشغيل ينتظر في هذه الأثناء ولم يبدأ. هل يواصل بالمهمة كما هي "
+"الآن؟"
+
+#: src/task_words.py
+msgid ""
+"This run waited meanwhile, so it did not begin, and no model was asked."
+msgstr "كان هذا التشغيل ينتظر في هذه الأثناء، لذا لم يبدأ ولم يُسأل أي نموذج."
+
+#: src/task_words.py
+msgid "The plan was marked as finished."
+msgstr "وُضعت على الخطة علامة الانتهاء."
+
+#: src/task_words.py
+msgid "You stopped this run before it began, and no model was asked."
+msgstr "أوقفت هذا التشغيل قبل أن يبدأ، ولم يُسأل أي نموذج."
+
+#: src/task_words.py
+msgid ""
+"Nobody said whether this run is to go on, so it did not begin, and no "
+"model was asked."
+msgstr "لم يقل أحد هل يواصل هذا التشغيل، لذا لم يبدأ ولم يُسأل أي نموذج."
+
+#: src/task_words.py
+msgid ""
+"What waits for an answer was asked for before that, so nothing was run "
+"yet. It can be answered in Tureen’s window."
+msgstr ""
+"ما ينتظر الإجابة طُلب قبل ذلك، لذا لم يُشغَّل شيء بعد. يمكن الإجابة عنه في "
+"نافذة Tureen."
+
+#: src/engine/plan_work.py
+msgid "Go On with the New Words"
+msgstr "المواصلة بالنص الجديد"
+
+#: src/engine/plan_work.py
+msgid "What this run works on was changed."
+msgstr "تغيّر ما يعمل عليه هذا التشغيل."
+
+#: src/widgets/task_question.py
+msgid ""
+"You allowed something the agent asked for before that. Do Not Run tells "
+"the agent that it was not run, with the task as it is now."
+msgstr ""
+"سمحت بشيء طلبه الوكيل قبل ذلك. «عدم التشغيل» يخبر الوكيل بأنه لم يُشغَّل، "
+"مع المهمة كما هي الآن."
+
+#: src/widgets/task_question.py
+msgid "Do Not Run"
+msgstr "عدم التشغيل"
+
+#: src/widgets/task_question.py
+msgid "Run It All the Same"
+msgstr "التشغيل على أي حال"
+
+#: src/widgets/task_question.py
+msgid "Run It All the Same?"
+msgstr "التشغيل على أي حال؟"
+
+#: src/cli/approver.py
+msgid "yes, go on with the new words"
+msgstr "نعم، المواصلة بالنص الجديد"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"The plan {name} is marked as finished, so no agent takes a task of it."
+msgstr "على الخطة {name} علامة الانتهاء، لذا لا يأخذ أي وكيل مهمة منها."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Another agent is at work on task {number}, in {title}."
+msgstr "يعمل وكيل آخر على المهمة {number}، في {title}."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} is marked done."
+msgstr "على المهمة {number} علامة الإنجاز."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} was taken out, so nothing was sent."
+msgstr "أُخرجت المهمة {number}، لذا لم يُرسل شيء."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} was changed since, so nothing was sent."
+msgstr "تغيّرت المهمة {number} منذ ذلك الحين، لذا لم يُرسل شيء."
+
 #: src/engine/projects.py
 msgid "There is no such project."
 msgstr "لا يوجد مشروع كهذا."

@@ -104,7 +104,8 @@ from ..engine import names
 from ..engine import records as rec
 from ..engine.client import HOLD_SECONDS, CallTimedOut
 from ..engine.connection import ConnectionClosed
-from ..engine.errors import EngineError, ProjectModelsError, TaskGenerationMismatchError, TaskNotCancelableError, TaskNotFoundError
+from ..engine.errors import (EngineError, ProjectModelsError, ProjectTaskChangedError, TaskGenerationMismatchError, TaskNotCancelableError,
+                             TaskNotFoundError)
 from ..engine.feed import STOPPED, UNCLOSED
 from ..engine.reader import Follower, RunReader
 from . import chatgpt, statuses
@@ -1591,7 +1592,7 @@ class Runner:
                     return  # another answer came first
             except ConnectionClosed:
                 return  # the service went, which the follower says
-            except ProjectModelsError as error:
+            except (ProjectModelsError, ProjectTaskChangedError) as error:
                 self.printer.say(str(error))  # what changed, and that the window asks: a command says no yes
                 self._wait_for_window(asked)
                 return

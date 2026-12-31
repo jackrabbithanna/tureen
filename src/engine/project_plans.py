@@ -21,11 +21,12 @@ from typing import Any, Callable, List, Optional
 
 from ..agent import plan as steps
 from ..agent.plan import cleaned
+from ..hidden_text import visible_line
 from ..plan_sections import FOUND, Sections
 from ..project_plan_store import MOST_PLANS, PERSON, NoProject, NothingToCopy, PlanBusy, TooManyPlans, VersionEmpty, VersionGone
-from ..project_store import PlanGone, ProjectError, ProjectGone
-from ..project_task_store import (DONE, IN_PROGRESS, MOST_TASKS, PENDING, BadChange, TaskChanged, TaskGone, TaskMarked, TaskOut, TooManyTasks,
-                                  WordsRefused)
+from ..project_store import NoPlan, NotForTask, PlanFinished, PlanGone, ProjectError, ProjectGone, Work
+from ..project_task_store import (DONE, IN_PROGRESS, MOST_TASKS, PENDING, BadChange, TaskChanged, TaskDone, TaskGone, TaskHeld, TaskMarked, TaskOut,
+                                  TooManyTasks, WordsRefused)
 from ..run_store import MOST_DOCUMENT_BYTES, DocumentTooLarge, SessionGone
 from ..store_common import NameTaken
 from . import own
@@ -36,6 +37,11 @@ from .projects import check_words, refused as project_refused, unfinished_runs
 
 # What a step's status of a session's plan is as a task's.
 STATUS = {steps.PENDING: PENDING, steps.IN_PROGRESS: IN_PROGRESS, steps.COMPLETED: DONE}
+
+
+def work_given(value: Optional[dict]) -> Work:
+    """What the work on a plan is for as a call gives it (`planWork`), null being the plan as a whole."""
+    return Work(value['for'], value.get('task')) if value else Work()
 
 
 class NewerVersion(Exception):
@@ -98,6 +104,19 @@ def _task_refused(exc: Exception) -> Optional[EngineError]:
         return invalid(str(exc), ('changes',))
     if isinstance(exc, TaskGone):
         return ProjectPlanRefusedError(_('This plan has no task {number}.').format(number=exc.number), {'reason': 'taskGone', 'number': exc.number})
+    if isinstance(exc, NotForTask):
+        return invalid("planWork: only an agent's session works on one task of a plan", ('planWork',))
+    if isinstance(exc, NoPlan):
+        return invalid('planWork: there is no plan to work on', ('planWork',))
+    if isinstance(exc, PlanFinished):
+        return ProjectPlanRefusedError(_('The plan {name} is marked as finished, so no agent takes a task of it.').format(name=exc.name),
+                                       {'reason': 'finished', 'id': exc.id, 'name': exc.name})
+    if isinstance(exc, TaskHeld):
+        holder = exc.task['holder']
+        return ProjectPlanRefusedError(_('Another agent is at work on task {number}, in {title}.').format(number=exc.task['number'], title=visible_line(holder['title'])),
+                                       {'reason': 'taskHeld', 'task': task_row(exc.task)})
+    if isinstance(exc, TaskDone):
+        return ProjectPlanRefusedError(_('Task {number} is marked done.').format(number=exc.task['number']), {'reason': 'taskDone', 'task': task_row(exc.task)})
     if isinstance(exc, (TaskChanged, TaskOut, TaskMarked)):
         number, out = exc.task['number'], exc.task['out_at'] is not None
         words, reason = (
@@ -115,6 +134,20 @@ def _task_refused(exc: Exception) -> Optional[EngineError]:
         return ProjectPlanRefusedError(words.format(size=exc.size, most=exc.most), {
             'field': exc.field, 'reason': 'long' if exc.size else 'empty', 'number': exc.number, 'size': exc.size, 'most': exc.most})
     return None
+
+
+def not_started(exc: Exception) -> EngineError:
+    """What the store refused of a run that was to be made, which is not: `refused`, but in words that say nothing was sent, with both texts where the task was reworded
+    since what the message was written for (`data.was`, null where that is not known, and `data.task`)."""
+    if isinstance(exc, TaskOut):
+        found = ProjectPlanRefusedError(_('Task {number} was taken out, so nothing was sent.').format(number=exc.task['number']),
+                                        {'reason': 'taskOut', 'task': task_row(exc.task)})
+    elif isinstance(exc, TaskChanged):
+        found = ProjectPlanRefusedError(_('Task {number} was changed since, so nothing was sent.').format(number=exc.task['number']),
+                                        {'reason': 'taskChanged', 'task': task_row(exc.task)})
+    else:
+        return refused(exc)
+    return ProjectPlanRefusedError(found.message, {**found.data, 'was': exc.was})
 
 
 def refused(exc: Exception) -> EngineError:

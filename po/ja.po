@@ -13101,6 +13101,139 @@ msgid ""
 "This session is in no project, so its plan cannot become a project plan."
 msgstr "このセッションはどのプロジェクトにも属していないため、その計画をプロジェクト計画にすることはできません。"
 
+#: src/task_words.py
+#, python-brace-format
+msgid "Task {number} of the plan was taken out."
+msgstr "計画のタスク {number} が取り除かれました。"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Task {number} of the plan was marked done."
+msgstr "計画のタスク {number} が完了とされました。"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Task {number} of the plan was reworded."
+msgstr "計画のタスク {number} の文面が変更されました。"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Task {number} of the plan was given another section."
+msgstr "計画のタスク {number} に別のセクションが割り当てられました。"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "It was: {text}"
+msgstr "変更前: {text}"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "It is now: {text}"
+msgstr "現在: {text}"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "It reads: {text}"
+msgstr "文面: {text}"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Its section was: {section}"
+msgstr "変更前のセクション: {section}"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Its section is now: {section}"
+msgstr "現在のセクション: {section}"
+
+#: src/task_words.py
+msgid ""
+"This run waited meanwhile and has not begun. Is it to go on with the task "
+"as it is now?"
+msgstr "この実行はその間待機しており、まだ始まっていません。現在のタスクのまま続けますか？"
+
+#: src/task_words.py
+msgid ""
+"This run waited meanwhile, so it did not begin, and no model was asked."
+msgstr "この実行はその間待機していたため始まらず、どのモデルにも問い合わせていません。"
+
+#: src/task_words.py
+msgid "The plan was marked as finished."
+msgstr "計画が終了とされました。"
+
+#: src/task_words.py
+msgid "You stopped this run before it began, and no model was asked."
+msgstr "この実行は始まる前にあなたが停止したため、どのモデルにも問い合わせていません。"
+
+#: src/task_words.py
+msgid ""
+"Nobody said whether this run is to go on, so it did not begin, and no "
+"model was asked."
+msgstr "この実行を続けるかどうかの回答がなかったため始まらず、どのモデルにも問い合わせていません。"
+
+#: src/task_words.py
+msgid ""
+"What waits for an answer was asked for before that, so nothing was run "
+"yet. It can be answered in Tureen’s window."
+msgstr "回答を待っているものはそれより前に求められたため、まだ何も実行されていません。Tureen のウィンドウで回答できます。"
+
+#: src/engine/plan_work.py
+msgid "Go On with the New Words"
+msgstr "新しい文面で続ける"
+
+#: src/engine/plan_work.py
+msgid "What this run works on was changed."
+msgstr "この実行が取り組んでいる内容が変更されました。"
+
+#: src/widgets/task_question.py
+msgid ""
+"You allowed something the agent asked for before that. Do Not Run tells "
+"the agent that it was not run, with the task as it is now."
+msgstr ""
+"エージェントがそれより前に求めたことを許可しました。「実行しない」を選ぶと、実行されなかったことが現在のタスクとともにエージェントに伝えられます。"
+
+#: src/widgets/task_question.py
+msgid "Do Not Run"
+msgstr "実行しない"
+
+#: src/widgets/task_question.py
+msgid "Run It All the Same"
+msgstr "それでも実行"
+
+#: src/widgets/task_question.py
+msgid "Run It All the Same?"
+msgstr "それでも実行しますか？"
+
+#: src/cli/approver.py
+msgid "yes, go on with the new words"
+msgstr "はい、新しい文面で続けます"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"The plan {name} is marked as finished, so no agent takes a task of it."
+msgstr "計画 {name} は終了とされているため、どのエージェントもそのタスクを引き受けません。"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Another agent is at work on task {number}, in {title}."
+msgstr "別のエージェントが {title} でタスク {number} に取り組んでいます。"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} is marked done."
+msgstr "タスク {number} は完了とされています。"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} was taken out, so nothing was sent."
+msgstr "タスク {number} は取り除かれているため、何も送信されませんでした。"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} was changed since, so nothing was sent."
+msgstr "その後タスク {number} が変更されたため、何も送信されませんでした。"
+
 #: src/engine/projects.py
 msgid "There is no such project."
 msgstr "そのようなプロジェクトはありません。"

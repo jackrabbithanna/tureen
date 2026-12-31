@@ -13305,6 +13305,150 @@ msgstr ""
 "यह सत्र किसी प्रोजेक्ट में नहीं है, इसलिए इसकी योजना प्रोजेक्ट योजना नहीं बन "
 "सकती।"
 
+#: src/task_words.py
+#, python-brace-format
+msgid "Task {number} of the plan was taken out."
+msgstr "योजना का कार्य {number} निकाल दिया गया।"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Task {number} of the plan was marked done."
+msgstr "योजना के कार्य {number} पर पूरा हुआ का चिह्न लगाया गया।"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Task {number} of the plan was reworded."
+msgstr "योजना के कार्य {number} के शब्द बदले गए।"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Task {number} of the plan was given another section."
+msgstr "योजना के कार्य {number} को दूसरा अनुभाग दिया गया।"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "It was: {text}"
+msgstr "पहले था: {text}"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "It is now: {text}"
+msgstr "अब है: {text}"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "It reads: {text}"
+msgstr "इसका पाठ: {text}"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Its section was: {section}"
+msgstr "इसका अनुभाग था: {section}"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Its section is now: {section}"
+msgstr "इसका अनुभाग अब है: {section}"
+
+#: src/task_words.py
+msgid ""
+"This run waited meanwhile and has not begun. Is it to go on with the task "
+"as it is now?"
+msgstr ""
+"इस बीच यह रन प्रतीक्षा कर रहा था और शुरू नहीं हुआ है। क्या यह कार्य के अभी "
+"के रूप के साथ आगे बढ़े?"
+
+#: src/task_words.py
+msgid ""
+"This run waited meanwhile, so it did not begin, and no model was asked."
+msgstr ""
+"इस बीच यह रन प्रतीक्षा कर रहा था, इसलिए यह शुरू नहीं हुआ और किसी मॉडल से "
+"नहीं पूछा गया।"
+
+#: src/task_words.py
+msgid "The plan was marked as finished."
+msgstr "योजना पर समाप्त का चिह्न लगाया गया।"
+
+#: src/task_words.py
+msgid "You stopped this run before it began, and no model was asked."
+msgstr ""
+"आपने इस रन को शुरू होने से पहले रोक दिया और किसी मॉडल से नहीं पूछा गया।"
+
+#: src/task_words.py
+msgid ""
+"Nobody said whether this run is to go on, so it did not begin, and no "
+"model was asked."
+msgstr ""
+"किसी ने नहीं बताया कि यह रन आगे बढ़े या नहीं, इसलिए यह शुरू नहीं हुआ और "
+"किसी मॉडल से नहीं पूछा गया।"
+
+#: src/task_words.py
+msgid ""
+"What waits for an answer was asked for before that, so nothing was run "
+"yet. It can be answered in Tureen’s window."
+msgstr ""
+"जो उत्तर की प्रतीक्षा में है वह इससे पहले माँगा गया था, इसलिए अभी तक कुछ "
+"नहीं चलाया गया। इसका उत्तर Tureen की विंडो में दिया जा सकता है।"
+
+#: src/engine/plan_work.py
+msgid "Go On with the New Words"
+msgstr "नए शब्दों के साथ आगे बढ़ें"
+
+#: src/engine/plan_work.py
+msgid "What this run works on was changed."
+msgstr "जिस पर यह रन काम करता है वह बदला गया।"
+
+#: src/widgets/task_question.py
+msgid ""
+"You allowed something the agent asked for before that. Do Not Run tells "
+"the agent that it was not run, with the task as it is now."
+msgstr ""
+"आपने उस चीज़ की अनुमति दी जो एजेंट ने इससे पहले माँगी थी। “न चलाएँ” एजेंट "
+"को बताता है कि इसे नहीं चलाया गया, साथ में कार्य का अभी का रूप।"
+
+#: src/widgets/task_question.py
+msgid "Do Not Run"
+msgstr "न चलाएँ"
+
+#: src/widgets/task_question.py
+msgid "Run It All the Same"
+msgstr "फिर भी चलाएँ"
+
+#: src/widgets/task_question.py
+msgid "Run It All the Same?"
+msgstr "फिर भी चलाएँ?"
+
+#: src/cli/approver.py
+msgid "yes, go on with the new words"
+msgstr "हाँ, नए शब्दों के साथ आगे बढ़ें"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"The plan {name} is marked as finished, so no agent takes a task of it."
+msgstr ""
+"योजना {name} पर समाप्त का चिह्न है, इसलिए कोई एजेंट इसका कार्य नहीं लेता।"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Another agent is at work on task {number}, in {title}."
+msgstr "दूसरा एजेंट कार्य {number} पर काम कर रहा है, {title} में।"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} is marked done."
+msgstr "कार्य {number} पर पूरा हुआ का चिह्न है।"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} was taken out, so nothing was sent."
+msgstr "कार्य {number} निकाल दिया गया है, इसलिए कुछ भी भेजा नहीं गया।"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} was changed since, so nothing was sent."
+msgstr "इस बीच कार्य {number} बदला गया, इसलिए कुछ भी भेजा नहीं गया।"
+
 #: src/engine/projects.py
 msgid "There is no such project."
 msgstr "ऐसा कोई प्रोजेक्ट नहीं है।"

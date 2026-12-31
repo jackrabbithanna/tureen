@@ -13084,6 +13084,138 @@ msgid ""
 "This session is in no project, so its plan cannot become a project plan."
 msgstr "此会话不在任何项目中，因此其计划无法成为项目计划。"
 
+#: src/task_words.py
+#, python-brace-format
+msgid "Task {number} of the plan was taken out."
+msgstr "计划的任务 {number} 已被移出。"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Task {number} of the plan was marked done."
+msgstr "计划的任务 {number} 已被标记为完成。"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Task {number} of the plan was reworded."
+msgstr "计划的任务 {number} 已被改写。"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Task {number} of the plan was given another section."
+msgstr "计划的任务 {number} 已改为另一个章节。"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "It was: {text}"
+msgstr "原为：{text}"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "It is now: {text}"
+msgstr "现为：{text}"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "It reads: {text}"
+msgstr "内容：{text}"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Its section was: {section}"
+msgstr "原章节：{section}"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Its section is now: {section}"
+msgstr "现章节：{section}"
+
+#: src/task_words.py
+msgid ""
+"This run waited meanwhile and has not begun. Is it to go on with the task "
+"as it is now?"
+msgstr "此运行在此期间一直在等待，尚未开始。是否按任务现在的内容继续？"
+
+#: src/task_words.py
+msgid ""
+"This run waited meanwhile, so it did not begin, and no model was asked."
+msgstr "此运行在此期间一直在等待，因此没有开始，也没有询问任何模型。"
+
+#: src/task_words.py
+msgid "The plan was marked as finished."
+msgstr "计划已被标记为已结束。"
+
+#: src/task_words.py
+msgid "You stopped this run before it began, and no model was asked."
+msgstr "您在此运行开始之前将其停止，没有询问任何模型。"
+
+#: src/task_words.py
+msgid ""
+"Nobody said whether this run is to go on, so it did not begin, and no "
+"model was asked."
+msgstr "没有人说明此运行是否继续，因此没有开始，也没有询问任何模型。"
+
+#: src/task_words.py
+msgid ""
+"What waits for an answer was asked for before that, so nothing was run "
+"yet. It can be answered in Tureen’s window."
+msgstr "等待回答的内容是在此之前请求的，因此尚未运行任何内容。可以在 Tureen 的窗口中回答。"
+
+#: src/engine/plan_work.py
+msgid "Go On with the New Words"
+msgstr "按新内容继续"
+
+#: src/engine/plan_work.py
+msgid "What this run works on was changed."
+msgstr "此运行所处理的内容已被更改。"
+
+#: src/widgets/task_question.py
+msgid ""
+"You allowed something the agent asked for before that. Do Not Run tells "
+"the agent that it was not run, with the task as it is now."
+msgstr "您允许了智能体在此之前请求的操作。“不运行”会告诉智能体该操作未运行，并附上任务现在的内容。"
+
+#: src/widgets/task_question.py
+msgid "Do Not Run"
+msgstr "不运行"
+
+#: src/widgets/task_question.py
+msgid "Run It All the Same"
+msgstr "仍然运行"
+
+#: src/widgets/task_question.py
+msgid "Run It All the Same?"
+msgstr "仍然运行吗？"
+
+#: src/cli/approver.py
+msgid "yes, go on with the new words"
+msgstr "是，按新内容继续"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"The plan {name} is marked as finished, so no agent takes a task of it."
+msgstr "计划 {name} 已标记为已结束，因此没有智能体会承担其中的任务。"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Another agent is at work on task {number}, in {title}."
+msgstr "另一个智能体正在处理任务 {number}，位于 {title}。"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} is marked done."
+msgstr "任务 {number} 已标记为完成。"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} was taken out, so nothing was sent."
+msgstr "任务 {number} 已被移出，因此未发送任何内容。"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} was changed since, so nothing was sent."
+msgstr "此后任务 {number} 已被更改，因此未发送任何内容。"
+
 #: src/engine/projects.py
 msgid "There is no such project."
 msgstr "没有这样的项目。"

@@ -211,7 +211,8 @@ NOT_MIRRORED = {
     'recipe_store': 'A view never opens the store.',
     'agent_store': 'A view never opens the store.',
     'project_store': 'A view never opens the store.', 'project_plan_store': 'A view never opens the store.',
-    'project_task_store': 'A view never opens the store.',
+    'project_task_store': 'A view never opens the store.', 'plan_work_store': 'A view never opens the store.',
+    'plan_work_changed': "The engine's own, as a run takes tasks of a project's plan, begins and ends; a client hears of it as one that changed.",
     'asking': 'What is asked of a project’s models is decided in the engine, and a client has it as an error.',
     'skill_store': 'A view never opens the store.',
     'server_store': 'A view never opens the store.',
@@ -283,6 +284,8 @@ NOT_TAKEN = {
     ('update_session', 'caller'): "The server's, who asks: a session's settings are a window's to change, or a "
                                   "command's for a command's session; a client is the caller its connection is.",
     ('save_draft', 'caller'): "The server's, who asks: which plan a draft works on is a window's to say.",
+    ('session_context', 'caller'): "The server's, who asks: a program an agent started is told nothing a result says of a "
+                                   "task of a project's plan.",
     ('clear_role', 'caller'): 'The same.',
     ('set_allowed_models', 'caller'): 'The same.',
     ('check_recipe', 'caller'): "The server's, who asks: a recipe is checked for the profile its run would have from "

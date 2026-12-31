@@ -942,7 +942,8 @@ class SessionSettingsTests(Fixture):
         self.assertTrue(runs.set_session_settings('good', overrides(limits__max_turns=3)))
         self.assertEqual(runs.get_session('good'), dict(id='good', kind='chat', title='Kept', is_pinned=0, origin='window',
                                                         settings={'overrides': {'limits.max_turns': 3}}, created_at=1.0, updated_at=1.0,
-                                                        plan_approval=None, project_id=None, seen_at=None, plan_id=None, plan_sent='automatic'))
+                                                        plan_approval=None, project_id=None, seen_at=None, plan_id=None, plan_sent='automatic',
+                                                        plan_purpose='plan', plan_task=None))
         self.assertFalse(runs.set_session_settings('missing', {}))
 
 

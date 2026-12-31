@@ -13397,6 +13397,151 @@ msgstr ""
 "Цей сеанс не належить до жодного проєкту, тож його план не може стати планом "
 "проєкту."
 
+#: src/task_words.py
+#, python-brace-format
+msgid "Task {number} of the plan was taken out."
+msgstr "Завдання {number} плану вилучено."
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Task {number} of the plan was marked done."
+msgstr "Завдання {number} плану позначено як виконане."
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Task {number} of the plan was reworded."
+msgstr "Завдання {number} плану переформульовано."
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Task {number} of the plan was given another section."
+msgstr "Завданню {number} плану надано інший розділ."
+
+#: src/task_words.py
+#, python-brace-format
+msgid "It was: {text}"
+msgstr "Було: {text}"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "It is now: {text}"
+msgstr "Тепер: {text}"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "It reads: {text}"
+msgstr "Текст: {text}"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Its section was: {section}"
+msgstr "Його розділ був: {section}"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Its section is now: {section}"
+msgstr "Його розділ тепер: {section}"
+
+#: src/task_words.py
+msgid ""
+"This run waited meanwhile and has not begun. Is it to go on with the task "
+"as it is now?"
+msgstr ""
+"Цей запуск тим часом чекав і не почався. Чи має він продовжити із "
+"завданням у теперішньому вигляді?"
+
+#: src/task_words.py
+msgid ""
+"This run waited meanwhile, so it did not begin, and no model was asked."
+msgstr ""
+"Цей запуск тим часом чекав, тож він не почався, і жодну модель не було "
+"запитано."
+
+#: src/task_words.py
+msgid "The plan was marked as finished."
+msgstr "План позначено як завершений."
+
+#: src/task_words.py
+msgid "You stopped this run before it began, and no model was asked."
+msgstr ""
+"Ви зупинили цей запуск до його початку, і жодну модель не було запитано."
+
+#: src/task_words.py
+msgid ""
+"Nobody said whether this run is to go on, so it did not begin, and no "
+"model was asked."
+msgstr ""
+"Ніхто не сказав, чи має цей запуск продовжитися, тож він не почався, і "
+"жодну модель не було запитано."
+
+#: src/task_words.py
+msgid ""
+"What waits for an answer was asked for before that, so nothing was run "
+"yet. It can be answered in Tureen’s window."
+msgstr ""
+"Те, що чекає на відповідь, було запитано до цього, тож ще нічого не "
+"виконано. Відповісти можна у вікні Tureen."
+
+#: src/engine/plan_work.py
+msgid "Go On with the New Words"
+msgstr "Продовжити з новим текстом"
+
+#: src/engine/plan_work.py
+msgid "What this run works on was changed."
+msgstr "Те, над чим працює цей запуск, змінено."
+
+#: src/widgets/task_question.py
+msgid ""
+"You allowed something the agent asked for before that. Do Not Run tells "
+"the agent that it was not run, with the task as it is now."
+msgstr ""
+"Ви дозволили те, про що агент просив до цього. «Не виконувати» повідомляє "
+"агенту, що це не виконано, разом із завданням у теперішньому вигляді."
+
+#: src/widgets/task_question.py
+msgid "Do Not Run"
+msgstr "Не виконувати"
+
+#: src/widgets/task_question.py
+msgid "Run It All the Same"
+msgstr "Усе одно виконати"
+
+#: src/widgets/task_question.py
+msgid "Run It All the Same?"
+msgstr "Усе одно виконати?"
+
+#: src/cli/approver.py
+msgid "yes, go on with the new words"
+msgstr "так, продовжити з новим текстом"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"The plan {name} is marked as finished, so no agent takes a task of it."
+msgstr ""
+"План {name} позначено як завершений, тож жоден агент не бере з нього "
+"завдань."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Another agent is at work on task {number}, in {title}."
+msgstr "Інший агент працює над завданням {number}, у {title}."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} is marked done."
+msgstr "Завдання {number} позначено як виконане."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} was taken out, so nothing was sent."
+msgstr "Завдання {number} вилучено, тож нічого не надіслано."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} was changed since, so nothing was sent."
+msgstr "Відтоді завдання {number} змінено, тож нічого не надіслано."
+
 #: src/engine/projects.py
 msgid "There is no such project."
 msgstr "Такого проєкту немає."

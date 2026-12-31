@@ -12,6 +12,8 @@ from .schema import InvalidEvent, SchemaViolation, validate, validate_event
 PROTOCOL_VERSION = '1.0'
 # Tureen's key in AG-UI `metadata` and `forwardedProps`: the app id.
 TUREEN = 'io.github.jackrabbithanna.Tureen'
+# Under it: what an event says of a task of a project's plan (`engine.plan_work`), which a program an agent started is not given.
+PLAN_TASK = 'planTask'
 
 RUN_STARTED, RUN_FINISHED, RUN_ERROR = 'RUN_STARTED', 'RUN_FINISHED', 'RUN_ERROR'
 STEP_STARTED, STEP_FINISHED = 'STEP_STARTED', 'STEP_FINISHED'
@@ -451,6 +453,17 @@ def uncovered(entries: Iterable[dict], interrupts: Iterable[dict]):
     asked = [item['id'] for item in interrupts]
     named = [entry['interruptId'] for entry in entries]
     return [i for i in asked if i not in named], [i for i in named if i not in asked]
+
+
+def plan_task(item: dict) -> Any:
+    """What an interrupt, an answer or an ending holds under `PLAN_TASK`; None for nothing."""
+    return ((item.get('metadata') or {}).get(TUREEN) or {}).get(PLAN_TASK)
+
+
+def asks_to_begin(item: dict) -> bool:
+    """Whether an interrupt is the question of a run whose task changed while it waited in the queue (`engine.plan_work`)."""
+    found = plan_task(item)
+    return isinstance(found, dict) and found.get('begins') is True
 
 
 # Tureen's own figures.

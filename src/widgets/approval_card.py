@@ -895,7 +895,7 @@ class ApprovalRow(tl.InterruptRow):
         super().draw(fields)
         waiting = fields.get('state') == rd.OPEN and not fields.get('ended')
         options = fields.get('options') or []
-        answers = self.buttons[:-1] if waiting else []  # the last is Stop, always to be pressed
+        answers = self.buttons[:len(options) or -1] if waiting else []  # after them is Stop, always to be pressed
         for index, button in enumerate(answers):
             button.set_sensitive(bool(said.get('ready')))
             option = options[index] if index < len(options) else None

@@ -30,7 +30,7 @@ import uuid
 from typing import Any, Callable, Iterable, List, Optional
 
 from .plan_sections import links
-from .project_store import AUTOMATIC, PlanFinished, PlanGone, ProjectError, VersionGone, check_open, unfinished
+from .project_store import AUTOMATIC, PlanFinished, PlanGone, ProjectError, VersionGone, Work, check_open, unfinished
 from .project_task_store import AGENT, COPIED, HOLDS, PERSON, Who, copy_steps, counts, left_without, revisions, since
 from .run_store import MOST_DOCUMENT_BYTES, MOST_DOCUMENT_VERSIONS, DocumentTooLarge, SessionGone
 from .store_common import NameTaken, Repository
@@ -327,7 +327,7 @@ class ProjectPlanDatabase(Repository):
             if document is not None:
                 self._write(conn, plan_id, lambda _newest: document['text'], COPIED, session_id, document['run_id'], False, None, (), at)
             copy_steps(conn, plan_id, steps, Who(COPIED, session_id, None, at))
-            conn.execute('UPDATE sessions SET plan_id=?, plan_sent=? WHERE id=?', (plan_id, AUTOMATIC, session_id))
+            conn.execute('UPDATE sessions SET plan_id=?, plan_sent=?, plan_purpose=?, plan_task=? WHERE id=?', (plan_id, AUTOMATIC, *Work(), session_id))
             conn.commit()
         return plan_id, session['plan_id']
 

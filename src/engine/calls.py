@@ -18,6 +18,7 @@ from . import records as rec
 from ..project_models import unsaid
 from .errors import (ExtendedAgentCardNotConfiguredError, ExtensionSupportRequiredError, InvalidParamsError,
                      PushNotificationNotSupportedError, UnsupportedOperationError, VersionNotSupportedError)
+from .plan_work import untold
 from .names import (A2A_VERSION, BRIDGE, BRIDGE_FORM, BRIDGE_FORMS, BRIDGE_MCP, CLIENT_KINDS, LIST_CHANGED, MCP,
                     PROTOCOL_VERSION, SESSIONS_CHANGED)
 from ..mcp import server as mcp_server
@@ -139,8 +140,14 @@ def _unsupported(error) -> Callable:
     return call
 
 
+def _told(caller: Caller, value: Any) -> Any:
+    """What a run's records and events hold, as this caller is given it: a marked connection, a program an agent started, nothing of a task of a project's plan
+    (`plan_work.untold`)."""
+    return untold(value) if caller.marked else value
+
+
 def _stream(engine, subscribe, notice) -> Callable:
-    def call(_caller, params, stream):
+    def call(caller, params, stream):
         def closed(record):
             if record['reason'] == SLOW:
                 stream.drop(SLOW)
@@ -148,7 +155,7 @@ def _stream(engine, subscribe, notice) -> Callable:
                 stream.end({'reason': record['reason']})
         def replayed(count):
             stream.opened['replayed'] = count  # sent in the opened notice: a client counts only what follows
-        subscription = subscribe(params, lambda item: stream.notify(notice, item), closed,
+        subscription = subscribe(params, lambda item: stream.notify(notice, _told(caller, item)), closed,
                                  request_id=stream.request_id, replayed=replayed)
         return lambda: engine.unsubscribe(subscription)
     return call
@@ -293,6 +300,7 @@ def own_methods(engine, holder_of: Callable = lambda caller: None) -> list:
              'projects/repository': engine._project_repository,
              'sessions/get': lambda params, caller: _unplanned(caller, _asks_for(caller, engine.get_session(params))),
              'sessions/list': lambda params, caller: _unplanned_page(caller, engine.list_sessions(params)),
+             'sessions/context': engine.session_context,
              'collections/cancelSearch': engine._cancel_search,
              'sessions/update': lambda params, caller: _unplanned(caller, engine.update_session(params, caller)),
              'drafts/get': lambda params, caller: _unplanned(caller, engine.get_draft(params)),
@@ -321,7 +329,7 @@ def _run_for(caller: Caller, run: Optional[dict]) -> Optional[dict]:
     """A run's row as this caller is given it: what the run was sent for (`project_models.SENT`) holds the addresses of hosts, which are a window's to read."""
     if run is None or caller.kind == 'window' and not caller.marked:
         return run
-    return {**run, 'request': unsaid(run['request'])}
+    return _told(caller, {**run, 'request': unsaid(run['request'])})
 
 
 def _page_for(caller: Caller, page: dict) -> dict:
@@ -330,10 +338,10 @@ def _page_for(caller: Caller, page: dict) -> dict:
 
 def _unplanned(caller: Caller, record: Optional[dict]) -> Optional[dict]:
     """A session or a draft as this caller is given it: a marked connection, a program an agent started, is told of no plan of a project, so neither
-    that this works on one nor how it is sent."""
+    that this works on one nor how it is sent and what for."""
     if record is None or not caller.marked:
         return record
-    return {name: value for name, value in record.items() if name not in ('planId', 'planSent')}
+    return {name: value for name, value in record.items() if name not in ('planId', 'planSent', 'planWork')}
 
 
 def _unplanned_page(caller: Caller, page: dict) -> dict:
@@ -364,15 +372,15 @@ def engine_methods(engine, holder_of: Callable = lambda caller: None) -> list:
     return [
         Method('SendMessage', WRITE,
                lambda caller, params: {'task': engine.send(params, caller.profile, holder_of(caller))}),
-        Method('GetTask', READ, lambda _caller, params: engine.get_task(params)),
-        Method('ListTasks', READ, lambda _caller, params: engine.list_tasks(params)),
+        Method('GetTask', READ, lambda caller, params: _told(caller, engine.get_task(params))),
+        Method('ListTasks', READ, lambda caller, params: _told(caller, engine.list_tasks(params))),
         Method('CancelTask', WRITE, lambda _caller, params: engine.cancel_task(params)),
         Method('SubscribeToTask', READ, _stream(engine, engine.subscribe_task, TASK_NOTICE), stream=True),
         Method('events/subscribe', READ, _stream(engine, engine.subscribe_events, EVENT_NOTICE), stream=True),
         Method('runs/pause', WRITE, lambda _caller, params: engine.pause(params)),
         Method('runs/stopSubagent', WRITE, lambda _caller, params: engine.stop_subagent(params)),
         Method('runs/get', READ, lambda caller, params: _run_for(caller, engine.get_run(params))),
-        Method('events/read', READ, lambda _caller, params: engine.read_events(params)),
+        Method('events/read', READ, lambda caller, params: _told(caller, engine.read_events(params))),
         Method('sessions/read', READ, lambda caller, params: _page_for(caller, engine.read_session(params))),
         Method('sessions/delete', WRITE, lambda _caller, params: engine.delete_session(params)),
         Method('SendStreamingMessage', WRITE,

@@ -281,7 +281,9 @@ class RunContext:
         self.profile: str = rec.profile_of(run.request)
         self.message: Optional[dict] = run.message
         self.input: dict = run.input
-        self.resume: list = list(run.input.get('resume', []))
+        # The question of whether to begin at all is the engine's, and so is its answer (`engine.plan_work`): the run's kind sees neither.
+        own = {item['id'] for item in run.last_asked if ev.asks_to_begin(item)}
+        self.resume: list = [entry for entry in run.input.get('resume', []) if entry.get('interruptId') not in own]
         self.tool_results: list = [m for m in run.input['messages'] if m.get('role') == 'tool']
         self.first: bool = run.first_stretch
         self._read: list = []  # the run's stored events read so far (`_log`)
@@ -393,7 +395,16 @@ class RunContext:
 
     def asked(self) -> list:
         """The interrupts the stretch before this one ended with; empty when it asked nothing."""
-        return list(self._run.last_asked)
+        return [item for item in self._run.last_asked if not ev.asks_to_begin(item)]
+
+    def asked_to_begin(self) -> Optional[tuple]:
+        """The question of whether to begin that the stretch before this one ended with, and its answer, None for none; None where it asked no such."""
+        item = next((item for item in self._run.last_asked if ev.asks_to_begin(item)), None)
+        return None if item is None else (item, next((entry for entry in self._run.input.get('resume', []) if entry.get('interruptId') == item['id']), None))
+
+    def keeps_tasks(self) -> bool:
+        """Whether the run holds or reviews a task of a project's plan, or has (`plan_work_store`)."""
+        return bool(self._run.engine.plan_work_store.kept(self.task_id))
 
     def context_messages(self) -> list:
         """The session's current messages, as a model's context is built from them."""

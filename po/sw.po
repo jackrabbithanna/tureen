@@ -13364,6 +13364,154 @@ msgstr ""
 "Kipindi hiki hakiko katika mradi wowote, kwa hiyo mpango wake hauwezi kuwa "
 "mpango wa mradi."
 
+#: src/task_words.py
+#, python-brace-format
+msgid "Task {number} of the plan was taken out."
+msgstr "Kazi {number} ya mpango iliondolewa."
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Task {number} of the plan was marked done."
+msgstr "Kazi {number} ya mpango iliwekewa alama ya kukamilika."
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Task {number} of the plan was reworded."
+msgstr "Maneno ya kazi {number} ya mpango yalibadilishwa."
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Task {number} of the plan was given another section."
+msgstr "Kazi {number} ya mpango ilipewa sehemu nyingine."
+
+#: src/task_words.py
+#, python-brace-format
+msgid "It was: {text}"
+msgstr "Ilikuwa: {text}"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "It is now: {text}"
+msgstr "Sasa ni: {text}"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "It reads: {text}"
+msgstr "Inasema: {text}"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Its section was: {section}"
+msgstr "Sehemu yake ilikuwa: {section}"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Its section is now: {section}"
+msgstr "Sehemu yake sasa ni: {section}"
+
+#: src/task_words.py
+msgid ""
+"This run waited meanwhile and has not begun. Is it to go on with the task "
+"as it is now?"
+msgstr ""
+"Utekelezaji huu ulisubiri wakati huo na haujaanza. Je, uendelee na kazi "
+"kama ilivyo sasa?"
+
+#: src/task_words.py
+msgid ""
+"This run waited meanwhile, so it did not begin, and no model was asked."
+msgstr ""
+"Utekelezaji huu ulisubiri wakati huo, kwa hiyo haukuanza, na hakuna modeli "
+"iliyoulizwa."
+
+#: src/task_words.py
+msgid "The plan was marked as finished."
+msgstr "Mpango uliwekewa alama ya kumalizika."
+
+#: src/task_words.py
+msgid "You stopped this run before it began, and no model was asked."
+msgstr ""
+"Ulisimamisha utekelezaji huu kabla haujaanza, na hakuna modeli "
+"iliyoulizwa."
+
+#: src/task_words.py
+msgid ""
+"Nobody said whether this run is to go on, so it did not begin, and no "
+"model was asked."
+msgstr ""
+"Hakuna aliyesema kama utekelezaji huu uendelee, kwa hiyo haukuanza, na "
+"hakuna modeli iliyoulizwa."
+
+#: src/task_words.py
+msgid ""
+"What waits for an answer was asked for before that, so nothing was run "
+"yet. It can be answered in Tureen’s window."
+msgstr ""
+"Kinachosubiri jibu kiliombwa kabla ya hapo, kwa hiyo bado hakuna "
+"kilichoendeshwa. Kinaweza kujibiwa katika dirisha la Tureen."
+
+#: src/engine/plan_work.py
+msgid "Go On with the New Words"
+msgstr "Endelea na Maneno Mapya"
+
+#: src/engine/plan_work.py
+msgid "What this run works on was changed."
+msgstr "Kile ambacho utekelezaji huu unafanyia kazi kilibadilishwa."
+
+#: src/widgets/task_question.py
+msgid ""
+"You allowed something the agent asked for before that. Do Not Run tells "
+"the agent that it was not run, with the task as it is now."
+msgstr ""
+"Uliruhusu kitu ambacho wakala aliomba kabla ya hapo. “Usiendeshe” "
+"humwambia wakala kwamba hakikuendeshwa, pamoja na kazi kama ilivyo sasa."
+
+#: src/widgets/task_question.py
+msgid "Do Not Run"
+msgstr "Usiendeshe"
+
+#: src/widgets/task_question.py
+msgid "Run It All the Same"
+msgstr "Endesha Hata Hivyo"
+
+#: src/widgets/task_question.py
+msgid "Run It All the Same?"
+msgstr "Uendeshe Hata Hivyo?"
+
+#: src/cli/approver.py
+msgid "yes, go on with the new words"
+msgstr "ndiyo, endelea na maneno mapya"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"The plan {name} is marked as finished, so no agent takes a task of it."
+msgstr ""
+"Mpango {name} una alama ya kumalizika, kwa hiyo hakuna wakala anayechukua "
+"kazi yake."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Another agent is at work on task {number}, in {title}."
+msgstr "Wakala mwingine anafanyia kazi {number}, katika {title}."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} is marked done."
+msgstr "Kazi {number} ina alama ya kukamilika."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} was taken out, so nothing was sent."
+msgstr "Kazi {number} iliondolewa, kwa hiyo hakuna kilichotumwa."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} was changed since, so nothing was sent."
+msgstr ""
+"Kazi {number} ilibadilishwa tangu wakati huo, kwa hiyo hakuna "
+"kilichotumwa."
+
 #: src/engine/projects.py
 msgid "There is no such project."
 msgstr "Hakuna mradi kama huo."

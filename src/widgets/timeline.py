@@ -1285,7 +1285,8 @@ class InterruptRow(RowWidget):
                     self._button(_('Send Message'), self._reply, 'suggested-action')
                 else:
                     self._button(_('Continue'), lambda: self._send(None), 'suggested-action')
-                self._button(_('Stop'), self._stop)
+                if not ev.asks_to_begin({'metadata': {ev.TUREEN: fields.get('metadata') or {}}}):  # that question has its own Stop (`engine.plan_work`)
+                    self._button(_('Stop'), self._stop)
         self.entry.set_visible(waiting and reason == ev.QUESTION and not options)
         self.actions.set_visible(waiting)
         self.answered.set_visible(not waiting)

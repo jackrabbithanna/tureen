@@ -76,6 +76,20 @@ MOVED_PROJECT = {'oneOf': [{'type': 'null'}, {
 # How a project plan is sent to the runs of the session that works on it (`project_store.SENT`, written out as `CHANGE_REASONS` is, a test holding the two
 # together).
 PLAN_SENT = {'enum': ['automatic', 'whole', 'sections']}
+
+
+def _object(required: dict, optional: Optional[dict] = None) -> dict:
+    return {'type': 'object', 'properties': {**required, **(optional or {})}, 'required': list(required),
+            'additionalProperties': False}
+
+
+# What the work on a project's plan is for: the plan as a whole, one task of it to do, or one to review (`project_store.PURPOSES`, written out as `PLAN_SENT` is);
+# null for none, or as `for` `plan`. A draft's names the task's revision as it was opened too.
+PLAN_PURPOSES = ('plan', 'task', 'review')
+_WORK_ON_PLAN, _TASK_NUMBER = _object({'for': {'const': PLAN_PURPOSES[0]}}), {'type': 'integer', 'minimum': 1}
+_WORK_ON_TASK = {'for': {'enum': list(PLAN_PURPOSES[1:])}, 'task': _TASK_NUMBER}
+PLAN_WORK = {'oneOf': [{'type': 'null'}, _WORK_ON_PLAN, _object(_WORK_ON_TASK)]}
+DRAFT_WORK = {'oneOf': [{'type': 'null'}, _WORK_ON_PLAN, _object(_WORK_ON_TASK, {'revision': _TASK_NUMBER})]}
 TOKENS = dict(COUNT, maximum=rec.TOKENS_MOST)
 # Where a model's list is read from: a chat's, a decision's, an image's or an embedding's.
 MODEL_KINDS = ('chat', 'decision', 'image', 'embedding')
@@ -91,11 +105,6 @@ def _capabilities_schema() -> dict:
     return _object({field.name: kinds[type(field.default)] for field in dataclasses.fields(Capabilities)})
 
 
-def _object(required: dict, optional: Optional[dict] = None) -> dict:
-    return {'type': 'object', 'properties': {**required, **(optional or {})}, 'required': list(required),
-            'additionalProperties': False}
-
-
 def _ref(name: str) -> dict:
     return {'$ref': f'#/$defs/{name}'}
 
@@ -109,12 +118,13 @@ DEFS: dict = {
     # session's newest run makes of it (`session_states`), null for none, and `ahead`, which `sessions/get` alone gives, how
     # many queued runs begin before its queued one. `removedAt`, which `sessions/list` with `projectId` alone gives: when the activity's
     # sweep removes it (WP-442). `planId` is the plan of that project it works on (`engine.project_plans`), null for none, and `planSent` how that is
-    # sent, `automatic` for none; neither is there for a command an agent started, which is told of no plan (`calls._unplanned`).
+    # sent, `automatic` for none, and `planWork` what the work on it is for, null for none (`PLAN_WORK`); none of them is there for a command an agent
+    # started, which is told of no plan (`calls._unplanned`).
     'Session': _object({'contextId': ID, 'kind': ID, 'title': {'type': 'string'}, 'isPinned': {'type': 'boolean'},
                         'origin': {'enum': [*ORIGINS, QUICK]}, 'settings': {'type': 'object'},
                         'createdAt': TIME, 'updatedAt': TIME,
                         'planApproval': {'oneOf': [{'type': 'null'}, _ref('PlanApproval')]}, 'projectId': NULL_ID,
-                        'state': SESSION_STATE}, {'planId': NULL_ID, 'planSent': PLAN_SENT, 'ahead': COUNT, 'removedAt': TIME, 'asks': {'type': 'array', 'items': {'type': 'object'}}}),
+                        'state': SESSION_STATE}, {'planId': NULL_ID, 'planSent': PLAN_SENT, 'planWork': PLAN_WORK, 'ahead': COUNT, 'removedAt': TIME, 'asks': {'type': 'array', 'items': {'type': 'object'}}}),
     # A session's approval of its plan (step 12, WP-285): when, in which run, and which version of the plan document
     # (WP-331; not there for steps approved with no document); its text is `sessions/plan`'s.
     'PlanApproval': _object({'at': TIME, 'taskId': {'oneOf': [{'type': 'null'}, ID]}},
@@ -166,9 +176,9 @@ DEFS: dict = {
                       'settings': {'type': 'object'}, 'targets': {'type': 'array'},
                       'attachments': {'type': 'array', 'items': _ref('Attachment')},
                       'revision': {'type': 'integer', 'minimum': 0}, 'updatedAt': TIME, 'projectId': NULL_ID},
-                     {'contextId': ID, 'planId': NULL_ID, 'planSent': PLAN_SENT}),
+                     {'contextId': ID, 'planId': NULL_ID, 'planSent': PLAN_SENT, 'planWork': DRAFT_WORK}),
     'DraftIn': _object({'id': ID, 'mode': {'enum': list(DRAFT_MODES)}, 'revision': {'type': 'integer', 'minimum': 0}},
-                       {'contextId': ID, 'projectId': NULL_ID, 'planId': NULL_ID, 'planSent': PLAN_SENT, 'text': {'type': 'string'}, 'settings': {'type': 'object'},
+                       {'contextId': ID, 'projectId': NULL_ID, 'planId': NULL_ID, 'planSent': PLAN_SENT, 'planWork': DRAFT_WORK, 'text': {'type': 'string'}, 'settings': {'type': 'object'},
                         'targets': {'type': 'array'}, 'attachments': {'type': 'array', 'items': ID}}),
     # Each call's params and result.
     'sessions/get#params': _object({'contextId': ID}, {'asksOf': _object({'hostId': ID, 'model': ID}, {'role': ID, 'leads': {'const': 'compact'}})}),
@@ -209,7 +219,8 @@ DEFS: dict = {
                                                                  'propertyNames': {'enum': list(SESSION_PARTS)}},
                                                              'origin': {'enum': ORIGINS},
                                                              'planAgain': {'const': True},
-                                                             'projectId': NULL_ID, 'planId': NULL_ID, 'planSent': PLAN_SENT}),
+                                                             'projectId': NULL_ID, 'planId': NULL_ID, 'planSent': PLAN_SENT,
+                                                             'planWork': PLAN_WORK}),
                                'minProperties': 2},
     'sessions/update#result': _ref('Session'),
     'sessions/deleteAll#params': _object({}, {'kinds': KINDS, 'until': TIME}),
@@ -1802,7 +1813,7 @@ def session(row: Optional[dict]) -> Optional[dict]:
             'origin': row['origin'], 'settings': settings, 'createdAt': rec.timestamp(row['created_at']),
             'updatedAt': rec.timestamp(row['updated_at']), 'planApproval': plan_approval(row.get('plan_approval')),
             'projectId': row.get('project_id'), 'planId': row['plan_id'],
-            'planSent': plan_sent(row), 'state': row['state'],
+            'planSent': plan_sent(row), 'planWork': plan_work(row), 'state': row['state'],
             **({'ahead': row['ahead']} if row.get('ahead') is not None else {}),
             **({'removedAt': rec.timestamp(row['removed_at'])} if row.get('removed_at') is not None else {})}
 
@@ -1810,6 +1821,15 @@ def session(row: Optional[dict]) -> Optional[dict]:
 def plan_sent(row: dict) -> str:
     """How the project plan a session or a draft works on is sent, from its row: what was chosen of a plan deleted since is not said."""
     return row['plan_sent'] if row['plan_id'] else 'automatic'
+
+
+def plan_work(row: dict) -> Optional[dict]:
+    """What the work of a session or a draft on its project plan is for, from its row: `{for, task?, revision?}`, the `revision` a draft's, that of the task as
+    it was opened; None for one that works on none."""
+    if not row['plan_id']:
+        return None
+    return {'for': row['plan_purpose'], **({'task': row['plan_task']} if row['plan_task'] is not None else {}),
+            **({'revision': row['plan_task_revision']} if row.get('plan_task_revision') is not None else {})}
 
 
 def plan_approval(value: Any) -> Optional[dict]:

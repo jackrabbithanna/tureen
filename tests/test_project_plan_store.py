@@ -78,7 +78,7 @@ class UpgradeTests(StoreCase):
         db.close()
         db = self.open()
         self.assertEqual((db.upgraded_from, self.rows(db, 'PRAGMA user_version')), (64, [(database.target_version(),)]))
-        added = {'projects': (1,), 'sessions': (None, 'automatic'), 'drafts': (None, 'automatic'), 'runs': (None,)}
+        added = {'projects': (1,), 'sessions': (None, 'automatic', 'plan', None), 'drafts': (None, 'automatic', 'plan', None, None, None), 'runs': (None, 'plan', None)}
         for table in TABLES:
             self.assertEqual(self.rows(db, f'SELECT * FROM {table}'), [row + added.get(table, ()) for row in before[table]], table)
         self.assertEqual((db.project_plans.plans('p'), db.projects.get('p')['plans']), ([], 0))

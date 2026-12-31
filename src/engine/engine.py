@@ -38,13 +38,14 @@ from ..artifact_ids import URL_PREFIX, ArtifactError, parse_artifact_url
 from ..history import QUICK
 from .. import chatgpt_reasons, project_models, project_words, quick_model
 from ..providers import ProviderError, provider_class
+from ..plan_work_store import TaskNews, agree, seen
 from ..project_store import ProjectError
 from ..run_store import KeptDetails, RunChange, RunFinished, SessionBusy, SessionTaken, StaleGeneration
 from ..settings_registry import RECORD_COMMANDS
 from ..settings_descriptors import MalformedSettings, SettingRefused
 from ..tools import target as targets
 from . import events as ev
-from . import names, own, plans
+from . import names, own, plan_work, plans
 from . import project_models as models_led
 from . import records as rec
 from .errors import (ClientNotPermittedError, ContentTypeNotSupportedError, EngineError, SessionNotFoundError,
@@ -52,7 +53,7 @@ from .errors import (ClientNotPermittedError, ContentTypeNotSupportedError, Engi
                      TaskNotCancelableError, TaskNotFoundError, UnsupportedOperationError, invalid)
 from .feed import DELETED, ENDS, FINISHED, STOPPED, UNCLOSED, UNSUBSCRIBED, Feed, Outbox, key_of, replay_after
 from .agents import AgentCalls
-from .project_plans import ProjectPlanCalls
+from .project_plans import ProjectPlanCalls, not_started
 from .projects import ProjectCalls, refused as project_refused
 from .artifacts import ArtifactCalls
 from .diagrams import DiagramCalls
@@ -174,12 +175,13 @@ def _wire(value):
     return json.loads(json.dumps(value, ensure_ascii=False, allow_nan=False))
 
 
-def _said(text: str, code: Optional[str] = None) -> dict:
+def _said(text: str, code: Optional[str] = None, of_task: bool = False) -> dict:
     """`status.message`: a person is told why the run waits or failed; with `code` (`names.CODES`), a client is
     told why in its metadata, under Tureen's key (`{EXT: {code}}`): a rejection for a model not allowed says
-    `refused`, which a command's exit status reads (`cli.runner`)."""
-    return rec.message(str(uuid.uuid4()), rec.ROLE_AGENT, [rec.text_part(text)],
-                       metadata={rec.EXT: {'code': code}} if code else None)
+    `refused`, which a command's exit status reads (`cli.runner`). `of_task`, that it says something of a task of a project's plan
+    (`plan_work.untold`)."""
+    ours: dict = {**({'code': code} if code else {}), **({ev.PLAN_TASK: True} if of_task else {})}
+    return rec.message(str(uuid.uuid4()), rec.ROLE_AGENT, [rec.text_part(text)], metadata={rec.EXT: ours} if ours else None)
 
 
 def _status(task_id, context_id, state, said=None) -> RunChange:
@@ -410,8 +412,14 @@ class _Run:
                 outcome = event.get('outcome', {})
                 self.last_asked = outcome.get('interrupts', []) if outcome.get('type') == 'interrupt' else []
                 self.last_pending = outcome.get('pendingToolCallIds', []) if outcome.get('type') == 'success' else []
+                if self._only_asked_to_begin():
+                    self.first_stretch = True
         self.stretch_open = order.state == ACTIVE
         return order
+
+    def _only_asked_to_begin(self) -> bool:
+        """Whether the last stretch did nothing but ask whether to begin (`plan_work`), so that the next is the first as the kind sees it."""
+        return bool(self.last_asked) and all(ev.asks_to_begin(item) for item in self.last_asked)
 
     def _reset(self):
         """A write was refused or an event did not pass: the order, and what follows from it, are the log's again."""
@@ -662,11 +670,11 @@ class _Run:
             task_id = self.task_id
             self.engine.submit(lambda: self.run_store.set_content(task_id, sequence, text))
 
-    def _store(self, event, changes=(), artifacts=(), then: Optional[Callable] = None, expected=None):
+    def _store(self, event, changes=(), artifacts=(), then: Optional[Callable] = None, expected=None, check: Optional[Callable] = None):
         """Store a checked event, and with it its changes, in one transaction; then hand them to the feed.
 
         Called with `lock` held. A refused write leaves the order as the log has it: a refusal of the
-        generation or of a finished run is raised as it is, anything else marks the run as failed.
+        generation, of a finished run or for a task that changed (`check`, `RunStore.append_event`'s) is raised as it is, anything else marks the run as failed.
         """
         changes = list(changes)
         kind = event['type']
@@ -684,7 +692,7 @@ class _Run:
             for sequence, text in saves:
                 self.run_store.set_content(task_id, sequence, text)
             sequence, generation = self.run_store.append_event(task_id, stretch, event, at, artifacts=list(artifacts),
-                                                               changes=changes, expected_generation=expected)
+                                                               changes=changes, expected_generation=expected, check=check)
             self.feed.stored(sequence, event)
             first = generation - len(changes) + 1
             for number, change in enumerate(changes, first):
@@ -705,7 +713,7 @@ class _Run:
                 # Another run in memory closed it: this one is finished too, and forgotten.
                 self.terminal, self.stretch_open = True, False
                 self.engine.ended(self)
-            if isinstance(exc, (StaleGeneration, RunFinished)):
+            if isinstance(exc, (StaleGeneration, RunFinished, TaskNews)):
                 raise
             self.fault = exc
             if isinstance(exc, EngineFault):
@@ -726,23 +734,25 @@ class _Run:
             return generation
         return self.engine.write(job)
 
-    def _write(self, event, *changes, then=None, expected=None):
+    def _write(self, event, *changes, then=None, expected=None, check=None):
         """An event the engine writes itself, with its changes: checked, then stored. Called with `lock` held."""
         try:
             self.order.check(event)
         except (OrderViolation, SchemaViolation):
             self._reset()
             raise
-        return self._store(event, [change for change in changes if change is not None], then=then, expected=expected)
+        return self._store(event, [change for change in changes if change is not None], then=then, expected=expected,
+                           check=check)
 
     # Stretches.
 
-    def open_stretch(self, messages=(), resume=None, working=True, tools=None, before=(), expected=None, then=None):
+    def open_stretch(self, messages=(), resume=None, working=True, tools=None, before=(), expected=None, then=None,
+                     check=None):
         """Write `RUN_STARTED` echoing the request, and the results of tool calls the user answered. `lock` held.
 
         `tools` is what `tools()` gave, asked before the lock was taken. `before` are changes committed with
         `RUN_STARTED`, ahead of its WORKING (the answer that opens it), refused unless the run is at
-        `expected`; `then` is called once they are, on the writer. Raises when `RUN_STARTED` is not stored, and then nothing has changed; a result that
+        `expected`, and where `check`, given that transaction's connection, raises; `then` is called once they are, on the writer. Raises when `RUN_STARTED` is not stored, and then nothing has changed; a result that
         cannot be restated after it leaves the run failed, for the worker to close.
         """
         self._pause.clear()
@@ -756,7 +766,7 @@ class _Run:
         self.input = ev.run_input(self.context_id, self.stretch_id, self.task_id, self.request, messages, tools, resume)
         working_change = _status(self.task_id, self.context_id, rec.WORKING) if working else None
         self._write(ev.run_started(self.context_id, self.stretch_id, self.input), *before, working_change,
-                    then=then, expected=expected)
+                    then=then, expected=expected, check=check)
         self.stretch_open = True
         self._saved.clear()
         self._ends_with.clear()
@@ -937,7 +947,7 @@ class _Run:
             approval = any(item['reason'] == ev.APPROVAL for item in outcome.interrupts)
             message = next((item['message'] for item in outcome.interrupts if item.get('message')), None)
             self._wait(outcome.interrupts, rec.AUTH_REQUIRED if approval else rec.INPUT_REQUIRED,
-                       _said(message) if message else None)
+                       _said(message, of_task=any(ev.plan_task(item) for item in outcome.interrupts)) if message else None)
         elif isinstance(outcome, Cancel):
             self._close_cancelled(*self._figures(outcome.usage, outcome.metadata))
         elif isinstance(outcome, Pending):
@@ -1004,7 +1014,7 @@ class _Run:
             self._close_open('error', failure.message)
         else:
             self.stretch_id = str(uuid.uuid4())  # a stretch that could not start: RUN_ERROR is one of its own
-        said = _said(failure.message)
+        said = _said(failure.message, of_task=ev.plan_task({'metadata': failure.metadata}) is not None)
         usage, metadata = self._figures(failure.usage, failure.metadata)
         failed = self._spending(RunChange(rec.status_update(self.task_id, self.context_id, rec.status(rec.FAILED, said)),
                                           rec.FAILED, said), usage)
@@ -1171,9 +1181,12 @@ class _Run:
                 return
         try:
             try:
-                if self.plan_access is not None:
-                    self.plan_access.begin()
-                outcome = self.kind.run(RunContext(self)) if self.kind is not None else Fail(_('Error occurred.'))
+                # Before anything is sent to a model, and before a host is asked anything.
+                outcome = plan_work.begin(self.engine, RunContext(self)) if self.first_stretch else None
+                if outcome is None:
+                    if self.plan_access is not None:
+                        self.plan_access.begin()
+                    outcome = self.kind.run(RunContext(self)) if self.kind is not None else Fail(_('Error occurred.'))
             except ClientNotPermittedError as exc:
                 outcome = Fail(exc.message, names.LIMIT if (exc.data or {}).get('recovery') == 'usage' else names.REFUSED)
             except Stopped:
@@ -1188,7 +1201,7 @@ class _Run:
                 self._after_stop()
                 return
             self.end(outcome)
-            self.first_stretch = False
+            self.first_stretch = self.first_stretch and self._only_asked_to_begin()
         finally:
             self.release_hold()
 
@@ -1262,6 +1275,7 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
         self.change_store, self.note_store, self.diagram_store = stores.changes, stores.notes, stores.diagrams
         self.project_store, self.instructions_store = stores.projects, stores.instructions
         self.project_plan_store, self.project_task_store = stores.project_plans, stores.project_tasks
+        self.plan_work_store = stores.plan_work
         # The question before a model a project's default did not mean is used (WP-436).
         self.asking = models_led.Asking(lambda host_id: self.storage.get_host(host_id),
                                         lambda host_id: self.settings_store.is_paid(host_id),
@@ -1607,6 +1621,15 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
             self._asking.pop(run.task_id, None)
             self._starters.pop(run.task_id, None)
         self._released(run)
+        self.plan_work_changed(run.task_id)  # what it held is free
+
+    def plan_work_changed(self, task_id: str):
+        """Tell the windows of the plans of whose tasks the run `task_id` took any: as it takes them, begins and ends. Never from inside a transaction."""
+        try:
+            for project_id, plan_id in self.plan_work_store.held(task_id):
+                self._plans_changed(project_id, [plan_id])
+        except Exception:
+            log.exception('The plans the run %s has tasks of could not be told of', task_id)
 
     def _released(self, run: _Run):
         """Close the ChatGPT connections of the run, or keep its first for the session's next (`chatgpt_lines`), and tell its
@@ -1977,6 +2000,7 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
                 if key in record:
                     raise invalid(f'{key}: only an outside client\'s run may carry {key}', ('metadata', rec.EXT, key))
         self._check_says(caller, sent.chosen, sent.agreed, ('message', 'metadata', rec.EXT), sent.named)
+        self._check_says_tasks(caller, sent)
         context_id = message.get('contextId')
         session = self.run_store.get_session(context_id) if context_id else None
         quick = rec.is_quick(record) or (session is not None and session['origin'] == QUICK)
@@ -2106,7 +2130,7 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
                 'settings': carried, 'project_id': sent.project_id}
             self.run_store.start_run(context_id, task_id, record['kind'], record, first, at, changes=following,
                                      artifacts=files, session=new, taken=taken, draft=sent.draft,
-                                     new_only=keep == rec.NOT_KEPT)
+                                     new_only=keep == rec.NOT_KEPT, task_revision=sent.task_revision)
             if new is None and settled is not None:
                 # After the run is stored: were this not written, the run would find no yes (`RunContext.led`).
                 self.run_store.change_session_settings(context_id, settled)
@@ -2152,9 +2176,10 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
             self._unkeep(context_id, keep, task_id)
             if isinstance(exc, EngineError):
                 raise
-            if isinstance(exc, ProjectError):  # deleted or archived since it was looked at
-                raise project_refused(exc) from None
+            if isinstance(exc, ProjectError):  # deleted or archived since it was looked at, or a task of its plan not to be had
+                raise not_started(exc) from None
             raise EngineFault(f'The request could not be stored: {exc}') from exc
+        self.plan_work_changed(task_id)
         if session is not None:
             self.kept(context_id)  # a session not kept that has a second turn is kept from now on
         task = self._task(task_id)  # as stored: a session not kept may be gone once the run has ended
@@ -2272,6 +2297,13 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
                 raise invalid(f'{key}: only the window may send {key}', (*path, key))
         if named and caller.kind != 'command':
             raise invalid(f'{project_models.NAMED}: only a command may send {project_models.NAMED}', (*path, project_models.NAMED))
+
+    @staticmethod
+    def _check_says_tasks(caller: Holder, sent: Any):
+        """Refuse what only a window may say of the tasks of a project's plan: which revision of one a message was written for, and what the person chose of one that changed."""
+        for key, said in ((rec.TASK_REVISION, sent.task_revision), (rec.TASKS_AGREED, sent.tasks)):
+            if said is not None and caller.kind != names.WINDOW:
+                raise invalid(f'{key}: only the window may send {key}', ('message', 'metadata', rec.EXT, key))
 
     def _sent_before(self, context_id: Optional[str]) -> Optional[Callable]:
         """What an earlier run of the session kept of a model it was sent for, by its host's id and its name (`RunStore.sent_for`)."""
@@ -3007,6 +3039,7 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
             raise ClientNotPermittedError('Only a window, or the connection that started the run, may answer it',
                                           {'reason': names.NOT_YOURS})
         self._check_says(holder or Holder(kind), sent.chosen, sent.agreed, ('message', 'metadata', rec.EXT), sent.named)
+        self._check_says_tasks(holder or Holder(kind), sent)
         if row['state'] in rec.TERMINAL:
             raise UnsupportedOperationError('The task has finished and takes no further message')
         run = self._run_for(row)
@@ -3050,10 +3083,12 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
             # Before the answer is taken, and so before a tool it allows runs: a model whose host is not what the run kept is asked about.
             looks = [] if client or not models_led.goes_on(run.request, run.last_asked or [], entries, results) else self._waiting_looks(run)
             models_led.check(looks, sent.agreed, self._led_project(run), waits=True)
+            # And after that, the tasks of a project's plan the run works on, where the answer lets a call change something (`plan_work`).
+            entries, message, look = self._look_at_tasks(run, sent, entries, message, client)
             # Everything is checked: the answer and the stretch it opens are one transaction, so a refusal
             # here changes nothing.
             before, now = run.request.get(project_models.SENT), models_led.agreed_since(run.request, looks) if looks else None
-            taken = RunChange(rec.message_update(row['id'], row['session_id'], _without_draft(message) if sent.agreed else message), sent=now)
+            taken = RunChange(rec.message_update(row['id'], row['session_id'], _without_draft(message) if sent.agreed or sent.tasks else message), sent=now)
             closing, opened = run.feed.last_sequence, False
             try:
                 if now is not None:
@@ -3062,13 +3097,15 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
                 if not any(item.get('reason') == ev.PAUSED for item in run.last_asked):
                     access.carry(run.plan_access)
                 run.open_stretch(results, entries or None, tools=tools, before=[taken], expected=current['generation'],
-                                 then=functools.partial(self._settle_agreed, row['session_id'], looks) if looks else None)
+                                 then=functools.partial(self._settle_agreed, row['session_id'], looks) if looks else None, check=look)
                 opened = True
                 run.plan_access = access
             except StaleGeneration:
                 raise TaskGenerationMismatchError('The task has moved on since the generation given') from None
             except RunFinished:
                 raise UnsupportedOperationError('The task has finished and takes no further message') from None
+            except TaskNews as exc:  # changed as the answer was on its way
+                raise plan_work.changed(exc.tasks) from None
             except EngineFault:
                 run.fault = None  # nothing was written: the run still waits, and may be answered again
                 raise
@@ -3080,6 +3117,21 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
         self._enqueue(run)
         self._settled(row['id'], closing)  # once the run counts as busy, as at an expiry
         return self._task(row['id'])
+
+    def _look_at_tasks(self, run, sent, entries: list, message: dict, client: bool) -> tuple:
+        """(the answers as they are taken, the message that keeps them, what looks at the run's tasks once more in the transaction that stores them, None for nothing to look at).
+        ProjectTaskChangedError where a task changed and the person has not said what is to be done of that."""
+        let = [] if client else plan_work.lets(run.last_asked or (), entries)
+        if not let:
+            return entries, message, None
+        agreed, tasks = {tuple(task[key] for key in rec.TASK_SEEN) for task in (sent.tasks or {}).get('tasks') or ()}, self.plan_work_store.news(run.task_id)
+        if any(seen(task) not in agreed for task in tasks):
+            raise plan_work.changed(tasks)
+        not_run = sent.tasks is not None and not sent.tasks['run']
+        if not_run:
+            entries = plan_work.withheld(entries, run.last_asked, let, tasks)
+            message = plan_work.rewritten(message, entries)
+        return entries, message, lambda conn: agree(conn, run.task_id, agreed, told=not_run)
 
     def _waiting_looks(self, run) -> list:
         """The looks at the models of a run that waits, of which the person is asked before an answer to it is taken (`project_models.Asking.waiting`). A

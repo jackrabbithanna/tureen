@@ -334,7 +334,7 @@ from ..settings_registry import MAX_RESULT, MCP_TOOLS, RESULT_SHARE
 from . import commands, handles, paths, policy, questions, running
 from .registry import OS, ToolSet
 from .subject import subject_of
-from .types import (ARTIFACT_KINDS, INFO, NAMED, NETWORK, NEVER_OUTSIDE, READ, READ_FILE, READ_RESOURCE, READ_RESULT, RESOURCE_BYTES, RESOURCE_RULE, RISKS,
+from .types import (ARTIFACT_KINDS, EXECUTE, INFO, NAMED, NETWORK, NEVER_OUTSIDE, PAID, READ, READ_FILE, READ_RESOURCE, READ_RESULT, RESOURCE_BYTES, RESOURCE_RULE, RISKS,
                     SENT, WRITE, Asking,
                     Caller, Look, Preview, Risk, RoleUnbound, Tool, ToolContext, ToolError, ToolResult, as_risk, beginning,
                     begins_in, dotted, how_to_read, only_waited, result_bytes, saw_in, uncounted)
@@ -503,6 +503,9 @@ LIMIT_KINDS = {LIMIT_RAISE: ev.ALLOW_ONCE, LIMIT_FINISH: ev.REJECT_ONCE}
 # The `code` of a result that is not the policy's own refusal.
 OVER_LIMIT = 'limit'  # the run reached a limit and it was not raised
 REJECTED = 'rejected'  # a person answered no
+TASK_CHANGED = 'taskChanged'  # they said Do Not Run, a task of the project's plan the run works on having changed (`engine.plan_work`)
+# On a question whose answer may let a call change something, for a run that keeps a task: not told to a program an agent started, as all under that key.
+MAY_CHANGE = {ev.PLAN_TASK: {'changes': True}}
 UNANSWERED = 'unanswered'  # nobody answered: the question expired, or was walked away from
 NO_RISK = 'risk'  # the tool could not say the call's risk
 MALFORMED = 'malformed'  # the call is not a call: no name, or arguments that are not an object
@@ -641,6 +644,7 @@ class _Asked:
     message: Optional[str]
     facts: dict
     ticked: tuple = ()
+    withheld: bool = False  # it allowed the call, which was not to run once a task had changed (`_task_news`)
 
 
 @dataclass
@@ -999,6 +1003,19 @@ def _ticked(entry: Optional[dict], item: dict) -> Optional[tuple]:
 
 def _offered(item: dict) -> list:
     return [option.get('optionId') for option in _ours(item).get('options') or () if isinstance(option, dict)]
+
+
+def _task_news(entries: Iterable[dict]) -> Optional[str]:
+    """What the agent is told of the tasks that changed, where the person said that no call that waited and changes something is to run (`engine.plan_work.withheld`);
+    None where nothing of the kind was said. It is on every answer of the stretch, so that each agent of the run has it."""
+    found = next((given for given in map(ev.plan_task, entries) if isinstance(given, dict)), None)
+    return found['words'] if found is not None and isinstance(found.get('words'), str) else None
+
+
+def changes(risk: Risk) -> bool:
+    """Whether a call changes something, or may, so that it is not to run by a yes from before the task it is for changed: a write (a file, a note, a tool of an outside server that
+    does not say it only reads), a paid call, a command, and what its risk says besides (`Risk.changes`). Not one the run is let go on with unasked (`Risk.unasked`)."""
+    return risk.changes or risk.risk_class in (WRITE, PAID, EXECUTE) and not risk.unasked
 
 
 def _approval_of(item: dict) -> bool:
@@ -1880,7 +1897,7 @@ class Executor:
                 option, message = _chosen(entries.get(item['id']), offered)
                 ticked = _ticked(entries.get(item['id']), item)
                 approvals[item['toolCallId']] = _Asked(option if ticked is not None else None, message, _ours(item),
-                                                       ticked or ())
+                                                       ticked or (), (ev.plan_task(entries.get(item['id']) or {}) or {}).get('refused') is True)
             elif _question_of(item):
                 taken = (_ours(item), _picked(entries.get(item['id'])))
                 for call_id in [item['toolCallId'], *(_ours(item).get('calls') or ())]:
@@ -1927,7 +1944,8 @@ class Executor:
                 if call.settled is None and call_id in finished:
                     call.settled = self._over(call, finished[call_id])
             calls.append(call)
-        return self._settle(context, tools, calls, found, finishing, caller, answerer, kept, known, documents)
+        return self._settle(context, tools, calls, found, finishing, caller, answerer, kept, known, documents,
+                            _task_news(context.resume))
 
     def close_waiting(self, context, owner: Optional[str]) -> int:
         """At a run's end that the agent `owner` (a sub-agent, `agent.owner`) was not started again to reach: each of
@@ -1961,12 +1979,14 @@ class Executor:
     def _settle(self, context, tools: ToolSet, calls: list, found: _Log, finishing: Optional[dict] = None,
                 caller: Optional[Caller] = None, answerer: Optional[Callable] = None,
                 kept: Optional[int] = None, known: bool = False,
-                documents: Optional[Callable[[], bool]] = None) -> Round:
+                documents: Optional[Callable[[], bool]] = None, news: Optional[str] = None) -> Round:
         """Decide each call not yet settled, in order, before any tool starts; then run the allowed ones, write each
         result in order, and ask. `finishing` is a limit already answered "finish": a call that reaches a limit now
         is refused with it. The round's results are measured by `kept`, the figure the round asked with, where
         `resume` read one, with whether it followed a context known (`known`); else by the caller's (`_result_bytes`),
         known where the caller's context is; each interrupt asked keeps the figure (`RESULT_KEY`, `CONTEXT_KEY`).
+
+        `news` is what `_task_news` found, for the round that waited alone: a call made after the answer is asked for with it known.
 
         How the calls are counted toward `limits.max_tool_calls`, from the log alone: the calls whose result says
         what allowed them, and every call asked about whose approval is open (one the stretch before asked, which
@@ -2034,7 +2054,11 @@ class Executor:
         # the round, a limit reached included, and a "never" writes its deny rule before any call is checked again.
         for call in held:
             call.confirmed = bool(call.asked.facts.get('confirmed'))
-            if call.asked.option not in policy.ALLOWING:
+            if call.asked.withheld and news is not None:
+                self._check(call, tools, tool_context, found_handle, only_ours)
+                call.settled = self._not_run(call, news)
+                made -= not call.confirmed
+            elif call.asked.option not in policy.ALLOWING:
                 if call.asked.option is not None:
                     self._check(call, tools, tool_context, found_handle, only_ours)
                 call.settled = self._unallowed(context, call, call.asked)
@@ -2062,6 +2086,9 @@ class Executor:
                         call.waits = _LIMIT
                     continue
                 self._check(call, tools, tool_context, found_handle, only_ours, ask_role)
+                if news is not None and call.settled is None and not _unasked(tools, call.written.name) and (call.risk is None or changes(call.risk)):
+                    call.waits = call.role = None
+                    call.settled = self._not_run(call, news)
                 if call.settled is not None:
                     made -= asked is not None and not call.confirmed
                     continue
@@ -2137,14 +2164,21 @@ class Executor:
         for call in waiting:
             if call.waits == _ROLE:
                 on_role.setdefault(call.role, []).append(call)
-        interrupts = [self._approval(context, call, call.verdict, caller, tool_context) if call.waits == _APPROVAL
+        keeps = getattr(context, 'keeps_tasks', None)
+
+        def may_change(on: list) -> bool:
+            """Whether an answer to a question about these calls may let one change something, for a run that keeps a task of a project's plan (`engine.plan_work`)."""
+            return keeps is not None and bool(on) and keeps() and any(
+                self._may_change(call, tools, tool_context, found_handle, only_ours) for call in on)
+        interrupts = [self._approval(context, call, call.verdict, caller, tool_context, may_change([call])) if call.waits == _APPROVAL
                       else self._elicitation(context, call) if call.waits == _ELICIT
                       else self._call_question(context, call) if call.waits == _ASKS
-                      else self._role_question(context, call, on_role[call.role]) for call in waiting
+                      else self._role_question(context, call, on_role[call.role], may_change(on_role[call.role])) for call in waiting
                       if call.waits in (_APPROVAL, _ELICIT, _ASKS)
                       or (call.waits == _ROLE and on_role[call.role][0] is call)]
         if reached is not None and limit is None:
-            interrupts.append(self._limit(context, reached, [call for call in waiting if call.waits == _LIMIT]))
+            on_it = [call for call in waiting if call.waits == _LIMIT]
+            interrupts.append(self._limit(context, reached, on_it, may_change(on_it)))
         if tool_context.result_bytes is not None:
             interrupts = [_measured(item, tool_context.result_bytes, tool_context.context_known)
                           for item in interrupts]
@@ -2152,6 +2186,22 @@ class Executor:
                      [call.written for call in waiting], context.ask(interrupts) if interrupts else None, limit,
                      any(call.unanswered or (call.asked is not None and call.asked.option is None) for call in calls
                          if not call.written.permit))
+
+    def _not_run(self, call: _Call, news: str) -> Settled:
+        """A call the person did not let run since a task changed, as the agent reads it: that it was not made, why, and the task as it is now."""
+        kept: dict = {'code': TASK_CHANGED, ev.PLAN_TASK: True}
+        return self._ended(call, ev.ENDED_REFUSED, f'The call to {call.written.name} was not made: {news}', **kept)
+
+    def _may_change(self, call: _Call, tools: ToolSet, tool_context: ToolContext, lookup: handles.Lookup, only_ours: bool) -> bool:
+        """Whether a call that waits may change something once it runs (`changes`): by its risk, looked for here where a limit was reached before it was checked; one whose risk is
+        not to be had, its role having no model yet, may."""
+        if _unasked(tools, call.written.name):
+            return False
+        if call.risk is None and call.waits == _LIMIT:
+            looked = _Call(call.written)
+            self._check(looked, tools, tool_context, lookup, only_ours, True)
+            return looked.settled is None and (looked.risk is None or changes(looked.risk))
+        return call.risk is None or changes(call.risk)
 
     def _before_checks(self, context, calls: list, tools: ToolSet, tool_context: ToolContext,
                        lookup: handles.Lookup) -> None:
@@ -2457,7 +2507,7 @@ class Executor:
     # Asking.
 
     def _approval(self, context, call: _Call, verdict: policy.Ask, caller: Optional[Caller] = None,
-                  tool_context: Optional[ToolContext] = None) -> dict:
+                  tool_context: Optional[ToolContext] = None, may_change: bool = False) -> dict:
         """The approval interrupt for a call the policy asks about, with the facts a later stretch takes it up by. A
         file tool's read names where what it reads goes: the model whose call it is (`caller`) and its host. What its
         tool previews of it (`Tool.preview`, a file tool's change) joins the facts, and its words the message."""
@@ -2552,6 +2602,8 @@ class Executor:
             # (`asked_together`).
             facts.update({**({'subject': subject} if subject is not None else {}),
                           **({'round': call.written.round_id} if call.written.round_id else {})})
+        if may_change:
+            facts.update(MAY_CHANGE)  # an Allow is looked at for the run's tasks (`engine.plan_work.lets`)
         if call.confirmed:
             facts['confirmed'] = True  # asked on the risk its tool confirmed
         if call.written.check:
@@ -2716,7 +2768,7 @@ class Executor:
         question.answer(action, content)
         call.question = question
 
-    def _role_question(self, context, call: _Call, waiting: list) -> dict:
+    def _role_question(self, context, call: _Call, waiting: list, may_change: bool = False) -> dict:
         """The `tureen:question` for a call whose role has no model the run may use: which host and model the role
         is to use, and whether for the run or for the session too (`ROLE_SCHEMA`). Its facts name the role, its kind,
         the tool and every call of the round waiting on the role (`calls`, the asking call first), by which a later
@@ -2725,7 +2777,7 @@ class Executor:
         role, kind = call.role
         message = _('The role {0} has no model. Choose one for {1}.').format(role, call.tool.title or call.tool.name)
         facts = {'asker': ASKER, 'question': ROLE_QUESTION, 'role': role, 'roleKind': kind, 'tool': call.tool.name,
-                 'calls': [one.written.call_id for one in waiting]}
+                 'calls': [one.written.call_id for one in waiting], **(MAY_CHANGE if may_change else {})}
         message = _named_by(context, message, facts)
         return context.interrupt(ev.QUESTION, message, call.written.call_id, ROLE_SCHEMA, None, None, metadata=facts)
 
@@ -2785,7 +2837,7 @@ class Executor:
         except Exception:
             return None
 
-    def _limit(self, context, reached: policy.Limit, waiting: list) -> dict:
+    def _limit(self, context, reached: policy.Limit, waiting: list, may_change: bool = False) -> dict:
         """The `tureen:limit` interrupt: raise the limit, or finish here. A raise of the calls or the turns allows
         as many again as the setting; of the budget, as much again as the budget beyond what the run has spent over it
         (`over`), so the waiting calls have the whole budget again to spend; of the minutes, the setting's minutes beyond
@@ -2822,7 +2874,8 @@ class Executor:
             limit['path'] = reached.path
         return owners.run_of(context).interrupt(ev.LIMIT, message, None, ev.approval_schema(options), options,
                                                 metadata={'asker': ASKER, 'limit': limit,
-                                                          'calls': [call.written.call_id for call in waiting]})
+                                                          'calls': [call.written.call_id for call in waiting],
+                                                          **(MAY_CHANGE if may_change else {})})
 
     def _host_name(self, host_id: str) -> str:
         try:

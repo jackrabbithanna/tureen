@@ -17,6 +17,10 @@ and deletes the notes (`notes_store`), the approval rules (`rule_store`) and the
 `SENT`) is one of the project it is in (`check_plan`), so that moving the session to another project, or out of its own, takes it away in
 the same transaction. A draft with no session has the two likewise, and a run keeps the plan its session worked on as it began (`runs.plan_id`).
 
+**What the work on it is for** (`Work`; `plan_purpose`, one of `PURPOSES`, and `plan_task`, the number of a task of that plan) goes with the plan: taken away
+with it, and the work on the plan as a whole where another is chosen. The columns say nothing where there is no plan (`work_of`). A draft has besides the revision of
+the task as it was opened, and the words of that one where they were still known (`plan_task_revision`, `plan_task_was`). A run's is `plan_work_store`'s.
+
 **The working folder of a session** (`folders_used`, `make_of_folder`: projects made of the folders used already, WP-433) is
 the one its agent works in next, as its tab shows it: `request.folder` of the session's settings (`presets.requested`). A run's
 own request has the folder that run was in, which may be another. Only an agent's session (`agent`) keeps one: a recipe's is
@@ -26,7 +30,7 @@ Callers write on the writer thread, which writes every run's start too."""
 import json
 import time
 import uuid
-from typing import Any, Callable, Iterable, List, Optional
+from typing import Any, Callable, Iterable, List, NamedTuple, Optional
 
 from .engine.events import ACTIVITY_SNAPSHOT
 from .engine.names import MCP, SESSION_PAUSED
@@ -68,6 +72,8 @@ _COLUMNS = '''SELECT p.*, (SELECT max(s.updated_at) FROM sessions s WHERE s.proj
     FROM projects p'''
 # How a project plan is sent to the runs of the session that works on it: by what a run is for, whole, or its sections.
 AUTOMATIC, WHOLE, SECTIONS = SENT = ('automatic', 'whole', 'sections')
+# What the work on it is for: the plan as a whole, one task that is to be done, or one that is to be reviewed.
+ON_PLAN, DO_TASK, REVIEW = PURPOSES = ('plan', 'task', 'review')
 # The origins whose sessions are in no project, ever (`sessions/update` refuses to move one).
 APART = (QUICK, MCP)
 # The agents' sessions in no project that have a working folder, and may be moved to one.
@@ -136,12 +142,34 @@ class PlanFinished(ProjectError):
         self.id, self.name = plan_id, name
 
 
+class TaskGone(ProjectError):
+    """The plan has no task of that `number`, and had none."""
+
+    def __init__(self, number: int):
+        super().__init__(number)
+        self.number = number
+
+
+class NoPlan(ProjectError):
+    """The work is to be for a task, and there is no plan it is of."""
+
+
+class NotForTask(ProjectError):
+    """The work is to be for a task, and what is to do it is no agent's session or draft: nothing else has a tab that asks about a task that changed."""
+
+
 class VersionGone(ProjectError):
     """No version of that number is kept of a plan's document: `version`."""
 
     def __init__(self, version: int):
         super().__init__(version)
         self.version = version
+
+
+class Work(NamedTuple):
+    """What the work on a project plan is for: a `purpose` of `PURPOSES`, and the number of the `task` it is of, None for `ON_PLAN`."""
+    purpose: str = ON_PLAN
+    task: Optional[int] = None
 
 
 def check_open(conn, project_id: str) -> None:
@@ -177,6 +205,30 @@ def how_sent(old: Any, plan_id: Optional[str], sent: Optional[str]) -> str:
     if plan_id is None:
         return AUTOMATIC
     return sent or (old['plan_sent'] if old is not None and old['plan_id'] == plan_id else AUTOMATIC)
+
+
+def check_work(conn, plan_id: Optional[str], work: Work, kind: str) -> None:
+    """In a caller's transaction: that the task the work is of is one of the plan (`TaskGone`), one that is done or taken out too; `NoPlan` where there is none, and `NotForTask` where the
+    `kind` of the session, or the mode of the draft, is not an agent's. Any may work on a plan as a whole."""
+    if work.task is None:
+        return
+    if kind != 'agent':
+        raise NotForTask(kind)
+    if plan_id is None:
+        raise NoPlan(work.task)
+    if not conn.execute('SELECT 1 FROM project_tasks WHERE plan_id=? AND number=?', (plan_id, work.task)).fetchone():
+        raise TaskGone(work.task)
+
+
+def work_of(row: Any) -> Work:
+    """What the row of a session, a draft or a run says its work is for."""
+    return Work(row['plan_purpose'], row['plan_task']) if row['plan_id'] is not None else Work()
+
+
+def how_worked(old: Any, plan_id: Optional[str], work: Optional[Work]) -> Work:
+    """What the work on `plan_id` is for from now on: as given, else as the row `old` of a session or a draft has it for the same plan; and the plan as a
+    whole for another one."""
+    return work or (work_of(old) if old is not None and old['plan_id'] == plan_id else Work())
 
 
 def further(folder: Optional[str], folders: Iterable[str]) -> List[str]:
@@ -404,10 +456,11 @@ class ProjectDatabase(Repository):
         with self._get_conn() as conn:
             check_open(conn, project_id)
 
-    def check_plan(self, plan_id: str, project_id: Optional[str]) -> None:
-        """That what is in the project may work on the plan (`check_plan`)."""
+    def check_plan(self, plan_id: str, project_id: Optional[str], work: Work, kind: str) -> None:
+        """That a session of that `kind` in the project may work on the plan (`check_plan`), and for that (`check_work`)."""
         with self._get_conn() as conn:
             check_plan(conn, plan_id, project_id)
+            check_work(conn, plan_id, work, kind)
 
     def move(self, session_id: str, project_id: Optional[str]) -> bool:
         """Put a session in a project (`ProjectGone`, `ProjectArchived`), or with None in none; whether there is such a
@@ -417,25 +470,31 @@ class ProjectDatabase(Repository):
             if project_id is not None:
                 check_open(conn, project_id)
             moved = conn.execute(f'''UPDATE sessions SET project_id=?1, plan_id=CASE WHEN project_id IS ?1 THEN plan_id END,
-                plan_sent=CASE WHEN project_id IS ?1 THEN plan_sent ELSE '{AUTOMATIC}' END WHERE id=?2''', (project_id, session_id)).rowcount > 0
+                plan_sent=CASE WHEN project_id IS ?1 THEN plan_sent ELSE '{AUTOMATIC}' END,
+                plan_purpose=CASE WHEN project_id IS ?1 THEN plan_purpose ELSE '{ON_PLAN}' END,
+                plan_task=CASE WHEN project_id IS ?1 THEN plan_task END WHERE id=?2''', (project_id, session_id)).rowcount > 0
             conn.commit()
         return moved
 
-    def work_on(self, session_id: str, plan_id: Optional[str], sent: Optional[str] = None) -> bool:
+    def work_on(self, session_id: str, plan_id: Optional[str], sent: Optional[str] = None, work: Optional[Work] = None) -> bool:
         """Have a session work on a plan of its project (`PlanGone`, `PlanElsewhere`), or with None on none; whether there is such a
-        session. `sent`, how the plan is sent; None leaves that as it is, or for another plan than it had `AUTOMATIC`."""
+        session. `sent`, how the plan is sent, and `work`, what the work is for (`TaskGone`, `NotForTask`); None leaves either as it is, or for another plan than it had
+        makes it `AUTOMATIC` and the plan as a whole."""
         with self._get_conn() as conn:
             conn.execute('BEGIN IMMEDIATE')
-            found = conn.execute('SELECT project_id, plan_id, plan_sent FROM sessions WHERE id=?', (session_id,)).fetchone()
+            found = conn.execute('SELECT kind, project_id, plan_id, plan_sent, plan_purpose, plan_task FROM sessions WHERE id=?', (session_id,)).fetchone()
             if found is None:
                 return False
             if plan_id is not None:
                 check_plan(conn, plan_id, found['project_id'])
-            conn.execute('UPDATE sessions SET plan_id=?, plan_sent=? WHERE id=?', (plan_id, how_sent(found, plan_id, sent), session_id))
+            work = how_worked(found, plan_id, work)
+            check_work(conn, plan_id, work, found['kind'])
+            conn.execute('UPDATE sessions SET plan_id=?, plan_sent=?, plan_purpose=?, plan_task=? WHERE id=?',
+                         (plan_id, how_sent(found, plan_id, sent), *work, session_id))
             conn.commit()
         return True
 
 
-__all__ = ['APART', 'AUTOMATIC', 'CollectionGone', 'MIGRATION', 'NameTaken', 'PlanElsewhere', 'PlanFinished', 'PlanGone', 'ProjectArchived', 'ProjectBusy',
-           'ProjectDatabase', 'ProjectError', 'ProjectGone', 'SECTIONS', 'SENT', 'VersionGone', 'WHOLE', 'check_open', 'check_plan', 'further', 'how_sent',
-           'unfinished']
+__all__ = ['APART', 'AUTOMATIC', 'CollectionGone', 'DO_TASK', 'MIGRATION', 'NameTaken', 'NoPlan', 'NotForTask', 'ON_PLAN', 'PURPOSES', 'PlanElsewhere', 'PlanFinished', 'PlanGone',
+           'ProjectArchived', 'ProjectBusy', 'ProjectDatabase', 'ProjectError', 'ProjectGone', 'REVIEW', 'SECTIONS', 'SENT', 'TaskGone', 'VersionGone', 'WHOLE',
+           'Work', 'check_open', 'check_plan', 'check_work', 'further', 'how_sent', 'how_worked', 'unfinished', 'work_of']

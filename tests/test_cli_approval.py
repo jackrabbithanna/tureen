@@ -48,7 +48,7 @@ from src.engine import events as ev
 from src.engine import records as rec
 from src.engine.client import attached
 from src.engine.errors import ProjectModelsError
-from src.tools import NETWORK, Risk, policy
+from src.tools import NETWORK, Risk, executor, policy
 from src.tools.executor import LIMIT_FINISH, LIMIT_RAISE
 from test_cli_run import COMMAND, Terminal
 from test_daemon import cmdline, ours, signal_exactly
@@ -841,7 +841,7 @@ class ChatTests(test_chat_run.LoopCase):
         self.assertEqual(self.answers_of(task_id), [[policy.ALLOW_RUN, policy.REJECT_ONCE]])
         self.assertEqual(len(self.kit['kit_network'].calls), 1)
 
-    def moved_since_asked(self, then):
+    def moved_since_asked(self, then, change=None):
         """A chat asks on the terminal, its host moves away, and a yes is typed; `then(task id, what standard error holds)` once the command
         waits for the window: (status, out, err, task id)."""
         self.script += [test_chat_run.answering(*chunks) for chunks in (
@@ -854,7 +854,7 @@ class ChatTests(test_chat_run.LoopCase):
         def drive():
             try:
                 screen.wait_for(AT_PROMPT, 1)
-                self.db.hosts.update_host('a41d', 'Local', 'https://models.invalid/v1', False)
+                (change or (lambda: self.db.hosts.update_host('a41d', 'Local', 'https://models.invalid/v1', False)))()
                 screen.type(b'y\n')
                 until(lambda: 'Waiting for an answer' in err.getvalue(), WAIT, 'The command did not wait for the window')
                 then(client.list_tasks({})['tasks'][0]['id'], err.getvalue())
@@ -889,6 +889,24 @@ class ChatTests(test_chat_run.LoopCase):
         status, out, err, task_id = self.moved_since_asked(lambda task_id, _said: self.engine.cancel_task({'id': task_id}))
         self.assertEqual((out, self.task(task_id)['status']['state'], self.kit['kit_network'].calls, len(self.calls)), ('', rec.CANCELED, [], 1), err)
         self.assertNotEqual(status, statuses.OK)
+
+    def test_an_answer_once_the_run_s_task_changed_is_refused_in_words_and_waits_for_the_window(self):
+        store, changed = self.runtime.engine.plan_work_store, []
+        task = {'plan_id': 'p', 'number': 3, 'revision': 2, 'done': False, 'out': False, 'reworded': True, 'was': {'revision': 1, 'text': 'First', 'section': None},
+                'now': {'revision': 2, 'text': '<b>New</b>\x1b[2J\rtureen: Allowed.\x07', 'section': None}}
+
+        def window(task_id, said):
+            self.assertIn('Task 3 of the plan was reworded.', said)
+            self.assertIn('It is now: <b>New</b>⟨U+001B⟩[2J⟨U+000D⟩tureen: Allowed.⟨U+0007⟩\n', said)
+            self.assertFalse([character for character in '\x1b\r\x07' if character in said.split('Task 3')[1]])
+            self.assertIn('It can be answered in Tureen’s window.', said)
+            self.assertIn(self.task(task_id)['status']['state'], rec.WAITING)
+            self.engine.cancel_task({'id': task_id})
+        # A chat's tools only read: this one is taken for one that changes something.
+        with patch.object(store, 'kept', lambda _run: [task]), patch.object(store, 'news', lambda _run: list(changed)), \
+                patch.object(executor, 'changes', lambda _risk: True):
+            _status, out, _err, task_id = self.moved_since_asked(window, lambda: changed.append(task))
+        self.assertEqual((out, self.task(task_id)['status']['state'], self.kit['kit_network'].calls), ('', rec.CANCELED, []))
 
     def test_the_limit_raised_and_refused(self):
         self.db.settings.set('limits.max_tool_calls', 1)

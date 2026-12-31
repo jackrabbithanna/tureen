@@ -25,6 +25,7 @@ src/agent/summary.py
 src/agent_folders.py
 src/ai_bubble.ui
 src/asked_together.py
+src/task_words.py
 src/attach_failure.py
 src/bubbles.py
 src/chat_run.py
@@ -84,6 +85,7 @@ src/engine/engine.py
 src/engine/plans.py
 src/engine/projects.py
 src/engine/project_plans.py
+src/engine/plan_work.py
 src/engine/project_repository.py
 src/engine/project_defaults.py
 src/engine/project_models.py
@@ -302,6 +304,7 @@ src/widgets/projects_view.py
 src/widgets/project_button.py
 src/widgets/project_defaults.py
 src/widgets/session_moves.py
+src/widgets/task_question.py
 src/widgets/used_folders.py
 src/widgets/queued_run.py
 src/widgets/attention.py

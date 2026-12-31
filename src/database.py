@@ -22,6 +22,7 @@ from .legacy_tables import (DECISION_MIGRATION, IMAGE_MIGRATION, NoticeDatabase,
 from .mcp_servers import TRUSTED_MIGRATION, McpServerDatabase
 from .notes_store import MIGRATION as NOTES_MIGRATION, NoteDatabase, PROJECT_MIGRATION as PROJECT_NOTES_MIGRATION
 from .origin_store import MIGRATION as ORIGIN_MIGRATION
+from .plan_work_store import MIGRATION as PLAN_WORK_MIGRATION, PlanWorkDatabase
 from .project_plan_store import MIGRATION as PROJECT_PLANS_MIGRATION, ProjectPlanDatabase
 from .project_store import MIGRATION as PROJECT_MIGRATION, ProjectDatabase
 from .project_task_store import MIGRATION as PROJECT_TASKS_MIGRATION, ProjectTaskDatabase
@@ -153,8 +154,11 @@ MIGRATIONS: List[Union[str, Callable[..., None]]] = [
     # Version 65: the plans of a project with their versions, and which one each session, draft and run works on: none
     # (`project_plan_store`).
     PROJECT_PLANS_MIGRATION,
-    # Version 66: the tasks of a project's plan: none (`project_task_store`). The next is version 67.
+    # Version 66: the tasks of a project's plan: none (`project_task_store`).
     PROJECT_TASKS_MIGRATION,
+    # Version 67: what the work on a plan is for, for each session, draft and run: the plan as a whole; and what a run goes by of its tasks,
+    # none (`plan_work_store`). The next is version 68.
+    PLAN_WORK_MIGRATION,
 ]
 # The last version a release had, 0.21.0's. Versions 17 to 46 were development builds' alone, and are now one step with
 # version 47, whose number stays so that a database at it, as every such build's last made it, opens as it is.
@@ -217,6 +221,7 @@ class DatabaseManager:
         self.projects = ProjectDatabase(self.connections)
         self.project_plans = ProjectPlanDatabase(self.connections)
         self.project_tasks = ProjectTaskDatabase(self.connections)
+        self.plan_work = PlanWorkDatabase(self.connections)
         self.instructions = InstructionsDatabase(self.connections)
         try:
             self._prepare_upgrade()

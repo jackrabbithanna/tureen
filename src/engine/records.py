@@ -363,6 +363,13 @@ def item_generation(item: dict) -> Optional[int]:
 
 # What a client sends: start, steer and answer are all `SendMessage`.
 
+# In the metadata of a message, a window's alone: of one that starts a run in a session that is to do a task of a project's plan, the task's revision as the tab
+# shows it; of an answer, what the person chose once a task the run works on had changed (`engine.plan_work`): `{run, tasks}`, `run` whether the calls run all the same,
+# and `tasks` each task as they were shown it, `TASK_SEEN` of what `ProjectTaskChangedError` holds.
+TASK_REVISION, TASKS_AGREED = 'planTaskRevision', 'tasksAgreed'
+TASK_SEEN = ('planId', 'number', 'revision', 'done', 'out')
+
+
 class Sent(NamedTuple):
     """A `SendMessage` read: `use` is `start`, `steer` or `answer`; `request` the record a start carries; `draft`
     the (id, revision) of the draft a start was written in, which its run consumes."""
@@ -377,6 +384,8 @@ class Sent(NamedTuple):
     chosen: tuple = ()  # the run's models that are the person's own choice, as they chose each (`project_models.CHOSEN`)
     agreed: tuple = ()  # the models the person said yes to (`project_models.AGREED`), of a start or an answer
     named: bool = False  # the person named the run's model in the command they typed (`project_models.NAMED`)
+    task_revision: Optional[int] = None  # the revision of its session's task a start was written for (`TASK_REVISION`)
+    tasks: Optional[dict] = None  # what the person chose of the tasks that changed, of an answer (`TASKS_AGREED`)
 
 
 def draft_metadata(draft_id: str, revision: int) -> dict:
@@ -443,6 +452,42 @@ def read_models(message: dict) -> tuple:
     return chosen, tuple(named.get(project_models.AGREED) or ()), project_models.NAMED in named
 
 
+def _whole(value: Any) -> bool:
+    return type(value) is int and value > 0
+
+
+def read_task_revision(message: dict) -> Optional[int]:
+    """The revision of its session's task a starting message was written for (`TASK_REVISION`), or None; refused when malformed."""
+    named = ((message.get('metadata') or {}).get(EXT) or {})
+    if not isinstance(named, dict) or TASK_REVISION not in named:
+        return None
+    if not _whole(named[TASK_REVISION]):
+        raise InvalidRequest(f'message/metadata/{EXT}/{TASK_REVISION}: a whole number from 1', ('message', 'metadata', EXT, TASK_REVISION))
+    return named[TASK_REVISION]
+
+
+def read_tasks_agreed(message: dict) -> Optional[dict]:
+    """What the person chose of the tasks that changed (`TASKS_AGREED`), or None; refused when malformed."""
+    named = ((message.get('metadata') or {}).get(EXT) or {})
+    if not isinstance(named, dict) or TASKS_AGREED not in named:
+        return None
+    found = named[TASKS_AGREED]
+    if not (isinstance(found, dict) and set(found) == {'run', 'tasks'} and isinstance(found['run'], bool) and isinstance(found['tasks'], list) and all(
+            isinstance(task, dict) and set(task) == set(TASK_SEEN) and isinstance(task['planId'], str) and _whole(task['number']) and _whole(task['revision'])
+            and isinstance(task['done'], bool) and isinstance(task['out'], bool) for task in found['tasks'])):
+        raise InvalidRequest(f'message/metadata/{EXT}/{TASKS_AGREED}: run, and tasks, each with {", ".join(TASK_SEEN)}',
+                             ('message', 'metadata', EXT, TASKS_AGREED))
+    return found
+
+
+def with_tasks_agreed(params: dict, tasks: Iterable[dict], run: bool) -> dict:
+    """The params of an answer that was refused since `tasks` had changed (`ProjectTaskChangedError`), with what the person chose; what else its metadata says stays."""
+    sent = params['message']
+    metadata = sent.get('metadata') or {}
+    said = {'run': run, 'tasks': [{key: task[key] for key in TASK_SEEN} for task in tasks]}
+    return {**params, 'message': {**sent, 'metadata': {**metadata, EXT: {**(metadata.get(EXT) or {}), TASKS_AGREED: said}}}}
+
+
 def read_draft(message: dict) -> Optional[tuple]:
     """The (id, revision) of the draft a message names in its metadata, or None; refused when malformed."""
     named = ((message.get('metadata') or {}).get(EXT) or {})
@@ -504,12 +549,14 @@ def read_send(params: Any) -> Sent:
     match = params.get('configuration', {}).get('ifGenerationMatch')
     answers = answers_in(sent)
     if 'taskId' not in sent:
+        chosen, agreed, named = read_models(sent)
         if request is None:
             raise InvalidRequest(f'metadata/{EXT}: a message that starts a run carries a request record', ('metadata', EXT))
         if answers:
             raise InvalidRequest('message: a message that starts a run answers nothing', ('message',))
         return Sent('start', sent, check_request(request), None if match is None else read_int64(match), answers,
-                    read_draft(sent), read_session_settings(sent), read_session_project(sent), *read_models(sent))
+                    read_draft(sent), read_session_settings(sent), read_session_project(sent), chosen, agreed, named,
+                    read_task_revision(sent))
     if read_session_settings(sent) is not None:
         raise InvalidRequest(f'message/metadata/{EXT}/sessionSettings: only a message that starts a run, and makes its '
                              'session, gives the session its settings', ('message', 'metadata', EXT, 'sessionSettings'))
@@ -521,9 +568,15 @@ def read_send(params: Any) -> Sent:
     if chosen or named or agreed and use != 'answer':
         raise InvalidRequest(f'message/metadata/{EXT}: only a message that starts a run says of its models, and an answer that the '
                              f'person said yes to them ({project_models.AGREED})', ('message', 'metadata', EXT))
+    if read_task_revision(sent) is not None:
+        raise InvalidRequest(f'message/metadata/{EXT}/{TASK_REVISION}: only a message that starts a run was written for a task',
+                             ('message', 'metadata', EXT, TASK_REVISION))
+    tasks = read_tasks_agreed(sent)
+    if tasks is not None and use != 'answer':
+        raise InvalidRequest(f'message/metadata/{EXT}/{TASKS_AGREED}: only an answer says it', ('message', 'metadata', EXT, TASKS_AGREED))
     if request is not None:
         raise InvalidRequest(f'metadata/{EXT}: only a message that starts a run carries a request record', ('metadata', EXT))
-    return Sent(use, sent, None, None if match is None else read_int64(match), answers, agreed=agreed)
+    return Sent(use, sent, None, None if match is None else read_int64(match), answers, agreed=agreed, tasks=tasks)
 
 
 # Parts: A2A in, AG-UI out, and back.
