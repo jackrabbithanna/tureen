@@ -48,6 +48,14 @@ def covers_folder_words() -> str:
              'pull.')
 
 
+def covers_plan_words(name: str) -> str:
+    """What a yes to a change of a project's plan called `name` covers, where it is asked about once in a run (WP-466): a sentence of
+    the question, in the window's card and the terminal alike."""
+    # Translators: on the card that asks whether an agent may change a plan of its project; {0} is the plan's name.
+    return _('Until this run ends, this agent may change the document and the tasks of “{0}” without asking again. Each version '
+             'it writes is kept, and is not approved.').format(name)
+
+
 def rule_words(rule: dict, tool_title: Callable, host_name: Callable, shown: Callable = str,
                server_name: Optional[Callable] = None) -> str:
     """What a rule says: `tool_title(name)` gives a tool's title, and `host_name(id)` a host's name; an outside

@@ -300,7 +300,8 @@ class CostTests(NewAgentCase):
         for later in ('**Create Collection** (`create_collection`)', '**Add to Collection** (`add_to_collection`)',
                       '**Send Notification** (`notify`)', '**Save Note** (`remember`)', '**Find Notes** (`recall`)',
                       '**Forget Note** (`forget`)', '**Create a Skill** (`create_skill`)', '**Export Diagram** (`export_diagram`)', '**Read Resource** (`read_resource`)',
-                      '**Read Project Plans** (`project_plans`)'):
+                      '**Read Project Plans** (`project_plans`)', '**Write Project Plan** (`write_project_plan`)',
+                      '**Update Project Tasks** (`update_project_tasks`)'):
             self.assertIn(later, text)
         for title, name in re.findall(r'\*\*([^*|]+)\*\* \(`(\w+)`\)', text):
             if name in listed and name != 'shell':
@@ -312,7 +313,7 @@ class CostTests(NewAgentCase):
         rows = re.findall(r'^\| \*\*[^*|]+\*\* \(`(\w+)`\)[^|]*\| ([\d,]+) \| ([\d,]+) \|$', text, re.M)
         self.assertEqual([name for name, *_figures in rows], [READ_DOCUMENT, CREATE_COLLECTION, ADD_TO_COLLECTION, NOTIFY,
                                                               REMEMBER, RECALL, FORGET, presets.CREATE_SKILL, EXPORT_DIAGRAM,
-                                                              READ_RESOURCE, presets.PROJECT_PLANS])
+                                                              READ_RESOURCE, presets.PROJECT_PLANS, *presets.PLAN_CHANGES])
         for name, size, tokens in rows:
             wire, = self.runtime.context.tools.tool_set([name]).wire_tools()
             said = json.dumps(wire, ensure_ascii=False)
@@ -329,7 +330,7 @@ class CostTests(NewAgentCase):
                 names = presets.default_tools(presets.PRESETS['agent'], registry, folder=folder)
                 names = [name for name in names if name != READ_RESOURCE and not name.startswith('kit_')]
                 names = presets.with_document([*names, *registry.names('memory'), *presets.OWN_TOOLS, presets.CREATE_SKILL])
-                names.remove(presets.PROJECT_PLANS)  # a session in a project alone
+                names = [name for name in names if name not in (presets.PROJECT_PLANS, *presets.PLAN_CHANGES)]  # a session in a project alone
                 taken = estimate_tokens(json.dumps(registry.tool_set(names).wire_tools(), ensure_ascii=False))
                 # What was measured has the two that load and read a skill too, which a run is given by its skills.
                 with self.subTest(folder=folder, taken=taken):

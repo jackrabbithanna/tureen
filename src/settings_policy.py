@@ -26,6 +26,9 @@ ASKING = ('never', 'once_per_run', 'always')
 # every other reach of the network, and this is not read.
 HOST_SEARCH_ASKING = 'approval.host_search'
 WINDOW_PROFILES = ('tab', 'agent')
+# When to ask before an agent changes a plan of its project (step 25, WP-466, `Risk.plan`): its document, or its tasks but for
+# their status, which is never asked about. No class of risk stands beside it, and no `--yes` lifts it.
+PROJECT_PLANS_ASKING = 'approval.project_plans'
 # When to ask before a tool writes files; it also says at which trust level a new folder is granted (`engine.folders`).
 WRITE_ASKING = 'approval.write'
 # The layers that hold what Tureen itself gives; every other layer's value is one somebody wrote.
@@ -169,6 +172,10 @@ DESCRIPTORS = (
                         'the host that already has the conversation. Pages the agent fetches itself go by Network '
                         'access, and so does this search in a terminal and for outside clients.'),
               cli='always', mcp='always'),
+    _approval('project_plans', 'once_per_run', lambda: _('Project plans'),
+              lambda: _('When to ask before an agent changes a plan of its project: the document, or the tasks. Asked once per '
+                        'run, a yes covers the later changes of that plan. Marking a task’s status never asks, and the result '
+                        'of a task the agent did asks only with Ask Every Time.')),
     Descriptor('approval.wait_seconds', 'number', 300, integer=True, minimum=1,
                label=lambda: _('Approval wait (seconds)'),
                help=lambda: _('How long a question waits for an answer before the run is interrupted.'),

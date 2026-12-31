@@ -80,6 +80,9 @@ ASK = 'ask_user'
 # project (`loop.AgentKind.tool_set`). Any agent of the run has the reading tool.
 PLANS = 'plans'
 PROJECT_PLANS = 'project_plans'
+# The two that change them (`tools.project_plan_changes`): under the same switch, so in no default and no stored list, and the run's first agent's alone
+# (`with_document`).
+PLAN_CHANGES = ('write_project_plan', 'update_project_tasks')
 # The tools of an agent's loop's own that a tab switches apart from its list of tools, in the order a default lists them, that of a
 # project's plans among them.
 OWN_TOOLS = (PLAN, ASK, PROJECT_PLANS, *AGENT_TOOLS)
@@ -88,7 +91,7 @@ OWN_TOOLS = (PLAN, ASK, PROJECT_PLANS, *AGENT_TOOLS)
 # run an outside client starts (`tools.types.NEVER_OUTSIDE`).
 CREATE_SKILL = 'create_skill'
 # Every tool of the loop's own, and those of its notes: never a recipe's, nor a step of one saved from a run.
-LOOP_TOOLS = (*OWN_TOOLS, WRITE_PLAN, DRAW_DIAGRAM, CREATE_SKILL, *MEMORY_TOOLS)
+LOOP_TOOLS = (*OWN_TOOLS, *PLAN_CHANGES, WRITE_PLAN, DRAW_DIAGRAM, CREATE_SKILL, *MEMORY_TOOLS)
 # The tools of an agent's run that has a list of skills (`agent.skill_tools`, WP-299), by name: in no registry and no
 # default, and never a step of a recipe saved from a run.
 SKILL_TOOLS = ('load_skill', 'read_skill_resource', 'search_skills')
@@ -225,15 +228,17 @@ def names(value: Any) -> Optional[list]:
 
 def tool_names(value: Any) -> Optional[list]:
     """`value` as a run's or a session's list of tools (`names`): one that names `write_plan` or `draw_diagram`, by
-    hand, names the switch they are under, `update_plan`."""
+    hand, names the switch they are under, `update_plan`; and one that names a tool that changes a project's plans, `project_plans`."""
     found = names(value)
-    return None if found is None else list(dict.fromkeys(PLAN if name in (WRITE_PLAN, DRAW_DIAGRAM) else name for name in found))
+    return None if found is None else list(dict.fromkeys(PLAN if name in (WRITE_PLAN, DRAW_DIAGRAM) else PROJECT_PLANS if name in PLAN_CHANGES
+                                                         else name for name in found))
 
 
 def with_document(tools: list) -> list:
     """The tools a run has on, of a list of them that names the plan's switch by `update_plan` alone: `write_plan` and
-    `draw_diagram` after it."""
-    return [made for name in tools for made in ((name, WRITE_PLAN, DRAW_DIAGRAM) if name == PLAN else (name,))]
+    `draw_diagram` after it, and the tools that change a project's plans after the one that reads them."""
+    under = {PLAN: (WRITE_PLAN, DRAW_DIAGRAM), PROJECT_PLANS: PLAN_CHANGES}
+    return [made for name in tools for made in (name, *under.get(name, ()))]
 
 
 def memory_of(member: Any, agent: Any) -> Optional[dict]:

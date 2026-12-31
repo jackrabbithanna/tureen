@@ -17899,8 +17899,8 @@ msgid "Project Plans"
 msgstr "Proje planları"
 
 #: src/widgets/plan_page.py
-msgid "The agent can read the plans of this project."
-msgstr "Ajan bu projenin planlarını okuyabilir."
+msgid "The agent can read and change the plans of this project."
+msgstr "Ajan bu projenin planlarını okuyabilir ve değiştirebilir."
 
 #. Translators: a line in an agent's run; {0} is the version's number, {1} the diagram's title.
 #: src/run_words.py
@@ -21864,3 +21864,168 @@ msgstr "Sunucuya modelin ayrıntıları sorulmadan hazırlandı. Yenile sorar."
 #: src/widgets/what_is_sent.py
 msgid "A run asks before it offers this folder’s skills. They are not in this preview."
 msgstr "Çalıştırma bu klasörün becerilerini sunmadan önce sorar. Bunlar bu önizlemede yok."
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "Until this run ends, this agent may change the document and the tasks of “{0}” without asking again. Each version it writes is kept, and is not approved."
+msgstr "Bu çalıştırma bitene kadar bu ajan, “{0}” planının belgesini ve görevlerini yeniden sormadan değiştirebilir. Yazdığı her sürüm saklanır ve onaylanmış sayılmaz."
+
+#: src/run_words.py
+msgid "Write Project Plan"
+msgstr "Proje planı yaz"
+
+#: src/run_words.py
+msgid "Update Project Tasks"
+msgstr "Proje görevlerini güncelle"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Allow {0} to make the project plan “{1}”?"
+msgstr "{0} aracının “{1}” proje planını oluşturmasına izin verilsin mi?"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Allow {0} to change the tasks of the project plan “{1}”?"
+msgstr "{0} aracının “{1}” proje planının görevlerini değiştirmesine izin verilsin mi?"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Allow {0} to change the document of the project plan “{1}”?"
+msgstr "{0} aracının “{1}” proje planının belgesini değiştirmesine izin verilsin mi?"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Project plan “{0}”, version {1}"
+msgstr "“{0}” proje planı, sürüm {1}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Tasks of “{0}”: {1} done"
+msgstr "“{0}” görevleri: {1} bitti"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Project plan “{0}” made"
+msgstr "“{0}” proje planı oluşturuldu"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Project plan “{0}” cleared, version {1}"
+msgstr "“{0}” proje planı temizlendi, sürüm {1}"
+
+#: src/run_words.py
+msgid "A new plan."
+msgstr "Yeni bir plan."
+
+#: src/run_words.py
+msgid "A new plan, with no document yet."
+msgstr "Yeni bir plan, henüz belgesi yok."
+
+#: src/run_words.py
+msgid "Its headings:"
+msgstr "Başlıkları:"
+
+#: src/run_words.py
+msgid "It begins:"
+msgstr "Şöyle başlıyor:"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "The document is too long to show the change line by line: it has {0} lines now, and would have {1}."
+msgstr "Belge, değişikliği satır satır göstermek için çok uzun: şimdi {0} satırı var, {1} satırı olacaktı."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} now: {words}"
+msgstr "Görev {number} şimdi: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} gets the section “{section}”: {words}"
+msgstr "Görev {number}, “{section}” bölümünü alıyor: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is taken out: {words}"
+msgstr "Görev {number} çıkarılıyor: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is brought back: {words}"
+msgstr "Görev {number} geri getiriliyor: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is moved to the first place: {words}"
+msgstr "Görev {number} ilk sıraya taşınıyor: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is moved after task {after}: {words}"
+msgstr "Görev {number}, görev {after} sonrasına taşınıyor: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is marked to do: {words}"
+msgstr "Görev {number} yapılacak olarak işaretleniyor: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is marked done: {words}"
+msgstr "Görev {number} bitti olarak işaretleniyor: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is marked in progress: {words}"
+msgstr "Görev {number} sürüyor olarak işaretleniyor: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Result of task {number}: {words}"
+msgstr "Görev {number} sonucu: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "New task: {words}"
+msgstr "Yeni görev: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Section of the new task: {section}"
+msgstr "Yeni görevin bölümü: {section}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "New task, in the first place: {words}"
+msgstr "Yeni görev, ilk sırada: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "New task, after task {after}: {words}"
+msgstr "Yeni görev, görev {after} sonrasında: {words}"
+
+#: src/settings_policy.py
+msgid "Project plans"
+msgstr "Proje planları"
+
+#: src/settings_policy.py
+msgid "When to ask before an agent changes a plan of its project: the document, or the tasks. Asked once per run, a yes covers the later changes of that plan. Marking a task’s status never asks, and the result of a task the agent did asks only with Ask Every Time."
+msgstr "Bir ajan projesinin bir planını, yani belgeyi ya da görevleri değiştirmeden önce ne zaman sorulacağı. Çalıştırma başına bir kez sorulduğunda evet yanıtı o planın sonraki değişikliklerini de kapsar. Bir görevin durumunu işaretlemek hiç sormaz; ajanın yaptığı bir görevin sonucu yalnızca “Her seferinde sor” ile sorar."
+
+#: src/widgets/approval_card.py
+msgid "Show the whole text the agent wrote"
+msgstr "Ajanın yazdığı metnin tamamını göster"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} more heading"
+msgid_plural "{0} more headings"
+msgstr[0] "{0} başlık daha"
+msgstr[1] "{0} başlık daha"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} more change is not shown."
+msgid_plural "{0} more changes are not shown."
+msgstr[0] "{0} değişiklik daha gösterilmiyor."
+msgstr[1] "{0} değişiklik daha gösterilmiyor."

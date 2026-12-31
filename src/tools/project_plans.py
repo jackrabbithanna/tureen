@@ -42,6 +42,7 @@ import base64
 import hashlib
 import json
 import re
+import unicodedata
 from bisect import bisect_left, bisect_right
 from collections import Counter
 from functools import cached_property
@@ -79,7 +80,7 @@ _PLACED = re.compile(r'@(\d{1,6})-([a-z2-7]{4})', re.A)
 _STATUS = {IN_PROGRESS: 'in progress', DONE: 'done'}
 
 
-class _Refused(Exception):
+class Refused(Exception):
     """A call that is not answered, in words a model reads."""
 
 
@@ -112,7 +113,7 @@ def _safe(text: str) -> str:
     return '\n'.join(' ' + line if reads_so(line) else line for line in text.split('\n'))
 
 
-def _seen(text: str) -> str:
+def shown_words(text: str) -> str:
     """A task's words, or a result, as they are shown: nothing in them hidden."""
     return _safe(visible(text))
 
@@ -141,7 +142,7 @@ def _ranges(numbers: List[int]) -> str:
     return f'Kept are {len(numbers)} versions: {", ".join(said[:-1])} and {said[-1]}'
 
 
-def _fenced(shown: str, number: int) -> str:
+def fenced(shown: str, number: int) -> str:
     return f'----- text of plan {number} -----\n{shown}{"" if shown.endswith(chr(10)) or not shown else chr(10)}----- end of the text of plan {number} -----'
 
 
@@ -181,7 +182,7 @@ def _paged(text: str, starts: List[int], at: int, end: int, page: int, room: int
     return _Pages(to, of)
 
 
-def _call(**arguments: Any) -> str:
+def reading_call(**arguments: Any) -> str:
     return f'project_plans {json.dumps(arguments, ensure_ascii=False)}'
 
 
@@ -215,7 +216,7 @@ class _Cursor(NamedTuple):
 
 
 def _read_cursor(given: str) -> Tuple[_Cursor, str]:
-    """A cursor's parts, and the cursor as it was given; each still to be checked against what it is of. `_Refused` for what is none."""
+    """A cursor's parts, and the cursor as it was given; each still to be checked against what it is of. `Refused` for what is none."""
     given = given.strip()
     found = _CURSOR.fullmatch(given)
     if found is None:
@@ -225,7 +226,7 @@ def _read_cursor(given: str) -> Tuple[_Cursor, str]:
 
 
 def _no_cursor(again: str = AGAIN) -> NoReturn:
-    raise _Refused(f'This cursor is none that project_plans gave here, or it was changed. Copy it as it stands, or begin again: {again}')
+    raise Refused(f'This cursor is none that project_plans gave here, or it was changed. Copy it as it stands, or begin again: {again}')
 
 
 class _List(NamedTuple):
@@ -263,8 +264,9 @@ def _listed(count: int, row: Callable[[int], str], at: int, page: int, room: int
     return _List(lines, to, of)
 
 
-class _Answer:
-    """The answer to one call: what it reads is read once, and what it gives is noted for the facts."""
+class Answer:
+    """The answer to one call: what it reads is read once, and what it gives is noted for the facts. The tools that change a plan find it, and its sections, by one too
+    (`tools.project_plan_changes`)."""
 
     def __init__(self, app: Any, ctx: ToolContext, project: dict):
         self.stores, self.ctx, self.project = app.storage.db, ctx, project
@@ -279,7 +281,7 @@ class _Answer:
         args = {key: value for key, value in args.items() if value not in ('', False)}  # as a small model says none
         if 'cursor' in args:
             if len(args) > 1:
-                raise _Refused('Give cursor alone: it stands for the plan and for what was read of it.')
+                raise Refused('Give cursor alone: it stands for the plan and for what was read of it.')
             said = self.go_on(*_read_cursor(args['cursor']))
         else:
             said = self.asked(args)
@@ -289,10 +291,10 @@ class _Answer:
         parts = [name for name in ('section', 'whole', 'find', 'task') if name in args]
         if 'plan' not in args:
             if parts or 'version' in args:
-                raise _Refused(f'Say of which plan, by its number or its name: {(parts or ["version"])[0]} goes with plan. {AGAIN}')
+                raise Refused(f'Say of which plan, by its number or its name: {(parts or ["version"])[0]} goes with plan. {AGAIN}')
             return self.plans(bool(args.get('finished')))
         if len(parts) > 1:
-            raise _Refused(f'Give one of {" and ".join(parts)} in a call, not {_count(len(parts), "thing")}.')
+            raise Refused(f'Give one of {" and ".join(parts)} in a call, not {_count(len(parts), "thing")}.')
         self.take(*self.which(args['plan']), args.get('version'))
         if 'task' in args:
             return self.task(args['task'])
@@ -304,7 +306,7 @@ class _Answer:
 
     def which(self, given: Any) -> Tuple[Optional[int], Optional[str]]:
         """The number and the name a model names a plan by: a number, also written as one, before a name of digits."""
-        name = str(int(given)) if isinstance(given, (int, float)) else ' '.join(given.split())
+        name = str(int(given)) if isinstance(given, (int, float)) else unicodedata.normalize('NFC', ' '.join(given.split()))  # as every name is kept
         number = int(name) if re.fullmatch(r'[0-9]{1,9}', name) else None
         return number, name
 
@@ -314,19 +316,19 @@ class _Answer:
         found = self.stores.project_plans.get(plan_id) if plan_id is not None else None
         if found is None:
             said = quoted(name, 160)[0] if name is not None and number is None else str(number)
-            raise _Refused(f'There is no plan {said} in this project. {AGAIN}')
+            raise Refused(f'There is no plan {said} in this project. {AGAIN}')
         self.plan, self.version = found, version
         try:
             if version is not None and version > MOST_NUMBER:
                 raise VersionGone(version)
             self.reading = self.stores.project_tasks.reading(found['id'], version)
         except PlanGone:
-            raise _Refused(f'Plan {found["number"]} was deleted. {AGAIN}') from None
+            raise Refused(f'Plan {found["number"]} was deleted. {AGAIN}') from None
         except VersionGone:
             kept = [each['version'] for each in found['versions']]
             said = 'It has no document yet.' if not kept else (
-                f'{_ranges(sorted(kept))}; the newest is read without version: {_call(plan=self.number)}')
-            raise _Refused(f'Version {_figure(version)} of plan {self.number} is not kept. {said}') from None
+                f'{_ranges(sorted(kept))}; the newest is read without version: {reading_call(plan=self.number)}')
+            raise Refused(f'Version {_figure(version)} of plan {self.number} is not kept. {said}') from None
 
     @property
     def number(self) -> int:
@@ -353,7 +355,7 @@ class _Answer:
         """The call for the next page, written out."""
         dated = what not in 'tk'
         made = _Cursor(self.number, (self.reading.version or 0) if dated or self.version is not None else 0, what, index, str(place), page, words)
-        return _call(cursor=made.written(self.plan['id']))
+        return reading_call(cursor=made.written(self.plan['id']))
 
     def go_on(self, cursor: _Cursor, given: str) -> str:
         if cursor.plan == 0:
@@ -361,7 +363,7 @@ class _Answer:
                 _no_cursor()
             return self.plans(cursor.what == 'e', cursor)
         self.take(cursor.plan, None, cursor.version or None)
-        again = _call(plan=self.number)
+        again = reading_call(plan=self.number)
         if cursor.written(self.plan['id']) != given or cursor.page < 1:
             _no_cursor(again)
         what, place, page = cursor.what, cursor.place, cursor.page
@@ -383,7 +385,7 @@ class _Answer:
         every = self.stores.project_plans.plans(self.project['id'])
         listed = sorted((plan for plan in every if (plan['finished_at'] is not None) == finished), key=lambda plan: plan['number'])
         others, numbers = len(every) - len(listed), [plan['number'] for plan in listed]
-        ended = f'{_count(others, "finished plan")} {"is" if others == 1 else "are"} left out: {_call(finished=True)}' if others and not finished else ''
+        ended = f'{_count(others, "finished plan")} {"is" if others == 1 else "are"} left out: {reading_call(finished=True)}' if others and not finished else ''
         kind = 'finished plans' if finished else 'plans'
         if not listed and cursor is None:
             return f'This project has no {kind}{"" if finished else " that are not finished" if others else " yet"}.' + (f' {ended}' if ended else '')
@@ -410,8 +412,8 @@ class _Answer:
         def go_on(to: int, number: int) -> str:
             place = f'{numbers[to - 1]}-{_hash(numbers[:to])}-{_hash(numbers[to:])}'
             made = _Cursor(0, 0, 'e' if finished else 'p', None, place, number, '')
-            return _call(cursor=made.written(self.project['id']))
-        head = f'The {kind} of this project{OF}. To read one: {_call(plan=numbers[0] if numbers else 1)}\n{OUTSIDE}'
+            return reading_call(cursor=made.written(self.project['id']))
+        head = f'The {kind} of this project{OF}. To read one: {reading_call(plan=numbers[0] if numbers else 1)}\n{OUTSIDE}'
         tail = ''.join(f'\n{each}' for each in (changed, ended) if each)
         foot = size(f'\n{len(listed)} more follow. For the next page: {go_on(len(listed), 9999)}') if listed else 0
         room = self.most - size(head) - 24 - size(tail)
@@ -497,13 +499,13 @@ class _Answer:
         return self.begins[0], self.all[0].own_end if title else self.begins[0]
 
     def found(self, given: str) -> Optional[int]:
-        """The place of the section a call names, None for the opening. `_Refused` for none, and for one of several."""
+        """The place of the section a call names, None for the opening. `Refused` for none, and for one of several."""
         said = ' '.join(given.split())
         if not said:
-            raise _Refused(f'Say which section. {_call(plan=self.number)} lists them.')
+            raise Refused(f'Say which section. {reading_call(plan=self.number)} lists them.')
         if said == '#':
             if self.opening[0] == self.opening[1]:
-                raise _Refused(f'Plan {self.number} has no text before its first heading. {_call(plan=self.number)} lists its sections.')
+                raise Refused(f'Plan {self.number} has no text before its first heading. {reading_call(plan=self.number)} lists its sections.')
             return None
         placed = _PLACED.fullmatch(said)
         if placed is not None and int(placed[1]) < len(self.all) and self.all[int(placed[1])].level \
@@ -522,13 +524,18 @@ class _Answer:
             return found[0]
         words = quoted(given, 160)[0]
         if not found:
-            raise _Refused(f'Plan {self.number} has no section {words} in version {self.reading.version}. {_call(plan=self.number)} lists its sections.'
+            raise Refused(f'Plan {self.number} has no section {words} in version {self.reading.version}. {reading_call(plan=self.number)} lists its sections.'
                            if self.reading.version is not None else f'Plan {self.number} has no document yet, so it has no section {words}.')
         head = f'Plan {self.number} has {len(found)} sections {words}. Name one of them by what stands after its headings:'
-        lines, to = _filled(len(found), lambda index: f'- {quoted(" > ".join([*self.all[found[index]].above, self.all[found[index]].words]), 200)[0]} '
-                            f'{self.ref(found[index])}', 0, self.most - size(head) - 120)
-        more = [f'And {len(found) - to} more: {_call(plan=self.number)} lists the sections.'] if to < len(found) else []
-        raise _Refused('\n'.join([head, *lines, *more]))
+        text = self.reading.sections.text
+
+        def row(index: int) -> str:
+            section = self.all[found[index]]
+            line = text.count('\n', 0, section.start) + 1
+            return f'- line {line}: {quoted(" > ".join([*section.above, section.words]), 200)[0]} {self.ref(found[index])}'
+        lines, to = _filled(len(found), row, 0, self.most - size(head) - 120)
+        more = [f'And {len(found) - to} more: {reading_call(plan=self.number)} lists the sections.'] if to < len(found) else []
+        raise Refused('\n'.join([head, *lines, *more]))
 
     def _by_words(self, said: str) -> List[int]:
         """The sections with these words, as written, else case aside; with ` > ` in them those under the headings before it."""
@@ -551,7 +558,7 @@ class _Answer:
         if what == 'b':
             return (*self.opening, ', its opening')
         if index is None:
-            _no_cursor(_call(plan=self.number))
+            _no_cursor(reading_call(plan=self.number))
         section = self.all[index]
         return section.start, section.own_end, f', section {self.label(index, max(80, self.most // 10), above=True)}'
 
@@ -560,7 +567,7 @@ class _Answer:
             return self.text('b')
         section = self.all[index]
         head = self.head(self.extent('o', index)[2])
-        whole = f'{head}\n{_fenced(_safe(self.reading.sections.whole(section)), self.number)}' if section.end - section.start <= self.most else ''
+        whole = f'{head}\n{fenced(_safe(self.reading.sections.whole(section)), self.number)}' if section.end - section.start <= self.most else ''
         if whole and size(whole) <= self.most:
             self.gave(section.start, section.end, section.start, section.end, index, own=False)
             return whole
@@ -572,21 +579,21 @@ class _Answer:
         if self.reading.version is None or start == end:
             return f'{self.head(title)}\nThere is no text.'
         if place >= end - start:
-            _no_cursor(_call(plan=self.number))
+            _no_cursor(reading_call(plan=self.number))
         text, at = self.reading.sections.text, start + place
         smaller = self.inside(index) - index - 1 if what == 'o' and index is not None else 0
         those = f'the {_count(smaller, "smaller section")} in it' if smaller > 1 else 'the smaller section in it'
         then = f'\nFor {those}: {self.cursor("h", index, 0, 1)}' if smaller else ''
         head = self.head(f'{title}{OF}')
-        around = size(head) + size(_fenced('', self.number)) + 2
-        every = f'{_numbered(head, 1, 1)}\n{_fenced(_safe(text[at:end]), self.number)}' if end - at <= self.most and page == 1 else ''
+        around = size(head) + size(fenced('', self.number)) + 2
+        every = f'{_numbered(head, 1, 1)}\n{fenced(_safe(text[at:end]), self.number)}' if end - at <= self.most and page == 1 else ''
         if every and size(every) + size(then) <= self.most:
             to, said = end, every
         else:
             foot = f'\n~{end:,} tokens of it are left. For the next page: {self.cursor(what, index, end, 9999)}'
             found = _paged(text, self.reading.sections.starts, at, end, page, max(16, self.most - around - 22 - max(size(foot), size(then))))
             to = found.to
-            said = f'{_numbered(head, page, found.of)}\n{_fenced(_safe(text[at:to]), self.number)}'
+            said = f'{_numbered(head, page, found.of)}\n{fenced(_safe(text[at:to]), self.number)}'
             if to < end:
                 left = (size(text[to:end]) + 3) // 4
                 said += f'\n~{left:,} tokens of it are left. For the next page: {self.cursor(what, index, to - start, page + 1)}'
@@ -646,7 +653,7 @@ class _Answer:
             self.note(version=self.reading.version)
         base = self.rows(parent)
         title = 'Its sections' if parent is None else 'The smaller sections in it'
-        example = _call(plan=self.number, **({'version': self.version} if self.version is not None else {}), section='…')
+        example = reading_call(plan=self.number, **({'version': self.version} if self.version is not None else {}), section='…')
         head = f'{title}{OF}, each with about how long it is with all that is in it. To read one: {example}'
         most = max(40, min(300, room // 4))
         left = room - size(head) - 20
@@ -697,7 +704,7 @@ class _Answer:
 
     def more_headings(self, parent: Optional[int], at: int, page: int) -> str:
         if self.reading.version is None or at >= len(self.rows(parent)):
-            _no_cursor(_call(plan=self.number))
+            _no_cursor(reading_call(plan=self.number))
         head = self.head(f', section {self.label(parent, max(80, self.most // 10), above=True)}' if parent is not None else '')
         return f'{head}\n{self.headings(parent, self.most - size(head) - 1, at, page)}'
 
@@ -719,7 +726,7 @@ class _Answer:
         elif self.reading.version is not None:
             context = self.ctx.caller.context if self.ctx.caller is not None else None
             if size(text) <= (context * 4 // 16 if context else self.most // 2):
-                document = _fenced(_safe(text), self.number)
+                document = fenced(_safe(text), self.number)
                 if size(document) > beside:
                     document = ''
                 else:
@@ -739,7 +746,7 @@ class _Answer:
         if not tasks:
             return 'It has no tasks.'
         done = sum(task['status'] == DONE for task in tasks)
-        head = f'Its tasks{OF}: {done} of {len(tasks)} done. To read one whole: {_call(plan=self.number, task=tasks[0]["number"])}' + (f'\n{changed}' if changed else '')
+        head = f'Its tasks{OF}: {done} of {len(tasks)} done. To read one whole: {reading_call(plan=self.number, task=tasks[0]["number"])}' + (f'\n{changed}' if changed else '')
         most = max(60, room // 4)
         wholes: List[bool] = []
 
@@ -782,7 +789,7 @@ class _Answer:
         places, numbers = self.reading.places, self.numbers
         named = [int(number) for number in (first, last) if number != '0']
         if not all(number in places for number in named):
-            _no_cursor(_call(plan=self.number))
+            _no_cursor(reading_call(plan=self.number))
         stood = [places[number] for number in named] or [-1]
         after_which = stood[-1]
         between = [number for number in numbers if min(stood) < places[number] < max(stood)]
@@ -797,7 +804,7 @@ class _Answer:
         """A task whole: its words, its section, who is at work on it, and its result; in pages where it is long."""
         task = next((each for each in (*self.reading.tasks, *self.reading.out) if each['number'] == number), None)
         if task is None:
-            raise _Refused(f'Plan {self.number} has no task {_figure(number)}. {_call(plan=self.number)} gives its tasks.')
+            raise Refused(f'Plan {self.number} has no task {_figure(number)}. {reading_call(plan=self.number)} gives its tasks.')
         words, result = task['text'], (task['result'] or {}).get('text') or ''
         stamp, changed, at = _hash(task['revision'], task['state'], result), '', 0
         if page > 1:
@@ -807,7 +814,7 @@ class _Answer:
             else:
                 at = int(given)
                 if at >= len(words) + len(result):
-                    _no_cursor(_call(plan=self.number, task=number))
+                    _no_cursor(reading_call(plan=self.number, task=number))
         head = self._task_head(task, changed) if page == 1 else f'{self.name()}, task {number}{OF}.\n{OUTSIDE}'
         foot = size(f'\nFor the next page: {self.cursor("k", number, f"9999-{stamp}", 9999)}')
         room, later = self.most - size(head) - 22, self.most - size(f'{self.name()}, task {number}.\n{OUTSIDE}') - 22 - foot
@@ -849,11 +856,11 @@ class _Answer:
     def _task_parts(self, task: dict, at: int, room: int) -> Tuple[List[str], int]:
         """What is given of a task from the character `at` of its words and then its result, in at most `room` bytes, and where that ends."""
         words, result, number = task['text'], (task['result'] or {}).get('text') or '', task['number']
-        around = size(_fenced('', self.number)) + 2
+        around = size(fenced('', self.number)) + 2
         parts: List[str] = []
         if at < len(words):
-            to = _cut(words, [], at, len(words), max(16, room - around), _seen)
-            parts.append(_fenced(_seen(words[at:to]), self.number))
+            to = _cut(words, [], at, len(words), max(16, room - around), shown_words)
+            parts.append(fenced(shown_words(words[at:to]), self.number))
             room -= size(parts[0]) + 1
             if to < len(words):
                 return parts, to
@@ -868,8 +875,8 @@ class _Answer:
             if parts:
                 return parts, at
             room = 16
-        to = _cut(result, [], begin, len(result), room, _seen)
-        return [*parts, f'{said}\n{_fenced(_seen(result[begin:to]), self.number)}'], len(words) + to
+        to = _cut(result, [], begin, len(result), room, shown_words)
+        return [*parts, f'{said}\n{fenced(shown_words(result[begin:to]), self.number)}'], len(words) + to
 
     # The lines that hold some words.
 
@@ -877,16 +884,16 @@ class _Answer:
     def words(given: str) -> str:
         said = ' '.join(given.split())
         if not said:
-            raise _Refused('Give find the words to look for.')
+            raise Refused('Give find the words to look for.')
         if len(said) > MOST_WORDS:
-            raise _Refused(f'find has {len(said)} characters and may have {MOST_WORDS}: give fewer words.')
+            raise Refused(f'find has {len(said)} characters and may have {MOST_WORDS}: give fewer words.')
         return said
 
     def lines(self, given: str, at: int = 0, page: int = 1) -> str:
         """The lines that hold every one of the words, case aside, each with its section."""
         text, words = self.reading.sections.text, given.casefold().split()
         if not words:
-            _no_cursor(_call(plan=self.number))
+            _no_cursor(reading_call(plan=self.number))
         found: List[Tuple[int, str]] = []
         count = begin = 0
         for line in text.split('\n'):
@@ -900,7 +907,7 @@ class _Answer:
         if self.reading.version is not None:
             self.note(version=self.reading.version)
         if at and at >= len(found):
-            _no_cursor(_call(plan=self.number))
+            _no_cursor(reading_call(plan=self.number))
         if not found:
             return f'{self.head()}\nNo line of it holds all of {said}.'
 
@@ -949,20 +956,26 @@ class ReadProjectPlans(Tool):
         self.title = _('Read Project Plans')
 
     def risk(self, args, ctx):
-        db = self.app.storage.db
-        run = db.runs.get_run(ctx.run_id) if ctx.run_id is not None else None
-        if ctx.profile == 'mcp' or run is None or run['kind'] not in KINDS:
-            raise ToolError(f'{self.name} is a tool for an agent or a chat at work in a project: it cannot be called by itself.')
-        project = db.projects.of_run(ctx.run_id)
-        if project is None:
-            raise ToolError('This session was in no project when the run began, so there is no plan to read.')
-        return Risk(READ, unasked=True, carried=project)
+        return Risk(READ, unasked=True, carried=project_of(self.app, ctx, self.name, KINDS, 'an agent or a chat', 'read'))
 
     def run(self, args, ctx, cancel):
         try:
-            return _Answer(self.app, ctx, ctx.risk.carried).answer(args)
-        except _Refused as exc:
+            return Answer(self.app, ctx, ctx.risk.carried).answer(args)
+        except Refused as exc:
             return ToolResult(error=str(exc))
+
+
+def project_of(app: Any, ctx: ToolContext, name: str, kinds: Tuple[str, ...], who: str, does: str) -> dict:
+    """The project the run of the call began in, for a tool `name` that runs of the `kinds` may call, `who` in words; ToolError where the call is no such run's,
+    or the run began in no project, so that there is no plan to `does`."""
+    db = app.storage.db
+    run = db.runs.get_run(ctx.run_id) if ctx.run_id is not None else None
+    if ctx.profile == 'mcp' or run is None or run['kind'] not in kinds:
+        raise ToolError(f'{name} is a tool for {who} at work in a project: it cannot be called by itself.')
+    project = db.projects.of_run(ctx.run_id)
+    if project is None:
+        raise ToolError(f'This session was in no project when the run began, so there is no plan to {does}.')
+    return project
 
 
 def plan_reading_tools(app: Any) -> list:
@@ -970,4 +983,5 @@ def plan_reading_tools(app: Any) -> list:
     return [ReadProjectPlans(app)]
 
 
-__all__ = ['FACTS_MOST', 'MOST_LINES', 'MOST_WORDS', 'OUTSIDE', 'ReadProjectPlans', 'plan_reading_tools', 'quoted', 'size']
+__all__ = ['AGAIN', 'Answer', 'FACTS_MOST', 'MOST_LINES', 'MOST_WORDS', 'OUTSIDE', 'ReadProjectPlans', 'Refused', 'fenced', 'plan_reading_tools', 'project_of',
+           'quoted', 'reading_call', 'shown_words', 'size']

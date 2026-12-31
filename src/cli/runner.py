@@ -152,6 +152,8 @@ PLAN = 'plan'
 PLAN_DOCUMENT = 'planDocument'
 # And of a version of a named diagram (`run_words.NAMED_DIAGRAM`, WP-401).
 NAMED_DIAGRAM = 'namedDiagram'
+# And of the two of an agent's change of a project's plan (`run_words.PROJECT_PLAN`, `PROJECT_TASKS`, WP-466).
+PROJECT_PLAN_CHANGES = ('projectPlanDocument', 'projectPlanTasks')
 # Each piece's type, and the field that names what it belongs to.
 _PIECES = {piece: key for piece, key in ev.CONTENT.values()}
 # What each end closes: its pieces' type.
@@ -541,6 +543,11 @@ the step under way, and the call under way in
         elif kind == ev.ACTIVITY_SNAPSHOT and event.get('activityType') == NAMED_DIAGRAM:
             from ..run_words import diagram_written_words
             self._say(cell_text(diagram_written_words(event) or ''))
+            if self.in_place and self.step is not None:
+                self._place(self.step)
+        elif kind == ev.ACTIVITY_SNAPSHOT and event.get('activityType') in PROJECT_PLAN_CHANGES:
+            from ..run_words import project_plan_words
+            self._say(cell_text(project_plan_words(event) or ''))
             if self.in_place and self.step is not None:
                 self._place(self.step)
         elif note_text(event) is not None:

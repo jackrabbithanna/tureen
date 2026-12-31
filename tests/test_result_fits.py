@@ -36,6 +36,7 @@ from src.notes_store import EVERYWHERE, in_folder
 from src.tools import Caller, ToolContext, ToolRegistry, ToolResult
 from src.tools import executor as executor_module
 from src.tools import finding, memory, notify, project_plans
+from src.tools import project_plan_changes as changing
 from src.tools import os as os_tools
 from src.tools import git as git_tools
 from src.tools import os_shell, runner, web
@@ -546,6 +547,8 @@ TABLE = {
     'recall': ('AgentRows', 'four hundred notes at their longest, all of which hold the word (WP-374)'),
     'forget': ('AgentRows', 'its longest sentence (WP-374)'),
     'project_plans': ('AgentRows', 'a list of 300 sections and a page of 100 tasks at their longest (WP-466)'),
+    'write_project_plan': ('AgentRows', 'the tasks and the links at their longest that a version leaves with none (WP-466)'),
+    'update_project_tasks': ('AgentRows', 'a hundred tasks at their longest taken in one call (WP-466)'),
     'ask_user': ('AgentRows', 'four questions at their longest, each answered in words at their longest (WP-290)'),
     'create_skill': ('AgentRows', 'what the check noted of a skill, 50 findings at their longest (WP-312)'),
     'spawn_agent': ('AgentRows', 'its id and name, and the note on a recipe\'s skills, the most it gives'),
@@ -1115,6 +1118,41 @@ class AgentRows(Rows):
             def risk(self, args, ctx):  # these rows' runs are of no kind and in no project
                 return Risk(READ, unasked=True, carried={'id': project, 'name': 'Heron'})
         self.both('project_plans', [], [call('project_plans', {'plan': 1})], '- "Part 0": ~', stands=[Reads(self.runtime.context)], reader=False)
+
+    def changed_plan(self):
+        """The parts a change of a project's plan at its longest is told from: its question, the tasks, those a version left without a section."""
+        db, app = self.runtime.context.storage.db, self.runtime.context
+        project = {'id': self.runtime.engine.put_project({'name': 'Heron'})['project']['id'], 'name': 'Heron'}
+        plan = db.project_plans.make(project['id'], 'é' * 100)
+        text = ''.join(f'## {n} {"ü" * 300}\n\nText.\n\n' for n in range(100))
+        db.project_plans.write(plan, lambda _newest: text, 'person')
+        db.project_tasks.change(plan, [{'text': 'ü' * 500, 'section': {'version': 1, 'name': section.name}} for section in db.project_tasks.reading(plan).sections.all if section.level])
+        tasks = db.project_tasks.tasks(plan)
+        _row, _written, left = db.project_plans.write(plan, lambda _newest: 'None of them.\n', 'person')
+        db.project_plans.write(plan, lambda _newest: text, 'person')
+
+        def asked(ctx):
+            answer = project_plans.Answer(app, ctx, project)
+            answer.take(1, None, None)
+            return changing.Asked(project, answer, answer.plan['name'], None, {})
+        return app, asked, text, tasks, left
+
+    def test_write_project_plan(self):
+        app, asked, text, _tasks, left = self.changed_plan()
+        change = changing.Written('whole', text, ' '.join(f'[{n}](plan:{n + 2}#{"x" * 300})' for n in range(100)), '')
+
+        def wrote(args, ctx):
+            return ToolResult(summary=changing.WriteProjectPlan(app)._said(asked(ctx), {'number': 1, 'name': 'é' * 100}, {'version': 2, 'size': 9}, change, left, ctx, None))
+        self.both('write_project_plan', [], [call('write_project_plan')], 'kept as version 2', stands=[Stand('write_project_plan', wrote)], reader=False)
+
+    def test_update_project_tasks(self):
+        app, asked, _text, tasks, _left = self.changed_plan()
+
+        def took(args, ctx):
+            found = asked(ctx)
+            return changing.UpdateProjectTasks(app)._told(found, [({'number': task['number'], 'status': 'in_progress'}, task) for task in tasks], tasks,
+                                                          {'done': 0, 'count': 100}, ctx, found.answer)
+        self.both('update_project_tasks', [], [call('update_project_tasks')], 'tasks: 0 of 100 done.', stands=[Stand('update_project_tasks', took)], reader=False)
 
     def test_notify(self):
         said = max((notify.WAS_SENT, notify.TOO_SOON, notify.TOO_MANY, notify.IN_VIEW, notify.NO_SERVICE), key=len)

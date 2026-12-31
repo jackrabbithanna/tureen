@@ -47,9 +47,9 @@ from typing import Any, Callable, Optional
 
 from gi.repository import GLib
 
-from .agent.presets import CREATE_SKILL, DRAW_DIAGRAM, PROJECT_PLANS, WRITE_PLAN
+from .agent.presets import CREATE_SKILL, DRAW_DIAGRAM, PLAN_CHANGES, PROJECT_PLANS, WRITE_PLAN
 from .engine import own
-from .run_words import create_skill_title, draw_diagram_title, plans_listing, write_plan_title
+from .run_words import create_skill_title, draw_diagram_title, plan_change_titles, plans_listing, write_plan_title
 from .tools import host_search
 from .engine.artifacts import write_whole
 from .engine.attach import HTTP_CHANGED
@@ -429,6 +429,8 @@ class Directory:
             return {'name': name, 'title': draw_diagram_title()}
         if found is None and name == PROJECT_PLANS:
             return plans_listing()
+        if found is None and name in PLAN_CHANGES:
+            return {'name': name, 'title': plan_change_titles()[name]}
         return found
 
     def collection(self, collection_id) -> Optional[dict]:

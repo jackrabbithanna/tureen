@@ -112,7 +112,7 @@ from .. import asked_together
 from ..engine import events as ev
 from ..engine import names
 from ..rule_words import covers_folder, covers_folder_words, risk_words, skill_file_words
-from ..run_words import SCRIPTS_BOX, boxes_of, written_skill
+from ..run_words import SCRIPTS_BOX, boxes_of, plan_change_lines, plan_task_lines, written_skill
 from ..tools import questions
 from . import form, statuses
 from .output import INDENT, MARK, PROGRAM, clean, visible, visible_line, width_of, wrap
@@ -504,9 +504,9 @@ def notes_of(interrupt) -> tuple:
 
 def _is_os(facts: dict) -> bool:
     """Whether a question is an OS tool's that shows its change, its command or its git operation, in place of
-    the call's arguments."""
+    the call's arguments; or one about a project's plan, that shows what would change of it (WP-466)."""
     return (isinstance(facts.get('change'), dict) or isinstance(facts.get('command'), str)
-            or isinstance(facts.get('git'), dict))
+            or isinstance(facts.get('git'), dict) or isinstance(facts.get('planChange'), dict) or isinstance(facts.get('planTasks'), list))
 
 
 def counts_words(added: int, removed: int) -> str:
@@ -602,6 +602,19 @@ def os_lines(facts: dict, call: Optional[dict], width: int = WIDTH, room: Option
         whole = int(seconds) if float(seconds).is_integer() else seconds
         item(INDENT, ngettext('Time limit: {0} second', 'Time limit: {0} seconds', int(seconds)).format(whole))
     body: list = []
+    for line in (*plan_change_lines(facts), *plan_task_lines(facts)):
+        item(INDENT, visible_line(line))
+    plan = facts.get('planChange')
+    if isinstance(plan, dict):
+        if isinstance(plan.get('added'), int) and isinstance(plan.get('removed'), int):
+            item(INDENT, counts_words(plan['added'], plan['removed']))
+        lines = (plan.get('diff') or plan.get('text') or '').split('\n')
+        if lines != ['']:
+            block = _Block(lines, width, room, diff=bool(plan.get('diff')), colour=colour)
+            more = plan.get('lines', len(lines)) - block.shown
+            if more > 0:
+                item(WARN, more_words(more))
+            body = block.rows
     change = facts.get('change')
     if isinstance(change, dict):
         if facts.get('outside'):

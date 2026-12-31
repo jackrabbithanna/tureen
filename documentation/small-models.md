@@ -136,8 +136,10 @@ Tools that came after these measurements are not in the table. What follows is r
 | **Export Diagram** (`export_diagram`), in a working folder | 997 | 250 |
 | **Read Resource** (`read_resource`), only while a server has **Resources and Prompts** on | 1,030 | 258 |
 | **Read Project Plans** (`project_plans`), only in a session of a project | 1,146 | 287 |
+| **Write Project Plan** (`write_project_plan`), only in a session of a project | 1,394 | 349 |
+| **Update Project Tasks** (`update_project_tasks`), only in a session of a project | 1,430 | 358 |
 
-The agent a new tab starts with has all but the last two, and they made its first request in a working folder about 2,000 tokens longer, `search_collection`'s growth included. What you or your agents wrote comes on top: the [notes](agents.md#memory) a run is sent, about 1,000 tokens at most and about 190 for six short ones, and [Your Instructions](agents.md#your-instructions), about 2,100 at most. Reckoned the same way, all its tools take about 9,650 tokens in a working folder and 6,680 with none, and the instructions it starts with about 1,400 and 1,000, Tureen's own three skills named among them. **Small Model** has none of the tools in this list. In a session of a project, **Save Note** can keep a note for the project too, which makes it 778 bytes, about 195 tokens.
+The agent a new tab starts with has all but the last four, and they made its first request in a working folder about 2,000 tokens longer, `search_collection`'s growth included. What you or your agents wrote comes on top: the [notes](agents.md#memory) a run is sent, about 1,000 tokens at most and about 190 for six short ones, and [Your Instructions](agents.md#your-instructions), about 2,100 at most. Reckoned the same way, all its tools take about 9,650 tokens in a working folder and 6,680 with none, and the instructions it starts with about 1,400 and 1,000, Tureen's own three skills named among them. **Small Model** has none of the tools in this list. The three of a project's plans have one switch, **Project Plans**. In a session of a project, **Save Note** can keep a note for the project too, which makes it 778 bytes, about 195 tokens.
 
 ## What a small model does badly, whatever is set
 

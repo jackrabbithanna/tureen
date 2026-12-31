@@ -18011,8 +18011,8 @@ msgid "Project Plans"
 msgstr "Плани проєкту"
 
 #: src/widgets/plan_page.py
-msgid "The agent can read the plans of this project."
-msgstr "Агент може читати плани цього проєкту."
+msgid "The agent can read and change the plans of this project."
+msgstr "Агент може читати та змінювати плани цього проєкту."
 
 #. Translators: a line in an agent's run; {0} is the version's number, {1} the diagram's title.
 #: src/run_words.py
@@ -22046,3 +22046,170 @@ msgstr "Створено без запиту до хоста про подроб
 #: src/widgets/what_is_sent.py
 msgid "A run asks before it offers this folder’s skills. They are not in this preview."
 msgstr "Запуск питає, перш ніж запропонувати навички цієї теки. Їх немає в цьому перегляді."
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "Until this run ends, this agent may change the document and the tasks of “{0}” without asking again. Each version it writes is kept, and is not approved."
+msgstr "До завершення цього запуску цей агент може змінювати документ і завдання плану «{0}» без нових запитань. Кожна написана ним версія зберігається і не є схваленою."
+
+#: src/run_words.py
+msgid "Write Project Plan"
+msgstr "Написати план проєкту"
+
+#: src/run_words.py
+msgid "Update Project Tasks"
+msgstr "Оновити завдання проєкту"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Allow {0} to make the project plan “{1}”?"
+msgstr "Дозволити {0} створити план проєкту «{1}»?"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Allow {0} to change the tasks of the project plan “{1}”?"
+msgstr "Дозволити {0} змінити завдання плану проєкту «{1}»?"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Allow {0} to change the document of the project plan “{1}”?"
+msgstr "Дозволити {0} змінити документ плану проєкту «{1}»?"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Project plan “{0}”, version {1}"
+msgstr "План проєкту «{0}», версія {1}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Tasks of “{0}”: {1} done"
+msgstr "Завдання плану «{0}»: виконано {1}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Project plan “{0}” made"
+msgstr "План проєкту «{0}» створено"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Project plan “{0}” cleared, version {1}"
+msgstr "План проєкту «{0}» очищено, версія {1}"
+
+#: src/run_words.py
+msgid "A new plan."
+msgstr "Новий план."
+
+#: src/run_words.py
+msgid "A new plan, with no document yet."
+msgstr "Новий план, ще без документа."
+
+#: src/run_words.py
+msgid "Its headings:"
+msgstr "Його заголовки:"
+
+#: src/run_words.py
+msgid "It begins:"
+msgstr "Він починається так:"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "The document is too long to show the change line by line: it has {0} lines now, and would have {1}."
+msgstr "Документ задовгий, щоб показати зміну рядок за рядком: зараз у ньому рядків: {0}, а було б: {1}."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} now: {words}"
+msgstr "Завдання {number} зараз: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} gets the section “{section}”: {words}"
+msgstr "Завдання {number} отримує розділ «{section}»: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is taken out: {words}"
+msgstr "Завдання {number} вилучається: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is brought back: {words}"
+msgstr "Завдання {number} повертається: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is moved to the first place: {words}"
+msgstr "Завдання {number} переноситься на перше місце: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is moved after task {after}: {words}"
+msgstr "Завдання {number} переноситься після завдання {after}: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is marked to do: {words}"
+msgstr "Завдання {number} позначається як невиконане: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is marked done: {words}"
+msgstr "Завдання {number} позначається як виконане: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is marked in progress: {words}"
+msgstr "Завдання {number} позначається як розпочате: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Result of task {number}: {words}"
+msgstr "Результат завдання {number}: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "New task: {words}"
+msgstr "Нове завдання: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Section of the new task: {section}"
+msgstr "Розділ нового завдання: {section}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "New task, in the first place: {words}"
+msgstr "Нове завдання, на першому місці: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "New task, after task {after}: {words}"
+msgstr "Нове завдання, після завдання {after}: {words}"
+
+#: src/settings_policy.py
+msgid "Project plans"
+msgstr "Плани проєкту"
+
+#: src/settings_policy.py
+msgid "When to ask before an agent changes a plan of its project: the document, or the tasks. Asked once per run, a yes covers the later changes of that plan. Marking a task’s status never asks, and the result of a task the agent did asks only with Ask Every Time."
+msgstr "Коли питати, перш ніж агент змінить план свого проєкту: документ або завдання. Якщо питати раз за запуск, згода поширюється на подальші зміни цього плану. Позначення стану завдання ніколи не потребує запиту, а результат завдання, яке виконав агент, потребує його лише з «Питати щоразу»."
+
+#: src/widgets/approval_card.py
+msgid "Show the whole text the agent wrote"
+msgstr "Показати весь текст, який написав агент"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} more heading"
+msgid_plural "{0} more headings"
+msgstr[0] "Ще {0} заголовок"
+msgstr[1] "Ще {0} заголовки"
+msgstr[2] "Ще {0} заголовків"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} more change is not shown."
+msgid_plural "{0} more changes are not shown."
+msgstr[0] "Ще {0} зміну не показано."
+msgstr[1] "Ще {0} зміни не показано."
+msgstr[2] "Ще {0} змін не показано."

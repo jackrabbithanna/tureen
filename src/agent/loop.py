@@ -214,6 +214,7 @@ from ..providers import (REFUSAL, ProviderError, RequestCancelled, carried_for, 
                          thinking_values)
 from ..records import MODEL_DEFAULT, WireOptions
 from ..project_models import NotAgreed
+from ..project_store import REVIEW
 from ..run_instructions import Prompt
 from ..settings_policy import MAX_MINUTES
 from ..settings_registry import (AUTOCOMPACT, DEFAULT_AGENT_PROMPT, DELEGATING_INSTRUCTIONS, LATER_TASK_INSTRUCTIONS,
@@ -224,9 +225,10 @@ from ..skills import offered
 from ..tools import contain, finding, memory, paths, starting, switched_off
 from ..tools import git as git_tool
 from ..tools import target as targets
+from ..tools.project_plan_changes import plan_changing_tools
 from ..tools.executor import can_ask, outside_off, released, spent_by
 from ..tools.policy import EDIT_TOOL
-from ..tools.types import (FORGET, NEVER_OUTSIDE, NOTIFY, PROJECT_PLANS, READ_RESOURCE, READ_RESULT, REMEMBER, ROLE, Caller, ToolContext,
+from ..tools.types import (FORGET, NEVER_OUTSIDE, NOTIFY, PLAN_CHANGES, PROJECT_PLANS, READ_RESOURCE, READ_RESULT, REMEMBER, ROLE, WRITE_PROJECT_PLAN, Caller, ToolContext,
                            begins_in, how_to_read)
 from . import ask_user as asks
 from . import create_skill
@@ -1247,8 +1249,8 @@ class AgentKind(RunKind):
         whose resources are switched on, so that such a run pays nothing for it, and `notify` while its switch is off
         (WP-372), and those of the notes kept between sessions while the run has none (`offers_memory`, WP-374); and all of
         these, the tools that keep something in the library and the one that writes a skill (`NEVER_OUTSIDE`) in one of an outside client's (`profile`),
-        whatever its record names (WP-366, WP-370). `project_plans` is left out as `read_resource` is, unless the run began in a project
-        (`in_project`, WP-466), which its record does not say."""
+        whatever its record names (WP-366, WP-370). `project_plans` and the two that change those plans, which are under its
+        switch, are left out as `read_resource` is, unless the run began in a project (`in_project`, WP-466), which its record does not say."""
         registry = self.app.tools
         mode = self._mode()
         registered = presets.listed(registry, presets.has_shell(mode), mode, agents=self.offers_agents,
@@ -1262,8 +1264,8 @@ class AgentKind(RunKind):
                 registered.remove(NOTIFY)
             if not self.offers_memory(record):
                 registered = [name for name in registered if name not in presets.MEMORY_TOOLS]
-            if PROJECT_PLANS in registered and not in_project:
-                registered.remove(PROJECT_PLANS)
+            if not in_project:
+                registered = [name for name in registered if name not in (PROJECT_PLANS, *PLAN_CHANGES)]
         on = [name for name in presets.with_document(presets.run_tools(record, registry)) if name in registered]
         return registry.tool_set(on, off=[name for name in registered if name not in on])
 
@@ -1686,14 +1688,21 @@ class AgentKind(RunKind):
         db = self.app.storage.db
         return db.projects.of_run(context.task_id, begins_in(context)) is not None
 
+    def _reviews(self, context) -> bool:
+        """Whether the run is for the review of a task of a project's plan."""
+        db = self.app.storage.db
+        work = db.plan_work.of_run(context.task_id)
+        return work is not None and work['purpose'] == REVIEW
+
     def _own_tools(self, context, target, agents):
         """The tools of the agent of `context` as a stretch of it begins, asked of the model `target`: its record's, and those the
         loop adds; `agents` the run's, as parent or child, None for one with none."""
         tools = self.tool_set(context.request, context.profile, self._in_project(context))
         if owners.of(context) is not None:
             # No children of children, no question of a sub-agent's (WP-290), no skill it writes (WP-312), no
-            # notification it sends (WP-372) and no note it keeps or forgets (WP-374), whatever its record names.
-            tools = tools.without((*subagents.NAMES, asks.NAME, create_skill.NAME, NOTIFY, REMEMBER, FORGET))
+            # notification it sends (WP-372), no note it keeps or forgets (WP-374) and no change of a project's plan
+            # (WP-466), whatever its record names.
+            tools = tools.without((*subagents.NAMES, asks.NAME, create_skill.NAME, NOTIFY, REMEMBER, FORGET, *PLAN_CHANGES))
         else:
             # The skill it writes (WP-312), where the run has it on, is offered skills and asks a model that calls tools.
             if create_skill.NAME in tools and not tools.is_off(create_skill.NAME) and not (
@@ -1705,6 +1714,10 @@ class AgentKind(RunKind):
                 agents.offered(tools.names())
             # The agent's question to the person (WP-290), the run's first agent's alone, where the run has it on.
             tools = tools.putting([asks.AskUser(context)])
+            # The project's plans (WP-466): the first agent's to change, and a run that reviews a task only adds tasks.
+            tools = tools.putting(plan_changing_tools(self.app, context))
+            if WRITE_PROJECT_PLAN in tools and self._reviews(context):
+                tools = tools.without((WRITE_PROJECT_PLAN,))
             # A note may be for the project the run began in (WP-438).
             tools = memory.for_run(tools, self.app, context.task_id, begins_in(context))
         # The agent's plan (WP-265), the parent's or a sub-agent's own, where the run has it on; the plan document's

@@ -17977,8 +17977,8 @@ msgid "Project Plans"
 msgstr "Σχέδια έργου"
 
 #: src/widgets/plan_page.py
-msgid "The agent can read the plans of this project."
-msgstr "Ο πράκτορας μπορεί να διαβάσει τα σχέδια αυτού του έργου."
+msgid "The agent can read and change the plans of this project."
+msgstr "Ο πράκτορας μπορεί να διαβάζει και να αλλάζει τα σχέδια αυτού του έργου."
 
 #. Translators: a line in an agent's run; {0} is the version's number, {1} the diagram's title.
 #: src/run_words.py
@@ -21943,3 +21943,168 @@ msgstr "Έγινε χωρίς να ερωτηθεί ο διακομιστής γ
 #: src/widgets/what_is_sent.py
 msgid "A run asks before it offers this folder’s skills. They are not in this preview."
 msgstr "Μια εκτέλεση ρωτά πριν προσφέρει τις δεξιότητες αυτού του φακέλου. Δεν περιλαμβάνονται σε αυτή την προεπισκόπηση."
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "Until this run ends, this agent may change the document and the tasks of “{0}” without asking again. Each version it writes is kept, and is not approved."
+msgstr "Μέχρι να τελειώσει αυτή η εκτέλεση, αυτός ο πράκτορας μπορεί να αλλάζει το έγγραφο και τις εργασίες του «{0}» χωρίς να ρωτά ξανά. Κάθε έκδοση που γράφει διατηρείται και δεν είναι εγκεκριμένη."
+
+#: src/run_words.py
+msgid "Write Project Plan"
+msgstr "Σύνταξη σχεδίου έργου"
+
+#: src/run_words.py
+msgid "Update Project Tasks"
+msgstr "Ενημέρωση εργασιών έργου"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Allow {0} to make the project plan “{1}”?"
+msgstr "Να επιτραπεί στο {0} να δημιουργήσει το σχέδιο έργου «{1}»;"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Allow {0} to change the tasks of the project plan “{1}”?"
+msgstr "Να επιτραπεί στο {0} να αλλάξει τις εργασίες του σχεδίου έργου «{1}»;"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Allow {0} to change the document of the project plan “{1}”?"
+msgstr "Να επιτραπεί στο {0} να αλλάξει το έγγραφο του σχεδίου έργου «{1}»;"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Project plan “{0}”, version {1}"
+msgstr "Σχέδιο έργου «{0}», έκδοση {1}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Tasks of “{0}”: {1} done"
+msgstr "Εργασίες του «{0}»: {1} έτοιμες"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Project plan “{0}” made"
+msgstr "Το σχέδιο έργου «{0}» δημιουργήθηκε"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Project plan “{0}” cleared, version {1}"
+msgstr "Το σχέδιο έργου «{0}» εκκαθαρίστηκε, έκδοση {1}"
+
+#: src/run_words.py
+msgid "A new plan."
+msgstr "Ένα νέο σχέδιο."
+
+#: src/run_words.py
+msgid "A new plan, with no document yet."
+msgstr "Ένα νέο σχέδιο, χωρίς έγγραφο ακόμη."
+
+#: src/run_words.py
+msgid "Its headings:"
+msgstr "Οι επικεφαλίδες του:"
+
+#: src/run_words.py
+msgid "It begins:"
+msgstr "Αρχίζει έτσι:"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "The document is too long to show the change line by line: it has {0} lines now, and would have {1}."
+msgstr "Το έγγραφο είναι πολύ μεγάλο για να φανεί η αλλαγή γραμμή προς γραμμή: έχει τώρα {0} γραμμές και θα είχε {1}."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} now: {words}"
+msgstr "Εργασία {number} τώρα: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} gets the section “{section}”: {words}"
+msgstr "Η εργασία {number} παίρνει την ενότητα «{section}»: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is taken out: {words}"
+msgstr "Η εργασία {number} αφαιρείται: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is brought back: {words}"
+msgstr "Η εργασία {number} επαναφέρεται: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is moved to the first place: {words}"
+msgstr "Η εργασία {number} μετακινείται στην πρώτη θέση: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is moved after task {after}: {words}"
+msgstr "Η εργασία {number} μετακινείται μετά την εργασία {after}: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is marked to do: {words}"
+msgstr "Η εργασία {number} σημειώνεται ως εκκρεμής: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is marked done: {words}"
+msgstr "Η εργασία {number} σημειώνεται ως έτοιμη: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is marked in progress: {words}"
+msgstr "Η εργασία {number} σημειώνεται σε εξέλιξη: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Result of task {number}: {words}"
+msgstr "Αποτέλεσμα της εργασίας {number}: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "New task: {words}"
+msgstr "Νέα εργασία: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Section of the new task: {section}"
+msgstr "Ενότητα της νέας εργασίας: {section}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "New task, in the first place: {words}"
+msgstr "Νέα εργασία, στην πρώτη θέση: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "New task, after task {after}: {words}"
+msgstr "Νέα εργασία, μετά την εργασία {after}: {words}"
+
+#: src/settings_policy.py
+msgid "Project plans"
+msgstr "Σχέδια έργου"
+
+#: src/settings_policy.py
+msgid "When to ask before an agent changes a plan of its project: the document, or the tasks. Asked once per run, a yes covers the later changes of that plan. Marking a task’s status never asks, and the result of a task the agent did asks only with Ask Every Time."
+msgstr "Πότε να ζητείται άδεια προτού ένας πράκτορας αλλάξει ένα σχέδιο του έργου του: το έγγραφο ή τις εργασίες. Με μία ερώτηση ανά εκτέλεση, ένα ναι καλύπτει και τις επόμενες αλλαγές αυτού του σχεδίου. Η σημείωση της κατάστασης μιας εργασίας δεν ρωτά ποτέ, και το αποτέλεσμα μιας εργασίας που έκανε ο πράκτορας ρωτά μόνο με «Ερώτηση κάθε φορά»."
+
+#: src/widgets/approval_card.py
+msgid "Show the whole text the agent wrote"
+msgstr "Εμφάνιση όλου του κειμένου που έγραψε ο πράκτορας"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} more heading"
+msgid_plural "{0} more headings"
+msgstr[0] "{0} ακόμη επικεφαλίδα"
+msgstr[1] "{0} ακόμη επικεφαλίδες"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} more change is not shown."
+msgid_plural "{0} more changes are not shown."
+msgstr[0] "{0} ακόμη αλλαγή δεν εμφανίζεται."
+msgstr[1] "{0} ακόμη αλλαγές δεν εμφανίζονται."

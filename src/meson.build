@@ -437,6 +437,7 @@ tureen_tools_sources = [
   'tools/diagram.py',
   'tools/memory.py',
   'tools/notify.py',
+  'tools/project_plan_changes.py',
   'tools/project_plans.py',
   'tools/commands.py',
   'tools/contain.py',

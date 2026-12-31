@@ -4,6 +4,7 @@ from gettext import gettext as _, ngettext
 import json
 import unittest
 import uuid
+from unittest.mock import patch
 
 from gi.repository import Gdk, Gtk
 
@@ -12,6 +13,7 @@ from src.engine import events as ev
 from src.engine import reader as rd
 from src.rule_words import risk_words
 from src.widgets import timeline as tl
+from src.widgets import tool_view
 from src.widgets.approval_card import ApprovalCard, chosen, executors, expires_words, fact_lines, options_of
 from test_timeline import all_widgets, find_labels, shown
 from test_ui import pump_until
@@ -115,6 +117,47 @@ class ApprovalCardTests(unittest.TestCase):
             _('Class: {0}').format(risk_words('write')),
             _('From outside Tureen: the server {0}, its tool {1}').format('files', tl.plain('change' + HOSTILE))])
         self.assertFalse(card.facts.get_use_markup())
+
+    def plan_card(self, facts, arguments):
+        """A card with the question of a change of a project's plan, and its texts."""
+        card = self.card()
+        card.draw(approval(message='Allow it?', risk='write', metadata={'asker': 'executor', 'tool': 'write_project_plan', **facts}),
+                  {'name': 'write_project_plan', 'arguments': json.dumps(arguments)}, {'title': 'Write Project Plan', 'ready': True})
+        pump_until(lambda: card.details.get_visible(), WAIT)
+        self.assertFalse(card.arguments.get_visible())
+        labels = find_labels(card.details)
+        self.assertFalse(any(label.get_use_markup() for label in labels))
+        return card, [label.get_text() for label in labels]
+
+    def test_a_change_of_a_project_s_plan_is_shown_as_a_diff_or_a_new_plan_and_opens_whole(self):
+        """WP-466."""
+        diff = '--- version 1\n+++ as it would be\n@@ -1 +1 @@\n-<b>a</b> & b\n+c'
+        card, said = self.plan_card({'planChange': {'diff': diff, 'lines': 5, 'added': 1, 'removed': 1}}, {'plan': 1, 'old_text': 'a', 'new_text': 'c'})
+        self.assertIn('-<b>a</b> & b', '\n'.join(said))
+        self.assertFalse([widget for widget in all_widgets(card.details) if isinstance(widget, Gtk.Button)])
+        whole = '# <b>L</b> & M\n\n' + 'Line.\n' * 200
+        card, said = self.plan_card({'planChange': {'new': True, 'text': '# <b>L</b> & M', 'lines': 202, 'headings': ['# <b>L</b> & M'], 'moreHeadings': 2}},
+                                    {'new_plan': 'L', 'content': whole + '\u202e'})
+        for words in (_('A new plan.'), _('Its headings:'), '# <b>L</b> & M', ngettext('{0} more heading', '{0} more headings', 2).format(2), _('It begins:'),
+                      ngettext('{0} more line is not shown.', '{0} more lines are not shown.', 201).format(201)):
+            self.assertIn(words, said)
+        button, = [widget for widget in all_widgets(card.details) if isinstance(widget, Gtk.Button) and widget.get_label() == _('Open')]
+        made = []
+        keep = tool_view.WholeText.present
+        with patch.object(tool_view.WholeText, 'present', lambda dialog, parent: (made.append(dialog), keep(dialog, parent))):
+            button.emit('clicked')
+        pump_until(lambda: made and made[0].loaded, WAIT)
+        self.assertEqual(made[0].text, whole + '⟨U+202E⟩')
+        made[0].force_close()
+
+    def test_a_change_of_a_project_s_tasks_is_a_line_for_each_change(self):
+        """WP-466."""
+        name = '<b>A</b> & B'
+        _card, said = self.plan_card({'planTasks': [{'text': name}, {'number': 2, 'was': name, 'status': 'done', 'result': 'Did ' + name}], 'moreTasks': 3}, {'plan': 1})
+        self.assertEqual('\n'.join(said).split('\n'), [
+            _('New task: {words}').format(words=name), _('Task {number} is marked done: {words}').format(number=2, words=name),
+            _('Result of task {number}: {words}').format(number=2, words='Did ' + name),
+            ngettext('{0} more change is not shown.', '{0} more changes are not shown.', 3).format(3)])
 
     def test_what_is_put_in_for_a_handle_stands_above_the_arguments_and_opens_the_stored_text(self):
         first, second = str(uuid.uuid4()), str(uuid.uuid4())

@@ -52,7 +52,7 @@ From the top the panel holds:
 6. **The document:** its newest version, with which version was approved directly over it (see [After the approval](#after-the-approval)). Where the document was cleared, a line in its place says who cleared it, when, and how many versions with a text are kept, such as **You cleared the plan document on 2026-12-28 18:40. 2 earlier versions are kept.**
 7. **Diagrams,** the session's [named diagrams](diagrams.md#named-diagrams), each with its newest version and **Open**. The list is there while the session has one, whether or not there is a plan.
 8. **Each sub-agent's steps,** of the session's newest run, under its name and its state, **Working**, **Waiting for an answer**, **Waiting**, **Ended**, **Failed** or **Stopped**, in the order they were started. A sub-agent with none is not listed.
-9. **The switches:** **Plan tool** and under it **Plan first** (see [Plan first](#plan-first)), then, in a session of a [project](projects.md), **Project Plans**, with which the agent can read the plans kept with the project, then **Ask a Question** (see [Questions with options](#questions-with-options)). Before a first plan they stand right under the line that says there is none.
+9. **The switches:** **Plan tool** and under it **Plan first** (see [Plan first](#plan-first)), then, in a session of a [project](projects.md), **Project Plans**, with which the agent can read and change the plans kept with the project, then **Ask a Question** (see [Questions with options](#questions-with-options)). Before a first plan they stand right under the line that says there is none.
 
 You approve a plan, or send it back, on [the card in the timeline](#approving-the-plan) or in [the plan window](#answering-from-the-window), and comment on it in that window.
 
@@ -126,6 +126,7 @@ Every agent of the run, the orchestrator and each sub-agent, is held the same wa
 | Reading files, searching, and the web: `read`, `ls`, `find`, `grep`, **Fetch Web Page**, **Search Collection**, the host's web search | Runs, asked about or not as the settings say |
 | A git operation that only reads, such as `status`, `diff` or `log` | Runs, as the settings say |
 | **Keep a Plan**, **Write a Plan**, **Draw a Diagram** and **Ask a Question** | Run: they change nothing |
+| **Write Project Plan** and **Update Project Tasks**, in a session of a [project](projects.md) | Run, asked about as **Project plans** says |
 | A model on a free host, such as **Generate Text** or a sub-agent started there | Runs, as the settings say |
 | A call that *changes files or data*, or *uses a paid host, which may cost money*: `write`, `edit`, a git operation that changes the repository, **Generate Text**, **Decide** or **Generate Image** on a paid host, a sub-agent started or sent more to do on a paid host | Refused |
 | git's `fetch` and `push`, which change the repository's or the remote's references | Refused |

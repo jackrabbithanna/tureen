@@ -83,6 +83,10 @@ CREATE INDEX runs_of_plan ON runs(plan_id) WHERE plan_id IS NOT NULL;
 '''
 # Of a run `r`, for `unfinished`: that it works on the plan `?1`, or holds one of its tasks.
 _USES = f'r.plan_id=?1 OR {HOLDS}'
+# Or that it waits for the answer to a question about a change of it (WP-466): the question names the plan, by its id, in the last event of such a run
+# (`tools.executor.CHANGES_PLAN`, written out, since a store loads no tool; a test holds the two together).
+_ASKED = '''r.project_id=(SELECT project_id FROM project_plans WHERE id=?1) AND EXISTS(SELECT 1 FROM run_events e
+    WHERE e.session_id=r.session_id AND e.ordinal=r.ordinal AND e.sequence=r.last_sequence AND instr(e.event, '"changesPlan"') AND instr(e.event, ?1))'''
 _VERSION = 'version, at, size, author, file_name, session_id, run_id, seen, links'
 
 
@@ -219,6 +223,12 @@ class ProjectPlanDatabase(Repository):
                         (project_id,)).fetchone()[0] >= MOST_PLANS:
             raise TooManyPlans(project_id)
 
+    def check_new(self, project_id: str) -> None:
+        """That the project may have one more plan: it is there and active (`project_store.check_open`), and has room (`TooManyPlans`)."""
+        with self._get_conn() as conn:
+            check_open(conn, project_id)
+            self._room(conn, project_id)
+
     def make(self, project_id: str, name: str, at: Optional[float] = None) -> str:
         """Make a plan of an active project, with no document, under a name that was checked; its id. `ProjectGone`, `ProjectArchived`,
         `NameTaken` and `TooManyPlans`: nothing is written."""
@@ -266,6 +276,21 @@ class ProjectPlanDatabase(Repository):
             conn.execute('UPDATE project_plans SET name=?, finished_at=?, marked=?, updated_at=? WHERE id=?',
                          (row['name'] if name is None else name, finished_at, _text(marked), at, plan_id))
             conn.commit()
+
+    def begin(self, project_id: str, name: str, text: str, session_id: str, run_id: str, seen: bool, at: Optional[float] = None) -> tuple:
+        """`make` a plan and `write` an agent's text as the first version of its document, in one transaction or nothing; (the plan's id, the version without its text, None
+        for no text). What the two refuse."""
+        at = time.time() if at is None else at
+        with self._get_conn() as conn:
+            conn.execute('BEGIN IMMEDIATE')
+            try:
+                plan_id = self._make(conn, project_id, name, at)
+                row, _written, _left = self._write(conn, plan_id, lambda _newest: text, AGENT, session_id, run_id, seen, None, (), at)
+            except BaseException:
+                conn.rollback()
+                raise
+            conn.commit()
+        return plan_id, row
 
     def write(self, plan_id: str, make: Callable[[Optional[dict]], str], author: str, session_id: Optional[str] = None,
               run_id: Optional[str] = None, seen: bool = False, file_name: Optional[str] = None, keep: Iterable[int] = (),
@@ -398,11 +423,11 @@ class ProjectPlanDatabase(Repository):
 
     def delete(self, plan_id: str) -> bool:
         """Delete a plan with its versions and its tasks; whether there was one. The sessions, drafts and runs that worked on it work on none, and the links to it
-        stay as they are written. `PlanBusy` where a run that works on it or holds one of its tasks is not finished, looked for in the transaction that deletes, so
+        stay as they are written. `PlanBusy` where a run that works on it, holds one of its tasks or waits for the answer to a change of it is not finished, looked for in the transaction that deletes, so
         that none begins in between: nothing is written."""
         with self._get_conn() as conn:
             conn.execute('BEGIN IMMEDIATE')
-            runs = unfinished(conn, _USES, plan_id)
+            runs = unfinished(conn, f'{_USES} OR {_ASKED}', plan_id)
             if runs:
                 raise PlanBusy(plan_id, runs)
             deleted = conn.execute('DELETE FROM project_plans WHERE id=?', (plan_id,)).rowcount > 0

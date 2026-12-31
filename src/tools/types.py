@@ -92,7 +92,11 @@ class Risk:
     `keeps` marks a call that keeps something for later sessions (`Keeps`; `add_to_collection`, step 17, WP-370), a call of
     the class `write` alone: the policy asks about it whatever `approval.write`, `--yes`, a rule or a typed call would
     allow, and an answer "for this run" covers the same tool keeping in the same place alone. One marked `always_ask` too is
-    offered once or no."""
+    offered once or no.
+
+    `plan` marks a call that changes a plan of the run's project (`PlanChange`, step 25, WP-466), a call of the class `write`
+    alone: the policy goes by `approval.project_plans` and by what the call would change, and a yes for one plan covers the
+    run's later changes of that plan by either tool, and nothing else."""
     risk_class: str
     always_ask: bool = False
     site: Optional[str] = None
@@ -113,6 +117,7 @@ class Risk:
     script: Optional[Script] = field(default=None, compare=False, repr=False)
     reads: Optional['Reads'] = None
     keeps: Optional['Keeps'] = None
+    plan: Optional['PlanChange'] = None
 
     def __post_init__(self):
         if self.risk_class not in RISKS:
@@ -156,6 +161,9 @@ class Risk:
         if self.keeps is not None and (self.risk_class != WRITE or not isinstance(self.keeps, Keeps)
                                        or self.where is not None):
             raise ValueError('Only a write that names no path of its own keeps something for later')
+        if self.plan is not None and (self.risk_class != WRITE or not isinstance(self.plan, PlanChange) or self.reaches
+                                      or self.always_ask or self.ask_every or self.where is not None or self.keeps is not None):
+            raise ValueError('Only a write that says nothing else of where it works changes a project\'s plan')
 
 
 @dataclass(frozen=True)
@@ -181,6 +189,35 @@ class Keeps:
     def __post_init__(self):
         if not isinstance(self.into, str) or not self.into:
             raise ValueError('What is kept is kept somewhere')
+
+
+@dataclass(frozen=True)
+class PlanChange:
+    """What a call would change of a plan of the run's project (`Risk.plan`): `project`, the project's id; `plan`, the plan's, None
+    for one the call itself makes, which has none before it ran; `name`, what a person calls the plan. `marks` says that the call
+    marks a task's status, `results` that it gives one a result, `words` that it changes anything else: the document, a task's
+    words, its place, its section, a new task, one taken out or brought back, a plan made. `asks` is a hash of what the call would
+    do, by which a call taken up after its question is known for the one that was shown."""
+    project: str
+    plan: Optional[str]
+    name: str = field(default='', compare=False)
+    marks: bool = False
+    results: bool = False
+    words: bool = False
+    asks: str = ''
+
+    def __post_init__(self):
+        if not isinstance(self.project, str) or not self.project or self.plan is not None and not (
+                isinstance(self.plan, str) and self.plan):
+            raise ValueError('A plan is one of a project, named by its id')
+        if not (self.marks or self.results or self.words) or self.plan is None and not self.words:
+            raise ValueError('A call that changes a plan changes something of it')
+
+    @property
+    def parts(self) -> bool:
+        """Whether the call goes on without its results where those are not allowed: it marks a status, gives a result and does
+        nothing else."""
+        return self.marks and self.results and not self.words
 
 
 def as_risk(value: Union[str, Risk]) -> Risk:
@@ -225,8 +262,11 @@ CREATE_SKILL = 'create_skill'
 # says what each gave (the form is that module's).
 PROJECT_PLANS = 'project_plans'
 PLAN_GIVEN = 'projectPlan'
+# The two that write them (`tools.project_plan_changes`, WP-466), an agent's own run's alone.
+PLAN_CHANGES = WRITE_PROJECT_PLAN, UPDATE_PROJECT_TASKS = 'write_project_plan', 'update_project_tasks'
 # Tureen's own tools that no outside MCP client's run has, an agent's that one started among them, whatever its record names.
-NEVER_OUTSIDE = (READ_RESOURCE, CREATE_COLLECTION, ADD_TO_COLLECTION, NOTIFY, REMEMBER, RECALL, FORGET, CREATE_SKILL, PROJECT_PLANS)
+NEVER_OUTSIDE = (READ_RESOURCE, CREATE_COLLECTION, ADD_TO_COLLECTION, NOTIFY, REMEMBER, RECALL, FORGET, CREATE_SKILL, PROJECT_PLANS,
+                 WRITE_PROJECT_PLAN, UPDATE_PROJECT_TASKS)
 # The tools whose arguments are their own text (`Tool.as_written`) that a step of a recipe may name, by name, for a window
 # that saves a run's calls as steps (`agent.saving`).
 AS_WRITTEN = (CREATE_COLLECTION, ADD_TO_COLLECTION, NOTIFY)
@@ -610,6 +650,9 @@ class ToolContext:
     plan_access: Any = None  # daemon-only permission for this run, never part of a result
     # why the run may not ask a model on the host of a row, None where it may (`RunContext.led`)
     led: Optional[Callable[[dict, Any], Optional[str]]] = None
+    # why the results a call gives a project's tasks are not to be kept, though what else it does is (`PlanChange.parts`), as a
+    # sentence for the model, handed to `run`; None where they are
+    without_results: Optional[str] = None
     project_collections: tuple = ()  # the ids of the collections of the project the run began in, from its record
 
 

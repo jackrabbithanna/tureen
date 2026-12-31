@@ -17616,8 +17616,8 @@ msgid "Project Plans"
 msgstr "プロジェクトの計画"
 
 #: src/widgets/plan_page.py
-msgid "The agent can read the plans of this project."
-msgstr "エージェントはこのプロジェクトの計画を読めます。"
+msgid "The agent can read and change the plans of this project."
+msgstr "エージェントはこのプロジェクトの計画を読み、変更できます。"
 
 #. Translators: a line in an agent's run; {0} is the version's number, {1} the diagram's title.
 #: src/run_words.py
@@ -21506,3 +21506,166 @@ msgstr "モデルの詳細をホストに問い合わせずに作成しました
 #: src/widgets/what_is_sent.py
 msgid "A run asks before it offers this folder’s skills. They are not in this preview."
 msgstr "実行はこのフォルダーのスキルを提供する前に確認します。このプレビューには含まれていません。"
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "Until this run ends, this agent may change the document and the tasks of “{0}” without asking again. Each version it writes is kept, and is not approved."
+msgstr "この実行が終わるまで、このエージェントは確認なしで「{0}」の文書とタスクを変更できます。書いた版はすべて保存され、承認済みにはなりません。"
+
+#: src/run_words.py
+msgid "Write Project Plan"
+msgstr "プロジェクトの計画を書く"
+
+#: src/run_words.py
+msgid "Update Project Tasks"
+msgstr "プロジェクトのタスクを更新"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Allow {0} to make the project plan “{1}”?"
+msgstr "{0} がプロジェクト計画「{1}」を作成することを許可しますか?"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Allow {0} to change the tasks of the project plan “{1}”?"
+msgstr "{0} がプロジェクト計画「{1}」のタスクを変更することを許可しますか?"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Allow {0} to change the document of the project plan “{1}”?"
+msgstr "{0} がプロジェクト計画「{1}」の文書を変更することを許可しますか?"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Project plan “{0}”, version {1}"
+msgstr "プロジェクト計画「{0}」、バージョン {1}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Tasks of “{0}”: {1} done"
+msgstr "「{0}」のタスク: {1} 件完了"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Project plan “{0}” made"
+msgstr "プロジェクト計画「{0}」を作成しました"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Project plan “{0}” cleared, version {1}"
+msgstr "プロジェクト計画「{0}」を消去しました、バージョン {1}"
+
+#: src/run_words.py
+msgid "A new plan."
+msgstr "新しい計画です。"
+
+#: src/run_words.py
+msgid "A new plan, with no document yet."
+msgstr "新しい計画です。文書はまだありません。"
+
+#: src/run_words.py
+msgid "Its headings:"
+msgstr "見出し:"
+
+#: src/run_words.py
+msgid "It begins:"
+msgstr "冒頭:"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "The document is too long to show the change line by line: it has {0} lines now, and would have {1}."
+msgstr "文書が長すぎるため、変更を 1 行ずつ表示できません。現在 {0} 行で、変更後は {1} 行になります。"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} now: {words}"
+msgstr "タスク {number} の現在の内容: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} gets the section “{section}”: {words}"
+msgstr "タスク {number} にセクション「{section}」を設定: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is taken out: {words}"
+msgstr "タスク {number} を取り除く: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is brought back: {words}"
+msgstr "タスク {number} を戻す: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is moved to the first place: {words}"
+msgstr "タスク {number} を先頭に移動: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is moved after task {after}: {words}"
+msgstr "タスク {number} をタスク {after} の後に移動: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is marked to do: {words}"
+msgstr "タスク {number} を未着手にする: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is marked done: {words}"
+msgstr "タスク {number} を完了にする: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is marked in progress: {words}"
+msgstr "タスク {number} を進行中にする: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Result of task {number}: {words}"
+msgstr "タスク {number} の結果: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "New task: {words}"
+msgstr "新しいタスク: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Section of the new task: {section}"
+msgstr "新しいタスクのセクション: {section}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "New task, in the first place: {words}"
+msgstr "先頭に新しいタスク: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "New task, after task {after}: {words}"
+msgstr "タスク {after} の後に新しいタスク: {words}"
+
+#: src/settings_policy.py
+msgid "Project plans"
+msgstr "プロジェクトの計画"
+
+#: src/settings_policy.py
+msgid "When to ask before an agent changes a plan of its project: the document, or the tasks. Asked once per run, a yes covers the later changes of that plan. Marking a task’s status never asks, and the result of a task the agent did asks only with Ask Every Time."
+msgstr "エージェントがプロジェクトの計画 (文書またはタスク) を変更する前に、いつ確認するか。実行ごとに 1 回確認する場合、許可はその計画の以後の変更にも及びます。タスクの状態の変更では確認せず、エージェントが行ったタスクの結果は「毎回確認」のときだけ確認します。"
+
+#: src/widgets/approval_card.py
+msgid "Show the whole text the agent wrote"
+msgstr "エージェントが書いた全文を表示"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} more heading"
+msgid_plural "{0} more headings"
+msgstr[0] "ほかに見出し {0} 件"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} more change is not shown."
+msgid_plural "{0} more changes are not shown."
+msgstr[0] "ほかに {0} 件の変更は表示されていません。"

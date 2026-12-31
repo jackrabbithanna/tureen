@@ -74,7 +74,7 @@ class PlanPage(Gtk.Box):
         self.list.append(self.switch)
         # Translators: a switch of an agent's tab in a project: whether the agent can use the plans kept with the project.
         self.plans_switch = Adw.SwitchRow(title=_('Project Plans'), use_markup=False, title_lines=2, visible=False,
-                                          subtitle=_('The agent can read the plans of this project.'))
+                                          subtitle=_('The agent can read and change the plans of this project.'))
         self.plans_switch.connect('notify::active', self._switched)
         self.list.append(self.plans_switch)
         self.notice = Gtk.Label(xalign=0, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, visible=False, css_classes=['error'])

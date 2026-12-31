@@ -38,7 +38,7 @@ from typing import Any, Callable, Optional
 from gi.repository import Adw, GObject, Gtk
 
 from ..allowed_entries import merged
-from ..settings_policy import CHAT_TOOL_ROUNDS, HOST_SEARCH_ASKING, PLAN_FIRST, UNLIMITED
+from ..settings_policy import CHAT_TOOL_ROUNDS, HOST_SEARCH_ASKING, PLAN_FIRST, PROJECT_PLANS_ASKING, UNLIMITED
 from ..settings_registry import (CHAT_AUTOCOMPACT, LIMIT_ROWS, OWN_INSTRUCTIONS, SUMMARY_LIMITS, default_registry,
                                  words_of)
 from .given_words import SECTIONS, SessionWords
@@ -50,8 +50,9 @@ from .tool_switches import boxed
 
 # The classes of risk a session's panel, and an outside client's page, say when to ask about.
 RISK_ASKING = tuple(f'approval.{name}' for name in ('paid', 'read', 'write', 'execute', 'network'))
-# And the search a model's host runs, a setting of the window's alone (`settings_policy.HOST_SEARCH_ASKING`, WP-410).
-ASKING = (*RISK_ASKING, HOST_SEARCH_ASKING)
+# And the search a model's host runs, a setting of the window's alone (`settings_policy.HOST_SEARCH_ASKING`, WP-410), and the
+# plans of the session's project (`settings_policy.PROJECT_PLANS_ASKING`, WP-466).
+ASKING = (*RISK_ASKING, HOST_SEARCH_ASKING, PROJECT_PLANS_ASKING)
 # The built-in role whose row says what the change of model at a plan's approval costs (`settings_store.PLANNER`, named
 # here so that the window loads no store).
 PLANNER = 'planner'

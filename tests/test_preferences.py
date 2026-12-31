@@ -552,7 +552,7 @@ class PreferencesWindowTests(unittest.TestCase):
                                             for _row in range(2)), *asking,
                                           # A limit that may be unlimited has its warning's row under it, with
                                           # no title (WP-325).
-                                          'Web search by the host', 'Approval wait (seconds)', 'Plan first',
+                                          'Web search by the host', 'Project plans', 'Approval wait (seconds)', 'Plan first',
                                           # The limits, in their five groups (WP-328).
                                           'Maximum turns', '', 'Maximum tool calls', '', 'Tool calls at once',
                                           'Agents at once', 'Rounds of tool calls in a chat', '', 'Cost budget',

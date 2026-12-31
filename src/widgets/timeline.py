@@ -1447,10 +1447,10 @@ class NoteRow(OutputRow):
             self.title.set_text(_('Model Changed'))
             self.content.set_text(visible(took_over))
             return
-        written = run_words.plan_written_words(fields) or run_words.diagram_written_words(fields)
+        written = run_words.plan_written_words(fields) or run_words.diagram_written_words(fields) or run_words.project_plan_words(fields)
         if written is not None:
             # A version of the session's plan document (WP-330), or of a named diagram (WP-401): its number and title, never
-            # its text.
+            # its text; or an agent's change of a plan of its project (WP-466).
             self.expander.set_visible(False)
             self.title.set_text(visible(written))
             self.content.set_visible(False)

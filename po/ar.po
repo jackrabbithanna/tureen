@@ -18172,8 +18172,8 @@ msgid "Project Plans"
 msgstr "خطط المشروع"
 
 #: src/widgets/plan_page.py
-msgid "The agent can read the plans of this project."
-msgstr "يمكن للوكيل قراءة خطط هذا المشروع."
+msgid "The agent can read and change the plans of this project."
+msgstr "يمكن للوكيل قراءة خطط هذا المشروع وتغييرها."
 
 #. Translators: a line in an agent's run; {0} is the version's number, {1} the diagram's title.
 #: src/run_words.py
@@ -22417,3 +22417,176 @@ msgstr "أُعدّت دون سؤال المضيف عن تفاصيل النموذ
 #: src/widgets/what_is_sent.py
 msgid "A run asks before it offers this folder’s skills. They are not in this preview."
 msgstr "يسأل التشغيل قبل أن يعرض مهارات هذا المجلد. وهي ليست في هذه المعاينة."
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "Until this run ends, this agent may change the document and the tasks of “{0}” without asking again. Each version it writes is kept, and is not approved."
+msgstr "حتى ينتهي هذا التشغيل، يمكن لهذا الوكيل تغيير وثيقة «{0}» ومهامها دون السؤال مجددًا. تُحفظ كل نسخة يكتبها، ولا تُعد موافقًا عليها."
+
+#: src/run_words.py
+msgid "Write Project Plan"
+msgstr "كتابة خطة المشروع"
+
+#: src/run_words.py
+msgid "Update Project Tasks"
+msgstr "تحديث مهام المشروع"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Allow {0} to make the project plan “{1}”?"
+msgstr "هل تسمح لـ {0} بإنشاء خطة المشروع «{1}»؟"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Allow {0} to change the tasks of the project plan “{1}”?"
+msgstr "هل تسمح لـ {0} بتغيير مهام خطة المشروع «{1}»؟"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Allow {0} to change the document of the project plan “{1}”?"
+msgstr "هل تسمح لـ {0} بتغيير وثيقة خطة المشروع «{1}»؟"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Project plan “{0}”, version {1}"
+msgstr "خطة المشروع «{0}»، النسخة {1}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Tasks of “{0}”: {1} done"
+msgstr "مهام «{0}»: تم {1}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Project plan “{0}” made"
+msgstr "أُنشئت خطة المشروع «{0}»"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Project plan “{0}” cleared, version {1}"
+msgstr "مُسحت خطة المشروع «{0}»، النسخة {1}"
+
+#: src/run_words.py
+msgid "A new plan."
+msgstr "خطة جديدة."
+
+#: src/run_words.py
+msgid "A new plan, with no document yet."
+msgstr "خطة جديدة، دون وثيقة بعد."
+
+#: src/run_words.py
+msgid "Its headings:"
+msgstr "عناوينها:"
+
+#: src/run_words.py
+msgid "It begins:"
+msgstr "تبدأ هكذا:"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "The document is too long to show the change line by line: it has {0} lines now, and would have {1}."
+msgstr "الوثيقة أطول من أن يُعرض التغيير سطرًا بسطر: عدد أسطرها الآن {0}، وسيصبح {1}."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} now: {words}"
+msgstr "المهمة {number} الآن: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} gets the section “{section}”: {words}"
+msgstr "تُعطى المهمة {number} القسم «{section}»: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is taken out: {words}"
+msgstr "تُزال المهمة {number}: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is brought back: {words}"
+msgstr "تُعاد المهمة {number}: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is moved to the first place: {words}"
+msgstr "تُنقل المهمة {number} إلى المكان الأول: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is moved after task {after}: {words}"
+msgstr "تُنقل المهمة {number} بعد المهمة {after}: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is marked to do: {words}"
+msgstr "توضع على المهمة {number} علامة لم تُنجز بعد: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is marked done: {words}"
+msgstr "توضع على المهمة {number} علامة تمت: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is marked in progress: {words}"
+msgstr "توضع على المهمة {number} علامة قيد التنفيذ: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Result of task {number}: {words}"
+msgstr "نتيجة المهمة {number}: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "New task: {words}"
+msgstr "مهمة جديدة: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Section of the new task: {section}"
+msgstr "قسم المهمة الجديدة: {section}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "New task, in the first place: {words}"
+msgstr "مهمة جديدة، في المكان الأول: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "New task, after task {after}: {words}"
+msgstr "مهمة جديدة، بعد المهمة {after}: {words}"
+
+#: src/settings_policy.py
+msgid "Project plans"
+msgstr "خطط المشروع"
+
+#: src/settings_policy.py
+msgid "When to ask before an agent changes a plan of its project: the document, or the tasks. Asked once per run, a yes covers the later changes of that plan. Marking a task’s status never asks, and the result of a task the agent did asks only with Ask Every Time."
+msgstr "متى يُسأل قبل أن يغيّر وكيل خطة من خطط مشروعه: الوثيقة أو المهام. عند السؤال مرة واحدة في كل تشغيل، تشمل الموافقة التغييرات اللاحقة لتلك الخطة. وضع علامة حالة المهمة لا يستدعي السؤال أبدًا، ونتيجة مهمة أنجزها الوكيل لا تستدعيه إلا مع «السؤال في كل مرة»."
+
+#: src/widgets/approval_card.py
+msgid "Show the whole text the agent wrote"
+msgstr "عرض كامل النص الذي كتبه الوكيل"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} more heading"
+msgid_plural "{0} more headings"
+msgstr[0] "{0} عنوان آخر"
+msgstr[1] "{0} عنوان آخر"
+msgstr[2] "{0} عنوانان آخران"
+msgstr[3] "{0} عناوين أخرى"
+msgstr[4] "{0} عنوانًا آخر"
+msgstr[5] "{0} عنوان آخر"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} more change is not shown."
+msgid_plural "{0} more changes are not shown."
+msgstr[0] "{0} تغيير آخر غير معروض."
+msgstr[1] "{0} تغيير آخر غير معروض."
+msgstr[2] "{0} تغييران آخران غير معروضين."
+msgstr[3] "{0} تغييرات أخرى غير معروضة."
+msgstr[4] "{0} تغييرًا آخر غير معروض."
+msgstr[5] "{0} تغيير آخر غير معروض."

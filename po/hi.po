@@ -17875,8 +17875,8 @@ msgid "Project Plans"
 msgstr "प्रोजेक्ट की योजनाएँ"
 
 #: src/widgets/plan_page.py
-msgid "The agent can read the plans of this project."
-msgstr "एजेंट इस प्रोजेक्ट की योजनाएँ पढ़ सकता है।"
+msgid "The agent can read and change the plans of this project."
+msgstr "एजेंट इस प्रोजेक्ट की योजनाएँ पढ़ और बदल सकता है।"
 
 #. Translators: a line in an agent's run; {0} is the version's number, {1} the diagram's title.
 #: src/run_words.py
@@ -21838,3 +21838,168 @@ msgstr "होस्ट से मॉडल का विवरण पूछे 
 #: src/widgets/what_is_sent.py
 msgid "A run asks before it offers this folder’s skills. They are not in this preview."
 msgstr "रन इस फ़ोल्डर के स्किल देने से पहले पूछता है। वे इस पूर्वावलोकन में नहीं हैं।"
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "Until this run ends, this agent may change the document and the tasks of “{0}” without asking again. Each version it writes is kept, and is not approved."
+msgstr "यह रन समाप्त होने तक यह एजेंट दोबारा पूछे बिना “{0}” का दस्तावेज़ और उसके कार्य बदल सकता है। इसका लिखा हर संस्करण रखा जाता है और स्वीकृत नहीं होता।"
+
+#: src/run_words.py
+msgid "Write Project Plan"
+msgstr "प्रोजेक्ट की योजना लिखें"
+
+#: src/run_words.py
+msgid "Update Project Tasks"
+msgstr "प्रोजेक्ट के कार्य अपडेट करें"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Allow {0} to make the project plan “{1}”?"
+msgstr "{0} को प्रोजेक्ट योजना “{1}” बनाने की अनुमति दें?"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Allow {0} to change the tasks of the project plan “{1}”?"
+msgstr "{0} को प्रोजेक्ट योजना “{1}” के कार्य बदलने की अनुमति दें?"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Allow {0} to change the document of the project plan “{1}”?"
+msgstr "{0} को प्रोजेक्ट योजना “{1}” का दस्तावेज़ बदलने की अनुमति दें?"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Project plan “{0}”, version {1}"
+msgstr "प्रोजेक्ट योजना “{0}”, संस्करण {1}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Tasks of “{0}”: {1} done"
+msgstr "“{0}” के कार्य: {1} पूरे"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Project plan “{0}” made"
+msgstr "प्रोजेक्ट योजना “{0}” बनाई गई"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Project plan “{0}” cleared, version {1}"
+msgstr "प्रोजेक्ट योजना “{0}” साफ़ की गई, संस्करण {1}"
+
+#: src/run_words.py
+msgid "A new plan."
+msgstr "एक नई योजना।"
+
+#: src/run_words.py
+msgid "A new plan, with no document yet."
+msgstr "एक नई योजना, अभी बिना दस्तावेज़ के।"
+
+#: src/run_words.py
+msgid "Its headings:"
+msgstr "इसके शीर्षक:"
+
+#: src/run_words.py
+msgid "It begins:"
+msgstr "यह ऐसे शुरू होती है:"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "The document is too long to show the change line by line: it has {0} lines now, and would have {1}."
+msgstr "दस्तावेज़ इतना लंबा है कि बदलाव पंक्ति दर पंक्ति नहीं दिखाया जा सकता: अभी इसमें {0} पंक्तियाँ हैं, और {1} होंगी।"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} now: {words}"
+msgstr "कार्य {number} अभी: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} gets the section “{section}”: {words}"
+msgstr "कार्य {number} को अनुभाग “{section}” मिलता है: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is taken out: {words}"
+msgstr "कार्य {number} हटाया जाता है: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is brought back: {words}"
+msgstr "कार्य {number} वापस लाया जाता है: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is moved to the first place: {words}"
+msgstr "कार्य {number} पहले स्थान पर ले जाया जाता है: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is moved after task {after}: {words}"
+msgstr "कार्य {number} को कार्य {after} के बाद ले जाया जाता है: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is marked to do: {words}"
+msgstr "कार्य {number} पर करना बाकी का चिह्न लगता है: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is marked done: {words}"
+msgstr "कार्य {number} पर पूरा का चिह्न लगता है: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is marked in progress: {words}"
+msgstr "कार्य {number} पर जारी का चिह्न लगता है: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Result of task {number}: {words}"
+msgstr "कार्य {number} का परिणाम: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "New task: {words}"
+msgstr "नया कार्य: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Section of the new task: {section}"
+msgstr "नए कार्य का अनुभाग: {section}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "New task, in the first place: {words}"
+msgstr "नया कार्य, पहले स्थान पर: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "New task, after task {after}: {words}"
+msgstr "नया कार्य, कार्य {after} के बाद: {words}"
+
+#: src/settings_policy.py
+msgid "Project plans"
+msgstr "प्रोजेक्ट की योजनाएँ"
+
+#: src/settings_policy.py
+msgid "When to ask before an agent changes a plan of its project: the document, or the tasks. Asked once per run, a yes covers the later changes of that plan. Marking a task’s status never asks, and the result of a task the agent did asks only with Ask Every Time."
+msgstr "एजेंट के अपने प्रोजेक्ट की कोई योजना, यानी दस्तावेज़ या कार्य, बदलने से पहले कब पूछें। हर रन में एक बार पूछने पर हाँ उस योजना के बाद के बदलावों पर भी लागू होती है। कार्य की स्थिति चिह्नित करने पर कभी नहीं पूछा जाता, और एजेंट के किए कार्य के परिणाम पर केवल “हर बार पूछें” के साथ पूछा जाता है।"
+
+#: src/widgets/approval_card.py
+msgid "Show the whole text the agent wrote"
+msgstr "एजेंट का लिखा पूरा पाठ दिखाएँ"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} more heading"
+msgid_plural "{0} more headings"
+msgstr[0] "{0} और शीर्षक"
+msgstr[1] "{0} और शीर्षक"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} more change is not shown."
+msgid_plural "{0} more changes are not shown."
+msgstr[0] "{0} और बदलाव नहीं दिखाया गया है।"
+msgstr[1] "{0} और बदलाव नहीं दिखाए गए हैं।"

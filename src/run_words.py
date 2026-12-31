@@ -53,6 +53,8 @@ PLAN = 'plan'
 PLAN_DOCUMENT = 'planDocument'
 # The type of the one a version of a session's named diagram leaves (`agent.draw_diagram.TYPE`, WP-401).
 NAMED_DIAGRAM = 'namedDiagram'
+# The types of the two an agent's change of a project's plan leaves, one of each a plan: of its document, and of its tasks (`tools.project_plan_changes`, WP-466).
+PROJECT_PLAN, PROJECT_TASKS = 'projectPlanDocument', 'projectPlanTasks'
 # What such a version says it is `from` where Tureen kept a planning run's answer as one (WP-331).
 PLAN_FROM_ANSWER = 'answer'
 # The kind of a compact between runs (`engine.records.COMPACT`), and the reason of a summary the person asked for
@@ -770,6 +772,93 @@ def draw_diagram_title() -> str:
 def read_plans_title() -> str:
     """The title of the tool that reads a project's plans (`project_plans`), which the list of tools gives for a default or a session alone."""
     return _('Read Project Plans')
+
+
+def plan_change_titles() -> dict:
+    """The titles of the two that change them, by their names, which no list of tools gives."""
+    return {'write_project_plan': _('Write Project Plan'), 'update_project_tasks': _('Update Project Tasks')}
+
+
+def plan_change_question(title: str, name: str, what: str) -> str:
+    """What the approval of a change of a project's plan asks, `name` the plan's on one line: `what` is `new`, `document` or `tasks`."""
+    # Translators: questions; {0} is the title of a tool, {1} the name of a plan of a project.
+    words = {'new': _('Allow {0} to make the project plan “{1}”?'), 'tasks': _('Allow {0} to change the tasks of the project plan “{1}”?')}
+    return words.get(what, _('Allow {0} to change the document of the project plan “{1}”?')).format(title, name)
+
+
+def project_plan_words(fields: dict) -> Optional[str]:
+    """What a person reads of an agent's change of a project's plan in a run (WP-466), from the activity's fields; None for any other."""
+    content, kind = fields.get('content'), fields.get('activityType')
+    if kind not in (PROJECT_PLAN, PROJECT_TASKS) or not isinstance(content, dict):
+        return None
+    name = content.get('name') or ''
+    if kind == PROJECT_TASKS:
+        done = content.get('done') if isinstance(content.get('done'), int) else 0
+        # Translators: a line in an agent's run; {0} is the name of a project's plan, {1} how many of its tasks are done.
+        return _('Tasks of “{0}”: {1} done').format(name, done)
+    if content.get('version') is None:
+        # Translators: a line in an agent's run: it made a plan of the project that has no document yet; {0} is its name.
+        return _('Project plan “{0}” made').format(name)
+    if content.get('size') == 0:
+        return _('Project plan “{0}” cleared, version {1}').format(name, content['version'])
+    return _('Project plan “{0}”, version {1}').format(name, content['version'])
+
+
+def plan_change_lines(facts: Any) -> list:
+    """The lines of a question about the document of a project's plan (`tools.project_plan_changes`, WP-466) that stand before its text or its diff, of its facts
+    (`planChange`); none for any other question. The window's card and a terminal both show them."""
+    change = facts.get('planChange') if isinstance(facts, dict) else None
+    if not isinstance(change, dict):
+        return []
+    if change.get('hidden'):
+        return [_('The document is too long to show the change line by line: it has {0} lines now, and would have {1}.').format(change.get('was'), change.get('lines'))]
+    if not change.get('new'):
+        return []
+    if not change.get('text'):
+        return [_('A new plan, with no document yet.')]
+    lines = [_('A new plan.')]
+    if change.get('headings'):
+        lines += [_('Its headings:'), *change['headings']]
+        more = change.get('moreHeadings') or 0
+        if more:
+            lines.append(ngettext('{0} more heading', '{0} more headings', more).format(more))
+        lines.append(_('It begins:'))
+    return lines
+
+
+def plan_task_lines(facts: Any) -> list:
+    """The lines of a question about the tasks of a project's plan (WP-466), one for each thing that would change, of its facts (`planTasks`); none for any other
+    question. The window's card and a terminal both show them."""
+    changes = facts.get('planTasks') if isinstance(facts, dict) else None
+    if not isinstance(changes, list):
+        return []
+    lines: list = []
+    for change in changes:
+        number, was, after = change.get('number'), change.get('was') or '', change.get('after')
+        if number is None:
+            lines.append((_('New task: {words}') if 'after' not in change else _('New task, in the first place: {words}') if after is None else
+                          _('New task, after task {after}: {words}')).format(words=change.get('text') or '', after=after))
+            if 'section' in change:
+                lines.append(_('Section of the new task: {section}').format(section=change['section']))
+            continue
+        # Translators: lines of a question about the tasks of a project's plan; {number} is a task's number and {words} its words.
+        said = {'text': _('Task {number} now: {words}'), 'out': _('Task {number} is taken out: {words}') if change.get('out') else
+                _('Task {number} is brought back: {words}'),
+                'after': _('Task {number} is moved to the first place: {words}') if after is None else _('Task {number} is moved after task {after}: {words}'),
+                'section': _('Task {number} gets the section “{section}”: {words}'),
+                'status': {'done': _('Task {number} is marked done: {words}'), IN_PROGRESS: _('Task {number} is marked in progress: {words}')}.get(
+                    change.get('status'), _('Task {number} is marked to do: {words}'))}
+        for key, words in said.items():
+            if key in change:
+                lines.append(words.format(number=number, words=was, after=after, section=change.get('section')))
+                if key == 'text':
+                    lines.append(_('Its new words: {words}').format(words=change['text']))
+        if 'result' in change:
+            lines.append(_('Result of task {number}: {words}').format(number=number, words=change['result']))
+    more = facts.get('moreTasks') or 0
+    if more:
+        lines.append(ngettext('{0} more change is not shown.', '{0} more changes are not shown.', more).format(more))
+    return lines
 
 
 def plans_listing() -> dict:

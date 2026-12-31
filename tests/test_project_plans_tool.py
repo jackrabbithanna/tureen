@@ -21,7 +21,7 @@ from src.run_store import MOST_DOCUMENT_BYTES
 from src.tools import project_plans as reading
 from src.tools.executor import LOG_BYTES
 from src.hidden_text import visible
-from src.tools.types import NEVER_OUTSIDE, PLAN_GIVEN, PROJECT_PLANS, Caller, ToolContext, ToolError
+from src.tools.types import NEVER_OUTSIDE, PLAN_CHANGES, PLAN_GIVEN, PROJECT_PLANS, Caller, ToolContext, ToolError
 from test_agent_loop import TARGET, TURNS
 from test_agent_subagents import SubagentCase, spawn, wait
 from test_chat_run import ChatCase, answering, done, piece
@@ -250,7 +250,7 @@ class ReadTests(PageCase):
         plan = self.plan(self.project, text=TEXT)
         said = self.refused(plan=1, section='Tests')
         self.assertIn('Plan 1 has 2 sections "Tests"', said)
-        self.assertIn('\n- "Release > Store > Tests" #tests\n- "Release > Calls > Tests" #tests-1', said)
+        self.assertIn('\n- line 9: "Release > Store > Tests" #tests\n- line 17: "Release > Calls > Tests" #tests-1', said)
         self.assertIn('Of the calls.', self.read(plan=1, section='#tests-1'))
         self.assertIn('Of the calls.', self.read(plan=1, section='Calls > Tests'))
         # Another version changed their places: the name is that version's, and what the result says it gave is the section by its heading.
@@ -749,7 +749,7 @@ class WhoTests(Plans, SubagentCase):
     def test_the_first_agent_and_what_the_log_keeps(self):
         task = self.run_agent([piece(calls=[read(plan=1)]), done()], END, tools=[PROJECT_PLANS], project_id=self.project)
         self.assertEqual(task['status']['state'], rec.COMPLETED)
-        self.assertEqual(self.offered(self.calls[-2]), [PROJECT_PLANS])
+        self.assertEqual(self.offered(self.calls[-2]), sorted([PROJECT_PLANS, *PLAN_CHANGES]))
         event, = self.results(task['id'])
         self.assertIn('Plan 1 "One"', event['content'])
         ours = self.ours(event)
@@ -828,7 +828,7 @@ class WhoTests(Plans, SubagentCase):
         task = self.engine_send(tools=[PROJECT_PLANS], context_id=context_id)
         self.reach(task['id'], rec.COMPLETED)
         self.assertIn('- 1 "One"', self.results(task['id'])[0]['content'])
-        self.assertEqual([self.offered(each) for each in self.calls[-2:]], [[PROJECT_PLANS]] * 2)
+        self.assertEqual([self.offered(each) for each in self.calls[-2:]], [sorted([PROJECT_PLANS, *PLAN_CHANGES])] * 2)
         self.run_agent(END, tools=[PROJECT_PLANS], context_id=context_id)
         self.assertNotIn(PROJECT_PLANS, self.offered(self.calls[-1]))
 
@@ -917,8 +917,9 @@ class RecipeTests(Plans, RecipeAgentCase):
         self.run_recipe(for_agent(), [piece('Tidied.'), done()], context_id=context)
         self.engine.update_session({'contextId': context, 'projectId': project})
         before = len(self.calls)
-        task = self.run_recipe(for_agent(tools=[PROJECT_PLANS, 'read']), context_id=context)
-        self.assertEqual(self.words(task), 'This recipe cannot run: tools[1]: there is no tool named project_plans.')
+        for name in (PROJECT_PLANS, *PLAN_CHANGES):
+            task = self.run_recipe(for_agent(tools=[name, 'read']), context_id=context)
+            self.assertEqual(self.words(task), f'This recipe cannot run: tools[1]: there is no tool named {name}.')
         self.assertEqual(len(self.calls), before)
         # A model that calls it all the same calls no tool there is.
         self.run_recipe(for_agent(tools=['read']), [piece(calls=[read(plan=1)]), done()], [piece('Tidied.'), done()], context_id=context)

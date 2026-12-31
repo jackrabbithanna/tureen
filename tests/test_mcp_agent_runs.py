@@ -610,14 +610,15 @@ class LineTests(Shared, QuestionTests, Case):
         self.assertIn(presets.CREATE_SKILL, [tool['function']['name'] for tool in self.calls[-1]['tools']])
 
     def test_the_plans_of_a_project_are_in_no_client_s_run_that_names_them(self):
-        """WP-466: the agent names the tool, and the run's call of it is one of no tool."""
-        self.allow(self.agent(tools=['kit_read', 'project_plans']))
+        """WP-466: the agent names the tools, the one that reads and the two that change, and the run's call of each is one of no tool."""
+        names = ['project_plans', 'write_project_plan', 'update_project_tasks']
+        self.allow(self.agent(tools=['kit_read', *names]))
         client = self.client()
-        self.script += [answering(piece(calls=[{'function': {'name': 'project_plans', 'arguments': {}}}]), done()), answers('Done.')]
+        self.script += [answering(piece(calls=[{'function': {'name': name, 'arguments': {}}} for name in names]), done()), answers('Done.')]
         run_id = self.run_it(client)['structuredContent']['runId']
         self.assertEqual([[tool['function']['name'] for tool in each['tools']] for each in self.calls[-2:]], [['kit_read']] * 2)
-        self.assertNotIn('project_plans', self.db.runs.get_run(run_id)['request']['tools'])
-        self.assertEqual(self.ended(run_id), [('project_plans', 'invalid', 'unknown')])
+        self.assertFalse(set(names) & set(self.db.runs.get_run(run_id)['request']['tools']))
+        self.assertEqual(self.ended(run_id), [(name, 'invalid', 'unknown') for name in names])
 
     def test_the_agent_s_level_of_thinking_reaches_the_host(self):
         self.allow(self.agent(thinking='high'), self.agent('Plain'))

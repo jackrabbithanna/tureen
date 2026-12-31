@@ -27,7 +27,7 @@ from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 from .. import skill_choice
 from ..agent import create_skill
-from ..agent.presets import AGENT, AGENT_TOOLS, ASK, FILE_TOOLS, MEMORY_TOOLS, PLAN, PROJECT_PLANS, SMALL_ID, tool_names
+from ..agent.presets import AGENT, AGENT_TOOLS, ASK, FILE_TOOLS, MEMORY_TOOLS, PLAN, PLAN_CHANGES, PROJECT_PLANS, SMALL_ID, tool_names
 from ..agent.recipe import ORCHESTRATOR
 from ..agent.saved import small_model
 from ..hidden_text import visible_line
@@ -135,7 +135,7 @@ def _place(tool: dict) -> tuple:
     name, outside = tool.get('name'), _outside(tool)
     if outside:
         return 2, str(outside.get('server') or '').casefold(), str(outside.get('serverId') or '')
-    return (1 if name in FILE_TOOLS else 3 if name in AGENT_TOOLS else 4 if name == ASK else 5 if name in (PLAN, PROJECT_PLANS) else 0), '', ''
+    return (1 if name in FILE_TOOLS else 3 if name in AGENT_TOOLS else 4 if name == ASK else 5 if name in (PLAN, PROJECT_PLANS, *PLAN_CHANGES) else 0), '', ''
 
 
 def _acts(tool: dict) -> bool:

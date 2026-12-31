@@ -289,12 +289,13 @@ def run_agent(arguments, service) -> int:
         titles = {tool.get('name'): tool.get('title') or tool.get('name') for tool in listed if tool.get('name')}
         ok, tools = tools_of(arguments.tools, list(titles), output, FILE_TOOLS if where.working is None else ())
         from ..agent.presets import CREATE_SKILL, DRAW_DIAGRAM, PROJECT_PLANS, SEARCH, WRITE_PLAN
-        from ..run_words import create_skill_title, draw_diagram_title, host_search_title, read_plans_title, write_plan_title
+        from ..run_words import create_skill_title, draw_diagram_title, host_search_title, plan_change_titles, read_plans_title, write_plan_title
         titles.setdefault(SEARCH, host_search_title())  # in the default's list alone, read with a working folder
         titles.setdefault(CREATE_SKILL, create_skill_title())  # the same
         titles.setdefault(PROJECT_PLANS, read_plans_title())  # the same
         titles[WRITE_PLAN] = write_plan_title()  # in no list: it is under `update_plan`'s switch
         titles[DRAW_DIAGRAM] = draw_diagram_title()  # the same
+        titles.update(plan_change_titles())  # and under `project_plans`'
     else:
         document = found['document'] if found is not None else (given.document if given is not None else None) or {}
         ok, tools, titles = agents.agent_tools(service, document, arguments.tools, where.working is not None, output)

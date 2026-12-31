@@ -71,7 +71,7 @@ from .tools import host_search
 from .tools.executor import released
 from .tools.registry import HOST, PLANS
 from .tools.tureen import GENERATE_TEXT, search
-from .tools.types import IMAGE_SHOWN, READ_DOCUMENT, READ_RESOURCE, UNACCEPTED, UNMARKED, Caller, chat_may_choose
+from .tools.types import IMAGE_SHOWN, PLAN_CHANGES, READ_DOCUMENT, READ_RESOURCE, UNACCEPTED, UNMARKED, Caller, chat_may_choose
 
 log = logging.getLogger(__name__)
 
@@ -2144,7 +2144,7 @@ class ChatKind(RunKind):
                 schema_validator(record['format'])
             except (ValueError, RecursionError) as exc:
                 return str(exc) if isinstance(exc, ValueError) else _('The schema nests too deep.')
-        registered = set(self.app.tools.listed((HOST, PLANS)))
+        registered = set(self.app.tools.listed((HOST, PLANS))) - set(PLAN_CHANGES)  # those are an agent's
         names = tool_names_of(record)
         for name in names:
             if name not in registered:
@@ -2194,7 +2194,7 @@ class ChatKind(RunKind):
         longer registered is left out, and a call to it is settled as unknown. So is the tool that reads a project's plans unless the
         turn began in one (`in_project`, WP-466), which its record does not say."""
         registry = self.app.tools
-        known = set(registry.listed((HOST, PLANS) if in_project else (HOST,)))
+        known = set(registry.listed((HOST, PLANS) if in_project else (HOST,))) - set(PLAN_CHANGES)
         return registry.tool_set([name for name in tool_names_of(record) if name in known])
 
     def run(self, context):

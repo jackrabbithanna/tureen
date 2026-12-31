@@ -17991,8 +17991,8 @@ msgid "Project Plans"
 msgstr "Projektpläne"
 
 #: src/widgets/plan_page.py
-msgid "The agent can read the plans of this project."
-msgstr "Der Agent kann die Pläne dieses Projekts lesen."
+msgid "The agent can read and change the plans of this project."
+msgstr "Der Agent kann die Pläne dieses Projekts lesen und ändern."
 
 #. Translators: a line in an agent's run; {0} is the version's number, {1} the diagram's title.
 #: src/run_words.py
@@ -21958,3 +21958,168 @@ msgstr "Erstellt, ohne den Host nach den Einzelheiten des Modells zu fragen. „
 #: src/widgets/what_is_sent.py
 msgid "A run asks before it offers this folder’s skills. They are not in this preview."
 msgstr "Ein Lauf fragt, bevor er die Skills dieses Ordners anbietet. Sie sind nicht in dieser Vorschau."
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "Until this run ends, this agent may change the document and the tasks of “{0}” without asking again. Each version it writes is kept, and is not approved."
+msgstr "Bis dieser Lauf endet, darf dieser Agent das Dokument und die Aufgaben von „{0}“ ändern, ohne noch einmal zu fragen. Jede Version, die er schreibt, wird behalten und ist nicht genehmigt."
+
+#: src/run_words.py
+msgid "Write Project Plan"
+msgstr "Projektplan schreiben"
+
+#: src/run_words.py
+msgid "Update Project Tasks"
+msgstr "Projektaufgaben aktualisieren"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Allow {0} to make the project plan “{1}”?"
+msgstr "{0} erlauben, den Projektplan „{1}“ anzulegen?"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Allow {0} to change the tasks of the project plan “{1}”?"
+msgstr "{0} erlauben, die Aufgaben des Projektplans „{1}“ zu ändern?"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Allow {0} to change the document of the project plan “{1}”?"
+msgstr "{0} erlauben, das Dokument des Projektplans „{1}“ zu ändern?"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Project plan “{0}”, version {1}"
+msgstr "Projektplan „{0}“, Version {1}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Tasks of “{0}”: {1} done"
+msgstr "Aufgaben von „{0}“: {1} fertig"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Project plan “{0}” made"
+msgstr "Projektplan „{0}“ angelegt"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Project plan “{0}” cleared, version {1}"
+msgstr "Projektplan „{0}“ geleert, Version {1}"
+
+#: src/run_words.py
+msgid "A new plan."
+msgstr "Ein neuer Plan."
+
+#: src/run_words.py
+msgid "A new plan, with no document yet."
+msgstr "Ein neuer Plan, noch ohne Dokument."
+
+#: src/run_words.py
+msgid "Its headings:"
+msgstr "Seine Überschriften:"
+
+#: src/run_words.py
+msgid "It begins:"
+msgstr "Er beginnt so:"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "The document is too long to show the change line by line: it has {0} lines now, and would have {1}."
+msgstr "Das Dokument ist zu lang, um die Änderung Zeile für Zeile zu zeigen: Es hat jetzt {0} Zeilen und hätte dann {1}."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} now: {words}"
+msgstr "Aufgabe {number} jetzt: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} gets the section “{section}”: {words}"
+msgstr "Aufgabe {number} bekommt den Abschnitt „{section}“: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is taken out: {words}"
+msgstr "Aufgabe {number} wird herausgenommen: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is brought back: {words}"
+msgstr "Aufgabe {number} wird zurückgeholt: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is moved to the first place: {words}"
+msgstr "Aufgabe {number} wird an die erste Stelle verschoben: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is moved after task {after}: {words}"
+msgstr "Aufgabe {number} wird hinter Aufgabe {after} verschoben: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is marked to do: {words}"
+msgstr "Aufgabe {number} wird als offen markiert: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is marked done: {words}"
+msgstr "Aufgabe {number} wird als fertig markiert: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is marked in progress: {words}"
+msgstr "Aufgabe {number} wird als in Arbeit markiert: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Result of task {number}: {words}"
+msgstr "Ergebnis von Aufgabe {number}: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "New task: {words}"
+msgstr "Neue Aufgabe: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Section of the new task: {section}"
+msgstr "Abschnitt der neuen Aufgabe: {section}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "New task, in the first place: {words}"
+msgstr "Neue Aufgabe, an erster Stelle: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "New task, after task {after}: {words}"
+msgstr "Neue Aufgabe, hinter Aufgabe {after}: {words}"
+
+#: src/settings_policy.py
+msgid "Project plans"
+msgstr "Projektpläne"
+
+#: src/settings_policy.py
+msgid "When to ask before an agent changes a plan of its project: the document, or the tasks. Asked once per run, a yes covers the later changes of that plan. Marking a task’s status never asks, and the result of a task the agent did asks only with Ask Every Time."
+msgstr "Wann gefragt wird, bevor ein Agent einen Plan seines Projekts ändert: das Dokument oder die Aufgaben. Wird einmal pro Lauf gefragt, gilt ein Ja auch für die späteren Änderungen dieses Plans. Das Markieren des Status einer Aufgabe fragt nie, und das Ergebnis einer Aufgabe, die der Agent erledigt hat, fragt nur mit „Jedes Mal fragen“."
+
+#: src/widgets/approval_card.py
+msgid "Show the whole text the agent wrote"
+msgstr "Den ganzen Text zeigen, den der Agent geschrieben hat"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} more heading"
+msgid_plural "{0} more headings"
+msgstr[0] "{0} weitere Überschrift"
+msgstr[1] "{0} weitere Überschriften"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} more change is not shown."
+msgid_plural "{0} more changes are not shown."
+msgstr[0] "{0} weitere Änderung wird nicht gezeigt."
+msgstr[1] "{0} weitere Änderungen werden nicht gezeigt."
