@@ -109,8 +109,10 @@ class CopyTests(RunsCase):
         paths = list(FILES)
         pages = [through(f'Notes__{PAGE}', {'title': title, 'text': '{{text#%d}}' % number})
                  for number, title in enumerate(TITLES, 1)]
+        # One file read in each reply: two reads of one reply are stored in either order, and the handles' numbers with them
+        # (CI, 2026-12-31).
         script = [reply(loading('handing-on')),
-                  reply(*(call(RESOURCE, skill='handing-on', path=path) for path in paths[1:])),
+                  *(reply(call(RESOURCE, skill='handing-on', path=path)) for path in paths[1:]),
                   reply(call(finding.NAME, query=PAGE)), reply(*pages), [piece('All three are copied.'), done()]]
         task = self.go(*script, tools=self.names())
         self.assertEqual(task['status']['state'], rec.AUTH_REQUIRED, self.closing(task['id']))

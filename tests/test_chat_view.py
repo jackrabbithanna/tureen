@@ -227,8 +227,21 @@ class ViewCase(unittest.TestCase):
         if popover is not None and isinstance(popover.get_parent(), Gtk.MenuButton) and not popover.get_visible():
             pump_until(popover.get_parent().get_mapped, timeout=WAIT)
             popover.get_parent().popup()
+        began = time.monotonic()
+
+        def met():
+            if button.get_mapped() and button.get_sensitive():
+                return True
+            # A row of the timeline that is drawn and not on the screen (CI's display lays the window out, and a question
+            # under a long chat was below what it shows, 2026-12-31): scrolled to, as the person would, once it has not
+            # come into view by itself.
+            if not button.get_mapped() and time.monotonic() - began > 2:
+                held = button.get_ancestor(tl.RowWidget)
+                if held is not None and held.row is not None and held.timeline is not None and not held.get_mapped():
+                    held.timeline.show_row(held.row.id)
+            return False
         try:
-            pump_until(lambda: button.get_mapped() and button.get_sensitive(), timeout=WAIT)
+            pump_until(met, timeout=WAIT)
         except AssertionError:
             chain, widget = [], button
             while widget is not None:
