@@ -85,6 +85,6 @@ Upgrades run automatically on startup, with progress and a recoverable error scr
 | 61 | Adds what each run cost, kept as the run ends, for the [Spending](projects.md#what-spending-counts) of a project's page: worked out once, by the upgrade, for the runs there are, which takes some seconds where there are many thousands |
 | 62 | Adds the [instructions each agent's run sent](agents.md#what-is-sent), kept from then on: the runs there are have none, and the panel says so |
 | 63 | Works out again what each run cost where nothing of it was said to be not known. A model's reply that came with no figures from its host was counted as costing nothing; it is now a [cost that is not known](projects.md#what-spending-counts). It takes some seconds where there are many thousands of runs |
-| 64 | Adds, for each tool of an outside MCP server, whether you [trust it as read-only in chats](mcp-client.md#trusting-a-tool-for-chats): no tool there is is trusted by the upgrade |
+| 64 | Adds, for each tool of an outside MCP server, whether you [trust it as read-only in chats](mcp-client.md#trusting-a-tool-for-chats): the upgrade trusts none |
 
 Versions 15 and 16 don't change existing chats or documents. In a benchmark with 50,000 vectors, the one-time version 7 migration and backup took about 68 seconds.

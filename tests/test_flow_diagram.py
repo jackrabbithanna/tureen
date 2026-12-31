@@ -8,6 +8,7 @@ import re
 import time
 import unittest
 import uuid
+from types import SimpleNamespace
 
 import test_engine
 from src.agent import saved
@@ -54,8 +55,10 @@ class AgentTests(DrawnCase, test_engine.EngineCase):
         """Tools of outside servers, `(server's name, (tool's name, read-only)…)` each, as accepted ones register."""
         registry = self.runtime.context.tools
         made = []
+        # The tools' list asks each outside tool's owner's store whether a chat may use it (WP-463): one that keeps none.
+        owner = SimpleNamespace(store=SimpleNamespace(kept_tool=lambda _server, _tool: None))
         for number, (server, *tools) in enumerate(servers):
-            registry.register(f'mcp:{number}', [OutsideTool(None, {'id': f's{number}', 'name': server}, f's{number}__t{index}', {
+            registry.register(f'mcp:{number}', [OutsideTool(owner, {'id': f's{number}', 'name': server}, f's{number}__t{index}', {
                 'name': name, 'description': MARK, 'inputSchema': {'type': 'object'},
                 'annotations': {'readOnlyHint': only}}) for index, (name, only) in enumerate(tools)])
             made += [f's{number}__t{index}' for index in range(len(tools))]

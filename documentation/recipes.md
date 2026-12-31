@@ -37,10 +37,12 @@ The dialog asks for a **Name** and a **Description**, and lists the steps. Each 
 
 A run cannot be saved as steps, and the dialog says why, when:
 
-- a step uses a handle that no saved step made (a call that failed, an earlier run's result, or a file sent with the run), unless the argument that names it is made a variable;
+- a step uses a handle that no saved step made (a call that failed, an earlier run's result, a file sent with the run, or a [skill](skills.md)'s file), unless the argument that names it is made a variable;
 - an argument holds `{{word}}` as the model wrote it, which a recipe would read as a variable, unless that argument is made a variable;
 - the run's calls were themselves filled in from a recipe's steps;
 - the run worked in a folder: **Save Run as Recipe…** is off there, and says why: **A run that worked in a folder is not saved as steps: a recipe’s fixed steps write no file and run no command. Save Task as Recipe saves its task instead.**
+
+Braces the run sent unchanged, such as `{{text#1}}` in a text about handles, are saved as `{{=text#1}}`, so that the recipe sends the same. A tool the agent found among many and called through **Call Tool** is saved as a step of that tool, and the searches are not saved (see [Choosing tools in a session](mcp-client.md#choosing-tools-in-a-session)).
 
 A `role` argument of a Tureen tool is saved as a role the recipe uses, with no model bound. Choice variables cannot be made in this dialog: edit the exported JSON to make one.
 

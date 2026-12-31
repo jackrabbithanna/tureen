@@ -270,7 +270,7 @@ On an Anthropic host, a request the model declines ends the run at once, failed,
 
 So an agent may spend money on a paid host without a question: set a **Cost budget** to bound it, where the host gives a price (see [Cost and context](#cost-and-context)). A value you set in Preferences is for every kind of run, a terminal's too. In a granted folder a change is asked about by the folder's own [trust level](os-agent.md#granting-a-folder), whatever **Writing files** says; **Folder Settings…**, by the folder under the tab's task, leads to it.
 
-A call the approval settings or rules do not allow by themselves waits for you on a large card in the timeline, **Approval needed**. The card shows the tool, the question (for example **Allow Fetch Web Page to reach example.com?**), the class of the call in words (such as *reaches the network* or *uses a paid host, which may cost money*), the address, model and host where the call has them, the arguments as JSON, which cannot be edited, and the time it must be answered by (**Answer by …**). In a run with a working folder, the cards for a file's change, a command and a git operation show no arguments: they show the file and its diff, or the command whole with its folder, its time limit and where it would run (see [Files, commands and git](os-agent.md#the-tools)).
+A call the approval settings or rules do not allow by themselves waits for you on a large card in the timeline, **Approval needed**. The card shows the tool, the question (for example **Allow Fetch Web Page to reach example.com?**), the class of the call in words (such as *reaches the network* or *uses a paid host, which may cost money*), the address, model and host where the call has them, what the call puts in for a handle, the arguments as JSON, which cannot be edited, and the time it must be answered by (**Answer by …**). In a run with a working folder, the cards for a file's change, a command and a git operation show no arguments: they show the file and its diff, or the command whole with its folder, its time limit and where it would run (see [Files, commands and git](os-agent.md#the-tools)).
 
 | Button | What it does |
 | --- | --- |
@@ -285,6 +285,8 @@ A call the approval settings or rules do not allow by themselves waits for you o
 | **Stop Run** | Ends the run |
 
 A call to an address on this computer or your local network is asked about every time: its card says so and offers only **Allow Once** and **No**. Rules made with **Always Allow** and **Never Allow**, for everywhere, are listed and removed in Preferences, on the **Tools** page under **Rules**. The rules of each project are listed there too, under its name (see [Approvals in a project](#approvals-in-a-project)).
+
+**What a handle puts in** is said in a line for each, above the arguments: **Puts in text#3 (7,744 characters)**. Press the line to read the stored text. The same lines are on the call's step in the timeline, on its row in a chat and in a question on a terminal, also where nothing was asked. A handle in a call asks no question of its own: an **Always Allow** rule and **Allow for This Run** cover such a call as any other.
 
 Several calls of one outside server's tool in one reply share a card, with a line and a **No** for each (see [When Tureen asks](mcp-client.md#when-tureen-asks)).
 

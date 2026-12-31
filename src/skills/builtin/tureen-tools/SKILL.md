@@ -91,7 +91,7 @@ Say in your answer which document a fact came from.
 
 ## Find an outside tool
 
-If you have `find_tools`, some tools of outside servers are not listed, because there are many. Say in `find_tools.query` what the tool is to do, in a few words, such as "create an issue", or give the tool's name. It gives each tool's name, description and parameters. Call the tool through `call_tool`: its name in `call_tool.name`, and in `call_tool.arguments` an object with what its parameters ask for. A tool found stays found: do not search for it again. When nothing is found, try other words.
+If you have `find_tools`, some tools of outside servers are too many to list. Give in `find_tools.query` the tool's name, or a few words on what it is to do, such as "create an issue". It gives each tool's name, description and parameters. Call the tool through `call_tool`: its name in `call_tool.name`, and in `call_tool.arguments` an object with what its parameters ask for. A tool found stays found: do not search for it again. Its result comes once, also where its server sent it both as text and as data.
 
 ## Pass results on
 
@@ -108,7 +108,7 @@ A result too large for you is stored whole, and a note says how to read on. Then
 2. If you need part of it, call `read_result` with the handle in `read_result.result`. For stored JSON, name the part in `read_result.path`, such as "hits[3].text"; for text, begin at `read_result.offset`. Each page that is not the last gives the offset to go on from.
 3. If you do not have `read_result`, have another model summarize it: put the handle in `generate_text.prompt`.
 
-A skill you loaded has a handle too, and so has each file of it you read: `{{text#1}}` passes the file on whole, as it is on the disk. Do not type it again.
+A skill you loaded has a handle too, and so has each file of it you read: `{{text#1}}` passes the whole file on unchanged, the braces in it too.
 
 A handle is not a file's path: no tool that reads files takes it.
 
