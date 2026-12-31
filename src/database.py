@@ -22,7 +22,7 @@ from .legacy_tables import (DECISION_MIGRATION, IMAGE_MIGRATION, NoticeDatabase,
 from .mcp_servers import TRUSTED_MIGRATION, McpServerDatabase
 from .notes_store import MIGRATION as NOTES_MIGRATION, NoteDatabase, PROJECT_MIGRATION as PROJECT_NOTES_MIGRATION
 from .origin_store import MIGRATION as ORIGIN_MIGRATION
-from .plan_work_store import MIGRATION as PLAN_WORK_MIGRATION, PlanWorkDatabase
+from .plan_work_store import BEGAN_MIGRATION, MIGRATION as PLAN_WORK_MIGRATION, PlanWorkDatabase
 from .project_plan_store import MIGRATION as PROJECT_PLANS_MIGRATION, ProjectPlanDatabase
 from .project_store import MIGRATION as PROJECT_MIGRATION, ProjectDatabase
 from .project_task_store import MIGRATION as PROJECT_TASKS_MIGRATION, ProjectTaskDatabase
@@ -157,8 +157,10 @@ MIGRATIONS: List[Union[str, Callable[..., None]]] = [
     # Version 66: the tasks of a project's plan: none (`project_task_store`).
     PROJECT_TASKS_MIGRATION,
     # Version 67: what the work on a plan is for, for each session, draft and run: the plan as a whole; and what a run goes by of its tasks,
-    # none (`plan_work_store`). The next is version 68.
+    # none (`plan_work_store`).
     PLAN_WORK_MIGRATION,
+    # Version 68: whether a run began to work on the task it was to do: none of those there are (`plan_work_store`). The next is version 69.
+    BEGAN_MIGRATION,
 ]
 # The last version a release had, 0.21.0's. Versions 17 to 46 were development builds' alone, and are now one step with
 # version 47, whose number stays so that a database at it, as every such build's last made it, opens as it is.

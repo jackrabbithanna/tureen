@@ -205,6 +205,7 @@ from ..chat_run import (COMPLETE, FAILED, INTERRUPTED, TOO_LONG, CannotSend, Spe
                         summary_message, transcript, window_of, with_sizes, write_searches)
 from ..citations import Citable
 from ..engine import events as ev
+from ..engine import plan_work
 from ..engine import reader as rd
 from ..engine import records as rec
 from ..engine.names import LIMIT as LIMIT_CODE
@@ -1830,8 +1831,8 @@ class AgentKind(RunKind):
             # skills.
             listed = plain if agents is None else plain.putting(agents.tools())
             plain = self._skilled(context, stretch, listed, search, form)
-        if fresh and give:
-            self._give_plan(context, stretch)
+        if fresh and owner is None:
+            self._give_plan(context, stretch, give)
         elif owner is not None:
             self._hand_document(context, stretch)
         if fresh or owner is not None:
@@ -2164,7 +2165,7 @@ class AgentKind(RunKind):
             found = []
         return any(rule.get('effect') == 'deny' for rule in found)
 
-    def _give_plan(self, context, stretch) -> None:
+    def _give_plan(self, context, stretch, offered: bool = True) -> None:
         """Once, before the run's first request, for its first agent with the plan on: the session's plan an earlier run
         wrote and left with a step not completed (`agent.plan.given`), and after it, or alone, the session's plan document
         of an earlier run (WP-334, `agent.plan_document.given`), kept as one `CUSTOM` event `events.PLAN_GIVEN`, from
@@ -2174,10 +2175,23 @@ class AgentKind(RunKind):
         line with its title and its handle, unless the document was written in a run after the one that completed the
         checklist, whose steps are then not the document's.
 
-        Last, or alone, which named diagrams the session has (WP-401, `agent.draw_diagram.noted`), where the run may call
-        `draw_diagram`."""
+        After those, or alone, which named diagrams the session has (WP-401, `agent.draw_diagram.noted`), where the run may call
+        `draw_diagram`. All of that only with the plan on (`offered`).
+
+        Last, or alone, and whether the plan is on or off, that the task of the project's plan the session is for is done
+        (step 25, WP-465, `engine.plan_work.given_done`), which is kept as told."""
         if plans.given_in(context.history()) is not None:
             return
+        value, held = self._session_plan(context, stretch) if offered else (None, None)
+        done = context.done_task()
+        if done is not None:
+            value = plan_work.given_done(value, done)
+        self._emit_given(context, value, held)
+        if done is not None:
+            context.done_task_told(done['number'])
+
+    def _session_plan(self, context, stretch) -> tuple:
+        """What `_give_plan` gives of the session's own plan: (the event's value, what to keep beside it), None for none."""
         found = plans.session_plan(context.newest_activity(plans.TYPE))
         value, held = plans.given(found, context.task_id), None
         document = context.plan_document()
@@ -2190,7 +2204,7 @@ class AgentKind(RunKind):
                                         words_of(context.settings, LATER_TASK_INSTRUCTIONS))
         if self.draws(context, stretch.tools):
             value = draw_diagram.noted(value, [row for row in context.named_diagrams() if row['run_id'] != context.task_id])
-        self._emit_given(context, value, held)
+        return value, held
 
     def _hand_document(self, context, stretch) -> None:
         """Once, before a sub-agent's first request, where its spawn asked for the session's plan document (its record's

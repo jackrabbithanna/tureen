@@ -112,7 +112,8 @@ SKILLS_GIVEN = TUREEN + ':skillsGiven'
 # The name of the `CUSTOM` event by which an agent's run keeps, once, before its first request, the session's plan of
 # an earlier run it is given (`agent.plan.given`, step 12, WP-282): its `value` holds the plan as written (`plan`), the
 # run it was written in (`taskId`), how many steps are completed of how many (`done`, `count`) and the words every
-# request of the run sends after the person's message (`content`). No view shows it.
+# request of the run sends after the person's message (`content`). Last in those words, or alone, that the task of a project's plan
+# its session is for is done (`engine.plan_work.given_done`, step 25, WP-465), which `PLAN_TASK` in the value says too. No view shows it.
 PLAN_GIVEN = TUREEN + ':planGiven'
 # The name of the `CUSTOM` event by which an agent's run keeps the person's answer to its plan's question (`agent.plan_first`,
 # step 12, WP-285): its `value` names the answer that ended planning (`messageId`), what was answered (`choice`:

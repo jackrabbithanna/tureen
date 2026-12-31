@@ -406,6 +406,15 @@ class RunContext:
         """Whether the run holds or reviews a task of a project's plan, or has (`plan_work_store`)."""
         return bool(self._run.engine.plan_work_store.kept(self.task_id))
 
+    def done_task(self) -> Optional[dict]:
+        """The task of its plan the run was sent for though it is done, where its agent is still to be told (`PlanWorkDatabase.done_task`); None for none."""
+        return self._run.engine.plan_work_store.done_task(self.task_id)
+
+    def done_task_told(self, number: int) -> None:
+        """Keep that the agent was told of it."""
+        engine = self._run.engine
+        engine.write(lambda: engine.plan_work_store.done_task_told(self.task_id, number))
+
     def context_messages(self) -> list:
         """The session's current messages, as a model's context is built from them."""
         return self._run.context_messages()
