@@ -21156,6 +21156,20 @@ msgid "A run would not begin now: {0}"
 msgstr "रन अभी शुरू नहीं होगा: {0}"
 
 #: src/widgets/what_is_sent.py
+msgid "Last request unavailable"
+msgstr "पिछला अनुरोध उपलब्ध नहीं है"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "Sent to {model} on {time}, while planning. Its instructions could not be stored."
+msgstr "{model} को {time} पर भेजा गया, योजना बनाते समय। इसके निर्देश सहेजे नहीं जा सके।"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "Sent to {model} on {time}, at work. Its instructions could not be stored."
+msgstr "{model} को {time} पर भेजा गया, काम करते समय। इसके निर्देश सहेजे नहीं जा सके।"
+
+#: src/widgets/what_is_sent.py
 msgid "The instructions of this run were not kept."
 msgstr "इस रन के निर्देश नहीं रखे गए।"
 

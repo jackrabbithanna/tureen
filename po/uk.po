@@ -21354,6 +21354,20 @@ msgid "A run would not begin now: {0}"
 msgstr "Запуск зараз не почався б: {0}"
 
 #: src/widgets/what_is_sent.py
+msgid "Last request unavailable"
+msgstr "Останній запит недоступний"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "Sent to {model} on {time}, while planning. Its instructions could not be stored."
+msgstr "Надіслано до {model} {time}, під час планування. Його інструкції не вдалося зберегти."
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "Sent to {model} on {time}, at work. Its instructions could not be stored."
+msgstr "Надіслано до {model} {time}, під час роботи. Його інструкції не вдалося зберегти."
+
+#: src/widgets/what_is_sent.py
 msgid "The instructions of this run were not kept."
 msgstr "Інструкції цього запуску не збережено."
 

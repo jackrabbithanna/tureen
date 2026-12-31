@@ -21256,6 +21256,20 @@ msgid "A run would not begin now: {0}"
 msgstr "Μια εκτέλεση δεν θα ξεκινούσε τώρα: {0}"
 
 #: src/widgets/what_is_sent.py
+msgid "Last request unavailable"
+msgstr "Το τελευταίο αίτημα δεν είναι διαθέσιμο"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "Sent to {model} on {time}, while planning. Its instructions could not be stored."
+msgstr "Στάλθηκε στο {model} στις {time}, κατά τον σχεδιασμό. Οι οδηγίες του δεν ήταν δυνατό να αποθηκευτούν."
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "Sent to {model} on {time}, at work. Its instructions could not be stored."
+msgstr "Στάλθηκε στο {model} στις {time}, κατά την εργασία. Οι οδηγίες του δεν ήταν δυνατό να αποθηκευτούν."
+
+#: src/widgets/what_is_sent.py
 msgid "The instructions of this run were not kept."
 msgstr "Οι οδηγίες αυτής της εκτέλεσης δεν διατηρήθηκαν."
 

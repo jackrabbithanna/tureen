@@ -2001,15 +2001,20 @@ class AgentKind(RunKind):
     def _kept(self, context, stretch, request):
         """`request` as it is sent: its system prompt kept beside the run where it is not the one this agent was sent last
         (`run_instructions`, WP-444), before the turn's step is written, and the prompt's number in the run among what its
-        reply's end says (`INSTRUCTIONS`), however it ends. What could not be kept never stops a request: it says no number."""
+        reply's end says (`INSTRUCTIONS`), however it ends. What could not be kept never stops a request: the log says so
+        (`events.INSTRUCTIONS_NOT_KEPT`, WP-448), its reply says no number, and the next request tries again."""
         prompt, number = stretch.prompt
         if prompt != stretch.wire.system:
             prompt, number = stretch.wire.system, None
+            phase = prompts.PLANNED if self.planning(context) else prompts.WORKED
             try:
-                number = context.keep_instructions(prompt.parts, prompts.PLANNED if self.planning(context) else prompts.WORKED,
-                                                   stretch.target['hostId'], stretch.host_name, stretch.model, owners.of(context))
+                number = context.keep_instructions(prompt.parts, phase, stretch.target['hostId'], stretch.host_name, stretch.model,
+                                                   owners.of(context))
             except Exception:
                 log.exception('The instructions run %s sends could not be kept', context.task_id)
+                stretch.prompt = None, None  # those before are the last no more, should the next request be sent them again
+                context.emit(ev.custom(ev.INSTRUCTIONS_NOT_KEPT, {'turn': stretch.turn, 'phase': phase, 'model': stretch.model,
+                                                                  'hostName': stretch.host_name}))
             else:
                 stretch.prompt = prompt, number
         return request if number is None else replace(request, base=dict(request.base, **{INSTRUCTIONS: number}))

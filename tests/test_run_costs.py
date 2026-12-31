@@ -159,6 +159,15 @@ class WorkedOutTests(CostCase):
         self.assertFigures((0.5, 0, 0), [*told('p'), *reply('m', **money(0.5)), *child(LOCAL), *told('q', 'child')])
         self.assertFigures(KNOWN, [*told('p'), *result('t', tool='read')], kind='recipe', target=None)  # fixed steps ask no model
 
+    def test_instructions_that_could_not_be_kept_are_no_model_s_answer_and_change_no_figure(self):
+        unkept, childs = (ev.custom(ev.INSTRUCTIONS_NOT_KEPT, {'turn': 1, 'phase': 'working', 'model': 'gpt', 'hostName': 'Plan'}, owner)
+                          for owner in (None, 'child'))
+        self.assertFigures(KNOWN, [unkept])
+        self.assertFigures((0.5, 0, 0), [unkept, *reply('m', **money(0.5)), unkept])
+        self.assertFigures((0.75, 0, 0), [unkept, *reply('m', **money(0.5)), *child(LOCAL), childs, *reply('b', 'child', **money(0.25))])
+        self.assertFigures(UNKNOWN, [unkept, *bare('m')])
+        self.assertFigures(ON_THE_PLAN, [unkept, *reply('m')], target=PLAN)
+
     def test_reasoning_that_no_reply_followed_is_not_known(self):
         thought = [ev.reasoning_start('r', 'child'), ev.reasoning_message_start('r', 'child'), ev.reasoning_message_end('r', 'child'),
                    ev.reasoning_end('r', 'child')]

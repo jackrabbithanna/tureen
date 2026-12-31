@@ -54,19 +54,28 @@ class InstructionCalls(own.Part):
         """`runs/instructions`: the system prompt the first agent of a session's newest run was sent last, in its parts, with its
         run, its number there, when it was first sent, to which model of which host and whether the run was planning; with
         `runId` and `number`, the one they name. `earlier` lists those before the newest, the newest first and at most
-        `MOST_EARLIER`, whichever is given. A run that asked no model is passed over; one from before they were kept has `kept`
-        false and no parts, and where nothing was sent yet there is `earlier` alone."""
+        `MOST_EARLIER`, whichever is given. A run that asked no model is passed over. Where the last could not be
+        kept, `failed` stands in its place and says for which turn it was, when, to which model and whether the run was planning
+        (WP-448), and all that were kept are in `earlier`. A run from before they were kept has `kept` false and no parts, and where nothing was sent yet there is
+        `earlier` alone."""
         params = own.params('runs/instructions', self._in(params))
         session_id, store = params['contextId'], self.instructions_store
         if self.run_store.get_session(session_id) is None:
             raise SessionNotFoundError(f'No session {session_id}', {'contextId': session_id})
         listed, asked = store.listed(session_id, MOST_EARLIER + 1), store.asked(session_id)
         newest = listed.pop(0) if listed and listed[0]['run_id'] == asked else None
+        failed = store.failed(asked, newest['at'] if newest is not None else None) if asked is not None else None
+        if failed is not None and newest is not None:
+            listed.insert(0, newest)  # sent before the last, which is not there
         earlier = [_sent(row) for row in listed[:MOST_EARLIER]]
         if 'runId' in params:
             found = store.get(session_id, params['runId'], params['number'])
             if found is None:
                 raise invalid('runId, number: no instructions of this session are kept under them', ('runId',))
+        elif failed is not None:
+            return self._out({'earlier': earlier, 'failed': {
+                'runId': asked, 'turn': failed['turn'], 'at': rec.timestamp(failed['at']), 'phase': failed['phase'],
+                'model': failed['model'], 'host': failed.get('hostName') or ''}})
         elif newest is None:
             return self._out({'earlier': earlier, **({'runId': asked, 'kept': False} if asked is not None else {})})
         else:

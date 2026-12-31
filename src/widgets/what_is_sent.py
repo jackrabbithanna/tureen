@@ -151,7 +151,7 @@ class WhatIsSent(Gtk.Box):
         self.append(views)
         self.head = _label('', 'dim-label')
         self.append(self.head)
-        self.notes = _label('', 'dim-label', visible=False)  # what the preview says of itself beside
+        self.notes = _label('', 'dim-label', visible=False)  # what is said beside the line above
         self.append(self.notes)
         self.earlier = Gtk.DropDown(model=Gtk.StringList(), visible=False, halign=Gtk.Align.START)
         self.earlier.update_property([Gtk.AccessibleProperty.LABEL], [_('What Is Sent')])
@@ -175,10 +175,11 @@ class WhatIsSent(Gtk.Box):
 
     # When it is read.
 
-    def moved(self, session: Optional[str], run: Optional[str], status: Any, number: Optional[int], begun: bool) -> None:
-        """How the session's newest run stands: its id, its status, the number its newest reply says its prompt has, and whether
-        it has begun a turn, before which it sent nothing. The last request is read again where the run or the number is another; a
-        run's first prompt has the number 1, which its first turn tells. The next is made again where the run or its status is."""
+    def moved(self, session: Optional[str], run: Optional[str], status: Any, number: Any, begun: bool) -> None:
+        """How the session's newest run stands: its id, its status, the number its newest reply says its prompt has or, for
+        one since that could not be kept, what tells it from others (`run_words.instructions_number`), and whether it has begun a
+        turn, before which it sent nothing. The last request is read again where the run or the number is another; a run's first
+        prompt has the number 1, which its first turn tells. The next is made again where the run or its status is."""
         last, following = (session, run, number or 1) if begun else self._last, (session, run, status)
         before, self._last, self._following = (self._last, self._following), last, following
         if (following != before[1]) if self.previewing else (last != before[0]):
@@ -322,6 +323,12 @@ class WhatIsSent(Gtk.Box):
             self._list(answer['earlier'])
         if 'refused' in answer:
             self._say(_('A run would not begin now: {0}').format(plain(answer['refused'])))
+        elif 'failed' in answer:
+            failed = answer['failed']
+            self._say(_('Last request unavailable'))
+            self._note([(_('Sent to {model} on {time}, while planning. Its instructions could not be stored.') if failed['phase'] == PLANNED
+                         else _('Sent to {model} on {time}, at work. Its instructions could not be stored.')).format(
+                             model=visible_line(failed['model']), time=when(failed['at']))])
         elif 'parts' not in answer:
             self._say(_('The instructions of this run were not kept.') if answer.get('kept') is False
                       else _('No request was sent yet.'))

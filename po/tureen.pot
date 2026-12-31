@@ -22706,6 +22706,20 @@ msgid "A run would not begin now: {0}"
 msgstr ""
 
 #: src/widgets/what_is_sent.py
+msgid "Last request unavailable"
+msgstr ""
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "Sent to {model} on {time}, while planning. Its instructions could not be stored."
+msgstr ""
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "Sent to {model} on {time}, at work. Its instructions could not be stored."
+msgstr ""
+
+#: src/widgets/what_is_sent.py
 msgid "The instructions of this run were not kept."
 msgstr ""
 

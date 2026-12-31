@@ -18,16 +18,18 @@ import test_tool_run
 import test_plan_first
 import test_project_models
 import test_project_skills
-from src import database, project_words, run_instructions
+from src import database, project_words, run_instructions, run_words
 from src.agent import context as contexts
 from src.agent import instructions, loop, notes, own_instructions, plan_first, subagents
 from src.agent.request import send_params
+from src.cli.runner import note_text
 from src.engine import events as ev
 from src.project_models import PART
 from src.engine import instructions as calls
 from src.engine import records as rec
 from src.engine.errors import (ClientNotPermittedError, InvalidParamsError, ProjectModelsError, ProjectNotFoundError, ProjectRefusedError,
                                SessionNotFoundError, UnsupportedOperationError)
+from src.engine.reader import RunReader
 from src.providers import ProviderError, RequestCancelled
 from src.providers.transport import Transport
 from src.run_instructions import KINDS, Prompt
@@ -64,6 +66,21 @@ def before(editable, roles, allowed, folder=None, part=None, project=None, plann
     if editable.strip():
         lines += ['', editable.strip()]
     return '\n'.join(lines)
+
+
+@contextlib.contextmanager
+def refusing(db, when='1'):
+    """The store refuses to keep the instructions that meet `when`, in SQL over the row, as a full disk would."""
+    with db._get_conn() as conn:
+        conn.execute(f"""CREATE TRIGGER refusing BEFORE INSERT ON run_instructions WHEN {when}
+            BEGIN SELECT RAISE(ABORT, 'database or disk is full'); END""")
+        conn.commit()
+    try:
+        yield
+    finally:
+        with db._get_conn() as conn:
+            conn.execute('DROP TRIGGER refusing')
+            conn.commit()
 
 
 class PromptTests(unittest.TestCase):
@@ -108,6 +125,23 @@ class KeptCase(AgentCase):
         """The number each reply of an agent of the run says it was asked with."""
         return [self.ours(event).get(loop.INSTRUCTIONS) for event in self.stored_of(run_id, ev.TEXT_MESSAGE_END)
                 if event.get('subagentRunId') == owner and self.ours(event).get('context')]
+
+    def reader(self, run_id):
+        made = RunReader(run_id)
+        made.feed_rows(self.db.runs.read_events(run_id))
+        return made
+
+    def unkept(self, run_id, owner=None):
+        """What the run's log says of the instructions of an agent of it that could not be kept."""
+        return [event['value'] for event in self.stored_of(run_id, ev.CUSTOM)
+                if event['name'] == ev.INSTRUCTIONS_NOT_KEPT and event.get('subagentRunId') == owner]
+
+    def refused(self, when='1'):
+        """`refusing`, and what the app's own log says of it is looked for."""
+        made = contextlib.ExitStack()
+        made.enter_context(self.assertLogs('src.agent.loop', 'ERROR'))
+        made.enter_context(refusing(self.db, when))
+        return made
 
     def counts(self):
         with self.db._get_conn() as conn:
@@ -435,6 +469,33 @@ class PlannedTests(KeptCase, test_plan_first.PlannerTests):
         self.assertEqual(self.engine.instructions_preview(send_params('-', WORKER, tools=['update_plan', 'kit_read'],
                                                                       context_id=task['contextId']))['phase'], 'working')
 
+    def test_the_instructions_of_the_work_that_could_not_be_kept_are_said_to_be_unavailable(self):
+        self.db.settings.bind_role('planner', *PLANNER)
+        task = self.planned_by(tools=['update_plan', 'kit_read'])
+        first = self.shown(task['contextId'])
+        self.script += [answering(piece('Done.'), done(1000, 500))]
+        with self.refused("NEW.phase='working'"):
+            task = self.respond(task['id'], plan_first.APPROVE)
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        shown = self.shown(task['contextId'])
+        self.assertNotIn('parts', shown)
+        self.assertNotIn('kept', shown)
+        failed = shown['failed']
+        self.assertEqual({key: failed[key] for key in failed if key != 'at'},
+                         {'runId': task['id'], 'turn': 3, 'phase': 'working', 'model': 'works', 'host': 'Local'})
+        self.assertGreater(failed['at'], first['at'])
+        self.assertEqual(shown['earlier'], [{key: first[key] for key in ('runId', 'number', 'at', 'phase', 'model', 'host')}])
+        self.assertEqual((first['phase'], first['model']), ('planning', 'plans'))
+        self.assertEqual(self.unkept(task['id']), [{'turn': 3, 'phase': 'working', 'model': 'works', 'hostName': 'Local'}])
+        self.assertEqual(self.numbers(task['id']), [1, 1, None])
+        self.assertEqual([note_text(event) for event in self.stored_of(task['id'], ev.CUSTOM)
+                          if event['name'] == ev.INSTRUCTIONS_NOT_KEPT], [None])  # no note of a command's either
+        # Those of the planning can still be read, and the log outlives the engine.
+        again = self.shown(task['contextId'], runId=task['id'], number=1)
+        self.assertEqual((again['parts'], again['earlier']), (first['parts'], shown['earlier']))
+        self.restart()
+        self.assertEqual(self.shown(task['contextId']), shown)
+
 
 for _name in dir(test_plan_first.PlannerTests):
     if _name.startswith('test_') and _name not in vars(PlannedTests):
@@ -455,6 +516,18 @@ class SubagentTests(KeptCase, SubagentCase):
         self.assertEqual((shown['number'], shown['earlier'], self.joined(shown)), (1, [], self.prompt(self.calls[-1])))
         with self.assertRaises(InvalidParamsError):
             self.shown(task['contextId'], runId=task['id'], number=2)
+
+    def test_a_sub_agent_s_that_could_not_be_kept_are_in_the_log_and_not_shown(self):
+        self.child('Look.', answering(piece('Looked.'), done()))
+        with self.refused('NEW.owner IS NOT NULL'):
+            task = self.go([piece(calls=[spawn('Look.', name='a')]), done()], [piece(calls=[wait('a', seconds=30)]), done()],
+                           [piece('Done.'), done()])
+        child, = {event['subagentRunId'] for event in self.stored_of(task['id'], ev.SUBAGENT_STARTED)}
+        self.assertEqual([(value['turn'], value['phase']) for value in self.unkept(task['id'], child)], [(1, 'working')])
+        self.assertEqual((self.unkept(task['id']), [row['owner'] for row in self.kept_rows()]), ([], [None]))
+        shown = self.shown(task['contextId'])
+        self.assertEqual((shown['number'], self.joined(shown)), (1, self.prompt(self.calls[-1])))
+        self.assertEqual(run_words.instructions_number(self.reader(task['id'])), 1)
 
     def test_the_parts_come_and_go_with_what_makes_them(self):
         found = {name: self.engine.instructions_preview(send_params('-', TARGET, tools=tools, system='')) for name, tools in (
@@ -507,12 +580,55 @@ class StoreTests(KeptCase):
         shown = self.shown(task['contextId'])
         self.assertEqual((len(shown['earlier']), self.joined(shown), shown['at']), (run_instructions.MOST_EARLIER, '79', rec.timestamp(1079.0)))
 
-    def test_what_cannot_be_kept_stops_no_run_and_says_no_number(self):
-        with patch.object(run_instructions.InstructionsDatabase, 'keep', side_effect=sqlite3.OperationalError('disk')), \
-                self.assertLogs('src.agent.loop', 'ERROR'):
-            task = self.run_agent([piece('Done.'), done()], tools=[])
-        self.assertEqual((task['status']['state'], self.numbers(task['id'])), (rec.COMPLETED, [None]))
-        self.assertEqual(self.shown(task['contextId']), {'runId': task['id'], 'kept': False, 'earlier': []})
+    def test_what_cannot_be_kept_stops_no_run_and_says_no_number_and_the_next_request_tries_again(self):
+        turns = [[piece(calls=[call('kit_read', key=str(number))]), done()] for number in range(2)]
+        with self.refused():
+            task = self.run_agent(*turns, [piece('Done.'), done()], tools=['kit_read'])
+        self.assertEqual((task['status']['state'], self.numbers(task['id']), self.kept_rows()), (rec.COMPLETED, [None] * 3, []))
+        self.assertEqual([value['turn'] for value in self.unkept(task['id'])], [1, 2, 3])
+        shown = self.shown(task['contextId'])
+        self.assertEqual((set(shown), shown['earlier'], shown['failed']['turn']), ({'failed', 'earlier'}, [], 3))
+        # The next run's are kept, and are the last.
+        later = self.run_agent([piece('Done.'), done()], context_id=task['contextId'], tools=[])
+        shown = self.shown(task['contextId'])
+        self.assertEqual((shown['runId'], shown['number'], shown['earlier']), (later['id'], 1, []))
+        # And those of a run after it are not: what is kept is an earlier run's, none of it the last.
+        with self.refused():
+            last = self.run_agent([piece('Done.'), done()], context_id=task['contextId'], tools=[])
+        again = self.shown(task['contextId'])
+        self.assertEqual((again['failed']['runId'], [each['runId'] for each in again['earlier']]), (last['id'], [later['id']]))
+
+    def test_once_a_later_request_s_are_kept_they_are_the_last_of_the_run(self):
+        real, tries = run_instructions.InstructionsDatabase.keep, []
+
+        def keep(*args, **kwargs):
+            tries.append(args)
+            if len(tries) == 1:
+                raise sqlite3.OperationalError('disk')
+            return real(*args, **kwargs)
+        with patch.object(run_instructions.InstructionsDatabase, 'keep', keep), self.assertLogs('src.agent.loop', 'ERROR'):
+            task = self.run_agent([piece(calls=[call('kit_read', key='a')]), done()], [piece('Done.'), done()], tools=['kit_read'])
+        shown = self.shown(task['contextId'])
+        self.assertEqual((shown['number'], shown['earlier'], self.numbers(task['id'])), (1, [], [None, 1]))
+        self.assertEqual(len(self.unkept(task['id'])), 1)
+        self.assertEqual(run_words.instructions_number(self.reader(task['id'])), 1)
+
+    def test_the_same_as_those_kept_last_are_kept_again_after_others_that_could_not_be(self):
+        task = self.run_agent([piece('Done.'), done()], tools=[], system='')
+        run = task['id']
+        with self.db._get_conn() as conn:
+            ordinal, last, name = conn.execute("""SELECT ordinal, max(sequence), stretch_id FROM run_events
+                WHERE session_id=?""", (task['contextId'],)).fetchone()
+            for number, owner in enumerate((None, 'child'), 1):
+                event = ev.custom(ev.INSTRUCTIONS_NOT_KEPT, {'turn': 2, 'phase': 'working', 'model': 'one', 'hostName': 'Local'}, owner)
+                conn.execute('INSERT INTO run_events(session_id, ordinal, sequence, stretch_id, type, at, event) VALUES(?, ?, ?, ?, ?, ?, ?)',
+                             (task['contextId'], ordinal, last + number, name, ev.CUSTOM, time.time(), json.dumps(event)))
+            conn.commit()
+        self.assertEqual(self.shown(task['contextId'])['failed']['turn'], 2)
+        self.assertEqual([self.keep(run, loop.RULES) for _ in range(2)], [2, 2])
+        shown = self.shown(task['contextId'])
+        self.assertEqual((shown['number'], [each['number'] for each in shown['earlier']]), (2, [1]))
+        self.assertEqual([self.keep(run, 'A', 'child') for _ in range(2)], [3, 3])
 
     def test_a_run_from_before_they_were_kept_says_so_after_the_upgrade(self):
         task = self.run_agent([piece('Done.'), done()], tools=[])
@@ -555,6 +671,12 @@ class AccessTests(engine_modes.OverSocket, KeptCase):
         for ask in (lambda: command.run_instructions({'contextId': task['contextId']}), lambda: command.instructions_preview(params)):
             with self.assertRaises(ClientNotPermittedError):
                 ask()
+
+    def test_a_window_is_told_of_instructions_that_could_not_be_kept(self):
+        with self.refused():
+            task = self.run_agent([piece('Done.'), done()], tools=[])
+        shown = self.shown(task['contextId'])
+        self.assertEqual((set(shown), shown['failed']['model']), ({'failed', 'earlier'}, TARGET['model']))
 
     def test_what_is_no_agent_s_next_run_is_refused(self):
         chat = {'message': rec.message('m', rec.ROLE_USER, [rec.text_part('-')]),

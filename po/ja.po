@@ -20869,6 +20869,20 @@ msgid "A run would not begin now: {0}"
 msgstr "今は実行を開始できません: {0}"
 
 #: src/widgets/what_is_sent.py
+msgid "Last request unavailable"
+msgstr "最後のリクエストは表示できません"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "Sent to {model} on {time}, while planning. Its instructions could not be stored."
+msgstr "{time} に {model} へ送信、計画中。このリクエストの指示は保存できませんでした。"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "Sent to {model} on {time}, at work. Its instructions could not be stored."
+msgstr "{time} に {model} へ送信、作業中。このリクエストの指示は保存できませんでした。"
+
+#: src/widgets/what_is_sent.py
 msgid "The instructions of this run were not kept."
 msgstr "この実行の指示は保存されていません。"
 

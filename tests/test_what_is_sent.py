@@ -1,6 +1,6 @@
 """What Is Sent, in an agent's tab's Instructions panel (step 23, WP-444), from a real window over a real engine: the last request
 as it was sent and the next as it would be, the switch between them, those before the last, each part opened and its button
-followed to where it is changed, a run from before they were kept, what is said to be left out, a narrow panel and one from
+followed to where it is changed, a run from before they were kept, a last request whose instructions could not be kept (WP-448), what is said to be left out, a narrow panel and one from
 right to left, a request sent while it is open, and the keyboard's focus in a row that goes. What the two calls give is in
 `test_run_instructions`. Needs a display."""
 import threading
@@ -11,17 +11,22 @@ from unittest.mock import Mock, patch
 from gi.repository import Gdk, Gtk
 
 from src import run_words
+from src.engine import events as ev
 from src.engine import reader as rd
 from src.engine import records as rec
 from src.run_instructions import KINDS
 from src.run_words import when
 from src.settings_policy import PLAN_FIRST
 from src.settings_registry import DELEGATING_INSTRUCTIONS, OWN_INSTRUCTIONS, PLANNING_INSTRUCTIONS
+from src.widgets import timeline as tl
+from src.widgets.plan_question import plan_question
 from src.widgets.project_parts import holds_focus
 from src.widgets.what_is_sent import PARTS, TEXT_HEIGHT
 from src.window_state import PANE_LEAST
 from test_agent_view import WAIT, made
 from test_chat_view import answer, calls, silent
+from test_plan_page import plan_call
+from test_run_instructions import refusing
 from test_session_words import WordsCase
 from test_ui import pump_until
 
@@ -31,6 +36,9 @@ UNKNOWN = 'Made without asking the host for the model’s details. Refresh asks 
 SKILLS_ASKED = 'A run asks before it offers this folder’s skills. They are not in this preview.'
 LEFT_OUT = 'The tools’ definitions, the conversation and what tools gave back take context too. They are not shown here.'
 NOTHING = 'No request was sent yet.'
+UNAVAILABLE = 'Last request unavailable'
+WORKED_UNKEPT = 'Sent to {model} on {time}, at work. Its instructions could not be stored.'
+PLANNED_UNKEPT = 'Sent to {model} on {time}, while planning. Its instructions could not be stored.'
 
 
 @unittest.skipUnless(Gdk.Display.get_default(), 'GTK tests require a display')
@@ -224,6 +232,62 @@ class WhatIsSentTests(WordsCase):
         self.answered(view, {'refused': 'No <host> configured.'})
         self.assertFalse(view.notes.get_visible())
         self.assertEqual((view.head.get_text(), view.rows), (_('A run would not begin now: {0}').format('No <host> configured.'), {}))
+
+    def test_the_instructions_of_the_work_that_could_not_be_stored_are_unavailable_and_the_planning_s_are_an_earlier_one(self):
+        self.storage.db.settings.set(PLAN_FIRST, True)
+        window, _first = self.window()
+        tab = self.opened(window.new_agent_tab())
+        tab.switches.files_switch.set_active(False)
+        self.begin(tab, 'Count.', calls(plan_call(('Count', 'in_progress'))), answer('The plan: count.'), answer('Counted.'))
+        pump_until(lambda: any(plan_question(row.fields) for row in self.rows(tab, tl.INTERRUPT)), timeout=WAIT)
+        self.settled(tab)
+        view = self.shown(tab)
+        self.until(view, lambda: 'planning' in view.rows)
+        session = tab.strategy.chat_id
+        first = view.engine.run_instructions({'contextId': session})
+        window.set_focus(self.open_part(view, 'planning').view)
+        with refusing(self.storage.db, "NEW.phase='working'"), self.assertLogs('src.agent.loop', 'ERROR'):
+            row = next(row for row in self.rows(tab, tl.INTERRUPT) if plan_question(row.fields))
+            card = self.widget(tab, row).planned
+            pump_until(lambda: card.buttons[0].get_mapped() and card.buttons[0].get_sensitive(), timeout=WAIT)
+            card.buttons[0].emit('clicked')
+            self.reach(tab, rec.COMPLETED)
+        # The panel, in view all along, finds it by itself.
+        self.until(view, lambda: view.head.get_text() == _(UNAVAILABLE))
+        failed = view.engine.run_instructions({'contextId': session})['failed']
+        self.assertEqual((view.notes.get_text(), view.notes.get_visible()),
+                         (_(WORKED_UNKEPT).format(model='test', time=when(failed['at'])), True))
+        self.assertEqual((view.rows, view.list.get_visible(), view.foot.get_visible()), ({}, False, False))
+        self.assertTrue(holds_focus(view.last))
+        listed = view.earlier.get_model()
+        self.assertEqual([listed.get_string(at) for at in range(listed.get_n_items())],
+                         [_('Last Request Sent'), _('Earlier: planning, {time}').format(time=when(first['at']))])
+        self.assertFalse([row for row in self.rows(tab, tl.NOTE) if row.fields.get('name') == ev.INSTRUCTIONS_NOT_KEPT])
+        view.earlier.set_selected(1)
+        self.until(view, lambda: 'planning' in view.rows)
+        self.assertEqual((view.head.get_text(), view.notes.get_visible()),
+                         (_('Sent to {model} since {time}, while planning').format(model='test', time=when(first['at'])), False))
+        view.earlier.set_selected(0)
+        self.until(view, lambda: view.head.get_text() == _(UNAVAILABLE))
+        # The next request's are stored: they are the last again.
+        self.settled(tab)
+        self.run_again(tab)
+        self.until(view, lambda: 'agent' in view.rows)
+        self.assertFalse(view.notes.get_visible())
+        self.assertNotIn('planning', view.rows)
+
+    def test_a_request_unavailable_is_told_from_a_run_whose_instructions_were_not_kept(self):
+        window, _first = self.window()
+        tab = self.session_tab(window)
+        view = self.shown(tab)
+        failed = {'runId': 'r', 'turn': 1, 'at': 1_800_000_000, 'phase': 'planning', 'model': 'a<b>', 'host': 'Local'}
+        self.answered(view, {'failed': failed, 'earlier': []})
+        self.assertEqual((view.head.get_text(), view.notes.get_text()),
+                         (_(UNAVAILABLE), _(PLANNED_UNKEPT).format(model='a<b>', time=when(1_800_000_000))))
+        self.assertFalse(view.earlier.get_visible() or view.list.get_visible())
+        self.assertLessEqual(view.measure(Gtk.Orientation.HORIZONTAL, -1).minimum, PANE_LEAST - 24)
+        self.answered(view, {'runId': 'r', 'kept': False, 'earlier': []})
+        self.assertEqual((view.head.get_text(), view.notes.get_visible()), (_(OLD), False))
 
     def open_part_asked(self, view):
         row = view.rows['agentsFile']

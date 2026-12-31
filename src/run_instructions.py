@@ -7,8 +7,8 @@ those a model reads, whoever wrote them.
 Kept: a row for each prompt that differs from the one the same agent of the run was sent before it, or is sent to another model or
 host, numbered from 1 in its run, with since when it was sent, to which model, and whether the run was planning. `owner` is the sub-agent whose prompt it is, NULL
 for the run's first agent: a sub-agent works in its parent's run. Nothing of a prompt is cut, and the rows go with their run.
-A prompt whose write failed was sent all the same (`agent.loop.AgentKind._kept`): it is not there, nothing says so, and where one of
-the run before it is kept, that one stands as the last until the next that can be.
+A prompt whose write failed was sent all the same (`agent.loop.AgentKind._kept`): it is not there, and the run's log says so
+(`events.INSTRUCTIONS_NOT_KEPT`, WP-448; `failed`). The next that is kept after it has a row of its own, whatever was kept before.
 Callers write on the writer thread."""
 import json
 import time
@@ -52,18 +52,30 @@ class Prompt(str):
         return made
 
 
+def _failed(conn, run_id: str, owner: Optional[str]) -> Any:
+    """The newest event of a run's log that says a prompt of the agent `owner` could not be kept, with when it was written; None
+    for none."""
+    from .engine import events as ev  # a window loads this module at its start, and needs no event for it
+    return conn.execute('''SELECT e.at, json_extract(e.event, '$.value') AS value FROM runs r
+        JOIN run_events e ON e.session_id=r.session_id AND e.ordinal=r.ordinal
+        WHERE r.id=? AND e.type=? AND json_extract(e.event, '$.name')=? AND json_extract(e.event, '$.subagentRunId') IS ?
+        ORDER BY e.sequence DESC LIMIT 1''', (run_id, ev.CUSTOM, ev.INSTRUCTIONS_NOT_KEPT, owner)).fetchone()
+
+
 class InstructionsDatabase(Repository):
     def keep(self, run_id: str, owner: Optional[str], parts: Iterable[tuple], phase: str, host_id: Optional[str],
              host: Optional[str], model: str, at: Optional[float] = None) -> int:
         """The number of the prompt of `parts` in its run, kept now unless the last of the same agent there is the same, sent to the
-        same model of the same host."""
+        same model of the same host, with none after it that could not be kept."""
         text = json.dumps([list(part) for part in parts], ensure_ascii=False)
         with self._get_conn() as conn:
             conn.execute('BEGIN IMMEDIATE')
-            last = conn.execute('''SELECT number, parts, host_id, model FROM run_instructions WHERE run_id=? AND owner IS ?
+            last = conn.execute('''SELECT number, at, parts, host_id, model FROM run_instructions WHERE run_id=? AND owner IS ?
                 ORDER BY number DESC LIMIT 1''', (run_id, owner)).fetchone()
             if last is not None and (last['parts'], last['host_id'], last['model']) == (text, host_id, model):
-                return last['number']
+                failed = _failed(conn, run_id, owner)
+                if failed is None or failed['at'] < last['at']:
+                    return last['number']
             number = conn.execute('SELECT coalesce(max(number), 0) + 1 FROM run_instructions WHERE run_id=?', (run_id,)).fetchone()[0]
             conn.execute('''INSERT INTO run_instructions(run_id, number, owner, at, phase, host_id, host, model, parts)
                 VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)''',
@@ -80,6 +92,13 @@ class InstructionsDatabase(Repository):
                                AND e.type='STEP_STARTED'))
                 ORDER BY r.ordinal DESC LIMIT 1''', (session_id, *RUN_KINDS)).fetchone()
         return None if row is None else row[0]
+
+    def failed(self, run_id: str, since: Optional[float] = None) -> Optional[dict]:
+        """The last prompt of a run's first agent that could not be kept, with when it was sent (`at`), the `turn`, the `phase`, the
+        `model` and the `hostName`; None for none, and where one kept at `since` is later."""
+        with self._get_conn() as conn:
+            row = _failed(conn, run_id, None)
+        return None if row is None or (since is not None and row['at'] < since) else {**json.loads(row['value']), 'at': row['at']}
 
     def listed(self, session_id: str, limit: int) -> List[dict]:
         """The newest `limit` prompts of the first agents of a session's runs, without their parts, newest first."""

@@ -21713,6 +21713,20 @@ msgid "A run would not begin now: {0}"
 msgstr "لن يبدأ تشغيل الآن: {0}"
 
 #: src/widgets/what_is_sent.py
+msgid "Last request unavailable"
+msgstr "آخر طلب غير متاح"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "Sent to {model} on {time}, while planning. Its instructions could not be stored."
+msgstr "أُرسل إلى {model} في {time}، أثناء التخطيط. تعذّر حفظ تعليماته."
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "Sent to {model} on {time}, at work. Its instructions could not be stored."
+msgstr "أُرسل إلى {model} في {time}، أثناء العمل. تعذّر حفظ تعليماته."
+
+#: src/widgets/what_is_sent.py
 msgid "The instructions of this run were not kept."
 msgstr "لم تُحفظ تعليمات هذا التشغيل."
 

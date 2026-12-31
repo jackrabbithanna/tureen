@@ -1474,6 +1474,9 @@ DEFS.update({
         'contextId': ID, 'runId': ID, 'number': _SENT['number']})]},
     'runs/instructions#result': {'oneOf': [
         _object({**_SENT, 'parts': _PARTS, 'earlier': {'type': 'array', 'items': _object(_SENT)}}),
+        # The last request's could not be kept, sent for the turn `turn` of its run (WP-448).
+        _object({'earlier': {'type': 'array', 'items': _object(_SENT)}, 'failed': _object({
+            'turn': {'type': 'integer', 'minimum': 1}, **{key: _SENT[key] for key in ('runId', 'at', 'phase', 'model', 'host')}})}),
         # Nothing was sent yet, or by a run from before they were kept (`kept` false).
         _object({'earlier': {'type': 'array', 'items': _object(_SENT)}}, {'runId': ID, 'kept': {'const': False}})]},
     # The params are those of the `SendMessage` that would start the run, checked as that call's are.

@@ -181,9 +181,11 @@ def walk(node):
         yield from walk(child)
 
 
-def instructions_number(reader) -> Optional[int]:
+def instructions_number(reader) -> Any:
     """The number of the instructions the run's first agent was sent last, as its newest reply that has ended says it
-    (`agent.loop.INSTRUCTIONS`); None for none."""
+    (`agent.loop.INSTRUCTIONS`); where the log says after it that a request's could not be kept
+    (`events.INSTRUCTIONS_NOT_KEPT`, WP-448), the id of the last such item, a text; None for neither."""
+    from .engine import events as ev
     from .engine import reader as rd
 
     def replies(node):
@@ -191,7 +193,8 @@ def instructions_number(reader) -> Optional[int]:
             if child.kind != rd.SUBAGENT:  # its own, of the same run
                 yield child
                 yield from replies(child)
-    found = [ours(item.fields).get('instructions') for item in replies(reader.root) if item.kind == rd.MESSAGE]
+    found = [ours(item.fields).get('instructions') if item.kind == rd.MESSAGE else item.id for item in replies(reader.root)
+             if item.kind == rd.MESSAGE or item.kind == rd.CUSTOM and item.fields.get('name') == ev.INSTRUCTIONS_NOT_KEPT]
     return next((number for number in reversed(found) if number is not None), None)
 
 

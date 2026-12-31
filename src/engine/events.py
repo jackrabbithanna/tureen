@@ -124,6 +124,11 @@ PLANNING_BEGUN = TUREEN + ':planningBegun'
 # `approved`. Each reply of the run's first agent after it is that model's, a reader's word for which model a reply was;
 # the timeline, `tureen run` and `tureen history show` say a note at an `approved` one.
 STRETCH_MODEL = TUREEN + ':stretchModel'
+# The name of the `CUSTOM` event by which an agent's run says that the instructions of a request it is about to send could
+# not be kept beside it (`agent.loop.AgentKind._kept`, step 23, WP-448), once for each such request: its `value` holds the
+# `turn` they are sent for, whether the run was planning (`phase`, of `run_instructions.PHASES`), the `model` and, as it was
+# called, its host (`hostName`). No view shows it but What Is Sent, and a sub-agent's none.
+INSTRUCTIONS_NOT_KEPT = TUREEN + ':instructionsNotKept'
 RESOLVED, CANCELLED = 'resolved', 'cancelled'
 ALLOW_ONCE, ALLOW_ALWAYS, REJECT_ONCE, REJECT_ALWAYS = 'allow_once', 'allow_always', 'reject_once', 'reject_always'
 OPTION_KINDS = (ALLOW_ONCE, ALLOW_ALWAYS, REJECT_ONCE, REJECT_ALWAYS)

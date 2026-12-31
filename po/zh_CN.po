@@ -20855,6 +20855,20 @@ msgid "A run would not begin now: {0}"
 msgstr "现在无法开始运行：{0}"
 
 #: src/widgets/what_is_sent.py
+msgid "Last request unavailable"
+msgstr "上次请求不可用"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "Sent to {model} on {time}, while planning. Its instructions could not be stored."
+msgstr "于 {time} 发送给 {model}，计划中。其指示无法保存。"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "Sent to {model} on {time}, at work. Its instructions could not be stored."
+msgstr "于 {time} 发送给 {model}，工作中。其指示无法保存。"
+
+#: src/widgets/what_is_sent.py
 msgid "The instructions of this run were not kept."
 msgstr "此次运行的指示未保留。"
 
