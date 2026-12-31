@@ -981,7 +981,8 @@ class AgentPagesTests(AgentCase):
         self.assertIs(tab.stop_button.get_parent(), tab.line)
 
         def words(folder):
-            count = len(tab._offered())
+            # The tab is in no project, where no run has the tool of a project's plans: the line does not count it (WP-466).
+            count = len([name for name in tab._offered() if name != presets.PROJECT_PLANS])
             return ' · '.join([_('Agent'), 'test', folder, ngettext('{0} tool', '{0} tools', count).format(count)])
         pump_until(lambda: tab.line_label.get_text() == words(_('No folder chosen')), timeout=WAIT)
         # No task: Run is off, as it is open.
