@@ -2756,11 +2756,16 @@ class NewAgentTests(AgentCase):
         # for another reading between the wait and the press took the button away again (CI, 2026-12-31).
         self.unfold(tab)
 
+        done = []  # pressed once: `pump_until` asks again while the loop has work
+
         def pressed():
+            if done:
+                return True
             button = picker.settings.get(other)
             if button is None or not (button.get_mapped() and button.get_sensitive()):
                 return False
             button.emit('clicked')
+            done.append(True)
             return True
         pump_until(pressed, timeout=WAIT)
         page = self.settings_shown(window, ids[other])
