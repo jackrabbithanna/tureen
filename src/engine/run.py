@@ -415,6 +415,13 @@ class RunContext:
         engine = self._run.engine
         engine.write(lambda: engine.plan_work_store.done_task_told(self.task_id, number))
 
+    def tasks_given(self, looks: Any) -> None:
+        """Have the run go by each of its tasks that the request its first agent just answered gave as it is now (`looks`, `tools.plan_looks.PlanLooks`), so
+        that nobody is asked about news the agent knew as it made its calls (`PlanWorkDatabase.given`)."""
+        engine = self._run.engine
+        if looks.any and engine.plan_work_store.behind(self.task_id, looks):
+            engine.write(lambda: engine.plan_work_store.given(self.task_id, looks))
+
     def context_messages(self) -> list:
         """The session's current messages, as a model's context is built from them."""
         return self._run.context_messages()

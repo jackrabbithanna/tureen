@@ -294,6 +294,9 @@ file (`ToolContext.seen`, `_seen`), by what the results of its `read`, `edit`, `
 only for a later reply, whose model was given its result: of the reply under way, told in the log by its mark (`round`),
 only what the changes before the call left counts. `write` refuses to replace a file that holds something else since (`tools.os_write`). It is read from the log, so a restart changes nothing.
 
+What an agent saw of its project's plans (step 25, WP-466) goes by the request instead: the agent's loop says what that held (`looks`), and every call of
+the reply that answered it is handed the same (`ToolContext.plan_looks`), as it is checked, after an answer and a restart too, and as it runs.
+
 Words a model reads are English and not translated; the questions and options shown to a person are.
 
 Decided, and not to change here: every call of a reply is checked before any tool starts, so a rule changed while
@@ -314,7 +317,7 @@ import uuid
 from dataclasses import dataclass, field, replace
 from datetime import datetime
 from decimal import Decimal
-from functools import partial
+from functools import cache, partial
 from gettext import gettext as _, ngettext
 from typing import Any, Callable, Iterable, Optional
 
@@ -1330,6 +1333,11 @@ def _unkept(asked: _Asked) -> str:
     return 'the user did not allow it.' + (f' They said: {asked.message}' if asked.message else '')
 
 
+def _gives_plan(settled: 'Settled') -> bool:
+    """Whether a call was refused with what it changes of a plan as that is now (`tools.project_plan_changes`)."""
+    return PLAN_GIVEN in (settled.metadata.get('facts') or {})
+
+
 def _made_plan(answer: policy.Answer, result: Any) -> policy.Answer:
     """An answer to a call that was to make a plan, with the plan it made as the call's result says it (`types.PLAN_GIVEN`): its id is
     in no question, since the plan was not there yet."""
@@ -1617,13 +1625,15 @@ class Executor:
 
     def run_calls(self, context, tools: ToolSet, calls: Iterable[Any], parent: Optional[str] = None,
                   caller: Optional[Caller] = None, answerer: Optional[Callable] = None,
-                  blocks: Iterable[tuple] = (), documents: Optional[Callable[[], bool]] = None) -> Round:
+                  blocks: Iterable[tuple] = (), documents: Optional[Callable[[], bool]] = None,
+                  looks: Optional[Callable[[Optional[str]], Any]] = None) -> Round:
         """Write the calls of one model reply and settle them: the `Round`. `calls` are in the wire shape,
         `{'id'?, 'function': {'name', 'arguments'}}`; `parent` is the reply's message id; `caller` the model that made
         them, which each tool is handed (`ToolContext.caller`), when the kind knows it; `answerer(question)` the run's
         model answering a server's question with nobody there (the agent's: see the module); `documents()` whether the
         agent that made them may write the plan document, asked only while the run plans first, for the words of a
-        refusal (`policy.Call.documents`). Raises `Stopped` when the run is stopped meanwhile: the engine then gives
+        refusal (`policy.Call.documents`); `looks(round)` what the agent had seen of its project's plans in the request the
+        reply of that mark (`Written.round_id`) answered (`ToolContext.plan_looks`), asked once and only where a tool asks. Raises `Stopped` when the run is stopped meanwhile: the engine then gives
         each call left open its result.
 
         `blocks` are the search/replace blocks of the reply's text (WP-181), each (its number, its call of `edit` in
@@ -1639,7 +1649,7 @@ class Executor:
             if call.written.block in unfit:
                 call.settled = self._ended(call, ev.ENDED_INVALID, unfit[call.written.block], code=BLOCK)
         return self._settle(context, tools, made, self._read(context), caller=caller, answerer=answerer,
-                            documents=documents)
+                            documents=documents, looks=looks)
 
     # Writing the calls.
 
@@ -1920,10 +1930,11 @@ class Executor:
 
     def resume(self, context, tools: ToolSet, caller: Optional[Caller] = None,
                answerer: Optional[Callable] = None, owner: Optional[str] = None,
-               documents: Optional[Callable[[], bool]] = None) -> Optional[Round]:
+               documents: Optional[Callable[[], bool]] = None,
+               looks: Optional[Callable[[Optional[str]], Any]] = None) -> Optional[Round]:
         """At the start of a stretch: take up the calls of the agent `owner` (`agent.owner`; None, the run's first)
         the stretch before left waiting on the executor's own interrupts, with the answers given, and finish their
-        reply's round (or ask again); another agent's calls are left for it. `documents` is
+        reply's round (or ask again); another agent's calls are left for it. `documents` and `looks` are
         `run_calls`'. None when the stretch before asked nothing of the executor's."""
         entries = {entry.get('interruptId'): entry for entry in context.resume}
         approvals: dict = {}
@@ -1994,7 +2005,7 @@ class Executor:
                     call.settled = self._over(call, finished[call_id])
             calls.append(call)
         return self._settle(context, tools, calls, found, finishing, caller, answerer, kept, known, documents,
-                            _task_news(context.resume))
+                            _task_news(context.resume), looks)
 
     def close_waiting(self, context, owner: Optional[str]) -> int:
         """At a run's end that the agent `owner` (a sub-agent, `agent.owner`) was not started again to reach: each of
@@ -2028,12 +2039,15 @@ class Executor:
     def _settle(self, context, tools: ToolSet, calls: list, found: _Log, finishing: Optional[dict] = None,
                 caller: Optional[Caller] = None, answerer: Optional[Callable] = None,
                 kept: Optional[int] = None, known: bool = False,
-                documents: Optional[Callable[[], bool]] = None, news: Optional[str] = None) -> Round:
+                documents: Optional[Callable[[], bool]] = None, news: Optional[str] = None,
+                looks: Optional[Callable[[Optional[str]], Any]] = None) -> Round:
         """Decide each call not yet settled, in order, before any tool starts; then run the allowed ones, write each
         result in order, and ask. `finishing` is a limit already answered "finish": a call that reaches a limit now
         is refused with it. The round's results are measured by `kept`, the figure the round asked with, where
         `resume` read one, with whether it followed a context known (`known`); else by the caller's (`_result_bytes`),
         known where the caller's context is; each interrupt asked keeps the figure (`RESULT_KEY`, `CONTEXT_KEY`).
+
+        `looks` is `run_calls`', asked with the round's mark.
 
         `news` is what `_task_news` found, for the round that waited alone: a call made after the answer is asked for with it known.
 
@@ -2071,6 +2085,9 @@ class Executor:
                                    project_collections=project_words.collection_ids(context.request))
         tool_context = replace(tool_context, skill_places=lambda outside=False: self.skill_places(
             None if outside else tool_context.folders))
+        if looks is not None:
+            mark = next((call.written.round_id for call in calls), None)
+            tool_context = replace(tool_context, plan_looks=cache(lambda: looks(mark)))
         # Whether the run reads a stored result with `read_result`, for every note that names one (`how_to_read`).
         tool_context = replace(tool_context, reads_results=READ_RESULT in tools and not tools.is_off(READ_RESULT)
                                and not outside_off(tool_context, READ_RESULT),
@@ -2114,6 +2131,10 @@ class Executor:
                 if (call.settled is None and _asked_of_parts(call.asked.facts) and call.risk is not None and call.risk.plan is not None
                         and call.risk.plan.parts):
                     call.without = _unkept(call.asked)  # the marks of its tasks may go on without their results (WP-466)
+                    continue
+                if call.settled is not None and _asked_of_parts(call.asked.facts) and _gives_plan(call.settled):
+                    call.settled.metadata.update({} if call.asked.option is None else {'answer': call.asked.option})
+                    made -= not call.confirmed  # the mark would not go on either: its agent reads why, with the task as it is now
                     continue
                 call.settled = self._unallowed(context, call, call.asked)
                 made -= not call.confirmed
@@ -2382,7 +2403,8 @@ class Executor:
                 call.settled = self._ended(call, ev.ENDED_ERROR, str(exc), code=NO_RISK)
         except ToolError as exc:
             # The call cannot be made as it stands (a role with no binding): the tool's own words, for the model.
-            call.settled = self._ended(call, ev.ENDED_ERROR, str(exc), code=NO_RISK)
+            kept: dict = {'facts': exc.facts} if exc.facts and len(_compact(exc.facts).encode('utf-8')) <= LOG_BYTES else {}
+            call.settled = self._ended(call, ev.ENDED_ERROR, str(exc), code=NO_RISK, **kept)
         except Exception as exc:
             call.settled = self._ended(call, ev.ENDED_ERROR, f'The tool {written.name} could not say what this '
                                                              f'call may do: {exc}', code=NO_RISK)

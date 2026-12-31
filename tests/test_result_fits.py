@@ -1150,8 +1150,8 @@ class AgentRows(Rows):
 
         def took(args, ctx):
             found = asked(ctx)
-            return changing.UpdateProjectTasks(app)._told(found, [({'number': task['number'], 'status': 'in_progress'}, task) for task in tasks], tasks,
-                                                          {'done': 0, 'count': 100}, ctx, found.answer)
+            return ToolResult(summary=changing.UpdateProjectTasks(app)._told(found, [({'number': task['number'], 'status': 'in_progress'}, task) for task in tasks], tasks,
+                                                                             'Plan 1, tasks: 0 of 100 done.', {}, ctx, found.answer))
         self.both('update_project_tasks', [], [call('update_project_tasks')], 'tasks: 0 of 100 done.', stands=[Stand('update_project_tasks', took)], reader=False)
 
     def test_notify(self):

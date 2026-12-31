@@ -24,6 +24,8 @@ from src.run_words import plan_change_lines, plan_task_lines, project_plan_words
 from src.settings_policy import PLAN_FIRST, PROJECT_PLANS_ASKING
 from src.tools import executor, policy
 from src.tools import project_plan_changes as changing
+from src.tools.plan_looks import PlanLooks
+from src.tools.plan_looks import place as changed_place
 from src.tools.types import (NEVER_OUTSIDE, PLAN_CHANGES, PLAN_GIVEN, PROJECT_PLANS, UPDATE_PROJECT_TASKS, WRITE, WRITE_PROJECT_PLAN, Caller, PlanChange, Risk,
                              ToolContext, ToolError)
 from test_agent_loop import TARGET
@@ -34,11 +36,17 @@ from test_tool_policy import ALWAYS, NEVER, ONCE_PER_RUN, settings
 
 END = [piece('Done.'), done()]
 ONCE, RUN, NO = policy.ALLOW_ONCE, policy.ALLOW_RUN, policy.REJECT_ONCE
+MORE = TEXT.replace('Tables.', 'More tables.')
 BIDI = '\u202e'
 
 
 def write(**arguments):
     return [piece(calls=[call(WRITE_PROJECT_PLAN, **arguments)]), done()]
+
+
+def see(*plans):
+    """A reply that reads each plan (`1` for none): its document and its tasks, short as they are here."""
+    return [piece(calls=[call(PROJECT_PLANS, plan=plan) for plan in plans or (1,)]), done()]
 
 
 def tasks(*changes, plan=1):
@@ -50,6 +58,13 @@ class Case(Plans, SubagentCase):
         super().setUp()
         self.project = self.engine.put_project({'name': 'Heron'})['project']['id']
 
+    def after(self, change, reply):
+        """A reply before which the person changes something."""
+        def answer(_kwargs):
+            self.engine.write(change)
+            return iter(reply)
+        return answer
+
     def text_of(self, plan_id):
         found = self.db.project_plans.version(plan_id)
         return None if found is None else found['text']
@@ -58,10 +73,25 @@ class Case(Plans, SubagentCase):
         return [(task['number'], task['text'], task['status']) for task in self.db.project_tasks.tasks(plan_id)]
 
     def go_on(self, *replies, **fields):
-        return self.run_agent(*replies, **{'tools': [PROJECT_PLANS, 'kit_read', 'kit_write'], 'project_id': self.project, **fields})
+        """An agent's run in the project; a reply is its chunks, or a function that gives them as it is asked for."""
+        self.script += [each if callable(each) else answering(*each) for each in replies]
+        return self.run_agent(**{'tools': [PROJECT_PLANS, 'kit_read', 'kit_write'], 'project_id': self.project, **fields})
 
     def said(self, task):
-        return [event['content'] for event in self.stored_of(task['id'], ev.TOOL_CALL_RESULT)]
+        """What each call was answered, but for those that read a plan."""
+        names = {event['toolCallId']: event['toolCallName'] for event in self.stored_of(task['id'], ev.TOOL_CALL_START)}
+        return [event['content'] for event in self.stored_of(task['id'], ev.TOOL_CALL_RESULT) if names[event['toolCallId']] != PROJECT_PLANS]
+
+    def looks_now(self):
+        """Every plan of the project as one that has read all of it knows it."""
+        gave = []
+        for plan in self.db.project_plans.plans(self.project):
+            text = self.text_of(plan['id'])
+            there, out = self.db.project_tasks.both(plan['id'])
+            gave.append({'plan': plan['id'], 'project': self.project, 'version': (plan['newest'] or {}).get('version'), 'tasks': [
+                {**{key: task[key] for key in ('number', 'revision', 'state')}, 'whole': True} for task in there + out],
+                **({} if text is None else {'document': {'from': 0, 'to': len(text), 'of': len(text)}})})
+        return PlanLooks(gave)
 
     def question(self, task):
         self.assertEqual(task['status']['state'], rec.AUTH_REQUIRED, self.said(task))
@@ -90,7 +120,8 @@ class FormTests(Case):
 
     def result(self, name, arguments, **more):
         tool = self.runtime.context.tools.get(name)
-        ctx = ToolContext(run_id=self.run_id, session_id=self.db.runs.get_run(self.run_id)['session_id'], caller=Caller('a41d', 'one', True, 32768), result_bytes=8192)
+        ctx = ToolContext(run_id=self.run_id, session_id=self.db.runs.get_run(self.run_id)['session_id'], caller=Caller('a41d', 'one', True, 32768), result_bytes=8192,
+                          plan_looks=self.looks_now)
         ctx = replace(ctx, risk=tool.risk(arguments, ctx), **more)
         self.risk = ctx.risk
         return tool.run(arguments, ctx, None)
@@ -120,7 +151,7 @@ class FormTests(Case):
         self.assertEqual(self.wrote(plan=1, section='Store', content='## Store\n\nOne table.\n'),
                          'The document of plan 1 "One" is kept as version 2. It is not approved by the user.')
         self.assertEqual(self.text_of(self.one), '# Release\n\nWhat it is for.\n\n## Store\n\nOne table.\n\n## Calls\n\nCalls of the engine.\n\n### Tests\n\nOf the calls.\n')
-        self.assertEqual((self.facts['version'], self.facts['wrote']), (2, {'form': 'section', 'before': 1}))
+        self.assertEqual((self.facts['version'], self.facts['wrote']), (2, {'form': 'section', 'before': 1, 'place': changed_place(TEXT, self.text_of(self.one))}))
         given, = self.facts['sections']
         sections = Sections(self.text_of(self.one))
         self.assertEqual(given['text'], sections.fingerprint(sections.named('store')))
@@ -224,7 +255,7 @@ class FormTests(Case):
         self.assertIn('Task 2, which this run has now. Its section: project_plans {"plan": 1, "section": "#store"}:\n----- text of plan 1 -----\nSecond\n', said)
         self.assertIn('1 of 4 done.\n- task 2 is marked done and given its result', self.did({'task': 2, 'status': 'done', 'result': 'Two tables.'}))
         task = next(each for each in self.db.project_tasks.tasks(self.one) if each['number'] == 2)
-        self.assertEqual((task['result']['text'], task['done']['version'], task['done']['had'], task['result']['run_id']), ('Two tables.', 1, 'none', self.run_id))
+        self.assertEqual((task['result']['text'], task['done']['version'], task['done']['had'], task['result']['run_id']), ('Two tables.', 1, 'all', self.run_id))
         said = self.did({'task': 2, 'status': 'done', 'result': 'Two tables.', 'text': 'Second', 'section': 'Store', 'out': False})
         self.assertIn('as this call asks for already, so nothing was changed', said)
 
@@ -247,17 +278,22 @@ class FormTests(Case):
         self.did({'text': 'First'})
         ctx = ToolContext(run_id=self.run_id, session_id=self.db.runs.get_run(self.run_id)['session_id'], result_bytes=8192)
 
-        def late(name, arguments, between):
+        def late(name, arguments, between, seen=None):
             tool = self.runtime.context.tools.get(name)
-            now = replace(ctx, risk=tool.risk(arguments, ctx))
+            looks = seen or self.looks_now()
+            now = replace(ctx, plan_looks=lambda: looks)
+            now = replace(now, risk=tool.risk(arguments, now))
             between()
             return tool.run(arguments, now, None).error
-        self.assertEqual(changing.MOVED, late(WRITE_PROJECT_PLAN, {'plan': 1, 'section': 'Store', 'content': '## Store\n'},
+        self.put_text(self.one, MORE)
+        both = PlanLooks([{'plan': self.one, 'version': version, 'document': {'from': 0, 'to': len(text), 'of': len(text)}} for version, text in ((1, TEXT), (2, MORE))])
+        self.assertEqual(changing.MOVED, late(WRITE_PROJECT_PLAN, {'plan': 1, 'section': 'Store', 'content': '## Store\n'}, lambda: self.put_text(self.one, TEXT), both))
+        self.assertIn('all of section "Release > Store" as it is in version 4', late(WRITE_PROJECT_PLAN, {'plan': 1, 'section': 'Store', 'content': '## Store\n'},
                                                        lambda: self.put_text(self.one, TEXT.replace('Tables.', 'Views.'))))
         self.assertIsNone(late(WRITE_PROJECT_PLAN, {'plan': 1, 'section': 'Store', 'content': '## Store\n'},
                                lambda: self.put_text(self.one, self.text_of(self.one).replace('Calls of', 'All calls of'))))
         self.assertIn('All calls of', self.text_of(self.one))  # another section of the version before is kept
-        self.assertEqual(changing.MOVED, late(UPDATE_PROJECT_TASKS, {'plan': 1, 'changes': [{'task': 1, 'text': 'x'}]}, lambda: self.change(self.one, 1, text='y')))
+        self.assertIn('you have not been given task 1 as it is now', late(UPDATE_PROJECT_TASKS, {'plan': 1, 'changes': [{'task': 1, 'text': 'x'}]}, lambda: self.change(self.one, 1, text='y')))
         # Deleted since, and another plan of its name and none of its number: that one is not reached.
         self.assertIn('plan 1 was deleted. project_plans {} lists', late(WRITE_PROJECT_PLAN, {'plan': 'One', 'content': 'x'}, lambda: (
             self.db.project_plans.delete(self.one), self.db.project_plans.make(self.project, 'One'))) or '')
@@ -336,7 +372,7 @@ class AskTests(Case):
         two = self.plan(self.project, 'Two', '# Two\n')
         self.db.settings.set('approval.write', ALWAYS)
         for first, second in ((write(plan=1, content='# A\n'), tasks({'text': 'Third'})), (tasks({'text': 'Fourth'}), write(plan='one', content='# B\n'))):
-            task = self.go_on(first, second, write(plan='Two', content='# Not that one\n'))
+            task = self.go_on(see(1, 2), first, second, write(plan='Two', content='# Not that one\n'))
             message, facts = self.question(task)
             self.assertIn('“One”', message)
             self.assertIn('Until this run ends, this agent may change the document and the tasks of “One” without asking again. Each version it writes is kept, '
@@ -352,7 +388,7 @@ class AskTests(Case):
         self.assertEqual(self.text_of(self.one), '# B\n')
         self.assertEqual([each['seen'] for each in self.db.project_plans.get(self.one)['versions']][:2], [False, True])
         # Nor a file or another tool of its class, and theirs no plan.
-        task = self.go_on(write(plan=1, content='# C\n'), [piece(calls=[call('kit_write', key='a', lines=['x'])]), done()])
+        task = self.go_on(see(1, 2), write(plan=1, content='# C\n'), [piece(calls=[call('kit_write', key='a', lines=['x'])]), done()])
         task = self.respond(task['id'], RUN)
         self.assertIn('kit_write', json.dumps(self.question(task)[1]))
         self.script += [answering(*write(plan=1, content='# D\n')), answering(*write(plan=2, content='# E\n'))]
@@ -370,21 +406,21 @@ class AskTests(Case):
         def swapped(_kwargs):
             self.engine.write(lambda: (self.db.project_plans.change(self.one, name='Old One'), self.db.project_plans.make(self.project, 'One')))
             return iter(write(plan='One', content='# Other\n'))
-        self.script += [answering(*write(plan='One', content='# A\n')), swapped]
+        self.script += [answering(*see()), answering(*write(plan='One', content='# A\n')), swapped]
         task = self.sent(send_params('Do it.', TARGET, tools=[PROJECT_PLANS], project_id=self.project))
         self.reach(task['id'], *rec.WAITING)
         task = self.respond(task['id'], RUN)
         self.assertIn('“One”', self.question(task)[0])
 
     def test_a_no_keeps_nothing_and_the_plan_deleted_or_renamed_while_it_waits(self):
-        task = self.go_on(write(plan='One', content='# A\n'))
+        task = self.go_on(see(), write(plan='One', content='# A\n'))
         with self.assertRaises(PlanBusy):
             self.engine.write(lambda: self.db.project_plans.delete(self.one))
         self.script.append(answering(*END))
         self.finished(self.respond(task['id'], NO))
         self.assertEqual(self.text_of(self.one), TEXT)
         self.assertIn(self.one, [each['id'] for each in self.db.project_plans.plans(self.project)])
-        task = self.go_on(write(plan='One', content='# A\n'))
+        task = self.go_on(see(), write(plan='One', content='# A\n'))
 
         def gone():  # past the store's own look
             with self.db._get_conn() as conn:
@@ -402,13 +438,13 @@ class AskTests(Case):
         for asking in (NEVER, ONCE_PER_RUN, ALWAYS):
             self.db.settings.set(PROJECT_PLANS_ASKING, asking)
             self.finished(self.go_on(tasks({'task': 1, 'status': 'in progress'}), tasks({'task': 1, 'status': 'to do'}), END))
-            task = self.go_on(tasks({'task': 1, 'status': 'in progress', 'text': f'First, {asking}'}), END)
+            task = self.go_on(see(), tasks({'task': 1, 'status': 'in progress', 'text': f'First, {asking}'}), END)
             self.assertEqual(task['status']['state'], rec.COMPLETED if asking == NEVER else rec.AUTH_REQUIRED)
             if asking != NEVER:
                 self.finished(self.respond(task['id'], NO))
                 self.assertEqual(self.tasks_of(self.one)[0], (1, 'First, never', 'pending'))
             result = tasks({'task': 2, 'status': 'done', 'result': f'So, {asking}.'})
-            task = self.go_on(tasks({'task': 2, 'status': 'in progress'}), result, END)
+            task = self.go_on(see(), tasks({'task': 2, 'status': 'in progress'}), result, END)
             if asking == ALWAYS:
                 message, facts = self.question(task)
                 self.assertEqual([option['optionId'] for option in facts['options']], [ONCE, NO])
@@ -428,39 +464,41 @@ class AskTests(Case):
             patcher = patch.object(place, 'can_ask', return_value=False)
             patcher.start()
             self.addCleanup(patcher.stop)
-        said = self.finished(self.go_on(tasks({'task': 1, 'status': 'in progress'}), tasks({'task': 1, 'status': 'done', 'result': 'Did it.'}),
+        said = self.finished(self.go_on(see(), tasks({'task': 1, 'status': 'in progress'}), tasks({'task': 1, 'status': 'done', 'result': 'Did it.'}),
                                         tasks({'text': 'New'}), write(plan=1, content='# X\n'), END))
         self.assertIn('The mark is made, and the result was not kept:', said[1])
         self.assertEqual(self.tasks_of(self.one), [(1, 'First', 'done'), (2, 'Second', 'pending')])
         self.assertEqual(self.text_of(self.one), TEXT)
 
     def test_an_answer_after_a_restart(self):
-        task = self.go_on(write(plan=1, content='# A\n'))
+        task = self.go_on(see(), write(plan=1, content='# A\n'))
         self.restart()
         self.script += [answering(*tasks({'text': 'Third'})), answering(*END)]
         self.finished(self.respond(task['id'], ONCE))
         self.assertEqual((self.text_of(self.one), len(self.tasks_of(self.one))), ('# A\n', 3))
 
     def test_a_document_that_changed_while_the_question_waited_is_asked_about_again(self):
-        task = self.go_on(write(plan=1, section='Store', content='## Store\n\nNew.\n'))
-        self.put_text(self.one, TEXT.replace('Tables.', 'More tables.'))
-        task = self.respond(task['id'], ONCE)
+        # Its agent has read both texts, so neither is news to it.
+        task = self.go_on(see(), self.after(lambda: self.put_text(self.one, MORE), see()), write(plan=1, section='Store', content='## Store\n\nNew.\n'))
         self.assertIn('-More tables.', self.question(task)[1]['planChange']['diff'])
+        self.put_text(self.one, TEXT)
+        task = self.respond(task['id'], ONCE)
+        self.assertIn('-Tables.', self.question(task)[1]['planChange']['diff'])
         self.script.append(answering(*END))
         self.finished(self.respond(task['id'], ONCE))
-        self.assertNotIn('More tables.', self.text_of(self.one))
+        self.assertNotIn('Tables.', self.text_of(self.one))
 
     def test_a_version_is_seen_only_where_the_card_answered_showed_this_change(self):
         def seen():
             return self.db.project_plans.get(self.one)['versions'][0]['seen']
         for late, expected in ((False, True), (True, False)):
             self.put_text(self.one, TEXT)
-            task = self.go_on(write(plan=1, section='Store', content='## Store\n\nNew.\n'))
-            self.put_text(self.one, TEXT.replace('Tables.', 'More tables.'))
+            task = self.go_on(see(), self.after(lambda: self.put_text(self.one, MORE), see()), write(plan=1, section='Store', content='## Store\n\nNew.\n'))
+            self.put_text(self.one, TEXT)
             task = self.respond(task['id'], ONCE)
-            self.assertIn('-More tables.', self.question(task)[1]['planChange']['diff'])
+            self.assertIn('-Tables.', self.question(task)[1]['planChange']['diff'])
             if late:
-                self.put_text(self.one, TEXT.replace('Tables.', 'Other tables.'))
+                self.put_text(self.one, MORE)
             self.script.append(answering(*END))
             self.finished(self.respond(task['id'], ONCE))
             self.assertIn('New.', self.text_of(self.one))
@@ -488,14 +526,14 @@ class AskTests(Case):
             return [piece(calls=[call(name, **first), call(name, **second)]), done()]
         self.db.settings.set(PROJECT_PLANS_ASKING, NEVER)
         section = {'plan': 1, 'section': 'Store', 'content': '## Store\n\nBy the second.\n'}
-        first, second = self.said(self.go_on(both(WRITE_PROJECT_PLAN, {'plan': 1, 'content': '# All\n\n## Store\n\nBy the first.\n'}, section), END))
+        first, second = self.said(self.go_on(see(), both(WRITE_PROJECT_PLAN, {'plan': 1, 'content': '# All\n\n## Store\n\nBy the first.\n'}, section), END))
         self.assertIn('kept as version 2', first)
-        self.assertIn(changing.MOVED, second)
+        self.assertIn('you have not been given all of section "All > Store" as it is in version 2, the newest.', second)
         self.assertEqual(self.text_of(self.one), '# All\n\n## Store\n\nBy the first.\n')
         marks = [{'plan': 1, 'changes': [{'task': 1, 'status': status}]} for status in ('in progress', 'done')]
-        first, second = self.said(self.go_on(both(UPDATE_PROJECT_TASKS, *marks), END))
+        first, second = self.said(self.go_on(see(), both(UPDATE_PROJECT_TASKS, *marks), END))
         self.assertIn('task 1 is marked in progress', first)
-        self.assertIn(changing.MOVED, second)
+        self.assertIn('you have not been given task 1 as it is now', second)
         # With a result the second is refused as it is checked, before the first has run.
         marks[1]['changes'][0]['result'] = 'Did it.'
         first, second = self.said(self.go_on(both(UPDATE_PROJECT_TASKS, *marks), END))
@@ -505,7 +543,7 @@ class AskTests(Case):
         self.assertEqual((kept['status'], kept['result']), ('in_progress', None))
 
     def test_a_yes_is_looked_at_where_a_task_of_the_run_was_reworded_since(self):
-        task = self.go_on(tasks({'task': 1, 'status': 'in progress'}), write(plan=1, content='# A\n'))
+        task = self.go_on(see(), tasks({'task': 1, 'status': 'in progress'}), write(plan=1, content='# A\n'))
         self.assertTrue(self.question(task)[1][ev.PLAN_TASK]['changes'])
         self.change(self.one, 1, text='Other words')
         with self.assertRaises(EngineError) as caught:
@@ -517,7 +555,7 @@ class AskTests(Case):
 
     def test_a_turn_made_again_leaves_the_versions_and_the_tasks(self):
         self.db.settings.set(PROJECT_PLANS_ASKING, NEVER)
-        first = self.go_on(write(plan=1, content='# A\n'), tasks({'text': 'Third'}), END)
+        first = self.go_on(see(), write(plan=1, content='# A\n'), tasks({'text': 'Third'}), END)
         params = send_params('Again.', TARGET, context_id=first['contextId'])
         params['metadata'][rec.EXT]['supersedes'] = [row['uid'] for row in self.db.runs.context_messages(first['contextId'])]
         self.script.append(answering(*END))
@@ -528,13 +566,13 @@ class AskTests(Case):
         context_id = str(uuid.uuid4())
         self.db.runs.create_session(context_id, 'agent', 'A')
         self.engine.update_session({'contextId': context_id, 'projectId': self.project, 'settings': {'overrides': {PROJECT_PLANS_ASKING: NEVER}}})
-        self.finished(self.go_on(write(plan=1, content='# A\n'), END, context_id=context_id, project_id=None))
+        self.finished(self.go_on(see(), write(plan=1, content='# A\n'), END, context_id=context_id, project_id=None))
         self.assertEqual(self.text_of(self.one), '# A\n')
 
     def test_a_planning_run_changes_them_and_nothing_else(self):
         self.db.settings.set(PLAN_FIRST, True)
         self.db.settings.set(PROJECT_PLANS_ASKING, NEVER)
-        task = self.go_on(write(plan=1, content='# A\n'), tasks({'text': 'T'}), [piece(calls=[call('kit_write', key='a', lines=['x'])]), done()], [piece('The plan.'), done()], tools=[PROJECT_PLANS, 'update_plan', 'kit_write'])
+        task = self.go_on(see(), write(plan=1, content='# A\n'), tasks({'text': 'T'}), [piece(calls=[call('kit_write', key='a', lines=['x'])]), done()], [piece('The plan.'), done()], tools=[PROJECT_PLANS, 'update_plan', 'kit_write'])
         said = self.said(task)
         self.assertEqual((self.text_of(self.one), len(self.tasks_of(self.one))), ('# A\n', 3))
         self.assertIn('with write_project_plan and update_project_tasks', said[2])
@@ -543,18 +581,18 @@ class AskTests(Case):
         self.db.settings.set(PROJECT_PLANS_ASKING, ALWAYS)
         first = self.go_on(tasks({'task': 1, 'status': 'in progress'}), tasks({'text': 'Asked'}))
         self.assertEqual(first['status']['state'], rec.AUTH_REQUIRED)
-        said, = self.finished(self.go_on(tasks({'task': 1, 'status': 'done'}, {'task': 2, 'status': 'done'}), END))
+        said, = self.finished(self.go_on(see(), tasks({'task': 1, 'status': 'done'}, {'task': 2, 'status': 'done'}), END))
         self.assertIn('another session has task 1, "', said)
         self.assertEqual([status for _n, _t, status in self.tasks_of(self.one)], ['in_progress', 'pending'])
         self.script.append(answering(*END))
         self.finished(self.respond(first['id'], NO))
-        self.finished(self.go_on(tasks({'task': 1, 'status': 'done'}), END))
+        self.finished(self.go_on(see(), tasks({'task': 1, 'status': 'done'}), END))
         self.assertEqual(self.tasks_of(self.one)[0][2], 'done')
 
     def test_two_sessions_each_write_a_section(self):
         self.db.settings.set(PROJECT_PLANS_ASKING, ONCE_PER_RUN)
-        one = self.go_on(write(plan=1, section='Store', content='## Store\n\nBy one.'))
-        two = self.go_on(write(plan=1, section='#calls', content='## Calls\n\nBy two.'))
+        one = self.go_on(see(), write(plan=1, section='Store', content='## Store\n\nBy one.'))
+        two = self.go_on(see(), write(plan=1, section='#calls', content='## Calls\n\nBy two.'))
         for task in (one, two):
             self.script.append(answering(*END))
             self.finished(self.respond(task['id'], ONCE))
@@ -567,7 +605,7 @@ class CardTests(Case):
         self.db.settings.set(PROJECT_PLANS_ASKING, ALWAYS)
         name = f'<b>R & D</b>{BIDI}'
         self.plan(self.project, name, TEXT, [f'<i>One</i>{BIDI}', 'Two'])
-        task = self.go_on(write(plan=1, section='Store', content=f'## Store\n\n<b>{BIDI}x'))
+        task = self.go_on(see(), write(plan=1, section='Store', content=f'## Store\n\n<b>{BIDI}x'))
         message, facts = self.question(task)
         self.assertNotIn(BIDI, json.dumps(facts['planChange'], ensure_ascii=False) + message)
         self.assertIn('<b>R & D</b>', message)
@@ -575,7 +613,7 @@ class CardTests(Case):
         lines = approver.question_lines(self.asked_of(task), None)
         self.assertTrue(any('-Tables.' in line for line in lines), lines)
         self.assertFalse(any(BIDI in line for line in lines))
-        task = self.go_on(tasks({'text': 'A\nB', 'first': True, 'section': 'Store'}, {'task': 1, 'text': 'Other', 'section': 'Calls', 'after': 2}, {'task': 2, 'out': True}))
+        task = self.go_on(see(), tasks({'text': 'A\nB', 'first': True, 'section': 'Store'}, {'task': 1, 'text': 'Other', 'section': 'Calls', 'after': 2}, {'task': 2, 'out': True}))
         message, facts = self.question(task)
         said = plan_task_lines(facts)
         self.assertEqual(said[1], 'Section of the new task: Store')
@@ -605,7 +643,7 @@ class CardTests(Case):
             return real(method, params)
         self.engine._changed = keep
         self.addCleanup(self.engine.__dict__.pop, '_changed', None)
-        task = self.go_on(write(plan=1, content='# A\n'), write(plan=1, content='# B\n'), tasks({'task': 1, 'status': 'done'}), write(plan=1, section='B', content=''), write(new_plan='E'), END)
+        task = self.go_on(see(), write(plan=1, content='# A\n'), write(plan=1, content='# B\n'), tasks({'task': 1, 'status': 'done'}), write(plan=1, section='B', content=''), write(new_plan='E'), END)
         self.finished(task)
         lines = [(event['messageId'], project_plan_words(event)) for event in self.stored_of(task['id'], ev.ACTIVITY_SNAPSHOT) if project_plan_words(event)]
         self.assertEqual([words for _id, words in lines], ['Project plan “One”, version 2', 'Project plan “One”, version 3', 'Tasks of “One”: 1 done',
@@ -677,7 +715,7 @@ class WhoTests(Case):
         def archived(_kwargs):
             self.engine.write(lambda: self.db.projects.put({}, self.project, archived=True))
             return iter(write(new_plan='Two'))
-        self.script += [archived, answering(*write(plan=1, content='# A\n')), answering(*END)]
+        self.script += [answering(*see()), archived, answering(*write(plan=1, content='# A\n')), answering(*END)]
         task = self.sent(send_params('Do it.', TARGET, tools=[PROJECT_PLANS], project_id=self.project))
         self.reach(task['id'], rec.COMPLETED)
         said = self.said(task)
@@ -701,7 +739,7 @@ class WhoTests(Case):
 
     def test_the_person_s_delete_is_refused_while_a_change_waits(self):
         one = self.plan(self.project, 'One', TEXT)
-        task = self.go_on(write(plan=1, content='# A\n'))
+        task = self.go_on(see(), write(plan=1, content='# A\n'))
         with self.assertRaises(EngineError) as caught:
             self.engine.delete_project_plan({'id': one})
         self.assertEqual([run['taskId'] for run in caught.exception.data['runs']], [task['id']])

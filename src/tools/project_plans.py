@@ -30,12 +30,14 @@ document has a line break of another kind in it.
 
 - `plan`, its id, and `project`; `version`, the document's, where text or headings of one were given or it was searched. A version an unfinished run was given is
   not removed (`PlanWorkDatabase.in_use`).
+- `wrote`, of a version the agent wrote: `{form, before, place}`, how it was changed, the version it was made from, None for none, and where the two differ (`plan_looks.place`).
 - `document`: `{from, to, of}`, in characters of the whole document: a short one, a page of it, its opening, or a section too long to be kept by its heading here.
 - `sections`: of each whose text was given, `kept` (`Sections.keep`), `text` (`Sections.fingerprint`, the hash of all of it), `own`, true where only the
-  text before its smaller sections was asked for, and `{from, to, of}` within what was asked for.
-- `tasks`: of each, its `number`, `revision` and `state`, and `whole`, whether all of its words stood there; of a task in pages `words` too, `{from, to, of}`.
+  text before its smaller sections was asked for, `at`, where the section begins in the document, and `{from, to, of}` within what was asked for.
+- `tasks`: of each, its `number`, `revision` and `state`, and `whole`, whether all of its words stood there; of a task in pages `words` too, `{from, to, of}`;
+  and of one the agent changed without giving its words, `as`, the revision with the same words that it was changed from.
 
-Headings, lengths, the plans and the lines found are no look at a text, and are not in it.
+Headings, lengths, the plans and the lines found are no look at a text, and are not in it. What a request held of it all is `tools.plan_looks`'.
 
 Words a model reads are English and not translated. Nothing here writes, and nothing imports the engine."""
 import base64
@@ -50,7 +52,7 @@ from gettext import gettext as _
 from typing import Any, Callable, Dict, List, NamedTuple, NoReturn, Optional, Tuple
 
 from ..hidden_text import visible, visible_line
-from ..plan_sections import Section, drawn
+from ..plan_sections import Section, Sections, drawn
 from ..project_store import PlanGone, VersionGone
 from ..project_task_store import DONE, IN_PROGRESS
 from ..skills.fence import squeezed
@@ -81,7 +83,11 @@ _STATUS = {IN_PROGRESS: 'in progress', DONE: 'done'}
 
 
 class Refused(Exception):
-    """A call that is not answered, in words a model reads."""
+    """A call that is not answered, in words a model reads; `facts`, what these gave of a plan, as a result's (`types.PLAN_GIVEN`)."""
+
+    def __init__(self, words: str, facts: Optional[dict] = None):
+        super().__init__(words)
+        self.facts = None if facts is None else {PLAN_GIVEN: facts}
 
 
 def size(text: str) -> int:
@@ -116,6 +122,17 @@ def _safe(text: str) -> str:
 def shown_words(text: str) -> str:
     """A task's words, or a result, as they are shown: nothing in them hidden."""
     return _safe(visible(text))
+
+
+def opening_of(sections: Sections) -> Tuple[int, int]:
+    """Where the opening of a document begins and ends (`Answer.opening`)."""
+    found = sections.all
+    if not found:
+        return 0, 0
+    title = 0 if found[0].level else 1
+    if title < len(found) and found[title].end == found[-1].end:
+        return found[0].start, found[title].own_end
+    return found[0].start, found[0].own_end if title else found[0].start
 
 
 def _figure(number: Any) -> str:
@@ -491,12 +508,7 @@ class Answer:
     def opening(self) -> Tuple[int, int]:
         """Where the opening begins and ends: the text under the title, where the first heading holds all the others, with what stands before it; else
         the text before the first heading."""
-        if not self.all:
-            return 0, 0
-        title = 0 if self.all[0].level else 1
-        if title < len(self.all) and self.inside(title) == len(self.all):
-            return self.begins[0], self.all[title].own_end
-        return self.begins[0], self.all[0].own_end if title else self.begins[0]
+        return opening_of(self.reading.sections)
 
     def found(self, given: str) -> Optional[int]:
         """The place of the section a call names, None for the opening. `Refused` for none, and for one of several."""
@@ -610,7 +622,8 @@ class Answer:
         if index is not None:
             sections = self.reading.sections
             section = self.all[index]
-            entry = {'kept': sections.keep(section), 'text': sections.fingerprint(section), 'own': own, 'from': at - start, 'to': to - start, 'of': end - start}
+            entry = {'kept': sections.keep(section), 'text': sections.fingerprint(section), 'own': own, 'at': start,
+                     'from': at - start, 'to': to - start, 'of': end - start}
             if size(json.dumps(entry, ensure_ascii=False)) <= FACTS_MOST:
                 self.note(sections=[entry])
                 return
@@ -983,5 +996,5 @@ def plan_reading_tools(app: Any) -> list:
     return [ReadProjectPlans(app)]
 
 
-__all__ = ['AGAIN', 'Answer', 'FACTS_MOST', 'MOST_LINES', 'MOST_WORDS', 'OUTSIDE', 'ReadProjectPlans', 'Refused', 'fenced', 'plan_reading_tools', 'project_of',
+__all__ = ['AGAIN', 'Answer', 'FACTS_MOST', 'MOST_LINES', 'MOST_WORDS', 'OUTSIDE', 'ReadProjectPlans', 'Refused', 'fenced', 'opening_of', 'plan_reading_tools', 'project_of',
            'quoted', 'reading_call', 'shown_words', 'size']

@@ -18,6 +18,9 @@ in progress.
 done: that run is for the plan as a whole and holds nothing, neither the task nor what else its session had in progress. It keeps the task as it is, done, with `told_done`
 behind until its agent is told (`done_task`, `done_task_told`). The session stays for the task.
 
+**As a run's agent is given** a task of the run's as it is now, by a tool's result or by a refusal, the run goes by that (`PlanWorkDatabase.given`): once the agent has answered the request
+that held it, so that a call it made before it knew is still asked about.
+
 **As a run begins** (`PlanWorkDatabase.begin`), its own task is looked at once more, and marked in progress in the same transaction where it begins, which is kept too.
 
 **As an answer lets a call change something** (`agree`), each of its tasks is looked at in the transaction that stores the answer: news the person was not shown
@@ -65,6 +68,7 @@ CREATE INDEX run_plan_tasks_of_task ON run_plan_tasks(plan_id, number);
 BEGAN_MIGRATION = 'ALTER TABLE run_plan_tasks ADD COLUMN began INTEGER NOT NULL DEFAULT 0;'
 # Of the run ?1: each task it holds, and the one it reviews, as it is now and as the run goes by it.
 _BOTH = f'''SELECT k.plan_id, k.number, k.revision AS was_revision, k.text AS was_text, k.section AS was_section, k.done AS was_done,
+        k.told_revision, k.told_done,
         t.revision, t.text, t.section, t.status='{DONE}' AS done, t.out_at IS NOT NULL AS out, t.state, t.run_id IS k.run_id AS held
     FROM run_plan_tasks k JOIN project_tasks t ON t.plan_id=k.plan_id AND t.number=k.number JOIN runs r ON r.id=k.run_id
     WHERE k.run_id=?1 AND (t.run_id=k.run_id OR r.plan_purpose='{REVIEW}' AND r.plan_id=k.plan_id AND r.plan_task=k.number)
@@ -138,6 +142,12 @@ def agree(conn, run_id: str, agreed: Iterable[tuple], told: bool = False) -> Non
     for row in conn.execute(_BOTH, (run_id,)).fetchall():
         if row['revision'] > row['was_revision'] or row['done'] != row['was_done']:
             follow(conn, row['plan_id'], row['number'], run_id, told and any(task['number'] == row['number'] for task in found))
+
+
+def _behind(conn, run_id: str, looks: Any) -> List[tuple]:
+    return [(row['plan_id'], row['number']) for row in conn.execute(_BOTH, (run_id,)).fetchall()
+            if (row['revision'], row['done'], row['revision'], row['done']) != (row['was_revision'], row['was_done'], row['told_revision'], row['told_done'])
+            and looks.words(row['plan_id'], row['number'], row['revision']) and looks.state(row['plan_id'], row['number']) == row['state']]
 
 
 def _sent_by(conn, run_id: str, session_id: str, plan_id: str, number: int, revision: Optional[int], was: Optional[str]) -> tuple:
@@ -229,6 +239,20 @@ class PlanWorkDatabase(Repository):
                 conn.execute('UPDATE run_plan_tasks SET began=1 WHERE run_id=? AND plan_id=? AND number=?', (run_id, run['plan_id'], work.task))
             conn.commit()
         return Begun(BEGINS, plan_id=marked)
+
+    def behind(self, run_id: str, looks: Any) -> List[tuple]:
+        """(the plan's id, the number) of each task the run holds or reviews that its agent was given as it is now, all of its words at the newest revision and the newest state (`looks`,
+        `tools.plan_looks.PlanLooks`), while the run goes by it as it was."""
+        with self._get_conn() as conn:
+            return _behind(conn, run_id, looks)
+
+    def given(self, run_id: str, looks: Any) -> None:
+        """Have the run go by those tasks as they are now, each still as it was given."""
+        with self._get_conn() as conn:
+            conn.execute('BEGIN IMMEDIATE')
+            for plan_id, number in _behind(conn, run_id, looks):
+                follow(conn, plan_id, number, run_id)
+            conn.commit()
 
     def news(self, run_id: str) -> List[dict]:
         """`news`, read by itself."""

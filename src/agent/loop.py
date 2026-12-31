@@ -225,6 +225,7 @@ from ..skills import offered
 from ..tools import contain, finding, memory, paths, starting, switched_off
 from ..tools import git as git_tool
 from ..tools import target as targets
+from ..tools.plan_looks import PlanLooks
 from ..tools.project_plan_changes import plan_changing_tools
 from ..tools.executor import can_ask, outside_off, released, spent_by
 from ..tools.policy import EDIT_TOOL
@@ -1031,6 +1032,7 @@ class _Request:
     trimmed: Optional[int]  # what the newest trimming since that summary left (`agent.trimming.left`), or None
     warn: Any  # the call a stuck loop's warning is sent for with it, for it to be built again
     citable: Citable  # the PDFs it holds, which its reply may cite
+    looks: PlanLooks  # what it holds of the plans of the run's project, which its reply's calls go by
 
 
 class Previewed(NamedTuple):
@@ -2374,9 +2376,20 @@ class AgentKind(RunKind):
         waited = self.app.executor.resume(context, tools, caller=Caller(target['hostId'], target['model'], None),
                                           answerer=questions.answerer(self.app, target, wire, cancel, led=getattr(context, 'led', None)),
                                           owner=owner,
-                                          documents=lambda: self.writes_document(context, tools))
+                                          documents=lambda: self.writes_document(context, tools),
+                                          looks=lambda round_id: self._looks(context, round_id))
         return None if waited is None else self._after(context, waited, spent,
                                                        lambda context: _said_last(context, owner=owner))
+
+    def _looks(self, context, round_id) -> PlanLooks:
+        """What the request held of the plans of the run's project that was answered with the calls marked `round_id`, the last
+        reply's, which waited: worked out from the log as `_request` did, since what that says of the time before the reply is the same, without the results of the
+        reply's own calls that ran before it waited."""
+        owner = owners.of(context)
+        details, found = self._details(context, ())
+        gave: list = []
+        context_of(summaries.without(details, found, owner=owner), context.task_id, owner=owner, gave=gave)
+        return PlanLooks(look for mark, look in gave if mark is None or mark != round_id)
 
     def _request(self, context, stretch, warn, cancel):
         """The next request, built from the log and measured against the model's context; or the run's failure.
@@ -2389,8 +2402,9 @@ class AgentKind(RunKind):
         failed, again, dropped = state(context, owner=owner)
         details, found = self._details(context, dropped)
         notes = told(warn)
+        gave: list = []
         said = context_of(summaries.without(details, found, owner=owner), context.task_id, notes=notes,
-                          owner=owner)[0]
+                          owner=owner, gave=gave)[0]
         if found is not None:
             said.insert(0, summaries.note(found.text, found.truncated, stretch.connection.kind in summaries.JOINED,
                                           found.plan, found.plan_text, found.skills, found.document,
@@ -2421,7 +2435,8 @@ class AgentKind(RunKind):
             return carried_for(messages, connection.capabilities, connection.host_id, connection.kind, model,
                                getattr(connection, 'registration', None))
         return _Request(messages, dict(base, **{CONTEXT: size.figures(), NEAR_FULL: True if near else None}), size,
-                        failed, again, notes, given, found, trimming.left(details, found, owner), warn, citable)
+                        failed, again, notes, given, found, trimming.left(details, found, owner), warn, citable,
+                        PlanLooks(look for _round, look in gave))
 
     @staticmethod
     def _exact(context, stretch, messages, size, cancel) -> Optional[int]:
@@ -2835,12 +2850,15 @@ class AgentKind(RunKind):
             return _Answer(_said_last(context), reply.message.id)
         if not reply.calls and not found:
             return _Answer(reply.text, reply.message.id)
+        if owners.of(context) is None:
+            context.tasks_given(request.looks)
         made = app.executor.run_calls(context, stretch.tools, reply.calls, parent=reply.message.id,
                                       caller=stretch.caller,
                                       answerer=questions.answerer(app, stretch.target, stretch.wire, cancel,
                                                                   (_over_http(stretch.connection), stretch.details)),
                                       blocks=[(block.number, block.call(), block.words()) for block in found],
-                                      documents=lambda: self.writes_document(context, stretch.tools))
+                                      documents=lambda: self.writes_document(context, stretch.tools),
+                                      looks=lambda _round: request.looks)
         return self._after(context, made, stretch.spent, lambda _context: reply.text)
 
     def _after(self, context, made, spent, said):

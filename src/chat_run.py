@@ -71,7 +71,7 @@ from .tools import host_search
 from .tools.executor import released
 from .tools.registry import HOST, PLANS
 from .tools.tureen import GENERATE_TEXT, search
-from .tools.types import IMAGE_SHOWN, PLAN_CHANGES, READ_DOCUMENT, READ_RESOURCE, UNACCEPTED, UNMARKED, Caller, chat_may_choose
+from .tools.types import IMAGE_SHOWN, PLAN_CHANGES, PLAN_GIVEN, READ_DOCUMENT, READ_RESOURCE, UNACCEPTED, UNMARKED, Caller, chat_may_choose
 
 log = logging.getLogger(__name__)
 
@@ -747,7 +747,7 @@ def _makers(details):
     return maker
 
 
-def context_of(details, run_id=None, origins=None, notes=None, owner=None):
+def context_of(details, run_id=None, origins=None, notes=None, owner=None, gave=None):
     """The messages a turn's context is built from, as a model is sent them, from `RunStore.context_details`:
     each a chat message whose `images` are artifact ids yet. Where `origins` is a list, it is given, for each
     message in turn, the uid of the message row it was made from (a result's, for what is added after a result;
@@ -812,6 +812,10 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None):
     An old tool result a run trimmed to make room (`events.TRIMMED`, `agent.trimming`, WP-341) is sent as the words that
     event keeps, in every later request, whichever run of the session makes it: the first event that names a call holds.
 
+    Where `gave` is a list, it is given what the messages say of a project's plans, in their order (`tools.plan_looks`): for
+    each result sent whole, and each note of what a run was given, whose facts have a `types.PLAN_GIVEN`, (the mark of the
+    reply that made the call, None for a note, that). So nothing a summary took in, or that is sent in short, is among them.
+
     The context is one agent's (`agent.owner`): `owner`'s, None for the run's first. Only its events are read, and
     only its message rows are sent, each row's owner that of the event that made it (`_makers`): a sub-agent's
     context is its own messages, calls and results alone. Before WP-256 the events of any owner but None were passed
@@ -820,6 +824,7 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None):
     comparison's columns do, in sessions of their own that no request reads this way)."""
     calls, results, thinking, unspoken, last, moved = {}, {}, {}, {}, {}, set()
     parts, ends, summary, planned, approvals = {}, {}, None, {}, {}
+    looks, planned_looks = {}, {}  # what a message says of a project's plans, by its id; and a run's note, by the run
     trimmed: dict = {}  # each call whose result is sent in short: the words
     skilled = []  # the notes of skills Tureen loaded: (the run's id, the event's sequence, the words)
     asked, thought = {}, {}  # each run's model as its log last said it (WP-289), and each reply's where it said one
@@ -840,6 +845,7 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None):
         elif kind == ev.CUSTOM and event.get('name') == ev.PLAN_GIVEN:
             if isinstance(event.get('ours'), dict) and isinstance(event['ours'].get('content'), str):
                 planned.setdefault(event['run_id'], event['ours']['content'])
+                planned_looks.setdefault(event['run_id'], event['ours'].get(PLAN_GIVEN))
         elif kind == ev.CUSTOM and event.get('name') == ev.SKILLS_GIVEN:
             if isinstance(event.get('ours'), dict) and isinstance(event['ours'].get('content'), str) \
                     and event['ours']['content']:  # empty where Tureen loaded none and says so to the person alone
@@ -977,6 +983,9 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None):
             elif call_id in sent_ids:
                 answered.add(call_id)
                 message = _tool_message(trimmed.get(call_id, content), started['name'], sent_ids[call_id])
+                given = (result.get('facts') or {}).get(PLAN_GIVEN)
+                if given is not None and call_id not in trimmed:
+                    looks[id(message)] = (ours.get('round'), given)
                 image = _viewed(started, result)
                 if image is not None:
                     added.append({'role': 'user', 'content': f'The image {result.get("artifact")}, from {started["name"]}.',
@@ -1008,6 +1017,8 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None):
             note = {'role': 'user', 'content': planned.pop(row['run_id']), NOTE: True}
             made[GIVEN + row['run_id']] = note
             origin[id(note)] = GIVEN + row['run_id']
+            if planned_looks.get(row['run_id']) is not None:
+                looks[id(note)] = (None, planned_looks[row['run_id']])
             order.append(GIVEN + row['run_id'])
         for sequence, words in loads.get(uid, ()):
             note = {'role': 'user', 'content': words, NOTE: True}
@@ -1032,6 +1043,8 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None):
                 messages.append(note)
     if origins is not None:
         origins.extend(origin[id(message)] for message in messages)
+    if gave is not None:
+        gave.extend(looks[id(message)] for message in messages if id(message) in looks)
     return messages, retrieval
 
 

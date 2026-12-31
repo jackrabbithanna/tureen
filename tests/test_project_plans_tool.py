@@ -240,7 +240,7 @@ class ReadTests(PageCase):
             self.assertEqual(FENCED.search(said)[1], '## Store\n\nTables.\n\n### Tests\n\nOf the store.')
         whole = store.end - store.start
         self.assertEqual(self.facts, {'plan': one, 'project': self.project, 'version': 1, 'sections': [
-            {'kept': sections.keep(store), 'text': sections.fingerprint(store), 'own': False, 'from': 0, 'to': whole, 'of': whole}]})
+            {'kept': sections.keep(store), 'text': sections.fingerprint(store), 'own': False, 'at': store.start, 'from': 0, 'to': whole, 'of': whole}]})
         self.assertIn('no section "Gone" in version 1. project_plans {"plan": 1} lists its sections.', self.refused(plan=1, section='Gone'))
         self.assertIn('no section "#gone"', self.refused(plan=1, section='#gone'))
         self.plan(self.project, 'Empty')

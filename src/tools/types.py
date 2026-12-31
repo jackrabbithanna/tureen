@@ -421,7 +421,12 @@ class Asking:
 
 class ToolError(ValueError):
     """Raised by `Tool.risk` for a call that cannot be made as it stands (a role with no binding, a host that does
-    not exist): the call ends as an error whose words, these alone, a model reads."""
+    not exist): the call ends as an error whose words, these alone, a model reads. `facts` are kept with it, as a result's
+    are (`ToolResult.facts`)."""
+
+    def __init__(self, words: str = '', facts: Optional[dict] = None):
+        super().__init__(words)
+        self.facts = facts
 
 
 class RoleUnbound(ToolError):
@@ -581,6 +586,10 @@ class ToolContext:
     session's earlier runs; None where it never looked. `write` refuses to replace a file that changed since
     (`tools.os_write`).
 
+    `plan_looks()` says what the agent whose call this is has seen of its project's plans (`tools.plan_looks.PlanLooks`; step 25,
+    WP-466): what was in the request its reply answered, so nothing of another call of that reply. Given to every part of a call,
+    `risk` too, and worked out once for a reply; None where the call is no such agent's.
+
     `commands` are the run's commands kept running past their call, as the agent whose call this is reaches them
     (`tools.running.Commands`, step 10, WP-266), where the run's tools have `command` on; None in any other call, and in a
     recipe's check, whose command is ended at its time limit (`tools.os_shell`).
@@ -629,6 +638,7 @@ class ToolContext:
     # what it is about to push with them, WP-179); None where nobody was asked
     answered: Optional[dict] = None
     seen: Optional[Callable[[str], Optional['Look']]] = None  # what this agent last saw of a file, handed to `run`
+    plan_looks: Optional[Callable[[], Any]] = None  # what this agent has seen of its project's plans
     commands: Any = None  # the run's kept commands as this agent reaches them (`tools.running.Commands`)
     reads_results: bool = False  # the run has `read_result` on
     reads_resources: bool = False  # the run has `read_resource` on

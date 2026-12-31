@@ -11,7 +11,14 @@ is not the one that was decided on (`MOVED`), so nothing is written that nobody 
 one after another (`Tool.in_turn`), and one of each may run side by side, each on what it finds in its transaction. A version is kept as `seen` only where the question
 answered for the call showed this very change, not where an earlier yes of the run let it through (`_Changing._shown`).
 
-**What an agent has seen** of what it changes is said by `last_shown`, `seen_of` and `had_of`: for now the newest state of a task, the newest version, and nothing of a task's section.
+**What an agent has seen** of what it changes (`Sight`) is what was in the request its reply answered (`tools.plan_looks`). A change made from something older is refused, in words that say what to do next: in `risk`, so
+that nobody is asked about it, and again in the transaction, where what changed while a question waited is found, and what an earlier call of the reply did:
+
+- **the whole document** needs all of the newest version seen, or one with the same text; **a section**, also to take it out, all of that section as it is now; a new section and a passage nothing;
+- **a task** is reworded, moved, given a section, taken out, brought back, marked or given a result only where the agent was given its words as they are now, and for a mark or a result its newest state. The refusal gives the task whole and
+  is a look for the next reply. Only taking one that is not done needs nothing, since the answer gives its words. The store is handed the revision and the state the agent was shown, and looks once more;
+- **a mark of done** is refused where the task's section was given to the agent, whole or in part, and has another text now. The refusal gives the section, or its first page, so the next mark is taken, however much
+  was read; how much is kept with the task (`had`).
 
 **A text of an agent's is cleaned** (`agent.plan.cleaned`) before it is kept; `old_text` is found character for character. The person is shown a change with every hidden
 character of it as its code point (`hidden_text`).
@@ -21,13 +28,14 @@ are told (`ProjectPlanCalls._plans_changed`), and the run's timeline by an activ
 
 **Each result's facts** are `types.PLAN_GIVEN`'s, as `project_plans` keeps them: the plan and the project, by which a yes to a call that made the plan is
 known to be for that plan (`executor._made_plan`); the version written, with the text the agent wrote of it (the whole, or the section); each task changed, `whole` where the agent
-gave its words or was given them; and `wrote`, `{form, before}`: how a document was changed and the version it was made from, None for none.
+gave its words or was given them; and `wrote`: how a document was changed, the version it was made from and where the two differ. A refusal that gives a task or a section has facts too.
 
 Words a model reads are English and not translated; those a person reads on a card are the views' (`run_words.plan_change_lines`, `plan_task_lines`)."""
 import hashlib
 import json
 import logging
 import unicodedata
+from bisect import bisect_left
 from typing import Any, Callable, Dict, List, NamedTuple, Optional, Tuple
 
 from .. import line_diff
@@ -39,12 +47,15 @@ from ..markdown_syntax import diagrams
 from ..plan_sections import FOUND, Section, Sections, links
 from ..project_plan_store import AGENT, MOST_PLANS, NameTaken, TooManyPlans
 from ..project_store import REVIEW, PlanFinished, PlanGone, ProjectArchived, ProjectGone, VersionGone
-from ..project_task_store import (DONE, IN_PROGRESS, MOST_CHANGES, MOST_TASKS, NONE, PENDING, RESULT_CHARS, TASK_CHARS, BadChange, TaskGone, TaskHeld,
+from ..project_task_store import (DONE, IN_PROGRESS, MOST_CHANGES, MOST_TASKS, PENDING, PERSON, RESULT_CHARS, TASK_CHARS, BadChange, TaskGone, TaskHeld,
                                   TaskMarked, TaskOut, TooManyTasks)
 from ..run_store import MOST_DOCUMENT_BYTES, DocumentTooLarge
 from ..run_words import PROJECT_PLAN, PROJECT_TASKS, plan_change_question, plan_change_titles
 from .os_write import DIFF_MOST_LINES, _cut
-from .project_plans import AGAIN, MOST_NUMBER, OUTSIDE, Answer, Refused, fenced, project_of, quoted, reading_call, shown_words, size
+from .plan_looks import ALL, PlanLooks, place
+from .plan_looks import NONE as UNSEEN
+from .plan_looks import PART
+from .project_plans import (AGAIN, FACTS_MOST, MOST_NUMBER, OUTSIDE, Answer, Refused, fenced, opening_of, project_of, quoted, reading_call, shown_words, size)
 from .types import (PLAN_GIVEN, READ, UPDATE_PROJECT_TASKS, WRITE, WRITE_PROJECT_PLAN, PlanChange, Preview, Risk, Tool, ToolContext, ToolError,
                     ToolResult, result_bytes)
 
@@ -78,6 +89,21 @@ EMPTY = (f'{NOTHING}: content alone is the whole document, and it is empty. Give
          'empty content.')
 HIDDEN = f'{NOTHING}: the name in new_plan holds the character U+{{0:04X}}, which nobody sees. Give the name without it.'
 REVIEWS = f'{NOTHING}: this run reviews a task, so it may add new tasks and change none there is.'
+UNSEEN_DOCUMENT = (f'{NOTHING}: content alone replaces the whole document of plan {{0}}, and you have not been given all of its newest version, {{1}}. Read it with {{2}} and send '
+                   'the document again in a later reply, or change one section or one passage of it.')
+UNSEEN_SECTION = (f'{NOTHING}: you have not been given all of section {{0}} as it is in version {{1}}, the newest. Read it with {{2}}, with each smaller section in it, and send '
+                  'the section again in a later reply; or change one passage of it.')
+UNSEEN_TASKS = f'{NOTHING}: you have not been given {{0}} as {{1}} now. Do what is still missing by the words below, and then make the call again in your next reply.'
+UNSEEN_WORDLESS = (f'{NOTHING}: you have not been given {{0}} as {{1}} now, and there is no room for the words in this answer. Read {{2}} first, to the last page, with {{3}}, and make the call '
+                   'again in a later reply.')
+SECTION_CHANGED_BY = 'The section of {0} changed in version {1} or one before it, after you were last given it.'
+SECTION_CHANGED = 'The section of {0} changed in version {1}, after you were last given it.'
+CHECK_AGAIN = 'Check your work against it, and then mark the task again.'
+MORE_CHANGED = 'More sections of tasks this call marks done have changed. Each is given as its task is marked again.'
+# The least a refusal gives of a second section beside the first, and how many versions older than the newest it reads for the one that changed a section: it is worked out in the
+# tasks' transaction, and the agent needs the text more than the number.
+SECTION_LEAST = 1024
+VERSIONS_LOOKED = 5
 MEND = 'Mend each with old_text and new_text.'
 _SENTINEL = 'tureen-closes-here'
 
@@ -91,31 +117,95 @@ def _given(args: dict, empty: Tuple[str, ...]) -> dict:
     return {key: value for key, value in args.items() if value is not None and not (key in empty and value == '')}
 
 
-# What an agent has seen of what it changes. The next part of WP-466 fills these: for now each says the newest, and that nothing of a section was had.
+class Sight:
+    """What the agent whose call it is has seen of the plan that `answer` reads: by the request its reply answered, held against the plan as it is now."""
 
-def last_shown(task: dict) -> dict:
-    """The `revision` and the `state` of a task, as the store has it now, that the agent of the run was last shown."""
-    return {'revision': task['revision'], 'state': task['state']}
+    def __init__(self, answer: Answer, ctx: ToolContext):
+        self.answer, self.plan = answer, answer.plan['id']
+        self.looks: PlanLooks = ctx.plan_looks() if ctx.plan_looks is not None else PlanLooks()
+        self._texts: Dict[int, Optional[str]] = {}
+        self._taken: Dict[int, Sections] = {}
 
+    def _text(self, version: int) -> Optional[str]:
+        """The document's text in a version; None for one that is no longer kept, of which nothing can be said."""
+        if version == self.answer.reading.version:
+            return self.answer.reading.sections.text
+        if version not in self._texts:
+            self._texts[version] = (self.answer.stores.project_plans.version(self.plan, version) or {}).get('text')
+        return self._texts[version]
 
-def seen_of(answer: Answer) -> Optional[int]:
-    """The version of the document of which the agent has seen the text it changes; None for a plan with no document."""
-    return answer.reading.version
+    def _sections(self, version: int) -> Sections:
+        if version == self.answer.reading.version:
+            return self.answer.reading.sections
+        if version not in self._taken:
+            self._taken[version] = Sections(self._text(version) or '')
+        return self._taken[version]
 
+    def _part(self, version: int, start: int, end: int) -> str:
+        return self.looks.part(self.plan, version, self._text(version) or '', start, end)
 
-def had_of(_answer: Answer, _task: dict) -> str:
-    """How much of a task's section the agent had: `ALL`, `PART` or `NONE`."""
-    return NONE
+    def document(self) -> bool:
+        """Whether all of the document was seen as it is now; so too where it has no text."""
+        text = self.answer.reading.sections.text
+        return not text.strip() or any(self._text(version) == text and self._part(version, 0, len(text)) == ALL for version in self.looks.versions(self.plan))
+
+    def _places(self, version: int, index: Optional[int], seen: Tuple[str, ...] = ()) -> List[Tuple[int, int]]:
+        """Where a section, None for the opening, stands in a version with the very text it has now. With `seen`, a version is taken apart only where that text was seen in it to
+        one of these extents."""
+        answer = self.answer
+        start, end = answer.opening if index is None else (answer.all[index].start, answer.all[index].end)
+        if version == answer.reading.version:
+            return [(start, end)]
+        said, text = answer.reading.sections.text[start:end], self._text(version) or ''
+        at = text.find(said)
+        while seen and at >= 0 and self._part(version, at, at + len(said)) not in seen:
+            at = text.find(said, at + 1)
+        if at < 0:
+            return []
+        sections = self._sections(version)
+        stands = [opening_of(sections)] if index is None else [(section.start, section.end) for section in sections.all if section.level]
+        return [(start, end) for start, end in stands if text[start:end] == said]
+
+    def had(self, index: Optional[int]) -> str:
+        """How much was seen of a section, None for the opening, as it is now."""
+        found = UNSEEN
+        for version in self.looks.versions(self.plan):
+            for start, end in self._places(version, index, (ALL, PART) if found == UNSEEN else (ALL,)):
+                part = self._part(version, start, end)
+                if part == ALL:
+                    return ALL
+                found = part if part == PART else found
+        return found
+
+    def given_before(self, index: int) -> Optional[int]:
+        """The newest version of which the agent was given some of a section that has another text now; None for none."""
+        kept = self.answer.reading.sections.keep(self.answer.all[index])
+        for version in self.looks.versions(self.plan):
+            if self._text(version) is not None:
+                section = self._sections(version).find(kept)[1]
+                if section is not None and self._part(version, section.start, section.end) != UNSEEN:
+                    return version
+        return None
+
+    def changed_in(self, index: int, since: int) -> Tuple[int, bool]:
+        """The version, after `since`, in which a section got the text it has now, and True; False with the oldest of `VERSIONS_LOOKED` where it had that text already."""
+        kept = [each['version'] for each in self.answer.plan['versions'] if each['version'] > since]
+        found = kept[0]
+        for version in kept[1:VERSIONS_LOOKED + 1]:
+            if not self._places(version, index):
+                return found, True
+            found = version
+        return found, len(kept) <= VERSIONS_LOOKED + 1
 
 
 class Written(NamedTuple):
-    """What a call of `write_project_plan` would write: its `form`; the text `before` it and the `text` after; the `asks` a question is known by; and where in the
-    new text the section it wrote begins, None for none."""
+    """What a call of `write_project_plan` would write: its `form`; the text `before` it and the `text` after; the `asks` a question is known by; and, for a
+    section and an opening, where in the new text what it wrote begins and ends, None for any other form and for one taken out."""
     form: str
     before: str
     text: str
     asks: str
-    at: Optional[int] = None
+    span: Optional[Tuple[int, int]] = None
 
 
 class Changes(NamedTuple):
@@ -189,7 +279,7 @@ class _Changing(Tool):
         try:
             return self._risk(args, ctx)
         except Refused as exc:
-            raise ToolError(str(exc)) from None
+            raise ToolError(str(exc), exc.facts) from None
 
     def run(self, args, ctx, cancel):
         asked = ctx.risk.carried
@@ -198,7 +288,7 @@ class _Changing(Tool):
                 return self._same(asked)
             return self._run(asked, ctx, cancel)
         except (Refused, ToolError) as exc:
-            return ToolResult(error=str(exc))
+            return ToolResult(error=str(exc), facts=exc.facts)
         except Exception as exc:
             words = _store_words(exc, asked.answer.number if asked.answer is not None else 0)
             if words is None:
@@ -243,6 +333,12 @@ def _store_words(exc: Exception, number: int) -> Optional[str]:
 def _taken(name: str) -> str:
     return (f'{NOTHING}: this project has a plan {quoted(name, 160)[0]} already, perhaps a finished one. Give another name, or change that plan by giving it '
             'as plan.')
+
+
+def _named(numbers: List[int]) -> str:
+    said = [str(number) for number in numbers[:NAMED_MOST]]
+    more = f'{len(numbers) - NAMED_MOST} more' if len(numbers) > NAMED_MOST else said.pop() if len(said) > 1 else None
+    return f'task{"" if len(numbers) == 1 else "s"} {", ".join(said)}{f" and {more}" if more is not None else ""}'
 
 
 def _held(task: dict) -> str:
@@ -294,6 +390,7 @@ class WriteProjectPlan(_Changing):
             raise ToolError(FINISHED.format(answer.number))
         change = self._written(answer, form, args)
         self._bounded(change.text)
+        self._look(answer, change, args, ctx)
         asked = Asked(project, answer, answer.plan['name'], change if change.text != change.before else None, args)
         return self._asking(asked, answer.plan['id'], words=True)
 
@@ -332,7 +429,7 @@ class WriteProjectPlan(_Changing):
         try:  # before anybody is asked; the store looks again as it makes the plan
             db.project_plans.check_new(project['id'])
         except (ProjectArchived, ProjectGone, TooManyPlans) as exc:
-            raise ToolError(_store_words(exc, 0)) from None
+            raise ToolError(_store_words(exc, 0) or '') from None
         return name
 
     @staticmethod
@@ -374,13 +471,27 @@ class WriteProjectPlan(_Changing):
             return Written(form, text, made, _hash(form, gone, said))
         if rest.strip() and not rest.startswith('\n\n'):
             rest = '\n\n' + rest.lstrip('\n')
-        where = None if index is None and form == SECTION else len(head)
-        return Written(form, text, f'{head}{said}{rest or chr(10)}', _hash(form, gone, said, args[form] if form == AFTER else ''), where)
+        return Written(form, text, f'{head}{said}{rest or chr(10)}', _hash(form, gone, said, args[form] if form == AFTER else ''), (len(head), len(head) + len(said)))
 
     @staticmethod
     def _heads(text: str) -> bool:
         found = Sections(text).all
         return bool(found) and bool(found[0].level) and not text[:found[0].start].strip()
+
+    @staticmethod
+    def _look(answer: Answer, change: Written, args: dict, ctx: ToolContext) -> None:
+        """`Refused` where the agent has not seen what the change takes the place of as it is now."""
+        if change.text == change.before or change.form not in (WHOLE, SECTION):
+            return
+        sight, number, version = Sight(answer, ctx), answer.number, answer.reading.version
+        if change.form == WHOLE:
+            if not sight.document():
+                raise Refused(UNSEEN_DOCUMENT.format(number, version, reading_call(plan=number, whole=True)))
+            return
+        index = answer.found(args[SECTION])
+        if sight.had(index) != ALL:
+            label, ref = ('"#"', '#') if index is None else (answer.label(index, 160, above=True), answer.ref(index))
+            raise Refused(UNSEEN_SECTION.format(label, version, reading_call(plan=number, section=ref)))
 
     def preview(self, args, ctx, risk):
         asked, change = risk.carried, risk.carried.change
@@ -425,9 +536,10 @@ class WriteProjectPlan(_Changing):
                 fresh = Answer(self.app, ctx, asked.project)
                 fresh.take(asked.answer.number, None, None)
                 now = self._written(fresh, decided.form, asked.args)
+                self._look(fresh, now, asked.args, ctx)
                 if now.asks != decided.asks:
                     raise Refused(MOVED)
-                before = seen_of(fresh)
+                before = fresh.reading.version
                 written.append(now)
                 return now.text
             written: List[Written] = []
@@ -441,25 +553,30 @@ class WriteProjectPlan(_Changing):
         self._after(lambda: self._emit(PROJECT_PLAN, plan_id, {
             'plan': plan_id, 'number': plan['number'], 'name': plan['name'], 'callId': ctx.call_id, 'version': row['version'] if row is not None else None,
             'size': row['size'] if row is not None else 0}))
-        facts: dict = {'plan': plan_id, 'project': project_id, 'wrote': {'form': decided.form, 'before': before}}
+        facts: dict = {'plan': plan_id, 'project': project_id, 'wrote': {'form': decided.form, 'before': before, 'place': place(decided.before, decided.text)}}
         if row is not None:
             facts.update({'version': row['version'], **self._after(lambda: self._gave(decided), {})})
         return ToolResult(summary=self._said(asked, plan, row, decided, left, ctx, cancel), facts={PLAN_GIVEN: facts})
 
     @staticmethod
     def _gave(change: Written) -> dict:
-        """What the agent wrote of the document, as `types.PLAN_GIVEN` says a text that was given."""
+        """What the agent wrote of the document, as `types.PLAN_GIVEN` says a text that was given, and nothing more: a heading of a high level takes the sections after it into its own,
+        which the agent need not have seen. What was written beyond the first section, before any heading, or under one too long to be kept is said as a piece of the document."""
         if change.form in (WHOLE, NEW):
             return {'document': {'from': 0, 'to': len(change.text), 'of': len(change.text)}}
-        if change.at is None:
+        if change.span is None:
             return {}
+        start, end = change.span
+        piece = {'document': {'from': start, 'to': end, 'of': len(change.text)}}
         sections = Sections(change.text)
-        section = next((each for each in sections.all if each.start == change.at and each.level), None)
+        section = next((each for each in sections.all if each.start == start and each.level), None)
         if section is None:
-            return {}
-        length = section.end - section.start
-        entry = {'kept': sections.keep(section), 'text': sections.fingerprint(section), 'own': False, 'from': 0, 'to': length, 'of': length}
-        return {'sections': [entry]} if size(json.dumps(entry, ensure_ascii=False)) <= 8 * 1024 else {}
+            return piece
+        entry = {'kept': sections.keep(section), 'text': sections.fingerprint(section), 'own': False, 'at': start,
+                 'from': 0, 'to': min(end, section.end) - start, 'of': section.end - start}
+        if size(json.dumps(entry, ensure_ascii=False)) > 8 * 1024:
+            return piece
+        return {'sections': [entry], **(piece if end > section.end else {})}
 
     def _said(self, asked: Asked, plan: dict, row: Optional[dict], change: Written, left: List[dict], ctx: ToolContext, cancel: Any) -> str:
         name = f'plan {plan["number"]} {quoted(plan["name"], 160)[0]}'
@@ -563,6 +680,7 @@ class UpdateProjectTasks(_Changing):
         if answer.plan['finished_at'] is not None and any(
                 kind not in ('status', 'result') or task is None or not self._mine(task, ctx) for each, task in change.each for kind in each if kind != 'number'):
             raise ToolError(FINISHED.format(answer.number))
+        self._look(answer, change, ctx)
         asked = Asked(project, answer, answer.plan['name'], change if kinds else None, args)
         return self._asking(asked, answer.plan['id'], marks='status' in kinds, results='result' in kinds,
                             words=any(kind not in ('status', 'result') for kind in kinds))
@@ -598,6 +716,105 @@ class UpdateProjectTasks(_Changing):
             raise TooMany(answer.number, len(answer.reading.tasks))
         return Changes(made, _hash([[{key: value for key, value in change.items() if key != 'section'}, (change.get('section') or {}).get('name'),
                                      *([task['text'], task['status']] if task is not None else [])] for change, task in made]))
+
+    @staticmethod
+    def _takes(change: dict, task: dict) -> bool:
+        """Whether a change takes a task that is not done, and does nothing else: its answer gives the words."""
+        return set(change) == {'number', 'status'} and change['status'] == IN_PROGRESS and task['status'] != DONE
+
+    @staticmethod
+    def _knows(sight: Sight, change: dict, task: dict) -> bool:
+        """Whether the agent was given the task's words as they are now, and its state for a change that names one."""
+        return sight.looks.words(sight.plan, task['number'], task['revision']) and (
+            not {'status', 'result'} & set(change) or sight.looks.state(sight.plan, task['number']) == task['state'])
+
+    @staticmethod
+    def _section(answer: Answer, change: dict, task: dict) -> Optional[int]:
+        """The place in the list of the section a task has with the change; None for none, and for one that is not there now."""
+        name = (change.get('section') or task['section'] or {}).get('name')
+        section = answer.reading.sections.named(name) if name is not None else None
+        return None if section is None else bisect_left(answer.begins, section.start)
+
+    def _look(self, answer: Answer, changes: Changes, ctx: ToolContext) -> Sight:
+        """What the agent has seen; `Refused`, with what is new, where the agent has not seen a task as it is now, or a section it marks a task of as done has changed since it was given it."""
+        sight = Sight(answer, ctx)
+        named = [(change, task) for change, task in changes.each if task is not None]
+        stale = [task for change, task in named if not self._takes(change, task) and not self._knows(sight, change, task)]
+        if stale:
+            raise self._unseen(answer, stale, ctx)
+        changed: Dict[int, Tuple[int, List[int]]] = {}  # by the section's place: since which version, and its tasks
+        for change, task in named:
+            index = self._section(answer, change, task) if change.get('status') == DONE else None
+            if index is None or index not in changed and sight.had(index) != UNSEEN:
+                continue
+            since = changed[index][0] if index in changed else sight.given_before(index)
+            if since is not None:
+                changed.setdefault(index, (since, []))[1].append(task['number'])
+        if changed:
+            raise self._news(answer, sight, changed, ctx)
+        return sight
+
+    def _unseen(self, answer: Answer, tasks: List[dict], ctx: ToolContext) -> Refused:
+        """The refusal of a change of tasks the agent has not seen as they are now, with the whole words of as many as fit."""
+        numbers = [task['number'] for task in tasks]
+        now = 'it is' if len(tasks) == 1 else 'they are'
+        said = [UNSEEN_TASKS.format(_named(numbers), now), OUTSIDE]
+        room = result_bytes(ctx) - size('\n'.join(said)) - 160
+        given: List[dict] = []
+        for task in tasks:
+            words = f'Task {task["number"]} {self._stands_at(task, ctx)}{self._of_section(task, answer)}:\n{fenced(shown_words(task["text"]), answer.number)}'
+            fact = {**{key: task[key] for key in ('number', 'revision', 'state')}, 'whole': True}
+            if size(words) + 1 <= room and size(json.dumps([*given, fact])) <= FACTS_MOST - 256:
+                room -= size(words) + 1
+                said.append(words)
+                given.append(fact)
+        if not given:
+            return Refused(UNSEEN_WORDLESS.format(_named(numbers), now, 'it' if len(tasks) == 1 else 'each', reading_call(plan=answer.number, task=numbers[0])))
+        left = [number for number in numbers if number not in {each['number'] for each in given}]
+        if left:
+            said.append(f'There was no room for {_named(left)}. To read {"it" if len(left) == 1 else "each"}: {reading_call(plan=answer.number, task=left[0])}')
+        return Refused('\n'.join(said), {'plan': answer.plan['id'], 'project': answer.project['id'], 'tasks': given})
+
+    @staticmethod
+    def _stands_at(task: dict, ctx: ToolContext) -> str:
+        """How a task stands, and who made it so where anybody has marked it."""
+        if task['out_at'] is not None:
+            return 'was taken out of the plan'
+        marked = task['marked']
+        whom = 'the user' if marked['by'] == PERSON else 'this run' if marked['run_id'] == ctx.run_id else 'another run'
+        return f'is {_SAID[task["status"]]}' + (f', last marked by {whom}' if task['state'] > 1 else '')
+
+    @staticmethod
+    def _news(answer: Answer, sight: Sight, changed: Dict[int, Tuple[int, List[int]]], ctx: ToolContext) -> Refused:
+        """The refusal of a mark of done of tasks whose sections `changed`, with the text of as many sections as fit, and as the facts may
+        name (`FACTS_MOST`), of the first a page at least."""
+        said: List[str] = []
+        texts: List[str] = []
+        more = False
+        facts: dict = {}
+        room = result_bytes(ctx) - size(f'{NOTHING}. {CHECK_AGAIN} {MORE_CHANGED}') - 8
+        for index, (since, numbers) in changed.items():
+            version, exact = sight.changed_in(index, since)
+            line = (SECTION_CHANGED if exact else SECTION_CHANGED_BY).format(_named(numbers), version)
+            left = room - size(line) - 2
+            if texts and left < SECTION_LEAST:
+                more = True
+                break
+            answer.most, answer.given = left, {}
+            text = answer.section(index)
+            if 'document' in answer.given and 'document' in facts:
+                more = True  # two sections whose headings are too long to be kept: one look at the document in a result
+                break
+            with_it = {**facts, **answer.given, 'sections': [*facts.get('sections', ()), *answer.given.get('sections', ())]}
+            if texts and size(json.dumps(with_it, ensure_ascii=False)) > FACTS_MOST:
+                more = True
+                break
+            facts = with_it
+            said.append(line)
+            texts.append(text)
+            room = left - size(text)
+        again = CHECK_AGAIN if len(said) == 1 and len(next(iter(changed.values()))[1]) == 1 else CHECK_AGAIN.replace('the task', 'the tasks')
+        return Refused('\n'.join([' '.join([f'{NOTHING}.', *said, again, *([MORE_CHANGED] if more else [])]), *texts]), facts)
 
     def _one(self, answer: Answer, each: dict, task: Optional[dict], ctx: ToolContext, tasks: Dict[int, dict], alone: bool) -> dict:
         """What one change would do, as the store takes it."""
@@ -704,14 +921,21 @@ class UpdateProjectTasks(_Changing):
             """Read in the write's transaction, so that what is made is what was decided, from the tasks as they are."""
             fresh.take(asked.answer.number, None, None)
             now = self._changes(fresh, asked.args['changes'], ctx, reviews)
+            sight = self._look(fresh, now, ctx)
             if now.asks != asked.change.asks:
                 raise Refused(MOVED)
             for change, task in now.each:
                 change = {key: value for key, value in change.items() if not (out and key == 'result')}
                 if set(change) - {'number'}:
                     kept.append((change, task))
-                    yield {**change, **(last_shown(task) if task is not None else {}),
-                           **({'had': had_of(fresh, task)} if task is not None and ('result' in change or change.get('status') == DONE) else {})}
+                    if task is None:
+                        yield change
+                        continue
+                    shown = {'revision': task['revision'], 'state': task['state']} if self._knows(sight, change, task) else {}  # without them it is taken
+                    if 'result' in change or change.get('status') == DONE:
+                        index = self._section(fresh, change, task)
+                        shown['had'] = sight.had(index) if index is not None else UNSEEN
+                    yield {**change, **shown}
         made, written = self.app.engine.write(lambda: db.project_tasks.change(plan_id, changes(), AGENT, ctx.session_id, ctx.run_id))
         if not written:
             return self._same(asked)
@@ -726,7 +950,8 @@ class UpdateProjectTasks(_Changing):
         given = {task['number']: 'text' in change for (change, _was), task in zip(kept, made)}  # whether the agent has the whole words of each
         said = self._after(lambda: self._told(asked, kept, made, head, given, ctx, fresh), head)
         facts = {'plan': plan_id, 'project': asked.project['id'],
-                 'tasks': [{**{key: task[key] for key in ('number', 'revision', 'state')}, 'whole': given[task['number']]} for task in made]}
+                 'tasks': [{**{key: task[key] for key in ('number', 'revision', 'state')}, 'whole': given[task['number']],
+                            **({'as': was['revision']} if was is not None and not given[task['number']] else {})} for (_change, was), task in zip(kept, made)]}
         return ToolResult(summary=said, facts={PLAN_GIVEN: facts})
 
     def _counts(self, plan_id: str) -> dict:
@@ -792,4 +1017,4 @@ def plan_changing_tools(app: Any, context: Any = None) -> list:
     return [WriteProjectPlan(app, context), UpdateProjectTasks(app, context)]
 
 
-__all__ = ['KINDS', 'UpdateProjectTasks', 'WriteProjectPlan', 'had_of', 'last_shown', 'plan_changing_tools', 'seen_of']
+__all__ = ['KINDS', 'Sight', 'UpdateProjectTasks', 'WriteProjectPlan', 'plan_changing_tools']
