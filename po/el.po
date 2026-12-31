@@ -11676,8 +11676,8 @@ msgid "Servers exported, their secret values left out."
 msgstr "Οι διακομιστές εξήχθησαν, χωρίς τις μυστικές τιμές τους."
 
 #: src/widgets/mcp_servers.py
-msgid "Each server arrives off, with no tool accepted: test it, then save it, to accept its tools."
-msgstr "Κάθε διακομιστής φτάνει ανενεργός, χωρίς αποδεκτά εργαλεία: δοκιμάστε τον και μετά αποθηκεύστε τον για να αποδεχτείτε τα εργαλεία του."
+msgid "Each server arrives off, with no tool accepted: open it, then test or connect to it, to accept its tools."
+msgstr "Κάθε διακομιστής φτάνει ανενεργός, χωρίς αποδεκτά εργαλεία: ανοίξτε τον και μετά δοκιμάστε τον ή συνδεθείτε με αυτόν για να αποδεχτείτε τα εργαλεία του."
 
 #: src/widgets/mcp_servers.py
 #, python-brace-format
@@ -11874,6 +11874,79 @@ msgstr "Ο διακομιστής ξεκίνησε και δεν προσφέρ�
 #: src/widgets/mcp_servers.py
 msgid "The test was cancelled, and the server ended."
 msgstr "Η δοκιμή ακυρώθηκε και ο διακομιστής τερματίστηκε."
+
+#: src/widgets/mcp_servers.py
+msgid "Connect"
+msgstr "Σύνδεση με τον διακομιστή"
+
+#: src/widgets/mcp_servers.py
+msgid "Connects to the server as the form has it and lists its tools. A server that asks you to sign in is saved first."
+msgstr "Συνδέεται με τον διακομιστή όπως είναι στη φόρμα και εμφανίζει τα εργαλεία του. Ένας διακομιστής που σας ζητά να συνδεθείτε με λογαριασμό αποθηκεύεται πρώτα."
+
+#: src/widgets/mcp_servers.py
+msgid "Accept Tools"
+msgstr "Αποδοχή εργαλείων"
+
+#: src/widgets/mcp_servers.py
+msgid "Connecting…"
+msgstr "Επικοινωνία με τον διακομιστή…"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "{server} asks you to sign in"
+msgstr "Ο {server} σας ζητά να συνδεθείτε"
+
+#: src/widgets/mcp_servers.py
+msgid "Finish in your browser"
+msgstr "Ολοκληρώστε στον περιηγητή σας"
+
+#: src/widgets/mcp_servers.py
+msgid "Signed in. Reading its tools…"
+msgstr "Συνδεθήκατε. Ανάγνωση των εργαλείων του…"
+
+#: src/widgets/mcp_servers.py
+msgid "Connecting was cancelled."
+msgstr "Η σύνδεση με τον διακομιστή ακυρώθηκε."
+
+#: src/widgets/mcp_servers.py
+msgid "Saved."
+msgstr "Αποθηκεύτηκε."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "A sign-in to {server} is under way: finish it in the browser, or give it up."
+msgstr "Μια σύνδεση στον {server} βρίσκεται σε εξέλιξη: ολοκληρώστε την στον περιηγητή ή εγκαταλείψτε την."
+
+#: src/widgets/mcp_servers.py
+msgid "Your sign-in to it is forgotten too."
+msgstr "Ξεχνιέται και η σύνδεσή σας σε αυτόν."
+
+#: src/widgets/mcp_servers.py
+msgid "The server was not saved."
+msgstr "Ο διακομιστής δεν αποθηκεύτηκε."
+
+#: src/widgets/mcp_servers.py
+msgid "Saved. Connect to sign in, if it asks, and to choose its tools."
+msgstr "Αποθηκεύτηκε. Πατήστε «Σύνδεση με τον διακομιστή» για να συνδεθείτε, αν το ζητήσει, και για να επιλέξετε τα εργαλεία του."
+
+#: src/widgets/mcp_servers.py
+msgid "The other sign-in has ended. You can connect now."
+msgstr "Η άλλη σύνδεση τελείωσε. Μπορείτε τώρα να συνδεθείτε με τον διακομιστή."
+
+#: src/widgets/mcp_servers.py
+msgid "The server was saved."
+msgstr "Ο διακομιστής αποθηκεύτηκε."
+
+#: src/widgets/mcp_servers.py
+msgid "No tool is accepted yet: connect to the server to accept its tools."
+msgstr "Δεν έχει γίνει ακόμη αποδεκτό κανένα εργαλείο: συνδεθείτε με τον διακομιστή για να αποδεχτείτε τα εργαλεία του."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "{count} tool found"
+msgid_plural "{count} tools found"
+msgstr[0] "Βρέθηκε {count} εργαλείο"
+msgstr[1] "Βρέθηκαν {count} εργαλεία"
 
 #: src/widgets/mcp_servers.py
 #, python-brace-format

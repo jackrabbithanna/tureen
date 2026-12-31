@@ -68,7 +68,8 @@ or changed so as to be on, nor tested, and one that is on all the same is `faile
 
 **Test** (`servers/test`, the window's): a job (`jobs`, cancelled by `jobs/cancel`) that starts the server as the
 call gives it, without keeping it, reads its tools, and ends it; its result is the tools found, its failure the
-server's error in words. Its log is its own, removed as it ends. A secret value is given as to `servers/add`, or
+server's error in words, and beside them, where a sign-in is what the server asks for, `errorData`'s `code`: `signIn`, or
+`header` for a server given an `Authorization` header, which is never signed in to (the words then say so). Its log is its own, removed as it ends. A secret value is given as to `servers/add`, or
 `{"secret": true}` for one the server of `id` keeps, sent only while the test is of that server's own command and
 arguments, or address. Nothing is kept of the test but its list, in memory, for `servers/accept` to take:
 **accepting** (`servers/accept`) a test's list keeps it as the server's own and accepts every tool of it, only for the
@@ -102,6 +103,7 @@ from . import own
 from . import records as rec
 from .errors import (CredentialRefusedError, ServerNotFoundError, ServerReadError, SignInRefusedError,
                      invalid)
+from .jobs import JobFailed
 
 log = logging.getLogger(__name__)
 
@@ -608,6 +610,11 @@ class ServerCalls(own.Part):
                 found = {name: (definition, mcp_client.fingerprint(definition))
                          for name, definition in connection.tools().items()}
                 revision = connection.revision if connection.probed else None
+            except mcp_client.SignInNeeded as error:
+                from ..mcp.sign_in import header_words, signable
+                if signable(made):
+                    raise JobFailed(str(error), {'code': 'signIn'}) from None
+                raise JobFailed(header_words(made['name']), {'code': 'header'}) from None
             finally:
                 if handler:
                     job.cancel.disconnect(handler)
@@ -902,7 +909,10 @@ class ServerCalls(own.Part):
         try:
             begun = sign_ins.start(row)
         except SignInFailed as failed:
-            raise SignInRefusedError(str(failed), {'id': server_id, 'code': failed.code}) from None
+            data = {'id': server_id, 'code': failed.code}
+            if failed.other is not None:
+                data['server'] = failed.other
+            raise SignInRefusedError(str(failed), data) from None
         return self._out({'site': begun.site, 'opens': begun.address})
 
     def give_up_sign_in(self, params: Any) -> dict:

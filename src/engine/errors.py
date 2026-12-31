@@ -247,7 +247,8 @@ class SkillRefusedError(EngineError):
 
 class SignInRefusedError(EngineError):
     """Tureen: a sign-in to an outside MCP server not begun, or not undone (step 16, WP-358): the message says why, for a
-    person; `data` names the server and `code` is `mcp.oauth_http.SignInFailed`'s."""
+    person; `data` names the server and `code` is `mcp.oauth_http.SignInFailed`'s; with `busy`, `server` is the name of the
+    server whose sign-in is under way."""
     code, name = -32078, 'SignInRefusedError'
 
 

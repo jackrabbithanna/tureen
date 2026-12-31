@@ -369,6 +369,21 @@ class OutsideTools:
     def attach(self, servers: client.Servers):
         """The daemon's connections, which calls are made over (none before: a call then fails, saying why)."""
         self.servers = servers
+        if servers is not None:
+            servers.signed_in = self.signed_in
+
+    def signed_in(self, server_id: str):
+        """Somebody signed in to the server: its tools are read once, as a run's start reads them, so that the new ones
+        wait to be accepted where the window that asked is gone too. One switched off is not started; one that cannot be
+        read says so by its state."""
+        try:
+            row = self.store.get(server_id)
+            if row is not None and row['is_enabled']:
+                self.tools(row)
+        except client.ClientError as error:
+            log.info('The tools of the MCP server %s were not read after its sign-in: %s', server_id, error)
+        except Exception:
+            log.exception('The tools of the MCP server %s could not be read after its sign-in', server_id)
 
     def close(self):
         """Stop looking for idle connections: as the engine stops, before the daemon ends its servers."""

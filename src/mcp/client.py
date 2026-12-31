@@ -1576,7 +1576,7 @@ class Servers:
 
     `sign_ins` is the sign-ins to servers over HTTP (`sign_in.SignIns`, WP-357), made when first needed: the row's part of
     one is kept through `signed`, and `sign_in` gives it other options than its own (a test's, the conformance
-    program's).
+    program's). `signed_in(id)`, where it is set (`tools.mcp`), is called after a sign-in that ended well.
 
     In the Flatpak (CF4) no server is started over stdio, by any of these: `stdio` False refuses one in words, True
     allows one, and None, the default, asks `flatpak.in_flatpak` at each start."""
@@ -1590,6 +1590,7 @@ class Servers:
         self.stdio = stdio
         self.start_seconds = start_seconds
         self.moved = moved
+        self.signed_in: Optional[Callable[[str], None]] = None
         self.options = options
         self._lock = threading.Lock()
         self._live: dict = {}  # id -> Connection, a starting one included
@@ -1606,8 +1607,12 @@ class Servers:
             if self._sign_ins is None:
                 self._sign_ins = SignIns(self.secrets, keep=self._signed, moved=self._told,
                                          end=lambda server_id: self.end(server_id, wait=False, tell=False),
-                                         asks=self._ask, **self._sign_in_options)
+                                         asks=self._ask, made=self._made_sign_in, **self._sign_in_options)
             return self._sign_ins
+
+    def _made_sign_in(self, server_id: str):
+        if self.signed_in is not None:
+            self.signed_in(server_id)
 
     def _ask(self, server: dict, seconds: float, stop):
         """Connect to a server nobody signed in to and read its tools, so that its refusal says how to sign in to it.

@@ -11684,8 +11684,8 @@ msgid "Servers exported, their secret values left out."
 msgstr "Server exportiert, ohne ihre geheimen Werte."
 
 #: src/widgets/mcp_servers.py
-msgid "Each server arrives off, with no tool accepted: test it, then save it, to accept its tools."
-msgstr "Jeder Server kommt ausgeschaltet an, ohne angenommene Werkzeuge: Testen Sie ihn und speichern Sie ihn dann, um seine Werkzeuge anzunehmen."
+msgid "Each server arrives off, with no tool accepted: open it, then test or connect to it, to accept its tools."
+msgstr "Jeder Server kommt ausgeschaltet an, ohne angenommene Werkzeuge: Öffnen Sie ihn und testen oder verbinden Sie ihn dann, um seine Werkzeuge anzunehmen."
 
 #: src/widgets/mcp_servers.py
 #, python-brace-format
@@ -11882,6 +11882,79 @@ msgstr "Der Server ist gestartet und bietet keine Werkzeuge an."
 #: src/widgets/mcp_servers.py
 msgid "The test was cancelled, and the server ended."
 msgstr "Der Test wurde abgebrochen und der Server beendet."
+
+#: src/widgets/mcp_servers.py
+msgid "Connect"
+msgstr "Verbinden"
+
+#: src/widgets/mcp_servers.py
+msgid "Connects to the server as the form has it and lists its tools. A server that asks you to sign in is saved first."
+msgstr "Verbindet sich mit dem Server, wie er im Formular steht, und listet seine Werkzeuge auf. Ein Server, der eine Anmeldung verlangt, wird zuerst gespeichert."
+
+#: src/widgets/mcp_servers.py
+msgid "Accept Tools"
+msgstr "Werkzeuge annehmen"
+
+#: src/widgets/mcp_servers.py
+msgid "Connecting…"
+msgstr "Verbindung wird hergestellt…"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "{server} asks you to sign in"
+msgstr "{server} verlangt, dass Sie sich anmelden"
+
+#: src/widgets/mcp_servers.py
+msgid "Finish in your browser"
+msgstr "Schließen Sie die Anmeldung in Ihrem Browser ab"
+
+#: src/widgets/mcp_servers.py
+msgid "Signed in. Reading its tools…"
+msgstr "Angemeldet. Seine Werkzeuge werden gelesen…"
+
+#: src/widgets/mcp_servers.py
+msgid "Connecting was cancelled."
+msgstr "Das Verbinden wurde abgebrochen."
+
+#: src/widgets/mcp_servers.py
+msgid "Saved."
+msgstr "Gespeichert."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "A sign-in to {server} is under way: finish it in the browser, or give it up."
+msgstr "Eine Anmeldung bei {server} läuft bereits: Schließen Sie sie im Browser ab oder brechen Sie sie ab."
+
+#: src/widgets/mcp_servers.py
+msgid "Your sign-in to it is forgotten too."
+msgstr "Auch Ihre Anmeldung bei ihm wird vergessen."
+
+#: src/widgets/mcp_servers.py
+msgid "The server was not saved."
+msgstr "Der Server wurde nicht gespeichert."
+
+#: src/widgets/mcp_servers.py
+msgid "Saved. Connect to sign in, if it asks, and to choose its tools."
+msgstr "Gespeichert. Verbinden Sie sich, um sich anzumelden, falls er es verlangt, und um seine Werkzeuge auszuwählen."
+
+#: src/widgets/mcp_servers.py
+msgid "The other sign-in has ended. You can connect now."
+msgstr "Die andere Anmeldung ist beendet. Sie können sich jetzt verbinden."
+
+#: src/widgets/mcp_servers.py
+msgid "The server was saved."
+msgstr "Der Server wurde gespeichert."
+
+#: src/widgets/mcp_servers.py
+msgid "No tool is accepted yet: connect to the server to accept its tools."
+msgstr "Noch kein Werkzeug ist angenommen: Verbinden Sie sich mit dem Server, um seine Werkzeuge anzunehmen."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "{count} tool found"
+msgid_plural "{count} tools found"
+msgstr[0] "{count} Werkzeug gefunden"
+msgstr[1] "{count} Werkzeuge gefunden"
 
 #: src/widgets/mcp_servers.py
 #, python-brace-format

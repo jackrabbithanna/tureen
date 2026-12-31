@@ -11409,8 +11409,8 @@ msgid "Servers exported, their secret values left out."
 msgstr "서버를 내보냈습니다. 비밀 값은 제외했습니다."
 
 #: src/widgets/mcp_servers.py
-msgid "Each server arrives off, with no tool accepted: test it, then save it, to accept its tools."
-msgstr "각 서버는 꺼진 상태로, 승인된 도구 없이 추가됩니다: 테스트한 다음 저장하면 도구가 승인됩니다."
+msgid "Each server arrives off, with no tool accepted: open it, then test or connect to it, to accept its tools."
+msgstr "각 서버는 꺼진 상태로, 승인된 도구 없이 추가됩니다: 서버를 연 다음 테스트하거나 연결하여 도구를 승인하세요."
 
 #: src/widgets/mcp_servers.py
 #, python-brace-format
@@ -11607,6 +11607,78 @@ msgstr "서버가 시작되었지만 도구를 제공하지 않습니다."
 #: src/widgets/mcp_servers.py
 msgid "The test was cancelled, and the server ended."
 msgstr "테스트가 취소되었고 서버가 종료되었습니다."
+
+#: src/widgets/mcp_servers.py
+msgid "Connect"
+msgstr "연결"
+
+#: src/widgets/mcp_servers.py
+msgid "Connects to the server as the form has it and lists its tools. A server that asks you to sign in is saved first."
+msgstr "양식에 있는 대로 서버에 연결하고 도구를 나열합니다. 로그인을 요청하는 서버는 먼저 저장됩니다."
+
+#: src/widgets/mcp_servers.py
+msgid "Accept Tools"
+msgstr "도구 승인"
+
+#: src/widgets/mcp_servers.py
+msgid "Connecting…"
+msgstr "연결 중…"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "{server} asks you to sign in"
+msgstr "{server}이(가) 로그인을 요청합니다"
+
+#: src/widgets/mcp_servers.py
+msgid "Finish in your browser"
+msgstr "브라우저에서 마치세요"
+
+#: src/widgets/mcp_servers.py
+msgid "Signed in. Reading its tools…"
+msgstr "로그인했습니다. 도구를 읽는 중…"
+
+#: src/widgets/mcp_servers.py
+msgid "Connecting was cancelled."
+msgstr "연결이 취소되었습니다."
+
+#: src/widgets/mcp_servers.py
+msgid "Saved."
+msgstr "저장했습니다."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "A sign-in to {server} is under way: finish it in the browser, or give it up."
+msgstr "{server}에 대한 로그인이 진행 중입니다: 브라우저에서 마치거나 그만두세요."
+
+#: src/widgets/mcp_servers.py
+msgid "Your sign-in to it is forgotten too."
+msgstr "이 서버에 대한 로그인도 잊힙니다."
+
+#: src/widgets/mcp_servers.py
+msgid "The server was not saved."
+msgstr "서버가 저장되지 않았습니다."
+
+#: src/widgets/mcp_servers.py
+msgid "Saved. Connect to sign in, if it asks, and to choose its tools."
+msgstr "저장했습니다. 요청하는 경우 로그인하고 도구를 선택하려면 연결하세요."
+
+#: src/widgets/mcp_servers.py
+msgid "The other sign-in has ended. You can connect now."
+msgstr "다른 로그인이 끝났습니다. 이제 연결할 수 있습니다."
+
+#: src/widgets/mcp_servers.py
+msgid "The server was saved."
+msgstr "서버를 저장했습니다."
+
+#: src/widgets/mcp_servers.py
+msgid "No tool is accepted yet: connect to the server to accept its tools."
+msgstr "아직 승인된 도구가 없습니다. 도구를 승인하려면 서버에 연결하세요."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "{count} tool found"
+msgid_plural "{count} tools found"
+msgstr[0] "도구 {count}개를 찾음"
 
 #: src/widgets/mcp_servers.py
 #, python-brace-format

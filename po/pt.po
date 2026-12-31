@@ -11642,8 +11642,8 @@ msgid "Servers exported, their secret values left out."
 msgstr "Servidores exportados, sem os seus valores secretos."
 
 #: src/widgets/mcp_servers.py
-msgid "Each server arrives off, with no tool accepted: test it, then save it, to accept its tools."
-msgstr "Cada servidor chega desativado, sem ferramentas aceites: teste-o e depois guarde-o para aceitar as suas ferramentas."
+msgid "Each server arrives off, with no tool accepted: open it, then test or connect to it, to accept its tools."
+msgstr "Cada servidor chega desativado, sem ferramentas aceites: abra-o e depois teste-o ou ligue-se a ele para aceitar as suas ferramentas."
 
 #: src/widgets/mcp_servers.py
 #, python-brace-format
@@ -11840,6 +11840,79 @@ msgstr "O servidor iniciou e não oferece ferramentas."
 #: src/widgets/mcp_servers.py
 msgid "The test was cancelled, and the server ended."
 msgstr "O teste foi cancelado e o servidor terminado."
+
+#: src/widgets/mcp_servers.py
+msgid "Connect"
+msgstr "Ligar"
+
+#: src/widgets/mcp_servers.py
+msgid "Connects to the server as the form has it and lists its tools. A server that asks you to sign in is saved first."
+msgstr "Liga-se ao servidor tal como está no formulário e lista as suas ferramentas. Um servidor que lhe pede que inicie sessão é guardado primeiro."
+
+#: src/widgets/mcp_servers.py
+msgid "Accept Tools"
+msgstr "Aceitar ferramentas"
+
+#: src/widgets/mcp_servers.py
+msgid "Connecting…"
+msgstr "A ligar…"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "{server} asks you to sign in"
+msgstr "{server} pede-lhe que inicie sessão"
+
+#: src/widgets/mcp_servers.py
+msgid "Finish in your browser"
+msgstr "Termine no navegador"
+
+#: src/widgets/mcp_servers.py
+msgid "Signed in. Reading its tools…"
+msgstr "Sessão iniciada. A ler as suas ferramentas…"
+
+#: src/widgets/mcp_servers.py
+msgid "Connecting was cancelled."
+msgstr "A ligação foi cancelada."
+
+#: src/widgets/mcp_servers.py
+msgid "Saved."
+msgstr "Guardado."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "A sign-in to {server} is under way: finish it in the browser, or give it up."
+msgstr "Está em curso um início de sessão em {server}: termine-o no navegador ou abandone-o."
+
+#: src/widgets/mcp_servers.py
+msgid "Your sign-in to it is forgotten too."
+msgstr "O seu início de sessão nele também é esquecido."
+
+#: src/widgets/mcp_servers.py
+msgid "The server was not saved."
+msgstr "O servidor não foi guardado."
+
+#: src/widgets/mcp_servers.py
+msgid "Saved. Connect to sign in, if it asks, and to choose its tools."
+msgstr "Guardado. Ligue-se para iniciar sessão, se ele o pedir, e para escolher as suas ferramentas."
+
+#: src/widgets/mcp_servers.py
+msgid "The other sign-in has ended. You can connect now."
+msgstr "O outro início de sessão terminou. Já se pode ligar."
+
+#: src/widgets/mcp_servers.py
+msgid "The server was saved."
+msgstr "O servidor foi guardado."
+
+#: src/widgets/mcp_servers.py
+msgid "No tool is accepted yet: connect to the server to accept its tools."
+msgstr "Ainda nenhuma ferramenta foi aceite: ligue-se ao servidor para aceitar as suas ferramentas."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "{count} tool found"
+msgid_plural "{count} tools found"
+msgstr[0] "{count} ferramenta encontrada"
+msgstr[1] "{count} ferramentas encontradas"
 
 #: src/widgets/mcp_servers.py
 #, python-brace-format

@@ -5,7 +5,8 @@ before they end, and given to no server but their own. `SignIns` is the daemon's
 **One sign-in** (`SignIns.start`, for whatever stands for a person: nothing else calls it) finds the sign-in server,
 says who Tureen is there, opens the listener the browser is sent back to, and gives a `SignIn`: the address to open, the
 site's name, `wait` and `give_up`. A thread of its own waits for the answer (`WAIT_SECONDS`), exchanges it, keeps the
-tokens and ends the server's connection, so that the next call connects signed in. One at a time in a daemon.
+tokens and ends the server's connection, so that the next call connects signed in. Then, the sign-in over, it has the
+server's tools read once (`made`), whether or not a window still waits for them. One at a time in a daemon.
 
 **What is kept where.** In the keyring, under the server's id and the part `PART`: `TOKENS` (the access and the refresh
 token, when the first ends, the scopes granted and asked for, the sign-in server they are from with its token and
@@ -61,6 +62,11 @@ ABSENT = 'absent'
 def sets_authorization(server: dict) -> bool:
     """Whether a server's row sets `Authorization` itself: it is then never signed in to."""
     return any(name.lower() == 'authorization' for name in server.get('headers') or {})
+
+
+def header_words(name: str) -> str:
+    """Why a server that is given an `Authorization` header is not signed in to."""
+    return _('The server {name} is given an Authorization header: remove that header first, then sign in.').format(name=name)
 
 
 def signable(server: dict) -> bool:
@@ -235,13 +241,16 @@ class SignIn:
 class SignIns:
     """The daemon's sign-ins (see the module). `secrets` is the keyring's store; `keep(id, address, state)` keeps what
     a row keeps of one; `moved(id)` is told each change; `end(id)` ends the server's connection; `asks(server, seconds, stop)`
-    connects to a server not asked yet, so that it says how to sign in to it."""
+    connects to a server not asked yet, so that it says how to sign in to it; `made(id)` is told a sign-in that ended well,
+    on that sign-in's own thread, once another may begin."""
 
     def __init__(self, secrets, keep: Optional[Callable[[str, str, dict], None]] = None,
                  moved: Optional[Callable[[str], None]] = None, end: Optional[Callable[[str], Any]] = None,
                  asks: Optional[Callable[[dict, float, Stop], None]] = None, client_id: str = oauth.CLIENT_ID,
-                 ports: tuple = oauth.PORTS, wait_seconds: float = WAIT_SECONDS):
+                 ports: tuple = oauth.PORTS, wait_seconds: float = WAIT_SECONDS,
+                 made: Optional[Callable[[str], None]] = None):
         self.secrets, self.keep, self.moved, self.end, self.asks = secrets, keep, moved, end, asks
+        self.made = made
         self.client_id, self.ports, self.wait_seconds = client_id, ports, wait_seconds
         self._lock = threading.Lock()
         self._entries: dict = {}  # server id -> _Entry
@@ -517,8 +526,10 @@ class SignIns:
         with self._lock:
             self._stop.check()
             if self._current is not None:
-                raise SignInFailed(_('Another sign-in is under way: finish it in the browser, or give it up.'),
-                                   SignInFailed.BUSY)
+                busy = SignInFailed(_('Another sign-in is under way: finish it in the browser, or give it up.'),
+                                    SignInFailed.BUSY)
+                busy.other = self._current.name
+                raise busy
             self._current = attempt
         listener: Optional[Listener] = None
         entry: Optional[_Entry] = None
@@ -570,8 +581,7 @@ class SignIns:
         if server.get('transport', 'http') != 'http':
             raise SignInFailed(_('Only a server reached over HTTP can be signed in to.'), SignInFailed.HTTP_ONLY)
         if sets_authorization(server):
-            raise SignInFailed(_('The server {name} is given an Authorization header: remove that header first, then '
-                                 'sign in.').format(name=server['name']), SignInFailed.HEADER)
+            raise SignInFailed(header_words(server['name']), SignInFailed.HEADER)
         try:  # whether the keyring keeps what it is given, asked before anybody signs in
             self._save(server['id'], CHECK, {})
             self.secrets.clear_server_secrets(server['id'], PART, CHECK)
@@ -676,6 +686,8 @@ class SignIns:
             self._over(attempt)
             if self.moved is not None:
                 self.moved(entry.id)
+        if kept and self.made is not None:
+            self.made(entry.id)
 
     def _keep_tokens(self, entry: _Entry, attempt: SignIn, work: '_Work', tokens: oauth.Tokens):
         assert work.asked is not None

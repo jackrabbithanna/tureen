@@ -11664,8 +11664,8 @@ msgid "Servers exported, their secret values left out."
 msgstr "Сервери експортовано без їхніх секретних значень."
 
 #: src/widgets/mcp_servers.py
-msgid "Each server arrives off, with no tool accepted: test it, then save it, to accept its tools."
-msgstr "Кожен сервер надходить вимкненим, без прийнятих інструментів: перевірте його, потім збережіть, щоб прийняти його інструменти."
+msgid "Each server arrives off, with no tool accepted: open it, then test or connect to it, to accept its tools."
+msgstr "Кожен сервер надходить вимкненим, без прийнятих інструментів: відкрийте його, потім перевірте або під’єднайтеся до нього, щоб прийняти його інструменти."
 
 #: src/widgets/mcp_servers.py
 #, python-brace-format
@@ -11862,6 +11862,80 @@ msgstr "Сервер запустився і не пропонує інстру�
 #: src/widgets/mcp_servers.py
 msgid "The test was cancelled, and the server ended."
 msgstr "Перевірку скасовано, а сервер завершено."
+
+#: src/widgets/mcp_servers.py
+msgid "Connect"
+msgstr "Під’єднатися"
+
+#: src/widgets/mcp_servers.py
+msgid "Connects to the server as the form has it and lists its tools. A server that asks you to sign in is saved first."
+msgstr "Під’єднується до сервера так, як його вказано у формі, і показує його інструменти. Сервер, який просить вас увійти, спершу зберігається."
+
+#: src/widgets/mcp_servers.py
+msgid "Accept Tools"
+msgstr "Прийняти інструменти"
+
+#: src/widgets/mcp_servers.py
+msgid "Connecting…"
+msgstr "Під’єднання…"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "{server} asks you to sign in"
+msgstr "{server} просить вас увійти"
+
+#: src/widgets/mcp_servers.py
+msgid "Finish in your browser"
+msgstr "Завершіть у браузері"
+
+#: src/widgets/mcp_servers.py
+msgid "Signed in. Reading its tools…"
+msgstr "Вхід виконано. Читання його інструментів…"
+
+#: src/widgets/mcp_servers.py
+msgid "Connecting was cancelled."
+msgstr "Під’єднання скасовано."
+
+#: src/widgets/mcp_servers.py
+msgid "Saved."
+msgstr "Збережено."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "A sign-in to {server} is under way: finish it in the browser, or give it up."
+msgstr "Триває вхід до {server}: завершіть його в браузері або скасуйте."
+
+#: src/widgets/mcp_servers.py
+msgid "Your sign-in to it is forgotten too."
+msgstr "Ваш вхід до нього також буде забуто."
+
+#: src/widgets/mcp_servers.py
+msgid "The server was not saved."
+msgstr "Сервер не збережено."
+
+#: src/widgets/mcp_servers.py
+msgid "Saved. Connect to sign in, if it asks, and to choose its tools."
+msgstr "Збережено. Під’єднайтеся, щоб увійти, якщо він попросить, і вибрати його інструменти."
+
+#: src/widgets/mcp_servers.py
+msgid "The other sign-in has ended. You can connect now."
+msgstr "Інший вхід завершився. Тепер ви можете під’єднатися."
+
+#: src/widgets/mcp_servers.py
+msgid "The server was saved."
+msgstr "Сервер збережено."
+
+#: src/widgets/mcp_servers.py
+msgid "No tool is accepted yet: connect to the server to accept its tools."
+msgstr "Ще жоден інструмент не прийнято: під’єднайтеся до сервера, щоб прийняти його інструменти."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "{count} tool found"
+msgid_plural "{count} tools found"
+msgstr[0] "Знайдено {count} інструмент"
+msgstr[1] "Знайдено {count} інструменти"
+msgstr[2] "Знайдено {count} інструментів"
 
 #: src/widgets/mcp_servers.py
 #, python-brace-format

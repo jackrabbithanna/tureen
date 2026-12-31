@@ -11599,8 +11599,8 @@ msgid "Servers exported, their secret values left out."
 msgstr "Sunucular dışa aktarıldı, gizli değerleri hariç."
 
 #: src/widgets/mcp_servers.py
-msgid "Each server arrives off, with no tool accepted: test it, then save it, to accept its tools."
-msgstr "Her sunucu kapalı ve kabul edilmiş araç olmadan gelir: araçlarını kabul etmek için test edin, sonra kaydedin."
+msgid "Each server arrives off, with no tool accepted: open it, then test or connect to it, to accept its tools."
+msgstr "Her sunucu kapalı ve kabul edilmiş araç olmadan gelir: araçlarını kabul etmek için sunucuyu açın, sonra test edin veya bağlanın."
 
 #: src/widgets/mcp_servers.py
 #, python-brace-format
@@ -11797,6 +11797,79 @@ msgstr "Sunucu başladı ve hiç araç sunmuyor."
 #: src/widgets/mcp_servers.py
 msgid "The test was cancelled, and the server ended."
 msgstr "Test iptal edildi ve sunucu sonlandırıldı."
+
+#: src/widgets/mcp_servers.py
+msgid "Connect"
+msgstr "Bağlan"
+
+#: src/widgets/mcp_servers.py
+msgid "Connects to the server as the form has it and lists its tools. A server that asks you to sign in is saved first."
+msgstr "Sunucuya formdaki haliyle bağlanır ve araçlarını listeler. Oturum açmanızı isteyen bir sunucu önce kaydedilir."
+
+#: src/widgets/mcp_servers.py
+msgid "Accept Tools"
+msgstr "Araçları Kabul Et"
+
+#: src/widgets/mcp_servers.py
+msgid "Connecting…"
+msgstr "Bağlanılıyor…"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "{server} asks you to sign in"
+msgstr "{server} oturum açmanızı istiyor"
+
+#: src/widgets/mcp_servers.py
+msgid "Finish in your browser"
+msgstr "Tarayıcınızda tamamlayın"
+
+#: src/widgets/mcp_servers.py
+msgid "Signed in. Reading its tools…"
+msgstr "Oturum açıldı. Araçları okunuyor…"
+
+#: src/widgets/mcp_servers.py
+msgid "Connecting was cancelled."
+msgstr "Bağlanma iptal edildi."
+
+#: src/widgets/mcp_servers.py
+msgid "Saved."
+msgstr "Kaydedildi."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "A sign-in to {server} is under way: finish it in the browser, or give it up."
+msgstr "{server} için bir oturum açma sürüyor: onu tarayıcıda tamamlayın veya vazgeçin."
+
+#: src/widgets/mcp_servers.py
+msgid "Your sign-in to it is forgotten too."
+msgstr "Bu sunucudaki oturumunuz da unutulur."
+
+#: src/widgets/mcp_servers.py
+msgid "The server was not saved."
+msgstr "Sunucu kaydedilmedi."
+
+#: src/widgets/mcp_servers.py
+msgid "Saved. Connect to sign in, if it asks, and to choose its tools."
+msgstr "Kaydedildi. İsterse oturum açmak ve araçlarını seçmek için bağlanın."
+
+#: src/widgets/mcp_servers.py
+msgid "The other sign-in has ended. You can connect now."
+msgstr "Diğer oturum açma sona erdi. Şimdi bağlanabilirsiniz."
+
+#: src/widgets/mcp_servers.py
+msgid "The server was saved."
+msgstr "Sunucu kaydedildi."
+
+#: src/widgets/mcp_servers.py
+msgid "No tool is accepted yet: connect to the server to accept its tools."
+msgstr "Henüz kabul edilmiş araç yok: araçlarını kabul etmek için sunucuya bağlanın."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "{count} tool found"
+msgid_plural "{count} tools found"
+msgstr[0] "{count} araç bulundu"
+msgstr[1] "{count} araç bulundu"
 
 #: src/widgets/mcp_servers.py
 #, python-brace-format

@@ -49,6 +49,7 @@ class SignInFailed(ClientError):
     def __init__(self, message: str, code: str):
         super().__init__(message)
         self.code = code
+        self.other: Optional[str] = None  # with `BUSY`, the name of the server whose sign-in is under way
 
 
 class Unreached(SignInFailed):

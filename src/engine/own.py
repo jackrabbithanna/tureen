@@ -1077,7 +1077,9 @@ DEFS.update({
     'servers/update#result': _object({'server': _ref('Server'), 'reset': FLAG}),
     'servers/remove#params': _object({'id': ID}),
     'servers/remove#result': _object({'removed': FLAG}),
-    # A test: the server as given (with `id`, a secret kept is that server's), as a job whose result is `tools`.
+    # A test: the server as given (with `id`, a secret kept is that server's), as a job whose result is `tools`; failed for
+    # want of a sign-in, its `errorData` is `{code}`: `signIn`, or `header` (given an `Authorization` header, it is never
+    # signed in to).
     'servers/test#params': _object({'transport': {'enum': list(SERVER_TRANSPORTS)}},
                                    {'id': ID, **{name: value for name, value in SERVER_GIVEN.items()
                                                  if name != 'transport'}}),

@@ -34,15 +34,28 @@ On the **MCP Servers** page, **Add Server** opens a form:
 
 An environment value or a header can be marked **Secret**: see [Secrets](#secrets). An environment value that changes which program runs or how it loads, such as `LD_PRELOAD`, `PYTHONPATH` or `NODE_OPTIONS`, is refused when the server is saved. `PATH` is allowed.
 
-**Test** starts the server as the form has it, without saving it, lists the tools it offers, and ends it. It runs as a task with **Cancel**. When it fails, it says why: the command was not found (with the `PATH` that was searched), the server ended before it finished starting, the address did not answer, the token was refused, and so on.
+The form then has one of two buttons: **Test** for a program on this computer, and **Connect** for an address.
 
-**Save** keeps the server. **Saving after a test accepts the tools the test found** (see [New and changed tools](#new-and-changed-tools)). A server saved without a test has no tool accepted yet, and its row says so: **No tool is accepted yet: test the server, then save it, to accept its tools.** Test it and save it again to accept them.
+**Test** starts the program as the form has it, without saving it, lists the tools it offers, and ends it. It runs as a task with **Cancel**. When it fails, it says why: the command was not found (with the `PATH` that was searched), the server ended before it finished starting, and so on.
+
+**Connect** takes you from the address to the accepted tools without leaving the page, and one row says where it stands:
+
+1. **Connecting…** Tureen looks at the name first, then tries the server. When that fails, the row says why: the address did not answer, the token was refused, and so on.
+2. **… asks you to sign in**, for a server that does. Tureen saves the server and says which site your browser will open; **Open Browser** opens it (see [Signing in to a server](#signing-in-to-a-server)). Once you are signed in, Tureen reads the server's tools by itself.
+3. **Tools found**, with their number and the list. **Accept Tools** accepts them, saves the server and closes the page.
+
+If you give the sign-in up, or it fails, the row says so. The server stays saved, signed out, and what you typed stays: press **Connect** again, or **Remove Server**. If you leave the page while your browser is open, the sign-in goes on, and the server's row in the list then says **Tools to look at:** with their number.
+
+**Save** keeps the server. **Saving after a test, or after Connect found tools, accepts those tools** (see [New and changed tools](#new-and-changed-tools)). Otherwise no tool is accepted yet, and the server's row says so:
+
+- **A program:** **No tool is accepted yet: test the server, then save it, to accept its tools.**
+- **An address:** **No tool is accepted yet: connect to the server to accept its tools.** Saving a new one leaves its page open, so that you can connect at once: **Saved. Connect to sign in, if it asks, and to choose its tools.**
 
 Each server's row on the page says how it is: **Off**, **Not started**, **Starting…**, **Connected**, **Asks you to sign in** or **Failed:** with why; and **Tools to look at:** with a count when some wait for you. Its switch turns the server off or on; its log button shows its log (see [The log](#the-log)). The row opens the server's settings, with its tools listed below them, and **Remove Server**, which removes its rules, its tools and its secret values with it.
 
 ### Changing a server
 
-A server's name, trust level, folder, environment, headers, time limits and switches can be changed at any time. **Changing its command, arguments or address makes it another program.** Before such a change is saved, Tureen asks, **Remove Its Rules and Tools?**: the rules made for it, the tools accepted of it and each tool's own switch and trust level are removed when it is saved, and its tools must be tested and accepted again.
+A server's name, trust level, folder, environment, headers, time limits and switches can be changed at any time. **Changing its command, arguments or address makes it another program.** Before such a change is saved, Tureen asks, **Remove Its Rules and Tools?**: the rules made for it, the tools accepted of it and each tool's own switch and trust level are removed when it is saved, and its tools must be found and accepted again. If you are signed in to the server, the question says that the sign-in is forgotten too. **Connect** asks the same before it saves another address.
 
 A server that is switched off, removed, or changed in how it is reached (a secret value included) is ended at once, and a call waiting on it fails, saying so.
 
@@ -50,7 +63,7 @@ A server that is switched off, removed, or changed in how it is reached (a secre
 
 **Import Servers** reads a file in the forms other programs write: the `mcpServers` of Claude Desktop and Claude Code, the `servers` of VS Code's `mcp.json` or settings, and goose's `extensions` (its YAML). It shows what the file holds before anything is kept:
 
-- **Each server arrives off, with no tool accepted.** Test it, then save it, to accept its tools.
+- **Each server arrives off, with no tool accepted.** Open it, then test or connect to it, to accept its tools.
 - **A name that is taken**, or that Tureen cannot use, is offered another, which you can change.
 - **A value that looks like a secret** (a header named `Authorization`, or an environment value whose name ends in `KEY`, `TOKEN` or `SECRET`) is offered as secret: **Looks like a secret: kept in the keyring and never shown again. Off, it is kept as plain text.**
 - **A variable the other program fills in**, such as VS Code's `${input:…}` or Claude Code's `${VAR}`, is not filled: an environment value or a header that holds one is left out, and one in a command, an argument, a folder or an address is kept as written. Each is said.
@@ -108,7 +121,7 @@ arrives off, its `Authorization` header offered as secret. Kept as secret, it is
 
 Some servers over HTTP, many hosted ones among them, ask you to sign in, in your browser, instead of taking a token in a header (MCP's authorization, which is OAuth). Tureen learns that a server does when it first connects to it: the server's row on the **MCP Servers** page then says **Asks you to sign in**.
 
-**Save the server first, then open it from the list.** Below its headers, a row says how your sign-in is:
+**Connect signs you in as you add the server** (see [Adding a server](#adding-a-server)). For later, a saved server's page has a row below its headers that says how your sign-in is:
 
 | The row says | What it means | Its button |
 | --- | --- | --- |
@@ -118,16 +131,18 @@ Some servers over HTTP, many hosted ones among them, ask you to sign in, in your
 | **Signed in** | You are signed in, at the site named | **Sign Out** |
 | **Sign in again** | Your sign-in has ended, the server now signs in at another site, or it asks for more rights than you gave | **Sign In…** |
 
-**Only you start a sign-in,** with that button. No run, command, test of a server or opening of the page starts one, and no command signs in or out.
+**Only you start a sign-in,** with **Connect** or **Sign In…**. No run, command, test of a server or opening of the page starts one, and no command signs in or out.
 
-### What Sign In… does
+### What a sign-in does
+
+**Connect** and **Sign In…** sign you in the same way:
 
 1. **Tureen finds where to sign in,** by asking the server and the sign-in site it names. This takes up to 30 seconds, and **Cancel** ends it. Nothing in what is sent names you.
-2. **It says which site your browser will open,** and, where that site signs in for another, which one. **Cancel** gives the sign-in up.
+2. **It says which site your browser will open,** and, where that site signs in for another, which one. After **Connect**, it also says that the server was saved. **Cancel** gives the sign-in up.
 3. **Open Browser** opens it, and you sign in there as that site asks. Tureen sees nothing of what you type. Where the browser cannot be opened, Tureen shows the address with **Copy Address**, to open yourself. It is for you alone.
-4. **Your browser comes back to Tureen,** at an address on this computer, with a page that says whether it worked. The server is then signed in to, and its next call uses it.
+4. **Your browser comes back to Tureen,** at an address on this computer, with a page that says whether it worked. The server is then signed in to, and its next call uses it. Tureen reads the server's tools once, unless the server is switched off, so that new ones wait for you to accept them.
 
-One sign-in is made at a time. It waits 10 minutes for you to finish in the browser, whether or not Tureen's window stays open, and is then given up. Where one fails, the row says why.
+One sign-in is made at a time. It waits 10 minutes for you to finish in the browser, whether or not Tureen's window stays open, and is then given up. While one is under way for another server, **Connect** says which server it is for, and can be pressed again once it has ended. Where one fails, the row says why.
 
 **The way back is one of three ports of this computer:** 21837, 21838 or 21839, the first that is free, on `127.0.0.1`, open only while a sign-in waits. When other programs hold all three, no sign-in can begin, and Tureen says so: close one of those programs and try again.
 
@@ -150,8 +165,8 @@ One sign-in is made at a time. It waits 10 minutes for you to finish in the brow
 A few sign-in sites take only programs they know, and a sign-in to such a server fails, saying to enter a client id. To give it one:
 
 1. Register a program at that site, in its settings for developers, under any name. Give it these three addresses to come back to: `http://127.0.0.1:21837/callback`, `http://127.0.0.1:21838/callback` and `http://127.0.0.1:21839/callback`.
-2. Under the server's **Sign-in client**, enter the **Client ID** the site gave you, and the **Client Secret** if it gave one, and save. The secret is kept in the keyring and never shown again. Left empty, the one kept stays, unless the id is changed.
-3. **Sign In…** again.
+2. Under the server's **Sign-in client**, enter the **Client ID** the site gave you, and the **Client Secret** if it gave one. The secret is kept in the keyring and never shown again. Left empty, the one kept stays, unless the id is changed.
+3. **Connect** again, which saves the id and goes on with the sign-in.
 
 ### A server signed out, in a run
 
@@ -159,13 +174,13 @@ A run that chose the tools of a server you are not signed in to meets it as a se
 
 ### A server with a token of its own
 
-A server that you give an `Authorization` header is never signed in to: that header is sent as it is, and the page says **A server given an Authorization header is not signed in to.** To sign in instead, remove the header and save.
+A server that you give an `Authorization` header is never signed in to: that header is sent as it is, and the page says **A server given an Authorization header is not signed in to.** Where the server asks for a sign-in all the same, **Connect** says so and opens no browser. To sign in instead, remove the header and connect.
 
 ## New and changed tools
 
 **A tool you have not looked at stays off.** A server's tools are offered to runs only once you have accepted them, and only as they were when you accepted them:
 
-- **Saving a server after a test** accepts every tool the test found.
+- **Accept Tools**, after **Connect**, accepts every tool that was found. So does **saving a server after a test**.
 - **A new tool**, one the server lists that you never accepted, is listed under the server marked **New: not yet accepted.**, and off.
 - **A changed tool**, whose description, input schema or read-only and other hints differ from what you accepted, is marked **Changed since it was accepted.**, and off. A changed description is shown beside the one you accepted, under **Accepted** and **Now**.
 - **Turning a tool's switch on accepts it** as it is now. **Accept All**, with the count of tools that wait, accepts every marked tool and leaves each switch as it was: a tool you switched off stays off.

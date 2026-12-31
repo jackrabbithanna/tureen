@@ -11685,8 +11685,8 @@ msgid "Servers exported, their secret values left out."
 msgstr "صُدّرت الخوادم، دون قيمها السرية."
 
 #: src/widgets/mcp_servers.py
-msgid "Each server arrives off, with no tool accepted: test it, then save it, to accept its tools."
-msgstr "يصل كل خادم معطلًا، دون أي أداة مقبولة: اختبره، ثم احفظه، لقبول أدواته."
+msgid "Each server arrives off, with no tool accepted: open it, then test or connect to it, to accept its tools."
+msgstr "يصل كل خادم معطلًا، دون أي أداة مقبولة: افتحه، ثم اختبره أو اتصل به، لقبول أدواته."
 
 #: src/widgets/mcp_servers.py
 #, python-brace-format
@@ -11883,6 +11883,83 @@ msgstr "بدأ الخادم ولا يقدم أي أدوات."
 #: src/widgets/mcp_servers.py
 msgid "The test was cancelled, and the server ended."
 msgstr "أُلغي الاختبار وأُنهي الخادم."
+
+#: src/widgets/mcp_servers.py
+msgid "Connect"
+msgstr "اتصال"
+
+#: src/widgets/mcp_servers.py
+msgid "Connects to the server as the form has it and lists its tools. A server that asks you to sign in is saved first."
+msgstr "يتصل بالخادم كما هو في النموذج ويسرد أدواته. الخادم الذي يطلب منك تسجيل الدخول يُحفظ أولًا."
+
+#: src/widgets/mcp_servers.py
+msgid "Accept Tools"
+msgstr "قبول الأدوات"
+
+#: src/widgets/mcp_servers.py
+msgid "Connecting…"
+msgstr "جارٍ الاتصال…"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "{server} asks you to sign in"
+msgstr "يطلب منك {server} تسجيل الدخول"
+
+#: src/widgets/mcp_servers.py
+msgid "Finish in your browser"
+msgstr "أكمل في متصفحك"
+
+#: src/widgets/mcp_servers.py
+msgid "Signed in. Reading its tools…"
+msgstr "تم تسجيل الدخول. جارٍ قراءة أدواته…"
+
+#: src/widgets/mcp_servers.py
+msgid "Connecting was cancelled."
+msgstr "أُلغي الاتصال."
+
+#: src/widgets/mcp_servers.py
+msgid "Saved."
+msgstr "تم الحفظ."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "A sign-in to {server} is under way: finish it in the browser, or give it up."
+msgstr "هناك تسجيل دخول إلى {server} قيد التنفيذ: أكمله في المتصفح أو ألغِه."
+
+#: src/widgets/mcp_servers.py
+msgid "Your sign-in to it is forgotten too."
+msgstr "ويُنسى تسجيل دخولك إليه أيضًا."
+
+#: src/widgets/mcp_servers.py
+msgid "The server was not saved."
+msgstr "لم يُحفظ الخادم."
+
+#: src/widgets/mcp_servers.py
+msgid "Saved. Connect to sign in, if it asks, and to choose its tools."
+msgstr "تم الحفظ. اتصل لتسجيل الدخول، إن طلب ذلك، ولاختيار أدواته."
+
+#: src/widgets/mcp_servers.py
+msgid "The other sign-in has ended. You can connect now."
+msgstr "انتهى تسجيل الدخول الآخر. يمكنك الاتصال الآن."
+
+#: src/widgets/mcp_servers.py
+msgid "The server was saved."
+msgstr "تم حفظ الخادم."
+
+#: src/widgets/mcp_servers.py
+msgid "No tool is accepted yet: connect to the server to accept its tools."
+msgstr "لم تُقبل أي أداة بعد: اتصل بالخادم لقبول أدواته."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "{count} tool found"
+msgid_plural "{count} tools found"
+msgstr[0] "لم يُعثر على أي أداة ({count})"
+msgstr[1] "عُثر على أداة واحدة ({count})"
+msgstr[2] "عُثر على أداتين ({count})"
+msgstr[3] "عُثر على {count} أدوات"
+msgstr[4] "عُثر على {count} أداة"
+msgstr[5] "عُثر على {count} أداة"
 
 #: src/widgets/mcp_servers.py
 #, python-brace-format

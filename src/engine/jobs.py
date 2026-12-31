@@ -4,8 +4,8 @@ memory only, until the engine stops, which cancels the jobs still working.
 
 `start_job(kind, title, work)` begins one: `work(job)` reports with `job.progress(done, total, status)`, watches
 `job.cancel` (a `Gio.Cancellable`, for the transport), and returns the job's `result`; what it raises fails the job
-with its message (and, for skills not brought in, the error's `data`, as `errorData`), and a cancel it ends on
-cancels it. Every listener of `listen_changes` is told
+with its message (and, for skills not brought in, the error's `data`, or what a `JobFailed` says, as `errorData`), and a
+cancel it ends on cancels it. Every listener of `listen_changes` is told
 `notifications/jobs/list_changed` when a job begins and ends, and `notifications/jobs/progress` as it moves: no
 oftener than `PROGRESS_SECONDS`, but always for a new status and for its end. A client that attaches later reads
 `jobs/list` and follows the notices from there. A working or queued job keeps the engine from being idle.
@@ -35,6 +35,14 @@ PROGRESS_SECONDS = 0.1
 QUEUED, WORKING, COMPLETED, FAILED, CANCELED = own.JOB_STATES
 KEPT = 100
 log = logging.getLogger(__name__)
+
+
+class JobFailed(Exception):
+    """A job's work failed: why in words, and beside them `data`, for a client that acts on why (`errorData`)."""
+
+    def __init__(self, words: str, data: dict):
+        super().__init__(words)
+        self.data = data
 
 
 class Job:
@@ -118,7 +126,7 @@ class Job:
                 self._end(CANCELED)
             else:
                 self._end(FAILED, str(exc) or _('Error occurred.'),
-                          data=exc.data if isinstance(exc, SkillRefusedError) else None)
+                          data=exc.data if isinstance(exc, (SkillRefusedError, JobFailed)) else None)
         else:
             self._end(CANCELED if self.cancel.is_cancelled() else COMPLETED, result=result)
         finally:

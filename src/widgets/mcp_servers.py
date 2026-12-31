@@ -12,11 +12,19 @@ change made anywhere, a server's start, failure or ending among them, comes back
   an agent's run with a working folder while one of its calls waits (step 9, WP-232, off, for a server of either
   transport; saved with the form, it reaches the server at its next connection, since saving it ends the one open).
   A value marked secret is sent once and kept in the keyring: once saved it is never shown again, only said to be
-  kept. **Test** starts the server as the form has it without saving it, as the engine's job (`servers/test`), shown
-  as a task that can be cancelled, as a model's download is, and lists the tools it found or says why it failed.
+  kept. **Test**, for a server started by a command, starts the server as the form has it without saving it, as the
+  engine's job (`servers/test`), shown as a task that can be cancelled, as a model's download is, and lists the tools it
+  found or says why it failed.
   **Saving after a test accepts the tools it found** (`servers/accept` with the test's job, decision 3); a server
   saved untested has no tool accepted, and the list and the editor say so. Changing the command, arguments or
   address asks first, since its rules and accepted tools are then removed (S21).
+- **Connect** (step 24, WP-459) is in Test's place for a server reached by an address, and goes through to the accepted
+  tools without leaving the page: it checks the name, tries the server as Test does (`servers/test`), and lists its tools,
+  which **Accept Tools** accepts, saving the server and closing the page. Where the test's job says that the server asks for
+  a sign-in (`errorData`), the server is saved, `SignInDialog` opens, and once the sign-in is made the server is tried
+  again. One row says where it stands: `ServerEditor.stage`, one of the names below, or None where nothing is under way.
+  What ends the way early is said there too, the server staying saved, and Connect begins again. Saving a new server
+  never connected to leaves the page open. The page left, a sign-in in the browser goes on.
 - **Its tools** (a saved server's): a switch for each (`ToolSwitches`) and a trust level of its own; a new or changed
   tool is marked and off, a changed description shown beside the one accepted; turning one on accepts it, and
   "Accept All" accepts every one marked, each switch left as it is (one switched off stays off); a tool the registry
@@ -34,8 +42,8 @@ change made anywhere, a server's start, failure or ending among them, comes back
 - **Its sign-in** (a saved HTTP server's that sets no `Authorization` itself; step 16, WP-358): a row that says how it is
   (the record's `signIn`), with "Sign In…", "Give Up" or "Sign Out". "Sign In…" (`SignInDialog`) has the engine find where
   to sign in (`servers/signIn`), says which site the browser will open, and opens it once the person says so
-  (`open_address`); how it ended comes with the servers' notice. Nothing else here starts one. The address the browser
-  opens is the dialog's alone, and goes with it. "Sign-in client" takes the id, and its secret, that a sign-in site gave the
+  (`open_address`); how it ended comes with the servers' notice. Nothing else here but Connect
+  starts one. The address the browser opens is the dialog's alone, and goes with it. "Sign-in client" takes the id, and its secret, that a sign-in site gave the
   person for Tureen, saved with the form.
 - **In the Flatpak** (CF4, `flatpak.in_flatpak`) stdio cannot be chosen and the page says why; a stdio server
   that is there all the same is listed as it is (off, or failed for that reason, since the engine starts none), and
@@ -49,13 +57,13 @@ change made anywhere, a server's start, failure or ending among them, comes back
   writes the file; the engine sees only text and objects.
 """
 import shlex
-from gettext import gettext as _
+from gettext import gettext as _, ngettext
 from typing import Any, Callable, Optional
 
 from gi.repository import Adw, Gio, GLib, Gtk, Pango
 
 from .. import mcp_import
-from ..mcp_import import NAME_LENGTH
+from ..mcp_import import NAME, NAME_LENGTH, RESERVED
 from ..directory import REATTACHED
 from ..flatpak import in_flatpak, stdio_refused
 # The choices' words are the settings file's import's too (`import_words`).
@@ -68,6 +76,9 @@ from .timeline import visible_line
 from .tool_switches import ToolSwitches
 
 STDIO, HTTP = TRANSPORTS
+# Where Connect stands: the server tried; saved, as it asks for a sign-in; the sign-in's dialog open; the browser open;
+# signed in and tried again; its tools found.
+TRYING, SAVING, ASKED, BROWSER, READING, FOUND = 'trying', 'saving', 'asked', 'browser', 'reading', 'found'
 
 
 def flatpak_words() -> str:
@@ -174,6 +185,8 @@ def no_tools_words(server: dict) -> str:
     """A saved server with no tool kept: one reached (its protocol form kept) offers none; else none is accepted."""
     if server.get('protocolForm'):
         return _('The server offers no tools.')
+    if server.get('transport') == HTTP:
+        return _('No tool is accepted yet: connect to the server to accept its tools.')
     return _('No tool is accepted yet: test the server, then save it, to accept its tools.')
 
 
@@ -504,8 +517,8 @@ class ImportDialog:
         self.importing = False
         self.dialog = Adw.Dialog(title=_('Import Servers'), content_width=560, content_height=640)
         content = Adw.PreferencesPage()
-        intro = Adw.PreferencesGroup(description=_('Each server arrives off, with no tool accepted: test it, then '
-                                                   'save it, to accept its tools.'))
+        intro = Adw.PreferencesGroup(description=_('Each server arrives off, with no tool accepted: open it, then test '
+                                                   'or connect to it, to accept its tools.'))
         content.add(intro)
         for entry in entries:
             group = Adw.PreferencesGroup(title=plain(entry.source))
@@ -701,6 +714,11 @@ class ServerEditor:
         self.test_state: Optional[str] = None  # working, cancelling, completed, failed or canceled
         self.question: Optional[Adw.AlertDialog] = None
         self.sign_dialog: Optional['SignInDialog'] = None
+        self.stage: Optional[str] = None  # where Connect stands (see the module)
+        self.busy = False  # whether Connect waits for another server's sign-in to end
+        self._tried: dict = {}  # the server as Connect tries it, as `servers/add` takes it
+        self._reads = self._follows = 0  # the reads of the server asked for; the first of them that a sign-in goes by
+        self._joined = False  # whether that sign-in was begun before Connect was pressed, and none was seen under way since
         self._sign_failed: Optional[dict] = None  # the sign-in's last failure, as last shown
         self._reading = self._again = False
         self._following: Optional[Callable] = None
@@ -719,6 +737,7 @@ class ServerEditor:
                                        child=toolbar)
         self.page.connect('hidden', lambda *_args: self.close())
         self._fill()
+        self.url.connect('changed', lambda _row: self._address_typed())
         self._transported()
         if server is not None:
             self.read_tools()
@@ -775,6 +794,7 @@ class ServerEditor:
                        self.start_seconds, self.call_seconds):
             use.add(widget)
         content.add(use)
+        self._build_connect(content)
         # Test: the long task, as a model's download shows it.
         test = Adw.PreferencesGroup(title=_('Test'), description=_('Starts the server as the form has it, without '
                                                                    'saving it, lists its tools, and ends it.'))
@@ -790,6 +810,7 @@ class ServerEditor:
         self.found_list = _boxed(_('Tools'))
         self.found_list.set_visible(False)
         test.add(self.found_list)
+        self.test_group = test
         content.add(test)
         # A saved server's tools.
         self.tools_group = Adw.PreferencesGroup(title=_('Tools'), visible=self.server is not None)
@@ -814,6 +835,26 @@ class ServerEditor:
         notice = Adw.PreferencesGroup()
         notice.add(self.notice)
         content.add(notice)
+
+    def _build_connect(self, content: Adw.PreferencesPage) -> None:
+        self.connect_group = Adw.PreferencesGroup(title=_('Connect'), description=_(
+            'Connects to the server as the form has it and lists its tools. A server that asks you to sign in is saved '
+            'first.'))
+        self.connect_row = Adw.ActionRow(use_markup=False, title_lines=0, subtitle_lines=0)
+        self.connect_spinner = Adw.Spinner(valign=Gtk.Align.CENTER)
+        self.connect_button = Gtk.Button(label=_('Connect'), valign=Gtk.Align.CENTER)
+        self.connect_button.connect('clicked', lambda _button: self.connect_server())
+        self.stop_button = Gtk.Button(label=_('Cancel'), valign=Gtk.Align.CENTER)
+        self.stop_button.connect('clicked', lambda _button: self.stop_connecting())
+        self.accept_button = Gtk.Button(label=_('Accept Tools'), valign=Gtk.Align.CENTER,
+                                        css_classes=['suggested-action'])
+        self.accept_button.connect('clicked', lambda _button: self.accept_found())
+        for widget in (self.connect_spinner, self.connect_button, self.stop_button, self.accept_button):
+            self.connect_row.add_suffix(widget)
+        self.connect_group.add(self.connect_row)
+        self.connect_list = _boxed(_('Tools'))
+        self.connect_group.add(self.connect_list)
+        content.add(self.connect_group)
 
     def _build_sign_in(self, content: Adw.PreferencesPage) -> None:
         self.sign_group = Adw.PreferencesGroup()
@@ -857,6 +898,7 @@ class ServerEditor:
         self.give_up_button.set_visible(sign_in['waiting'])
         self.sign_out_button.set_visible(not sign_in['waiting'] and sign_in['state'] == 'signedIn')
         self.sign_in_button.set_visible(not sign_in['waiting'] and sign_in['state'] != 'signedIn')
+        self.sign_in_button.set_sensitive(not self.connecting)
         failed = sign_in.get('failed')
         if failed != self._sign_failed:
             self._sign_failed = failed
@@ -885,7 +927,12 @@ class ServerEditor:
         if self.closed:
             return
         data = getattr(error, 'data', None)
-        code = data.get('code') if isinstance(data, dict) else None
+        data = data if isinstance(data, dict) else {}
+        code = data.get('code')
+        if self.stage == ASKED:
+            self._not_begun(code, str(error) or _('Error occurred.'), data.get('server'))
+            self.read_tools()
+            return
         if code in (None, 'busy', 'header', 'httpOnly'):
             self._say(str(error) or _('Error occurred.'))
         self.read_tools()
@@ -1105,6 +1152,9 @@ class ServerEditor:
             widget.set_visible(not stdio)
         barred = stdio and self.owner.flatpak
         self.test_button.set_sensitive(not barred and self.test_state not in ('working', 'cancelling'))
+        self.test_group.set_visible(stdio)
+        self.connect_group.set_visible(not stdio)
+        self._draw_connect()
         self._fill_saved()
 
     @staticmethod
@@ -1174,9 +1224,14 @@ class ServerEditor:
         if params['transport'] == STDIO and self.owner.flatpak:
             return
         self._say('')
+        if self.stage is not None:  # what Connect found is another program's now
+            self._stand(None)
+        self._begin_test(params)
+        self._test_shown(_('Starting the server…'))
+
+    def _begin_test(self, params: dict) -> None:
         # A later test replaces the last: saving never accepts an earlier test's list, nor a failed test's.
         self.test_job, self.found, self.tested, self.test_state = None, None, None, 'working'
-        self._test_shown(_('Starting the server…'))
         self.directory.call(self.engine.test_server, self._test_started, params)
 
     def _test_started(self, found, error) -> None:
@@ -1194,7 +1249,7 @@ class ServerEditor:
 
     def _job_notice(self, notice: dict) -> None:
         """The job's progress: what the test is doing, in words."""
-        if notice.get(REATTACHED) or notice.get('id') != self.test_job or self.test_state != 'working':
+        if notice.get(REATTACHED) or notice.get('id') != self.test_job or self.test_state != 'working' or self.stage:
             return
         status = notice.get('status')
         if status == 'listing':
@@ -1215,13 +1270,16 @@ class ServerEditor:
         elif job['state'] == 'canceled':
             self._test_ended('canceled', None)
         else:
-            self._test_ended('failed', job.get('error') or _('Error occurred.'))
+            self._test_ended('failed', job.get('error') or _('Error occurred.'), (job.get('errorData') or {}).get('code'))
 
     def cancel_test(self) -> None:
         if self.test_state != 'working':
             return
         self.test_state = 'cancelling'
-        self._test_shown(self.test_row.get_subtitle() or '')
+        if self.stage is None:
+            self._test_shown(self.test_row.get_subtitle() or '')
+        else:
+            self._draw_connect()
         if self.test_job is not None:
             self.directory.call(self.engine.cancel_job, lambda *_args: None, {'id': self.test_job})
 
@@ -1234,8 +1292,11 @@ class ServerEditor:
         self.cancel_button.set_sensitive(self.test_state == 'working')
         self.found_list.set_visible(False)
 
-    def _test_ended(self, state: str, error: Optional[str]) -> None:
+    def _test_ended(self, state: str, error: Optional[str], code: Optional[str] = None) -> None:
         self.test_state = state
+        if self.stage is not None:
+            self._tried_out(state, error or '', code)
+            return
         if state == 'completed':
             found = self.found or []
             words = (_('Tools found: {0}. Saving the server accepts them.').format(len(found)) if found
@@ -1246,17 +1307,217 @@ class ServerEditor:
             words = _('The server could not be reached: {0}').format(plain(error))
         self._test_shown(words)
         self._transported()
-        _clear(self.found_list)
-        for tool in self.found or () if state == 'completed' else ():
+        self._list_found(self.found_list)
+
+    def _list_found(self, listbox: Gtk.ListBox) -> None:
+        """The tools the last test found, listed; none where it failed."""
+        _clear(listbox)
+        for tool in self.found or ():
             row = Adw.ActionRow(title=plain(tool['title'] or tool['name']), subtitle=plain(tool['description']),
                                 use_markup=False, subtitle_lines=3)
-            self.found_list.append(row)
-        self.found_list.set_visible(state == 'completed' and bool(self.found))
+            listbox.append(row)
+        listbox.set_visible(bool(self.found))
+
+    # Connect (see the module).
+
+    @property
+    def connecting(self) -> bool:
+        """Whether Connect is on its way: neither at rest nor at the tools found."""
+        return self.stage not in (None, FOUND)
+
+    def _connected(self) -> bool:
+        """Whether the server at the form's address was connected to: by Connect, or, as its record says, before."""
+        if self.tested is not None:
+            return True
+        server = self.server or {}
+        counts = server.get('toolCounts') or {}
+        return bool(server.get('transport') == HTTP and server.get('url') == (self.url.get_text().strip() or None)
+                    and (server.get('protocolForm') or counts.get('accepted') or counts.get('marked')))
+
+    def _stand(self, stage: Optional[str], words: str = '') -> None:
+        """Connect is at `stage` now, `words` below what the row says of it."""
+        self.stage = stage
+        name = plain(str(self._tried.get('name') or ''))
+        found = self.found or []
+        self.connect_row.set_title({
+            TRYING: _('Connecting…'), SAVING: _('{server} asks you to sign in').format(server=name),
+            ASKED: _('{server} asks you to sign in').format(server=name), BROWSER: _('Finish in your browser'),
+            READING: _('Signed in. Reading its tools…'),
+            FOUND: (ngettext('{count} tool found', '{count} tools found', len(found)).format(count=len(found)) if found
+                    else _('The server started and offers no tools.'))}.get(stage or '', _('Connect')))
+        self.connect_row.set_subtitle(plain(words))
+        if stage != FOUND:
+            _clear(self.connect_list)
+        self._draw_connect()
+        self._fill_sign_in()
+
+    def _draw_connect(self) -> None:
+        """The row's buttons, and what else of the page goes by where Connect stands."""
+        stage, http = self.stage, self.chosen_transport() == HTTP
+        buttons = (self.connect_button, self.stop_button, self.accept_button)
+        held = any(button.has_focus() for button in buttons)
+        working = self.test_state in ('working', 'cancelling')
+        self.connect_row.set_title(self.connect_row.get_title() or _('Connect'))
+        self.connect_spinner.set_visible(self.connecting)
+        offered = stage == FOUND and bool(self.found)
+        self.connect_button.set_visible(not self.connecting and not offered)
+        self.connect_button.set_sensitive(not working and not self.busy and not self.saving)
+        self.stop_button.set_visible(stage in (TRYING, BROWSER, READING))
+        self.stop_button.set_sensitive(self.test_state != 'cancelling')
+        self.accept_button.set_visible(offered)
+        self.accept_button.set_sensitive(not self.saving)
+        self.connect_list.set_visible(offered)
+        if held:
+            shown = next((button for button in (self.accept_button, self.connect_button, self.stop_button)
+                          if button.get_visible()), None)
+            if shown is not None:
+                shown.grab_focus()
+        # What the server is reached by stays as it was tried until this way is over.
+        for widget in (self.url, self.headers_group, self.client_row):
+            widget.set_sensitive(not self.connecting)
+        self.transport.set_sensitive(not self.connecting and not self.owner.flatpak)
+        self.save_button.set_sensitive(not self.saving and stage not in (TRYING, SAVING, ASKED, READING))
+        connected = not http or self._connected()
+        for button, suggested in ((self.connect_button, not connected), (self.save_button, connected)):
+            (button.add_css_class if suggested else button.remove_css_class)('suggested-action')
+
+    def _address_typed(self) -> None:
+        """Another address: what was found at the one before is not this one's."""
+        if self.stage == FOUND and self.url.get_text().strip() != (self._tried.get('url') or ''):
+            self.found = self.tested = None
+            self._stand(None)
+        else:
+            self._draw_connect()
+
+    def _name_fault(self, name: Optional[str]) -> Optional[str]:
+        """Why the server cannot be saved under this name, in words, as far as the window knows; the engine decides."""
+        if not name or len(name) > NAME_LENGTH or not NAME.fullmatch(name):
+            return _('A server’s name may hold letters and digits, with single hyphens or underscores between '
+                     'them, up to {count} characters.').format(count=NAME_LENGTH)
+        if name.lower() == RESERVED:
+            return _('The name tureen is Tureen’s own; choose another name for this server.')
+        own = self.server['id'] if self.server is not None else None
+        other = next((server['name'] for server in self.owner.servers or ()
+                      if server['name'].lower() == name.lower() and server['id'] != own), None)
+        return _('Another server is already named {name}.').format(name=plain(other)) if other is not None else None
+
+    def connect_server(self) -> None:
+        """Connect pressed: the name looked at, then the server tried as the form has it."""
+        if self.closed or self.connecting or self.saving or self.busy or self.test_state in ('working', 'cancelling'):
+            return
+        self._say('')
+        self._sign_say('')
+        self.found = self.tested = None
+        try:
+            params = self.fields()
+            fault = self._name_fault(params.get('name'))
+        except FormError as exc:
+            fault = str(exc)
+        if fault is not None:
+            self._stand(None, fault)
+            return
+        self._tried = params
+        if ((self.server or {}).get('signIn') or {}).get('waiting') and not self.program_changed(params):
+            self._follow(joined=True)  # begun before, from the row or before the page was left
+            return
+        self._try(TRYING)
+
+    def _try(self, stage: str) -> None:
+        self._begin_test(dict(self._tried, **({'id': self.server['id']} if self.server is not None else {})))
+        self._stand(stage)
+
+    def _tried_out(self, state: str, error: str, code: Optional[str]) -> None:
+        """How trying the server ended (`_test_ended`)."""
+        if state == 'completed':
+            self._list_found(self.connect_list)
+            self._stand(FOUND)
+        elif state == 'canceled':
+            self._stand(None, _('Connecting was cancelled.'))
+        elif code == 'signIn' and self.stage == TRYING:
+            self._stand(SAVING)
+            if self.program_changed(self._tried):
+                self._ask_reset(self._tried, SAVING)
+            else:
+                self._save(self._tried, SAVING)
+        elif code is not None:  # signed in, and asked again; or never to be signed in to
+            self._stand(None, error)
+        else:
+            self._stand(None, _('The server could not be reached: {0}').format(error))
+
+    def _saved_for_sign_in(self) -> None:
+        """The server is saved, and asks for a sign-in: the dialog, which alone opens the browser."""
+        assert self.server is not None
+        self._stand(ASKED, _('Saved.'))
+        self.read_tools()
+        self.sign_dialog = SignInDialog(self, self.server, saved=True)
+
+    def _not_begun(self, code: Optional[str], words: str, other: Optional[str]) -> None:
+        """The sign-in could not begin: why, and what the person can do about it."""
+        if code == 'busy':
+            self.busy = True
+            if other:
+                words = _('A sign-in to {server} is under way: finish it in the browser, or give it up.').format(server=other)
+            self.owner.refresh()  # the list says when it has ended (`server_listed`)
+        elif code == 'noClient':
+            self.client_row.set_expanded(True)
+        self._stand(None, words)
+
+    def sign_in_handed(self) -> None:
+        """The sign-in's address was handed to the browser."""
+        if not self.closed and self.stage == ASKED:
+            self._follow()
+
+    def sign_in_given_up(self) -> None:
+        """The person gave the sign-in up in its dialog."""
+        if not self.closed and self.stage in (ASKED, BROWSER):
+            self._stand(None, _('The sign-in was given up.'))
+
+    def _follow(self, joined: bool = False) -> None:
+        """Wait for the sign-in under way to end, as a read of the server asked for from now on says it: one asked for
+        before may tell of the time before it began. `joined`: it was begun before Connect was pressed, and may be over."""
+        self._follows, self._joined = self._reads + 1, joined
+        self._stand(BROWSER)
+        self.read_tools()
+
+    def _sign_in_moved(self) -> None:
+        sign_in = (self.server or {}).get('signIn')
+        if sign_in is not None and sign_in['waiting']:
+            self._joined = False
+        elif sign_in is not None and sign_in['state'] == 'signedIn' and not sign_in.get('failed'):
+            self._try(READING)
+        elif self._joined:  # it had ended before Connect was pressed: how is no answer to that press
+            self._try(TRYING)
+        else:
+            self._stand(None, sign_in_words(sign_in)[1] if sign_in is not None else '')
+
+    def stop_connecting(self) -> None:
+        """Cancel, while the server is tried or the browser is open: the sign-in is then given up."""
+        if self.stage == BROWSER:
+            self.give_up_sign_in()
+        else:
+            self.cancel_test()
+
+    def accept_found(self) -> None:
+        """Accept Tools: the server saved as the form has it, and what was found accepted."""
+        if self.stage != FOUND or self.saving or self.closed:
+            return
+        self._say('')
+        try:
+            params = self.fields()
+            fault = self._name_fault(params.get('name'))
+        except FormError as exc:
+            fault = str(exc)
+        if fault is not None:
+            self.connect_row.set_subtitle(plain(fault))
+        elif self.program_changed(params):
+            self._ask_reset(params, FOUND)
+        else:
+            self._save(params, FOUND)
 
     # Saving.
 
     def save(self) -> None:
-        if self.saving or self.closed:
+        if self.saving or self.closed or not self.save_button.get_sensitive():
             return
         try:
             params = self.fields()
@@ -1272,29 +1533,38 @@ class ServerEditor:
             return
         self._save(params)
 
-    def _ask_reset(self, params: dict) -> None:
-        dialog = Adw.AlertDialog(heading=_('Remove Its Rules and Tools?'),
-                                 body=_('The command, arguments or address changed, so this is another program: '
-                                        'the rules made for this server and the tools accepted of it are removed '
-                                        'when it is saved.'))
+    def _ask_reset(self, params: dict, stage: Optional[str] = None) -> None:
+        """Ask before the server is made another program; `stage` as `_save` takes it."""
+        body = _('The command, arguments or address changed, so this is another program: '
+                 'the rules made for this server and the tools accepted of it are removed '
+                 'when it is saved.')
+        if (((self.server or {}).get('signIn') or {}).get('state')) == 'signedIn':
+            body += ' ' + _('Your sign-in to it is forgotten too.')
+        dialog = Adw.AlertDialog(heading=_('Remove Its Rules and Tools?'), body=body)
         dialog.add_response('cancel', _('Cancel'))
         dialog.add_response('save', _('Save'))
         dialog.set_response_appearance('save', Adw.ResponseAppearance.DESTRUCTIVE)
         dialog.set_default_response('cancel')
         dialog.set_close_response('cancel')
-        dialog.connect('response', lambda _dialog, response: self._reset_answered(response, params))
+        dialog.connect('response', lambda _dialog, response: self._reset_answered(response, params, stage))
         self.question = dialog
         dialog.present(self.save_button)
 
-    def _reset_answered(self, response: str, params: dict) -> None:
+    def _reset_answered(self, response: str, params: dict, stage: Optional[str]) -> None:
         self.question = None
-        if response == 'save' and not self.closed:
-            self._save(params)
+        if self.closed:
+            return
+        if response == 'save':
+            self._save(params, stage)
+        elif stage == SAVING:
+            self._stand(None, _('The server was not saved.'))
 
-    def _save(self, params: dict) -> None:
+    def _save(self, params: dict, stage: Optional[str] = None) -> None:
+        """Save the server and accept what the last test found. `stage` says for whom: Save (None), Accept Tools
+        (`FOUND`), or Connect on its way to a sign-in (`SAVING`)."""
         engine, server, tested = self.engine, self.server, self.tested
         self.saving = True
-        self.save_button.set_sensitive(False)
+        self._draw_connect()
         self._say('')
 
         def save() -> tuple:
@@ -1306,22 +1576,58 @@ class ServerEditor:
             except Exception as exc:
                 return saved, exc
             return saved, None
-        self.directory.call(save, self._saved)
+        # A new server with an address that was never connected to: its page stays, to be connected from.
+        stays = server is None and tested is None and params['transport'] == HTTP
+        self.directory.call(save, lambda found, error: self._saved(found, error, params, stage, stays))
 
-    def _saved(self, found, error) -> None:
+    def _saved(self, found, error, params: dict, stage: Optional[str], stays: bool) -> None:
         self.saving = False
         if self.closed:
             return
-        self.save_button.set_sensitive(True)
         if found is not None:
             saved, error = found
             self.server = saved
+            self.page.set_title(plain(saved['name']))
         if error is not None:
-            self._say(str(error) or _('Error occurred.'))
+            self._not_saved(str(error) or _('Error occurred.'), stage, found is not None)
+            return
+        if stage == SAVING or stays:
+            self._forget_typed(params)
+            if stage == SAVING:
+                self._saved_for_sign_in()
+            else:
+                self._stand(None, _('Saved. Connect to sign in, if it asks, and to choose its tools.'))
+                self.read_tools()
             return
         dialog = self.page.get_ancestor(Adw.PreferencesDialog)
         if dialog is not None:
             dialog.pop_subpage()
+
+    def _not_saved(self, words: str, stage: Optional[str], kept: bool) -> None:
+        """Why the server was not saved, or, where it was `kept`, why what was found was not accepted."""
+        if stage is None:
+            self._draw_connect()
+            self._say(words)
+        elif stage == FOUND and not kept:  # what was found stays, for a name put right
+            self._stand(FOUND, words)
+        else:
+            self.found = self.tested = None
+            self._stand(None, words)
+
+    def _forget_typed(self, params: dict) -> None:
+        """The server was saved and its page stays: the secret values typed are the keyring's now, and shown as kept."""
+        assert self.server is not None
+        typed = any(isinstance(value, dict) and value['secret'] is not True for value in params['headers'].values())
+        if typed and self.headers.values() == params['headers']:
+            root = self.page.get_root()
+            focus = root.get_focus() if root is not None else None
+            if focus is not None and focus.is_ancestor(self.headers.list):
+                self.headers.add_row.grab_focus()  # its row goes
+            self.headers.set(self.server.get('headers') or {})
+        secret = params.get('clientSecret')
+        if secret is not None and self.client_secret.get_text() == secret['secret']:
+            self.client_secret.set_text('')
+            self.client_secret.set_title(_('Client Secret (kept in the keyring)'))
 
     # Removing.
 
@@ -1361,17 +1667,25 @@ class ServerEditor:
 
     def server_listed(self, servers: list) -> None:
         """The list was read again: this server as it is now saved, for its title and for what saving compares the
-        form with (S21); the form keeps what the person typed."""
-        if self.server is None or self.closed:
+        form with (S21); the form keeps what the person typed. Another server's sign-in that Connect waits for may
+        have ended."""
+        if self.closed:
+            return
+        if self.busy and not any((server.get('signIn') or {}).get('waiting') for server in servers):
+            self.busy = False
+            self._stand(None, _('The other sign-in has ended. You can connect now.'))
+        if self.server is None:
             return
         found = next((server for server in servers if server['id'] == self.server['id']), None)
         if found is not None:
             self.server = dict(found)
             self.page.set_title(plain(found['name']))
             self._fill_saved()
+            self._draw_connect()
 
     def _servers(self, ids) -> None:
-        if self.server is not None and self.server['id'] in (ids or ()):
+        # With no ids, Tureen's service was reached again: what a sign-in did meanwhile was not told.
+        if self.server is not None and (self.server['id'] in (ids or ()) or not ids and self.stage == BROWSER):
             self.read_tools()
 
     def read_tools(self) -> None:
@@ -1383,9 +1697,12 @@ class ServerEditor:
             self._again = True
             return
         self._reading, self._again = True, False
-        self.directory.call(self.engine.get_server, self._tools_read, {'id': self.server['id']})
+        self._reads += 1
+        number = self._reads
+        self.directory.call(self.engine.get_server, lambda found, error: self._tools_read(found, error, number),
+                            {'id': self.server['id']})
 
-    def _tools_read(self, found, error) -> None:
+    def _tools_read(self, found, error, number: int) -> None:
         self._reading = False
         if self.closed:
             return
@@ -1394,11 +1711,16 @@ class ServerEditor:
         if found is None:
             if error is not None:
                 self._say(str(error))
+            elif self.stage == BROWSER:
+                self._stand(None, _('This server was removed.'))
             return
         self.server = {key: value for key, value in found.items() if key != 'tools'}  # as it is now saved
         self.tools = found['tools']
         self._show_tools()
         self._fill_saved()
+        self._draw_connect()
+        if self.stage == BROWSER and number >= self._follows:
+            self._sign_in_moved()
 
     @staticmethod
     def is_on(tool: dict) -> bool:
@@ -1545,14 +1867,15 @@ class ServerEditor:
 
 
 class SignInDialog:
-    """A sign-in begun by the person who pressed "Sign In…" (see the module): where to sign in is found, the site the
-    browser will open is said, and "Open Browser" opens it. Until then, leaving it in any way gives the sign-in up. Where
-    the browser does not open, a second dialog has the address to copy, and closing that one leaves the sign-in under way.
+    """A sign-in begun by the person who pressed "Sign In…", or "Connect", which `saved` the server first (see the module):
+    where to sign in is found, the site the browser will open is said, and "Open Browser" opens it. Until then, leaving it
+    in any way gives the sign-in up. Where the browser does not open, a second dialog has the address to copy, and closing
+    that one leaves the sign-in under way.
     `opens`, the address, is held here alone and let go as soon as it is of no more use: it is in no log, no words and no
     other widget."""
 
-    def __init__(self, editor: ServerEditor, server: dict) -> None:
-        self.editor, self.name = editor, plain(server['name'])
+    def __init__(self, editor: ServerEditor, server: dict, saved: bool = False) -> None:
+        self.editor, self.name, self.saved = editor, plain(server['name']), saved
         self.opens: Optional[str] = None
         self.over = False
         self.handed = False  # whether the address was handed to the desktop
@@ -1574,6 +1897,7 @@ class SignInDialog:
     def _give_up(self) -> None:
         self._end()
         self.editor.give_up_sign_in()
+        self.editor.sign_in_given_up()
 
     def _found(self, found: Optional[dict], error: Optional[Exception]) -> None:
         if self.over:
@@ -1594,6 +1918,8 @@ class SignInDialog:
                                                                                             server=self.name)]
         if browser != plain(found['site']):
             lines.append(_('{browser} signs in for {site}.').format(browser=browser, site=plain(found['site'])))
+        if self.saved:
+            lines.append(_('The server was saved.'))
         self.dialog.set_body('\n'.join(lines))
         self.dialog.add_response('open', _('Open Browser'))
         self.dialog.set_response_appearance('open', Adw.ResponseAppearance.SUGGESTED)
@@ -1606,6 +1932,7 @@ class SignInDialog:
             self._give_up()
             return
         self.handed = True
+        self.editor.sign_in_handed()
         root = self.editor.page.get_root()
         open_address(root if isinstance(root, Gtk.Window) else None, self.opens, self._opened)
 

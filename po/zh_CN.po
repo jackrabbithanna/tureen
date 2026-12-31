@@ -11392,8 +11392,8 @@ msgid "Servers exported, their secret values left out."
 msgstr "已导出服务器，不含其秘密值。"
 
 #: src/widgets/mcp_servers.py
-msgid "Each server arrives off, with no tool accepted: test it, then save it, to accept its tools."
-msgstr "每个服务器以关闭状态导入，不含已接受的工具：先测试，再保存，以接受其工具。"
+msgid "Each server arrives off, with no tool accepted: open it, then test or connect to it, to accept its tools."
+msgstr "每个服务器以关闭状态导入，不含已接受的工具：先打开它，再测试或连接，以接受其工具。"
 
 #: src/widgets/mcp_servers.py
 #, python-brace-format
@@ -11590,6 +11590,78 @@ msgstr "服务器已启动，但未提供任何工具。"
 #: src/widgets/mcp_servers.py
 msgid "The test was cancelled, and the server ended."
 msgstr "测试已取消，服务器已结束。"
+
+#: src/widgets/mcp_servers.py
+msgid "Connect"
+msgstr "连接"
+
+#: src/widgets/mcp_servers.py
+msgid "Connects to the server as the form has it and lists its tools. A server that asks you to sign in is saved first."
+msgstr "按表单中的设置连接服务器并列出其工具。要求您登录的服务器会先被保存。"
+
+#: src/widgets/mcp_servers.py
+msgid "Accept Tools"
+msgstr "接受工具"
+
+#: src/widgets/mcp_servers.py
+msgid "Connecting…"
+msgstr "正在连接…"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "{server} asks you to sign in"
+msgstr "{server} 要求您登录"
+
+#: src/widgets/mcp_servers.py
+msgid "Finish in your browser"
+msgstr "请在浏览器中完成"
+
+#: src/widgets/mcp_servers.py
+msgid "Signed in. Reading its tools…"
+msgstr "已登录。正在读取其工具…"
+
+#: src/widgets/mcp_servers.py
+msgid "Connecting was cancelled."
+msgstr "连接已取消。"
+
+#: src/widgets/mcp_servers.py
+msgid "Saved."
+msgstr "已保存。"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "A sign-in to {server} is under way: finish it in the browser, or give it up."
+msgstr "对 {server} 的登录正在进行：请在浏览器中完成它，或放弃它。"
+
+#: src/widgets/mcp_servers.py
+msgid "Your sign-in to it is forgotten too."
+msgstr "您在该服务器上的登录也会被忘记。"
+
+#: src/widgets/mcp_servers.py
+msgid "The server was not saved."
+msgstr "服务器未保存。"
+
+#: src/widgets/mcp_servers.py
+msgid "Saved. Connect to sign in, if it asks, and to choose its tools."
+msgstr "已保存。请连接，以便在服务器要求时登录，并选择其工具。"
+
+#: src/widgets/mcp_servers.py
+msgid "The other sign-in has ended. You can connect now."
+msgstr "另一个登录已结束。您现在可以连接。"
+
+#: src/widgets/mcp_servers.py
+msgid "The server was saved."
+msgstr "服务器已保存。"
+
+#: src/widgets/mcp_servers.py
+msgid "No tool is accepted yet: connect to the server to accept its tools."
+msgstr "尚未接受任何工具：连接服务器以接受其工具。"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "{count} tool found"
+msgid_plural "{count} tools found"
+msgstr[0] "找到 {count} 个工具"
 
 #: src/widgets/mcp_servers.py
 #, python-brace-format

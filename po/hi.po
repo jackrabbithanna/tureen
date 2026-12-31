@@ -11580,8 +11580,8 @@ msgid "Servers exported, their secret values left out."
 msgstr "सर्वर निर्यात किए गए, उनके गुप्त मानों के बिना।"
 
 #: src/widgets/mcp_servers.py
-msgid "Each server arrives off, with no tool accepted: test it, then save it, to accept its tools."
-msgstr "हर सर्वर बंद आता है, बिना किसी स्वीकृत टूल के: इसके टूल स्वीकार करने के लिए इसका परीक्षण करें, फिर इसे सहेजें।"
+msgid "Each server arrives off, with no tool accepted: open it, then test or connect to it, to accept its tools."
+msgstr "हर सर्वर बंद आता है, बिना किसी स्वीकृत टूल के: इसके टूल स्वीकार करने के लिए इसे खोलें, फिर इसका परीक्षण करें या इससे कनेक्ट करें।"
 
 #: src/widgets/mcp_servers.py
 #, python-brace-format
@@ -11778,6 +11778,79 @@ msgstr "सर्वर शुरू हुआ और कोई टूल नह
 #: src/widgets/mcp_servers.py
 msgid "The test was cancelled, and the server ended."
 msgstr "परीक्षण रद्द किया गया, और सर्वर समाप्त हो गया।"
+
+#: src/widgets/mcp_servers.py
+msgid "Connect"
+msgstr "कनेक्ट करें"
+
+#: src/widgets/mcp_servers.py
+msgid "Connects to the server as the form has it and lists its tools. A server that asks you to sign in is saved first."
+msgstr "फ़ॉर्म में जैसा है वैसे ही सर्वर से कनेक्ट करता है और उसके टूल दिखाता है। जो सर्वर आपसे साइन इन करने को कहता है, उसे पहले सहेजा जाता है।"
+
+#: src/widgets/mcp_servers.py
+msgid "Accept Tools"
+msgstr "टूल स्वीकार करें"
+
+#: src/widgets/mcp_servers.py
+msgid "Connecting…"
+msgstr "कनेक्ट हो रहा है…"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "{server} asks you to sign in"
+msgstr "{server} आपसे साइन इन करने को कहता है"
+
+#: src/widgets/mcp_servers.py
+msgid "Finish in your browser"
+msgstr "अपने ब्राउज़र में पूरा करें"
+
+#: src/widgets/mcp_servers.py
+msgid "Signed in. Reading its tools…"
+msgstr "साइन इन हो गया। इसके टूल पढ़े जा रहे हैं…"
+
+#: src/widgets/mcp_servers.py
+msgid "Connecting was cancelled."
+msgstr "कनेक्ट करना रद्द किया गया।"
+
+#: src/widgets/mcp_servers.py
+msgid "Saved."
+msgstr "सहेजा गया।"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "A sign-in to {server} is under way: finish it in the browser, or give it up."
+msgstr "{server} में साइन-इन जारी है: उसे ब्राउज़र में पूरा करें या छोड़ दें।"
+
+#: src/widgets/mcp_servers.py
+msgid "Your sign-in to it is forgotten too."
+msgstr "इसमें आपका साइन-इन भी भुला दिया जाता है।"
+
+#: src/widgets/mcp_servers.py
+msgid "The server was not saved."
+msgstr "सर्वर सहेजा नहीं गया।"
+
+#: src/widgets/mcp_servers.py
+msgid "Saved. Connect to sign in, if it asks, and to choose its tools."
+msgstr "सहेजा गया। साइन इन करने के लिए, यदि यह कहे, और इसके टूल चुनने के लिए कनेक्ट करें।"
+
+#: src/widgets/mcp_servers.py
+msgid "The other sign-in has ended. You can connect now."
+msgstr "दूसरा साइन-इन समाप्त हो गया है। अब आप कनेक्ट कर सकते हैं।"
+
+#: src/widgets/mcp_servers.py
+msgid "The server was saved."
+msgstr "सर्वर सहेजा गया।"
+
+#: src/widgets/mcp_servers.py
+msgid "No tool is accepted yet: connect to the server to accept its tools."
+msgstr "अभी तक कोई टूल स्वीकार नहीं किया गया: इसके टूल स्वीकार करने के लिए सर्वर से कनेक्ट करें।"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "{count} tool found"
+msgid_plural "{count} tools found"
+msgstr[0] "{count} टूल मिला"
+msgstr[1] "{count} टूल मिले"
 
 #: src/widgets/mcp_servers.py
 #, python-brace-format

@@ -11406,8 +11406,8 @@ msgid "Servers exported, their secret values left out."
 msgstr "サーバーをエクスポートしました。秘密の値は含めていません。"
 
 #: src/widgets/mcp_servers.py
-msgid "Each server arrives off, with no tool accepted: test it, then save it, to accept its tools."
-msgstr "各サーバーはオフで、承認済みのツールなしで追加されます: テストしてから保存すると、ツールが承認されます。"
+msgid "Each server arrives off, with no tool accepted: open it, then test or connect to it, to accept its tools."
+msgstr "各サーバーはオフで、承認済みのツールなしで追加されます: 開いてからテストまたは接続すると、ツールを承認できます。"
 
 #: src/widgets/mcp_servers.py
 #, python-brace-format
@@ -11604,6 +11604,78 @@ msgstr "サーバーは起動しましたが、ツールを提供していませ
 #: src/widgets/mcp_servers.py
 msgid "The test was cancelled, and the server ended."
 msgstr "テストはキャンセルされ、サーバーは終了しました。"
+
+#: src/widgets/mcp_servers.py
+msgid "Connect"
+msgstr "接続"
+
+#: src/widgets/mcp_servers.py
+msgid "Connects to the server as the form has it and lists its tools. A server that asks you to sign in is saved first."
+msgstr "フォームの内容でサーバーに接続し、ツールを一覧表示します。サインインを求めるサーバーは先に保存されます。"
+
+#: src/widgets/mcp_servers.py
+msgid "Accept Tools"
+msgstr "ツールを承認"
+
+#: src/widgets/mcp_servers.py
+msgid "Connecting…"
+msgstr "接続中…"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "{server} asks you to sign in"
+msgstr "{server} がサインインを求めています"
+
+#: src/widgets/mcp_servers.py
+msgid "Finish in your browser"
+msgstr "ブラウザーで完了してください"
+
+#: src/widgets/mcp_servers.py
+msgid "Signed in. Reading its tools…"
+msgstr "サインインしました。ツールを読み取っています…"
+
+#: src/widgets/mcp_servers.py
+msgid "Connecting was cancelled."
+msgstr "接続をキャンセルしました。"
+
+#: src/widgets/mcp_servers.py
+msgid "Saved."
+msgstr "保存しました。"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "A sign-in to {server} is under way: finish it in the browser, or give it up."
+msgstr "{server} へのサインインが進行中です: ブラウザーで完了するか、中止してください。"
+
+#: src/widgets/mcp_servers.py
+msgid "Your sign-in to it is forgotten too."
+msgstr "このサーバーへのサインインも破棄されます。"
+
+#: src/widgets/mcp_servers.py
+msgid "The server was not saved."
+msgstr "サーバーは保存されませんでした。"
+
+#: src/widgets/mcp_servers.py
+msgid "Saved. Connect to sign in, if it asks, and to choose its tools."
+msgstr "保存しました。必要な場合のサインインとツールの選択を行うには、接続してください。"
+
+#: src/widgets/mcp_servers.py
+msgid "The other sign-in has ended. You can connect now."
+msgstr "別のサインインが終了しました。接続できます。"
+
+#: src/widgets/mcp_servers.py
+msgid "The server was saved."
+msgstr "サーバーを保存しました。"
+
+#: src/widgets/mcp_servers.py
+msgid "No tool is accepted yet: connect to the server to accept its tools."
+msgstr "まだ承認されたツールはありません。ツールを承認するには、サーバーに接続してください。"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "{count} tool found"
+msgid_plural "{count} tools found"
+msgstr[0] "{count} 個のツールが見つかりました"
 
 #: src/widgets/mcp_servers.py
 #, python-brace-format

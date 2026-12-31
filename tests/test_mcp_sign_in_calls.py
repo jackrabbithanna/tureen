@@ -203,7 +203,7 @@ class SignInCallTests(CallCase):
         self.begin()
         with self.assertRaises(SignInRefusedError) as raised:
             self.engine.sign_in_server({'id': other})
-        self.assertEqual(raised.exception.data['code'], SignInFailed.BUSY)
+        self.assertEqual(raised.exception.data, {'id': other, 'code': SignInFailed.BUSY, 'server': 'tracker'})
         self.assertEqual((self.signs()['waiting'], self.signs(other)), (True, {'state': None, 'waiting': False}))
 
     def test_a_server_never_signed_in_to_has_no_such_part_and_refuses(self):
@@ -234,6 +234,43 @@ class SignInCallTests(CallCase):
                       json.dumps(self.engine.get_job({'id': job['jobId']}), ensure_ascii=False))
         self.assertEqual(self.signs(), {'state': 'signedOut', 'waiting': False})
         self.assertEqual(self.signing.seen, [])
+
+    def test_a_test_says_beside_its_words_whether_a_sign_in_is_what_is_missing(self):
+        """WP-459: by a code, for the page's Connect; a server with a header of its own is never signed in to."""
+        def tested(**fields) -> dict:
+            asked = self.engine.test_server(dict({'name': 'new', 'transport': 'http', 'url': self.site.url}, **fields))
+            return until(lambda: (lambda job: job if job['state'] == 'failed' else None)(
+                self.engine.get_job({'id': asked['jobId']})), WAIT)
+        job = tested()
+        self.assertEqual((job['error'], job['errorData']), ('The server new asks you to sign in.' + WHERE, {'code': 'signIn'}))
+        for value in ('Bearer x', {'secret': 'Bearer x'}):
+            job = tested(headers={'authorization': value})
+            self.assertEqual((job['error'], job['errorData']),
+                             ('The server new is given an Authorization header: remove that header first, then sign in.',
+                              {'code': 'header'}))
+        self.assertNotIn('errorData', tested(url=f'http://127.0.0.1:{free_port()}/mcp'))
+        self.assertEqual(len(self.call('list_servers')['servers']), 1)
+
+    def test_a_sign_in_that_ends_well_has_the_tools_read_once_unless_the_server_is_off(self):
+        """WP-459: with no window waiting, the list then says that there are tools to look at."""
+        notices: list = []
+        self.engine.listen_changes(notices.append)
+        self.signed_in()
+        until(lambda: self.call('get_server', {'id': self.id})['toolCounts'] == {'accepted': 0, 'marked': 1}, WAIT)
+        until(lambda: self.call('get_server', {'id': self.id})['state'] == {'state': 'connected'}, WAIT)
+        self.assertEqual(self.site.harness.methods().count('tools/list'), 1)
+        self.assertTrue([item for item in notices if item['method'] == own.SERVERS_CHANGED])
+        self.id = self.add(name='quiet', isEnabled=False)
+        read, made = threading.Event(), self.holder.sign_ins.made
+
+        def looked(server_id):
+            made(server_id)
+            read.set()
+        self.holder.sign_ins.made = looked
+        self.signed_in()
+        self.assertTrue(read.wait(WAIT))
+        found = self.call('get_server', {'id': self.id})
+        self.assertEqual((found['toolCounts'], found['state']), ({'accepted': 0, 'marked': 0}, {'state': 'off'}))
 
 
 class SignInAccessTests(CallCase):

@@ -17011,9 +17011,7 @@ msgid "Servers exported, their secret values left out."
 msgstr ""
 
 #: src/widgets/mcp_servers.py:446
-msgid ""
-"Each server arrives off, with no tool accepted: test it, then save it, to "
-"accept its tools."
+msgid "Each server arrives off, with no tool accepted: open it, then test or connect to it, to accept its tools."
 msgstr ""
 
 #: src/widgets/mcp_servers.py:454
@@ -17147,6 +17145,79 @@ msgstr ""
 #: src/widgets/mcp_servers.py:1061
 msgid "The test was cancelled, and the server ended."
 msgstr ""
+
+#: src/widgets/mcp_servers.py
+msgid "Connect"
+msgstr ""
+
+#: src/widgets/mcp_servers.py
+msgid "Connects to the server as the form has it and lists its tools. A server that asks you to sign in is saved first."
+msgstr ""
+
+#: src/widgets/mcp_servers.py
+msgid "Accept Tools"
+msgstr ""
+
+#: src/widgets/mcp_servers.py
+msgid "Connecting…"
+msgstr ""
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "{server} asks you to sign in"
+msgstr ""
+
+#: src/widgets/mcp_servers.py
+msgid "Finish in your browser"
+msgstr ""
+
+#: src/widgets/mcp_servers.py
+msgid "Signed in. Reading its tools…"
+msgstr ""
+
+#: src/widgets/mcp_servers.py
+msgid "Connecting was cancelled."
+msgstr ""
+
+#: src/widgets/mcp_servers.py
+msgid "Saved."
+msgstr ""
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "A sign-in to {server} is under way: finish it in the browser, or give it up."
+msgstr ""
+
+#: src/widgets/mcp_servers.py
+msgid "Your sign-in to it is forgotten too."
+msgstr ""
+
+#: src/widgets/mcp_servers.py
+msgid "The server was not saved."
+msgstr ""
+
+#: src/widgets/mcp_servers.py
+msgid "Saved. Connect to sign in, if it asks, and to choose its tools."
+msgstr ""
+
+#: src/widgets/mcp_servers.py
+msgid "The other sign-in has ended. You can connect now."
+msgstr ""
+
+#: src/widgets/mcp_servers.py
+msgid "The server was saved."
+msgstr ""
+
+#: src/widgets/mcp_servers.py
+msgid "No tool is accepted yet: connect to the server to accept its tools."
+msgstr ""
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "{count} tool found"
+msgid_plural "{count} tools found"
+msgstr[0] ""
+msgstr[1] ""
 
 #: src/widgets/mcp_servers.py:1063
 #, python-brace-format
