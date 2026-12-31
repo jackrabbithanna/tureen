@@ -221,8 +221,12 @@ NOTIFY = 'notify'
 REMEMBER, RECALL, FORGET = 'remember', 'recall', 'forget'
 # The one that writes a skill into the library (`agent.create_skill`, WP-312; `agent.presets.CREATE_SKILL`).
 CREATE_SKILL = 'create_skill'
+# The one that reads the plans of the project a run began in (`tools.project_plans`, WP-466), and the member of its results' `facts` that
+# says what each gave (the form is that module's).
+PROJECT_PLANS = 'project_plans'
+PLAN_GIVEN = 'projectPlan'
 # Tureen's own tools that no outside MCP client's run has, an agent's that one started among them, whatever its record names.
-NEVER_OUTSIDE = (READ_RESOURCE, CREATE_COLLECTION, ADD_TO_COLLECTION, NOTIFY, REMEMBER, RECALL, FORGET, CREATE_SKILL)
+NEVER_OUTSIDE = (READ_RESOURCE, CREATE_COLLECTION, ADD_TO_COLLECTION, NOTIFY, REMEMBER, RECALL, FORGET, CREATE_SKILL, PROJECT_PLANS)
 # The tools whose arguments are their own text (`Tool.as_written`) that a step of a recipe may name, by name, for a window
 # that saves a run's calls as steps (`agent.saving`).
 AS_WRITTEN = (CREATE_COLLECTION, ADD_TO_COLLECTION, NOTIFY)

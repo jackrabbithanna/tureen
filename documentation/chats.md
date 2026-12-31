@@ -19,7 +19,7 @@ The composer is under the conversation, in every chat and response, and stays in
 | Page | What is on it |
 | --- | --- |
 | **Knowledge** | The [collections](knowledge.md) the chat answers from. Its title is **Knowledge: On** while they are used |
-| **Tools** | A search, Tureen's own tools and those of [outside MCP servers](mcp-client.md), the [host's web search](#web-search-by-the-host), and [Manual Tools](tool-calling.md). Its title says how many are on, of those a chat can use, such as **Tools: 2/14**. An outside tool whose server does not say whether it changes anything can be used once you [trust it for chats](mcp-client.md#trusting-a-tool-for-chats) |
+| **Tools** | A search, Tureen's own tools and those of [outside MCP servers](mcp-client.md), the [host's web search](#web-search-by-the-host), in a chat of a [project](projects.md) **Read Project Plans**, with which the model can read the project's plans and which is off to begin with, and [Manual Tools](tool-calling.md). Its title says how many are on, of those a chat can use, such as **Tools: 2/14**. An outside tool whose server does not say whether it changes anything can be used once you [trust it for chats](mcp-client.md#trusting-a-tool-for-chats) |
 | **Chat Settings** | [System instructions, output and the rest](#chat-settings) |
 | **Context Estimate** | [How full the context is](#context-estimate), and **Count Exactly** where the host counts |
 

@@ -767,6 +767,17 @@ def draw_diagram_title() -> str:
     return _('Draw a Diagram')
 
 
+def read_plans_title() -> str:
+    """The title of the tool that reads a project's plans (`project_plans`), which the list of tools gives for a default or a session alone."""
+    return _('Read Project Plans')
+
+
+def plans_listing() -> dict:
+    """That tool as a chat in a project lists it for a switch, in a person's words. It has no `inputSchema`, so the estimate of the chat's context leaves its definition
+    out (`OptionsPanel.tool_definitions`)."""
+    return {'name': 'project_plans', 'title': read_plans_title(), 'description': _('The model can read the plans of this project.')}
+
+
 def plan_at_end(run) -> Optional[dict]:
     """The plan of a run's first agent as it stands at the run's end (WP-286), from the run (its reader's root item,
     or the plain tree): the newest it wrote in the run, else the session's plan the run was given as it began

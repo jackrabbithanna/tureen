@@ -17963,6 +17963,23 @@ msgstr "Οι γύροι που έγραψαν αυτό το σχέδιο έχο�
 msgid "Draw a Diagram"
 msgstr "Σχεδίαση διαγράμματος"
 
+#: src/run_words.py
+msgid "Read Project Plans"
+msgstr "Ανάγνωση σχεδίων έργου"
+
+#: src/run_words.py
+msgid "The model can read the plans of this project."
+msgstr "Το μοντέλο μπορεί να διαβάσει τα σχέδια αυτού του έργου."
+
+#. Translators: a switch of an agent's tab in a project: whether the agent can use the plans kept with the project.
+#: src/widgets/plan_page.py
+msgid "Project Plans"
+msgstr "Σχέδια έργου"
+
+#: src/widgets/plan_page.py
+msgid "The agent can read the plans of this project."
+msgstr "Ο πράκτορας μπορεί να διαβάσει τα σχέδια αυτού του έργου."
+
 #. Translators: a line in an agent's run; {0} is the version's number, {1} the diagram's title.
 #: src/run_words.py
 #, python-brace-format

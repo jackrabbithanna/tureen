@@ -100,7 +100,7 @@ The side pane is at the right of the tab, as high as the tab, and shows one pane
 
 | Button | What its panel holds | More on it |
 | --- | --- | --- |
-| **Plan** | The session's steps and its plan document, its named diagrams, and each sub-agent's steps; under these the switches **Plan tool**, **Plan first** and **Ask a Question**. While steps are left, the number under the button says how many are done, such as **2/5** | [The Plan panel](planning.md#the-plan-panel) |
+| **Plan** | The session's steps and its plan document, its named diagrams, and each sub-agent's steps; under these the switches **Plan tool**, **Plan first**, in a session of a project **Project Plans**, and **Ask a Question**. While steps are left, the number under the button says how many are done, such as **2/5** | [The Plan panel](planning.md#the-plan-panel) |
 | **Changes** | The files the newest run changed, or every run of the session, each with its diff. The number says how many files the newest run changed | [The files it changed](#the-files-it-changed) |
 | **Memory** | The switch **Memory**, and the notes agents keep for the folders chosen and for the project the tab is in | [The notes in the side pane](#the-notes-in-the-side-pane) |
 | **Tools** | **Search tools**; a switch for each of Tureen's tools, **Create skills** among them; **Files and Commands**, the tools that work on files, under one switch that turns them all on or off; and each outside server's tools under its name, folded until you open them. The number says how many are on, such as **16/18** | [Tools](#tools), [Choosing tools in a session](mcp-client.md#choosing-tools-in-a-session) |

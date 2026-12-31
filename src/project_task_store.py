@@ -166,6 +166,17 @@ class Who(NamedTuple):
         return {f'{name}_by': self.by, f'{name}_session_id': self.session_id, f'{name}_run_id': self.run_id, f'{name}_at': self.at}
 
 
+class Reading(NamedTuple):
+    """What `ProjectTaskDatabase.reading` gives: the `tasks` in their places, `out`, those taken out, each as `tasks` gives them but for its
+    section, which is looked for in the version read; `places`, the place of each by its number; the `version` read, None for none; and its
+    `sections`, taken apart once."""
+    tasks: List[dict]
+    out: List[dict]
+    places: Dict[int, int]
+    version: Optional[int]
+    sections: Sections
+
+
 class _Document:
     """A version of a plan's document, the newest without `version`, read and taken apart where a task asks for it: `row` is None for none."""
 
@@ -606,6 +617,24 @@ class ProjectTaskDatabase(Repository):
         """The tasks of a plan and those taken out, each as `tasks` gives them, of one reading of the document."""
         tasks, out = self._read(plan_id, False, True)
         return tasks, out
+
+    def reading(self, plan_id: str, version: Optional[int] = None) -> Reading:
+        """A version of the plan's document, the newest without `version`, taken apart, and every task as it stands beside it, of one state of
+        the plan. `PlanGone`; `VersionGone` for a version that is not kept."""
+        with self._get_conn() as conn:
+            began = not conn.in_transaction
+            if began:
+                conn.execute('BEGIN')
+            _plan(conn, plan_id)
+            document = _Document(conn, plan_id, version)
+            if version is not None and document.row is None:
+                raise VersionGone(version)
+            rows = conn.execute(f'{_READ} ORDER BY t.place, t.number', (plan_id,)).fetchall()
+            found = Reading([_task(row, document) for row in rows if row['out_at'] is None], [_task(row, document) for row in rows if row['out_at'] is not None],
+                            {row['number']: row['place'] for row in rows}, document.version, document.sections)
+            if began:
+                conn.rollback()
+        return found
 
     def _read(self, plan_id: str, *which: bool) -> List[List[dict]]:
         with self._get_conn() as conn:

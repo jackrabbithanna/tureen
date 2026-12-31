@@ -189,6 +189,7 @@ class Sections:
 
     def __init__(self, text: str):
         self.text = text
+        self.starts: List[int] = []  # where each block begins, for who cuts the text between two
         self.all: List[Section] = []
         self._words: Dict[str, List[Section]] = {}
         self._near: Dict[Tuple[str, Tuple[str, ...]], List[Section]] = {}  # by the headings above too
@@ -199,6 +200,7 @@ class Sections:
         below: List[List[int]] = []
         above: List[int] = []  # the sections the next block is in
         for kind, source, start, end in _placed(text):
+            self.starts.append(start)
             if kind == HEADING:
                 level, words = _heading(source)
                 while above and found[above[-1]][0] >= level:

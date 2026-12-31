@@ -1979,6 +1979,7 @@ class Part:
     project_store: Any
     project_plan_store: Any
     project_task_store: Any
+    plan_work_store: Any
     instructions_store: Any
     skill_store: Any
     server_store: Any

@@ -52,7 +52,7 @@ From the top the panel holds:
 6. **The document:** its newest version, with which version was approved directly over it (see [After the approval](#after-the-approval)). Where the document was cleared, a line in its place says who cleared it, when, and how many versions with a text are kept, such as **You cleared the plan document on 2026-12-28 18:40. 2 earlier versions are kept.**
 7. **Diagrams,** the session's [named diagrams](diagrams.md#named-diagrams), each with its newest version and **Open**. The list is there while the session has one, whether or not there is a plan.
 8. **Each sub-agent's steps,** of the session's newest run, under its name and its state, **Working**, **Waiting for an answer**, **Waiting**, **Ended**, **Failed** or **Stopped**, in the order they were started. A sub-agent with none is not listed.
-9. **The switches:** **Plan tool** and under it **Plan first** (see [Plan first](#plan-first)), then **Ask a Question** (see [Questions with options](#questions-with-options)). Before a first plan they stand right under the line that says there is none.
+9. **The switches:** **Plan tool** and under it **Plan first** (see [Plan first](#plan-first)), then, in a session of a [project](projects.md), **Project Plans**, with which the agent can read the plans kept with the project, then **Ask a Question** (see [Questions with options](#questions-with-options)). Before a first plan they stand right under the line that says there is none.
 
 You approve a plan, or send it back, on [the card in the timeline](#approving-the-plan) or in [the plan window](#answering-from-the-window), and comment on it in that window.
 

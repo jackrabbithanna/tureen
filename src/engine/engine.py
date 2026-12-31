@@ -233,6 +233,7 @@ class _Reading:
     """What `chat_run.prepare` reads of a run's context, for a request no run is made of (`Engine.count_tokens`): it
     writes nothing, and what would fail the run is raised in its words. `led` is as `RunContext.led`."""
     task_id = None
+    project_id: Optional[str] = None  # the project the run would begin in
     led: Any = None
 
     def __init__(self, engine, message: dict, context_id: Optional[str], values: dict):
@@ -2398,6 +2399,7 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
             raise UnsupportedOperationError(refusal)
         values = {key: item['value'] for key, item in resolved.items()}
         reading = _Reading(self, message, context_id, values)
+        reading.project_id = session['project_id'] if session is not None else sent.project_id
         part = ((sent.session_settings if session is None else settings) or {}).get(project_models.PART)
         if part is not None and not project_models.reads(part):
             raise invalid(f'sessionSettings: {project_models.PART}', ('message', 'metadata', rec.EXT, 'sessionSettings'))

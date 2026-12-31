@@ -47,9 +47,9 @@ from typing import Any, Callable, Optional
 
 from gi.repository import GLib
 
-from .agent.presets import CREATE_SKILL, DRAW_DIAGRAM, WRITE_PLAN
+from .agent.presets import CREATE_SKILL, DRAW_DIAGRAM, PROJECT_PLANS, WRITE_PLAN
 from .engine import own
-from .run_words import create_skill_title, draw_diagram_title, write_plan_title
+from .run_words import create_skill_title, draw_diagram_title, plans_listing, write_plan_title
 from .tools import host_search
 from .engine.artifacts import write_whole
 from .engine.attach import HTTP_CHANGED
@@ -416,7 +416,7 @@ class Directory:
 
     def tool(self, name) -> Optional[dict]:
         """A tool as `tools/list` gives it; the search a model's host runs (`tools.host_search`), which that list holds
-        for a default or a session alone, as it does the skill an agent writes (`agent.create_skill`), the plan document it writes (`agent.plan_document`) and the diagram it draws (`agent.draw_diagram`), as
+        for a default or a session alone, as it does the skill an agent writes (`agent.create_skill`), the plan document it writes (`agent.plan_document`) and the diagram it draws (`agent.draw_diagram`), and the one that reads a project's plans (`tools.project_plans`), as
         its own listing says, so its calls are named by its title."""
         found = next((tool for tool in self.tools or () if tool['name'] == name), None)
         if found is None and name == host_search.NAME:
@@ -427,6 +427,8 @@ class Directory:
             return {'name': name, 'title': write_plan_title()}
         if found is None and name == DRAW_DIAGRAM:
             return {'name': name, 'title': draw_diagram_title()}
+        if found is None and name == PROJECT_PLANS:
+            return plans_listing()
         return found
 
     def collection(self, collection_id) -> Optional[dict]:

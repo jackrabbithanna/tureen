@@ -17861,6 +17861,23 @@ msgstr "जिन बारियों ने यह योजना लिख�
 msgid "Draw a Diagram"
 msgstr "आरेख बनाएँ"
 
+#: src/run_words.py
+msgid "Read Project Plans"
+msgstr "प्रोजेक्ट की योजनाएँ पढ़ें"
+
+#: src/run_words.py
+msgid "The model can read the plans of this project."
+msgstr "मॉडल इस प्रोजेक्ट की योजनाएँ पढ़ सकता है।"
+
+#. Translators: a switch of an agent's tab in a project: whether the agent can use the plans kept with the project.
+#: src/widgets/plan_page.py
+msgid "Project Plans"
+msgstr "प्रोजेक्ट की योजनाएँ"
+
+#: src/widgets/plan_page.py
+msgid "The agent can read the plans of this project."
+msgstr "एजेंट इस प्रोजेक्ट की योजनाएँ पढ़ सकता है।"
+
 #. Translators: a line in an agent's run; {0} is the version's number, {1} the diagram's title.
 #: src/run_words.py
 #, python-brace-format

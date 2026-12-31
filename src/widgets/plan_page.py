@@ -3,7 +3,8 @@ stands, then the plan of each sub-agent of the session's newest run. Nothing on 
 
 **The switches** are not on it but in `list`, a group of their own, which the tab places under it (WP-426): the agent's
 plan (`presets.PLAN`), `on()` and `set_on()`, `changed()` called when the person switches it, not when it is set; and under
-it Plan first (`approval.plan_first`, WP-285), the guard panel's row (`place_plan_first`).
+it Plan first (`approval.plan_first`, WP-285), the guard panel's row (`place_plan_first`). Last in it is Project Plans (`presets.PROJECT_PLANS`, WP-466),
+`plans_on()` and `set_plans_on()`, shown only while the tab is in a project (`show_project`): out of one it stands as it was, unseen.
 
 **The plan** is drawn as the timeline's row draws it (`timeline.PlanDrawing`): how many steps are done, the explanation, and a line a step with its mark, said in words to
 a reader of the screen; over it "From an earlier run." where the session's newest run did not write it; under its count,
@@ -71,6 +72,11 @@ class PlanPage(Gtk.Box):
                                     subtitle=_('The agent can keep a list of steps and marks them as it works.'))
         self.switch.connect('notify::active', self._switched)
         self.list.append(self.switch)
+        # Translators: a switch of an agent's tab in a project: whether the agent can use the plans kept with the project.
+        self.plans_switch = Adw.SwitchRow(title=_('Project Plans'), use_markup=False, title_lines=2, visible=False,
+                                          subtitle=_('The agent can read the plans of this project.'))
+        self.plans_switch.connect('notify::active', self._switched)
+        self.list.append(self.plans_switch)
         self.notice = Gtk.Label(xalign=0, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, visible=False, css_classes=['error'])
         # Where there is no plan, or the switch is off.
         self.line = Gtk.Label(xalign=0, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, css_classes=['dim-label'])
@@ -137,7 +143,18 @@ class PlanPage(Gtk.Box):
     def place_plan_first(self, row: Gtk.Widget) -> None:
         """Plan first's row (`approval.plan_first`, WP-285), the session's setting the guard panel writes, under the
         switch."""
-        self.list.append(row)
+        self.list.insert(row, 1)
+
+    def show_project(self, inside: bool) -> bool:
+        """Whether the tab is in a project, whose plans its agent can be given; whether that is news."""
+        if inside == self.plans_switch.get_visible():
+            return False
+        root = self.plans_switch.get_root()
+        focus = root.get_focus() if root is not None else None
+        if not inside and focus is not None and (focus is self.plans_switch or focus.is_ancestor(self.plans_switch)):
+            self.switch.grab_focus()  # nothing that goes keeps the keyboard
+        self.plans_switch.set_visible(inside)
+        return True
 
     def say(self, words: str) -> None:
         """An error of Plan first or of Plan Again, over the plan; '' for none."""
@@ -268,9 +285,18 @@ class PlanPage(Gtk.Box):
         return self.switch.get_active()
 
     def set_on(self, on: bool) -> None:
+        self._set(self.switch, on)
+
+    def plans_on(self) -> bool:
+        return self.plans_switch.get_active()
+
+    def set_plans_on(self, on: bool) -> None:
+        self._set(self.plans_switch, on)
+
+    def _set(self, switch: Adw.SwitchRow, on: bool) -> None:
         restoring, self.restoring = self.restoring, True
         try:
-            self.switch.set_active(on)
+            switch.set_active(on)
         finally:
             self.restoring = restoring
 

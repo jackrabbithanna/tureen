@@ -331,13 +331,14 @@ class ProjectPlanCalls(own.Part):
             if newest is not None and number != made_from and newest['text'] != text:
                 raise NewerVersion(newest)
             return text
-        return self._version_written(plan_id, lambda: self.project_plan_store.write(plan_id, make, PERSON))
+        return self._version_written(plan_id, lambda: self.project_plan_store.write(plan_id, make, PERSON, keep=self.plan_work_store.in_use(plan_id)))
 
     def restore_plan_version(self, params: Any) -> dict:
         """`projectPlans/restore`: write the text of a kept `version` again as the newest, the person's own; as `projectPlans/write` answers. ProjectPlanRefusedError
         where it is not kept or has no text."""
         params = own.params('projectPlans/restore', self._in(params))
-        return self._version_written(params['id'], lambda: self.project_plan_store.restore(params['id'], params['version']))
+        plan_id = params['id']
+        return self._version_written(plan_id, lambda: self.project_plan_store.restore(plan_id, params['version'], keep=self.plan_work_store.in_use(plan_id)))
 
     def _version_written(self, plan_id: str, job: Callable[[], tuple]) -> dict:
         store = self.project_plan_store

@@ -197,6 +197,7 @@ src/tools/collections.py
 src/tools/diagram.py
 src/tools/memory.py
 src/tools/notify.py
+src/tools/project_plans.py
 src/tools/contain.py
 src/tools/documents.py
 src/tools/executor.py

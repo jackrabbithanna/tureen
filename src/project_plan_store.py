@@ -191,6 +191,13 @@ class ProjectPlanDatabase(Repository):
             plan = _plan(conn, row)
             return {**plan, 'versions': self._versions(conn, plan_id, 'ORDER BY version DESC'), **self._leads(conn, plan)}
 
+    def at(self, project_id: str, number: Optional[int] = None, name: Optional[str] = None) -> Optional[str]:
+        """The id of the plan of the project with this number, or else with this name, case aside; None for none."""
+        with self._get_conn() as conn:
+            row = conn.execute('''SELECT id FROM project_plans WHERE project_id=?1 AND (number=?2 OR casefold(name)=casefold(?3))
+                ORDER BY number=?2 DESC LIMIT 1''', (project_id, number, name)).fetchone()
+        return None if row is None else row['id']
+
     def version(self, plan_id: str, version: Optional[int] = None) -> Optional[dict]:
         """The version numbered so, or the newest, with its `text`; None for none."""
         with self._get_conn() as conn:
@@ -267,7 +274,7 @@ class ProjectPlanDatabase(Repository):
         ('' for one that cleared it), or None for none, and gives the next one's text; what it raises is raised. So of two that change one
         passage, the second is given what the first wrote. A text over the bound raises `DocumentTooLarge`, and a finished plan refuses an agent's
         (`PlanFinished`): nothing is written. Those older than the newest `MOST_DOCUMENT_VERSIONS` are removed, but none whose number is in `keep`, and
-        never the approved one. The text the newest one has makes no version, and neither does no text where there is no document. Returns (the version, without
+        never the approved one; `keep` is gone through in that transaction, and only where one would be removed. The text the newest one has makes no version, and neither does no text where there is no document. Returns (the version, without
         its text, None for none; whether it was written now; the tasks it left without their section, `project_task_store.left_without`)."""
         with self._get_conn() as conn:
             conn.execute('BEGIN IMMEDIATE')
@@ -298,10 +305,11 @@ class ProjectPlanDatabase(Repository):
                'links': sorted({link.number for link in links(text)})}
         conn.execute(f'INSERT INTO project_plan_versions(plan_id, text, {_VERSION}) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
                      (plan_id, text, *{**row, 'links': _text(row['links'])}.values()))
-        held = {*keep, plan['approved_version']}
         numbers = [each[0] for each in conn.execute('SELECT version FROM project_plan_versions WHERE plan_id=? ORDER BY version', (plan_id,))]
-        conn.executemany('DELETE FROM project_plan_versions WHERE plan_id=? AND version=?',
-                         [(plan_id, number) for number in numbers[:-MOST_DOCUMENT_VERSIONS] if number not in held])
+        old = {*numbers[:-MOST_DOCUMENT_VERSIONS]} - {plan['approved_version']}
+        if old:  # asked for only now, in this transaction: it may cost a look at the logs of runs
+            conn.executemany('DELETE FROM project_plan_versions WHERE plan_id=? AND version=?',
+                             [(plan_id, number) for number in sorted(old.difference(keep))])
         conn.execute('UPDATE project_plans SET updated_at=? WHERE id=?', (at, plan_id))
         return row, True, left_without(conn, plan_id, newest['text'] if newest is not None else None, text)
 

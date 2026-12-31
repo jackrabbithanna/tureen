@@ -34,11 +34,12 @@ from .tools import running
 from .tools import tureen as tureen_tools
 from .tools import documents as library_tools
 from .tools import web as web_tools
-from .tools.registry import AGENTS, CLIENTS, COLLECTIONS, MEMORY, NOTICES, SERVERS
+from .tools.registry import AGENTS, CLIENTS, COLLECTIONS, MEMORY, NOTICES, PLANS, SERVERS
 from .tools.collections import collection_tools
 from .tools.diagram import client_tools
 from .tools.memory import memory_tools
 from .tools.notify import notify_tools
+from .tools.project_plans import plan_reading_tools
 from .tools.resources import resource_tools
 from .engine import records as rec
 from .engine.engine import Engine
@@ -146,6 +147,8 @@ class Runtime:
         self._context.tools.register(NOTICES, notify_tools(context, db.settings, db.runs))
         # The tools of the notes an agent keeps between sessions (WP-374), an agent's run's alone.
         self._context.tools.register(MEMORY, memory_tools(context))
+        # The tool that reads a project's plans (WP-466), a chat's and an agent's run's that began in a project.
+        self._context.tools.register(PLANS, plan_reading_tools(context))
         # The tools for outside MCP clients alone (WP-400).
         self._context.tools.register(CLIENTS, client_tools())
         # And the outside MCP servers' tools the user accepted, from the lists kept: no server is started.

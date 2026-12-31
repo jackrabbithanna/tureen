@@ -17924,6 +17924,23 @@ msgstr "Os turnos que escreveram este plano foram substituídos entretanto, por 
 msgid "Draw a Diagram"
 msgstr "Desenhar um diagrama"
 
+#: src/run_words.py
+msgid "Read Project Plans"
+msgstr "Ler planos do projeto"
+
+#: src/run_words.py
+msgid "The model can read the plans of this project."
+msgstr "O modelo pode ler os planos deste projeto."
+
+#. Translators: a switch of an agent's tab in a project: whether the agent can use the plans kept with the project.
+#: src/widgets/plan_page.py
+msgid "Project Plans"
+msgstr "Planos do projeto"
+
+#: src/widgets/plan_page.py
+msgid "The agent can read the plans of this project."
+msgstr "O agente pode ler os planos deste projeto."
+
 #. Translators: a line in an agent's run; {0} is the version's number, {1} the diagram's title.
 #: src/run_words.py
 #, python-brace-format

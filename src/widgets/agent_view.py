@@ -1414,6 +1414,7 @@ class AgentTab(Gtk.Box):
         self.plan_page = PlanPage(self._agents_switched, self._plan_again, self.rows.open_plan, self._clear_plan,
                                   self.rows.open_diagram)
         self.plan_page.list.set_visible(recipe is None)
+        self.show_project_plans(self.project.project_id is not None)
         # The switches apart from the plan, which stays to be read while they are not to be used (`_changed`).
         self.plan_switches = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18, margin_start=12, margin_end=12)
         self.plan_switches.append(self.plan_page.list)
@@ -1990,6 +1991,7 @@ class AgentTab(Gtk.Box):
         self.switches.set_names(self._tools if self._tools is not None else self._default or [])
         self.agent_switches.set_on(self.agents_on())
         self.plan_page.set_on(self.plan_on())
+        self.plan_page.set_plans_on(self.plans_on())
         self._ask_restoring = True
         try:
             self.ask_switch.set_active(self.ask_on())
@@ -2044,6 +2046,16 @@ class AgentTab(Gtk.Box):
         session from before)."""
         return self.recipe is None and presets.PLAN in self._own_part()
 
+    def plans_on(self) -> bool:
+        """Whether the agent has the plans of its project (WP-466), as `ask_on`; a session in no project keeps it so, and its runs have none."""
+        return self.recipe is None and presets.PROJECT_PLANS in self._own_part()
+
+    def show_project_plans(self, inside: bool) -> None:
+        """The tab is in a project, or in none: the switch for its plans with it (`ProjectButton.draw`)."""
+        page = getattr(self, 'plan_page', None)
+        if page is not None and page.show_project(inside) and self.get_root() is not None:
+            self._changed()  # how many tools are on, in the folded line
+
     def ask_on(self) -> bool:
         """Whether the agent's question to the person is on (WP-290): named, or nothing named and the default has it
         (the one default). A session or saved agent that stored its tools before it was added does not have it."""
@@ -2091,16 +2103,17 @@ class AgentTab(Gtk.Box):
         return [*others, *self._own_part()]
 
     def _agents_switched(self):
-        """The plan, the question to the person (WP-290), the tools of sub-agents or a recipe switched. The plan, the
-        question and the group are a choice of tools, stored as any is: named with the others; where that is the
-        default again, nothing is named. The plan or the question switched keeps the tools of sub-agents as they were,
+        """The plan, the question to the person (WP-290), a project's plans, the tools of sub-agents or a recipe switched. The first
+        three and the group are a choice of tools, stored as any is: named with the others; where that is the
+        default again, nothing is named. One of the three switched keeps the tools of sub-agents as they were,
         some of the five a session stored among them."""
         on, plan, ask = self.agent_switches.on(), self.plan_page.on(), self.ask_switch.get_active()
-        if on != self.agents_on() or plan != self.plan_on() or ask != self.ask_on():
+        plans = self.plan_page.plans_on()
+        if on != self.agents_on() or plan != self.plan_on() or ask != self.ask_on() or plans != self.plans_on():
             agents = list(presets.AGENT_TOOLS) if on else [] if self.agents_on() else [
                 name for name in self._own_part() if name in presets.AGENT_TOOLS]
             chosen = [*self.switches.on(), *([presets.PLAN] if plan else []), *([presets.ASK] if ask else []),
-                      *agents]
+                      *([presets.PROJECT_PLANS] if plans else []), *agents]
             default = [*(name for name in self._default or () if name in self.switches.switches),
                        *self._default_own()]
             self._tools = None if set(chosen) == set(default) else chosen
@@ -4406,7 +4419,7 @@ class AgentTab(Gtk.Box):
         named = self.agent_name()
         words = [tl.visible_line(named) if named else _('Agent'), self.picker.value().get('model') or '', folder]
         if not self.tools_unread():
-            count = len(self._offered())
+            count = len([name for name in self._offered() if name != presets.PROJECT_PLANS or self.project.project_id is not None])
             words.append(ngettext('{0} tool', '{0} tools', count).format(count))
         return ' · '.join(word for word in words if word)
 

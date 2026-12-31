@@ -17997,6 +17997,23 @@ msgstr "Ходи, у яких написано цей план, відтоді �
 msgid "Draw a Diagram"
 msgstr "Намалювати діаграму"
 
+#: src/run_words.py
+msgid "Read Project Plans"
+msgstr "Прочитати плани проєкту"
+
+#: src/run_words.py
+msgid "The model can read the plans of this project."
+msgstr "Модель може читати плани цього проєкту."
+
+#. Translators: a switch of an agent's tab in a project: whether the agent can use the plans kept with the project.
+#: src/widgets/plan_page.py
+msgid "Project Plans"
+msgstr "Плани проєкту"
+
+#: src/widgets/plan_page.py
+msgid "The agent can read the plans of this project."
+msgstr "Агент може читати плани цього проєкту."
+
 #. Translators: a line in an agent's run; {0} is the version's number, {1} the diagram's title.
 #: src/run_words.py
 #, python-brace-format

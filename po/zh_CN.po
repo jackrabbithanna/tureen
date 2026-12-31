@@ -17583,6 +17583,23 @@ msgstr "编写此计划的轮次此后已被替换，因此无法恢复它的任
 msgid "Draw a Diagram"
 msgstr "绘制图表"
 
+#: src/run_words.py
+msgid "Read Project Plans"
+msgstr "读取项目计划"
+
+#: src/run_words.py
+msgid "The model can read the plans of this project."
+msgstr "模型可以读取此项目的计划。"
+
+#. Translators: a switch of an agent's tab in a project: whether the agent can use the plans kept with the project.
+#: src/widgets/plan_page.py
+msgid "Project Plans"
+msgstr "项目计划"
+
+#: src/widgets/plan_page.py
+msgid "The agent can read the plans of this project."
+msgstr "代理可以读取此项目的计划。"
+
 #. Translators: a line in an agent's run; {0} is the version's number, {1} the diagram's title.
 #: src/run_words.py
 #, python-brace-format

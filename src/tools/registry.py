@@ -46,12 +46,15 @@ NOTICES = 'notices'
 # The source of the tools of the notes an agent keeps between sessions (`tools.memory`, step 17, WP-374): listed for an
 # agent's run alone, never for a chat or a recipe's, and never offered to an outside MCP client, nor to an agent one started.
 MEMORY = 'memory'
+# The source of the tools of a project's plans (`tools.project_plans`, step 25, WP-466): listed for an agent's run and a chat, and offered
+# only where the run began in a project; never a recipe's, and never offered to an outside MCP client, nor to an agent one started.
+PLANS = 'plans'
 # The source of the tools for outside MCP clients alone (`tools.diagram`, step 20, WP-400): listed for them (`tools/list` with
 # `clients`, `mcp.server`) and by the switches of what they are offered, never for a chat, an agent's run or a recipe's.
 CLIENTS = 'clients'
 # (The tools of skills an agent's run has, of the source `skills`, are in no registry: `agent.skill_tools`, WP-299.)
 # The sources whose tools `ToolRegistry.listed` leaves out unless it is given them by name.
-NAMED_ONLY = (OS, HOST, AGENTS, SERVERS, COLLECTIONS, NOTICES, MEMORY, CLIENTS)
+NAMED_ONLY = (OS, HOST, AGENTS, SERVERS, COLLECTIONS, NOTICES, MEMORY, PLANS, CLIENTS)
 # Why `ToolRegistry.replace` left a tool out: it is unfit (its name, schema or another field), or its name is given
 # twice or is another tool's.
 UNFIT = 'unfit'

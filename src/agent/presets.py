@@ -75,8 +75,14 @@ WRITE_PLAN = 'write_plan'
 DRAW_DIAGRAM = 'draw_diagram'
 # The agent's question to the person (WP-290): the run's first agent alone has it, never a sub-agent.
 ASK = 'ask_user'
-# The tools of an agent's loop's own that a tab switches apart from its list of tools, in the order a default lists them.
-OWN_TOOLS = (PLAN, ASK, *AGENT_TOOLS)
+# The source of the tools of a project's plans (`tools.registry.PLANS`, step 25, WP-466), and the one by whose name their one switch is
+# kept: an agent's run's alone, as `AGENTS`, never a recipe's; in the default, and in a run's request only where the run began in a
+# project (`loop.AgentKind.tool_set`). Any agent of the run has the reading tool.
+PLANS = 'plans'
+PROJECT_PLANS = 'project_plans'
+# The tools of an agent's loop's own that a tab switches apart from its list of tools, in the order a default lists them, that of a
+# project's plans among them.
+OWN_TOOLS = (PLAN, ASK, PROJECT_PLANS, *AGENT_TOOLS)
 # The tool that writes a skill into Tureen's library (`agent.create_skill`, WP-312): in the one default (WP-422), and a row of a
 # tab's list of tools. The run's first agent alone has it, where the run is offered skills and its model calls tools; never a
 # run an outside client starts (`tools.types.NEVER_OUTSIDE`).
@@ -123,8 +129,8 @@ PRESETS = {CONDUCTOR: Preset(CONDUCTOR, (TUREEN, HOST), AGENT_PROMPT, own=(PLAN,
 
 def sources(agents: bool = False) -> tuple:
     """The sources whose tools an agent's or a recipe's run may name: the one default's, every one, the file tools'
-    among them; with `agents` those of an agent's run alone too, its loop's own and its notes'."""
-    return (*PRESETS[AGENT].sources, *((AGENTS, MEMORY) if agents else ()))
+    among them; with `agents` those of an agent's run alone too, its loop's own, its notes' and those of a project's plans."""
+    return (*PRESETS[AGENT].sources, *((AGENTS, MEMORY, PLANS) if agents else ()))
 
 
 def preset(name: Any) -> Preset:
@@ -177,7 +183,7 @@ def _offered(name: str, registry, shell: bool, git: bool) -> bool:
 
 def listed(registry, shell: bool = True, containment: Any = None, agents: bool = False, folder: bool = True) -> list:
     """The tools a run may name: those listed with every source (`sources`, `ToolRegistry.listed`), the file tools
-    only where it works in folders (`folder`), with `agents` an agent's loop's own too and its notes' (`AGENTS`, `MEMORY`:
+    only where it works in folders (`folder`), with `agents` an agent's loop's own too, its notes' and those of a project's plans (`AGENTS`, `MEMORY`, `PLANS`:
     an agent's run, never a recipe's), and `shell` only where commands can run (`shell`), `git` only where it is offered (`has_git`): with
     none, it is not offered at all, and a call of it is an unknown tool's."""
     git = has_git(containment)
@@ -205,7 +211,7 @@ def default_tools(found: Preset, registry, shell: bool = True, containment: Any 
     git = has_git(containment)
     made = [name for name in made if _offered(name, registry, shell, git)]
     if agents and found.own:
-        registered = set(registry.listed((AGENTS,)))
+        registered = set(registry.listed((AGENTS, PLANS)))
         made += [name for name in found.own if name in registered and name not in made]
     return made
 

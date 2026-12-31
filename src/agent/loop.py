@@ -225,7 +225,7 @@ from ..tools import git as git_tool
 from ..tools import target as targets
 from ..tools.executor import can_ask, outside_off, released, spent_by
 from ..tools.policy import EDIT_TOOL
-from ..tools.types import (FORGET, NEVER_OUTSIDE, NOTIFY, READ_RESOURCE, READ_RESULT, REMEMBER, ROLE, Caller, ToolContext,
+from ..tools.types import (FORGET, NEVER_OUTSIDE, NOTIFY, PROJECT_PLANS, READ_RESOURCE, READ_RESULT, REMEMBER, ROLE, Caller, ToolContext,
                            begins_in, how_to_read)
 from . import ask_user as asks
 from . import create_skill
@@ -1208,7 +1208,7 @@ class AgentKind(RunKind):
         names edits in blocks (`edit_form`). A run bound by role learns its model only as it runs: its list here keeps
         `edit`, though the model is not sent it in the block form. A run's list of skills is not taken yet, so
         `spawn_agent` is as in a run with none; and the project it is in is not known by its record, so `remember` is as in a run
-        in none."""
+        in none, and the tool that reads a project's plans is not there."""
         tools = self.tool_set(record).putting([subagents.SpawnAgent(self.app, self.settings, skills=False)])
         if not self.offers_skills(record):
             tools = tools.without((create_skill.NAME,))
@@ -1237,7 +1237,7 @@ class AgentKind(RunKind):
         servers = getattr(self.app, 'outside_tools', None)
         return servers is not None and bool(servers.readable())
 
-    def tool_set(self, record, profile=None):
+    def tool_set(self, record, profile=None, in_project=False):
         """The run's set: the tools its record switches on that are registered now, and every other registered tool
         switched off; of the tools a run may name (`presets.listed`), so the OS tools only in a run with a working
         folder, and `shell` there only where commands can run. A name no longer registered or not listed is left out,
@@ -1246,7 +1246,8 @@ class AgentKind(RunKind):
         whose resources are switched on, so that such a run pays nothing for it, and `notify` while its switch is off
         (WP-372), and those of the notes kept between sessions while the run has none (`offers_memory`, WP-374); and all of
         these, the tools that keep something in the library and the one that writes a skill (`NEVER_OUTSIDE`) in one of an outside client's (`profile`),
-        whatever its record names (WP-366, WP-370)."""
+        whatever its record names (WP-366, WP-370). `project_plans` is left out as `read_resource` is, unless the run began in a project
+        (`in_project`, WP-466), which its record does not say."""
         registry = self.app.tools
         mode = self._mode()
         registered = presets.listed(registry, presets.has_shell(mode), mode, agents=self.offers_agents,
@@ -1260,6 +1261,8 @@ class AgentKind(RunKind):
                 registered.remove(NOTIFY)
             if not self.offers_memory(record):
                 registered = [name for name in registered if name not in presets.MEMORY_TOOLS]
+            if PROJECT_PLANS in registered and not in_project:
+                registered.remove(PROJECT_PLANS)
         on = [name for name in presets.with_document(presets.run_tools(record, registry)) if name in registered]
         return registry.tool_set(on, off=[name for name in registered if name not in on])
 
@@ -1677,10 +1680,15 @@ class AgentKind(RunKind):
         return [(names.get(host_id, host_id) if host_id else None, model)
                 for host_id, model in self.app.executor.allowed(context)]
 
+    def _in_project(self, context) -> bool:
+        """Whether the run began in a project that is there still, wherever its session is now; a preview's, whether it would."""
+        db = self.app.storage.db
+        return db.projects.of_run(context.task_id, begins_in(context)) is not None
+
     def _own_tools(self, context, target, agents):
         """The tools of the agent of `context` as a stretch of it begins, asked of the model `target`: its record's, and those the
         loop adds; `agents` the run's, as parent or child, None for one with none."""
-        tools = self.tool_set(context.request, context.profile)
+        tools = self.tool_set(context.request, context.profile, self._in_project(context))
         if owners.of(context) is not None:
             # No children of children, no question of a sub-agent's (WP-290), no skill it writes (WP-312), no
             # notification it sends (WP-372) and no note it keeps or forgets (WP-374), whatever its record names.

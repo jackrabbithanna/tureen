@@ -69,7 +69,7 @@ from .agent.blocks import result_note
 from .agent.recipe import fix_note
 from .tools import host_search
 from .tools.executor import released
-from .tools.registry import HOST
+from .tools.registry import HOST, PLANS
 from .tools.tureen import GENERATE_TEXT, search
 from .tools.types import IMAGE_SHOWN, READ_DOCUMENT, READ_RESOURCE, UNACCEPTED, UNMARKED, Caller, chat_may_choose
 
@@ -2144,7 +2144,7 @@ class ChatKind(RunKind):
                 schema_validator(record['format'])
             except (ValueError, RecursionError) as exc:
                 return str(exc) if isinstance(exc, ValueError) else _('The schema nests too deep.')
-        registered = set(self.app.tools.listed((HOST,)))
+        registered = set(self.app.tools.listed((HOST, PLANS)))
         names = tool_names_of(record)
         for name in names:
             if name not in registered:
@@ -2188,12 +2188,13 @@ class ChatKind(RunKind):
     def title(self, record, message):
         return chat_title(''.join(part['text'] for part in message.get('parts', []) if 'text' in part))
 
-    def _tool_set(self, record):
+    def _tool_set(self, record, in_project=False):
         """Tureen's tools the record switches on that are registered and listed now (`ToolRegistry.listed`: never
         the OS tools), the host's search among them where the chat's switch is on (`tools.host_search`); a name no
-        longer registered is left out, and a call to it is settled as unknown."""
+        longer registered is left out, and a call to it is settled as unknown. So is the tool that reads a project's plans unless the
+        turn began in one (`in_project`, WP-466), which its record does not say."""
         registry = self.app.tools
-        known = set(registry.listed((HOST,)))
+        known = set(registry.listed((HOST, PLANS) if in_project else (HOST,)))
         return registry.tool_set([name for name in tool_names_of(record) if name in known])
 
     def run(self, context):
@@ -2220,7 +2221,8 @@ class ChatKind(RunKind):
         app, record = self.app, context.request
         settings = settings_from_record(record)
         wire, knowledge = settings.wire, settings.view.knowledge
-        tools = self._tool_set(record)
+        stores = app.storage.db
+        tools = self._tool_set(record, stores.projects.of_run(context.task_id) is not None)
         # Over the most outside tools a run may send, they are held back and the model finds among them, those a chat
         # may use alone (`tools.finding`).
         search = finding.over(tools, context.settings)
@@ -2379,7 +2381,7 @@ class ChatKind(RunKind):
         from .agent.loop import _calls_tools
         from .tools import finding, switched_off
         app, wire, target = self.app, settings_from_record(record).wire, record['target']
-        chosen = self._tool_set(record)
+        chosen = self._tool_set(record, reading.project_id is not None)
         tools = finding.searching(chosen, finding.over(chosen, values), chat=True)
         offered = [*(wire.tools or []), *tools.wire_tools()] or None
         attached = _attachments(files, attached_text.served_of((reading.message or {}).get('parts'), rec.EXT))

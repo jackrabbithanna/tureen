@@ -17975,6 +17975,23 @@ msgstr "Les tours qui ont écrit ce plan ont été remplacés depuis, aucune ver
 msgid "Draw a Diagram"
 msgstr "Dessiner un diagramme"
 
+#: src/run_words.py
+msgid "Read Project Plans"
+msgstr "Lire les plans du projet"
+
+#: src/run_words.py
+msgid "The model can read the plans of this project."
+msgstr "Le modèle peut lire les plans de ce projet."
+
+#. Translators: a switch of an agent's tab in a project: whether the agent can use the plans kept with the project.
+#: src/widgets/plan_page.py
+msgid "Project Plans"
+msgstr "Plans du projet"
+
+#: src/widgets/plan_page.py
+msgid "The agent can read the plans of this project."
+msgstr "L’agent peut lire les plans de ce projet."
+
 #. Translators: a line in an agent's run; {0} is the version's number, {1} the diagram's title.
 #: src/run_words.py
 #, python-brace-format

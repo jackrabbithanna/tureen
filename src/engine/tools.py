@@ -28,7 +28,7 @@ class ToolCalls(own.Part):
         order the tools were registered. With `contextId`, an agent session's tools switched on, in the order its
         settings name them, as a run of it that names none gets them (`agent.presets.session_tools`: their request's
         `tools`, else the default of the preset they name, else the one default, the file tools left out where they
-        name no working folder), each still registered and one an agent's run may name; a session of another kind has
+        name no working folder), each still registered and one an agent's run may name, and the tool that reads a project's plans only where the session is in one; a session of another kind has
         every tool, and a session there is not is refused. With `preset`, the tools that preset has on by default
         (`agent.presets.default_tools`, with the loop's own it has on): `agent`'s, the one default, what a new agent
         session starts with with a working folder, and `conductor`'s, what an old session that names it has; a preset
@@ -51,7 +51,8 @@ class ToolCalls(own.Part):
                 raise SessionNotFoundError(_('Conversation no longer exists.'), {'contextId': params['contextId']})
             if registry is not None and session['kind'] == AGENT:
                 known = set(presets.listed(registry, shell, self.containment, agents=True))
-                names = [name for name in presets.session_tools(session['settings'], registry) if name in known]
+                names = [name for name in presets.session_tools(session['settings'], registry) if name in known
+                         and (name != presets.PROJECT_PLANS or session['project_id'] is not None)]
         tools = registry.tool_set(names).mcp_tools(hosted=bool(params)) if registry is not None else []
         for tool in tools:
             found: Any = registry.get(tool['name']) if registry is not None else None

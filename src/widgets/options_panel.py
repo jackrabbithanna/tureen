@@ -1,8 +1,10 @@
 from gettext import gettext as _
+from ..agent.presets import PROJECT_PLANS
 from ..providers import LOCAL_SERVER
 import math
 from typing import Dict, Any, Callable, List, Optional
 from gi.repository import Adw, Gtk, GObject, GLib, Pango
+from ..run_words import plans_listing
 from ..structured import request_format
 from ..tools.host_search import NAME as WEB_SEARCH
 from ..tools.host_search import listing as search_listing
@@ -65,6 +67,11 @@ class OptionsPanel(Gtk.Box):
         self.tools_available = False
         self.tool_support = None
         self.tools_loading = False
+        # Whether the chat is in a project (`show_project_plans`); what the tool of its plans was switched to while it is in none; and the list
+        # as it was given, which that tool is not in.
+        self.in_project = self._plans_held = False
+        self._listed_tools: Optional[list] = None
+        self._listed_limit: Optional[int] = None
         # Tureen's own tools: those `tools/list` gives (None until it is read), a switch for each, and the names
         # switched on, in the order chosen. A name the list does not have is dropped once the list is read.
         # A chat's: an outside tool a chat may not use is listed and cannot be turned on.
@@ -180,6 +187,8 @@ class OptionsPanel(Gtk.Box):
         chosen = [name for name in self._tool_names if name not in self.started]
         if self.tools_available and not limits.tools and chosen:
             held['tool_names'] = chosen
+        elif self._plans_held:  # sent with no turn while the chat is in no project (`show_project_plans`)
+            held['tool_names'] = [PROJECT_PLANS]
         # Zero is a retention time; the rest are the defaults of an untouched panel.
         return {key: value for key, value in held.items() if value not in ('', None, 'text')}
 
@@ -418,13 +427,36 @@ class OptionsPanel(Gtk.Box):
 
     @property
     def _tool_names(self):
-        return self.tool_switches.names
+        return [*self.tool_switches.names, *([PROJECT_PLANS] if self._plans_held else [])]
+
+    def show_project_plans(self, inside):
+        """A chat in a project has a switch more, for the project's plans (WP-466). In none it is not there, and what it said is kept for when the
+        chat is in one again, without a turn being sent with it."""
+        if inside == self.in_project:
+            return
+        names = self._tool_names
+        self.in_project = inside
+        restoring, self._restoring_options = self._restoring_options, True
+        try:
+            self._list_tools()
+            self._name_tools(names)
+        finally:
+            self._restoring_options = restoring
+
+    def _list_tools(self):
+        listed = self._listed_tools
+        self.tool_switches.set_tool_list([*listed, plans_listing()] if listed is not None and self.in_project else listed, self._listed_limit)
+
+    def _name_tools(self, names):
+        self._plans_held = PROJECT_PLANS in names and not self.in_project
+        self.tool_switches.set_names([name for name in names if name != WEB_SEARCH and (name != PROJECT_PLANS or self.in_project)])
 
     def set_tool_list(self, tools, limit=None):
         """Show a switch for each tool (`tools/list`, as the directory keeps it; None while it is not read), outside
         servers' grouped by server; `limit` the most outside tools a run may have. The names switched on that the list
         does not have are dropped, silently."""
-        self.tool_switches.set_tool_list(tools, limit)
+        self._listed_tools, self._listed_limit = tools, limit
+        self._list_tools()
         shown = bool(self.tool_list)
         self.tool_search.set_visible(shown)
         self.tureen_tools_heading.set_visible(shown)
@@ -440,7 +472,7 @@ class OptionsPanel(Gtk.Box):
             self.web_search_row.set_active(WEB_SEARCH in names)
         finally:
             self._restoring_options = restoring
-        self.tool_switches.set_names([name for name in names if name != WEB_SEARCH])
+        self._name_tools(names)
 
     def start_tools(self):
         """What a new chat has on (`START_TOOLS`): the start's, no choice of the person's."""
@@ -496,11 +528,12 @@ class OptionsPanel(Gtk.Box):
                 len(self.tool_switches.choosable()) + int(bool(self.capabilities.web_search)) + 1)
 
     def tool_definitions(self):
-        """The tools a turn is sent with, as a model is offered them: for the context estimate."""
+        """The tools a turn is sent with, as a model is offered them: for the context estimate. The one that reads a project's plans is listed here with no
+        schema (`run_words.plans_listing`) and is left out, so with it on the estimate is low by its definition; Count Exactly counts it."""
         found = {tool['name']: tool for tool in self.tool_list or ()}
         return [{'type': 'function', 'function': {'name': name, 'description': found[name]['description'],
                                                   'parameters': found[name]['inputSchema']}}
-                for name in self.tool_names() if name in found]
+                for name in self.tool_names() if name in found and 'inputSchema' in found[name]]
 
     def edit_tools(self, *args, error=None):
         if not self.tools_available or not isinstance(self.tools_box.get_root(), Gtk.Window):

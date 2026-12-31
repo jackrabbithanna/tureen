@@ -18158,6 +18158,23 @@ msgstr "استُبدلت منذ ذلك الحين الأدوار التي كتب
 msgid "Draw a Diagram"
 msgstr "رسم مخطط"
 
+#: src/run_words.py
+msgid "Read Project Plans"
+msgstr "قراءة خطط المشروع"
+
+#: src/run_words.py
+msgid "The model can read the plans of this project."
+msgstr "يمكن للنموذج قراءة خطط هذا المشروع."
+
+#. Translators: a switch of an agent's tab in a project: whether the agent can use the plans kept with the project.
+#: src/widgets/plan_page.py
+msgid "Project Plans"
+msgstr "خطط المشروع"
+
+#: src/widgets/plan_page.py
+msgid "The agent can read the plans of this project."
+msgstr "يمكن للوكيل قراءة خطط هذا المشروع."
+
 #. Translators: a line in an agent's run; {0} is the version's number, {1} the diagram's title.
 #: src/run_words.py
 #, python-brace-format

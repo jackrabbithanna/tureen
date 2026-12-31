@@ -23,12 +23,14 @@ has begun, by a yes that was looked at, and accepting the form is no Allow.
 Callers write on the writer thread, which writes every run's start too."""
 import json
 import time
-from typing import Any, Iterable, List, NamedTuple, Optional
+from typing import Any, Iterable, Iterator, List, NamedTuple, Optional
 
+from .engine.events import TOOL_CALL_RESULT, TUREEN
 from .engine.records import OPEN
 from .project_store import DO_TASK, REVIEW, ProjectError, work_of
 from .project_task_store import AGENT, DONE, IN_PROGRESS, TaskOut, TaskRefused, Who, change, follow, hold, hold_again, one
 from .store_common import Repository
+from .tools.types import PLAN_GIVEN
 
 # Version 67. A draft's `plan_task_was` is `{text, section}` as JSON, the words of the revision it was opened at.
 _PURPOSE = """plan_purpose TEXT NOT NULL DEFAULT 'plan' CHECK(plan_purpose IN ('plan', 'task', 'review'))"""
@@ -61,6 +63,13 @@ _BOTH = f'''SELECT k.plan_id, k.number, k.revision AS was_revision, k.text AS wa
     FROM run_plan_tasks k JOIN project_tasks t ON t.plan_id=k.plan_id AND t.number=k.number JOIN runs r ON r.id=k.run_id
     WHERE k.run_id=?1 AND (t.run_id=k.run_id OR r.plan_purpose='{REVIEW}' AND r.plan_id=k.plan_id AND r.plan_task=k.number)
     ORDER BY t.place, t.number'''
+# What a result of the tool that reads plans says it gave (`tools.project_plans`), in the log. The text is looked at before it is taken apart, so that
+# a run's many other results cost no more than their reading.
+_GIVEN = f'$.metadata."{TUREEN}".facts.{PLAN_GIVEN}'
+_IN_USE = f'''SELECT DISTINCT json_extract(e.event, '{_GIVEN}.version')
+    FROM runs r JOIN run_events e ON e.session_id=r.session_id AND e.ordinal=r.ordinal
+    WHERE r.state IN {OPEN} AND r.project_id=(SELECT project_id FROM project_plans WHERE id=?1) AND e.type='{TOOL_CALL_RESULT}'
+        AND instr(e.event, '"{PLAN_GIVEN}"') AND json_extract(e.event, '{_GIVEN}.plan')=?1 AND json_extract(e.event, '{_GIVEN}.version') IS NOT NULL'''
 # What becomes of a run as it begins: it begins, it asks first, or it ends, its task being done, taken out or of a finished plan.
 BEGINS, ASKS, ENDED_DONE, ENDED_OUT, ENDED_FINISHED = 'begins', 'asks', 'done', 'out', 'finished'
 
@@ -220,6 +229,14 @@ class PlanWorkDatabase(Repository):
             row = conn.execute('''SELECT r.plan_id, r.plan_purpose, r.plan_task, p.project_id FROM runs r JOIN project_plans p ON p.id=r.plan_id
                 WHERE r.id=?''', (run_id,)).fetchone()
         return None if row is None else {'plan_id': row['plan_id'], 'project_id': row['project_id'], **work_of(row)._asdict()}
+
+    def in_use(self, plan_id: str) -> Iterator[int]:
+        """The versions of a plan's document that runs which are not finished have read of it, one that waits for the person among them: what whoever writes
+        a version names as `keep` (`project_plan_store.write`). Read from those runs' logs as it is gone through, so in the write's own transaction, and
+        only where the write would remove a version."""
+        with self._get_conn() as conn:
+            found = [row[0] for row in conn.execute(_IN_USE, (plan_id,))]
+        yield from found
 
     def held(self, run_id: str) -> List[tuple]:
         """(the project's id, the plan's) of each plan of which the run took a task last, whether it is finished or not."""

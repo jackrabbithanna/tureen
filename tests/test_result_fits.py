@@ -35,7 +35,7 @@ from src.mcp.client import Listed
 from src.notes_store import EVERYWHERE, in_folder
 from src.tools import Caller, ToolContext, ToolRegistry, ToolResult
 from src.tools import executor as executor_module
-from src.tools import finding, memory, notify
+from src.tools import finding, memory, notify, project_plans
 from src.tools import os as os_tools
 from src.tools import git as git_tools
 from src.tools import os_shell, runner, web
@@ -545,6 +545,7 @@ TABLE = {
     'remember': ('AgentRows', 'its longest sentence (WP-374): the note is not given back'),
     'recall': ('AgentRows', 'four hundred notes at their longest, all of which hold the word (WP-374)'),
     'forget': ('AgentRows', 'its longest sentence (WP-374)'),
+    'project_plans': ('AgentRows', 'a list of 300 sections and a page of 100 tasks at their longest (WP-466)'),
     'ask_user': ('AgentRows', 'four questions at their longest, each answered in words at their longest (WP-290)'),
     'create_skill': ('AgentRows', 'what the check noted of a skill, 50 findings at their longest (WP-312)'),
     'spawn_agent': ('AgentRows', 'its id and name, and the note on a recipe\'s skills, the most it gives'),
@@ -1102,6 +1103,18 @@ class AgentRows(Rows):
     def test_update_plan(self):
         stand = Stand('update_plan', lambda args, ctx: ToolResult(summary=plans.UPDATED))
         self.both('update_plan', [], [call('update_plan')], plans.UPDATED, stands=[stand], reader=False)
+
+    def test_project_plans(self):
+        db = self.runtime.context.storage.db
+        project = self.runtime.engine.put_project({'name': 'Heron'})['project']['id']
+        plan = db.project_plans.make(project, 'é' * 100)
+        db.project_plans.write(plan, lambda _newest: ''.join(f'## Part {n}\n\n{lines(700)}\n\n' for n in range(300)), 'person')
+        db.project_tasks.change(plan, [{'text': 'ü' * 500}] * 100)
+
+        class Reads(project_plans.ReadProjectPlans):
+            def risk(self, args, ctx):  # these rows' runs are of no kind and in no project
+                return Risk(READ, unasked=True, carried={'id': project, 'name': 'Heron'})
+        self.both('project_plans', [], [call('project_plans', {'plan': 1})], '- "Part 0": ~', stands=[Reads(self.runtime.context)], reader=False)
 
     def test_notify(self):
         said = max((notify.WAS_SENT, notify.TOO_SOON, notify.TOO_MANY, notify.IN_VIEW, notify.NO_SERVICE), key=len)

@@ -129,6 +129,10 @@ class ChatEditor(Gtk.Box):
                 self.draft.restoring = restoring
         self._title_pages()
 
+    def tools_changed(self):
+        """The list of tools is another one, by nobody's switch."""
+        self._title_pages()
+
     def start_tools(self):
         """A new chat's: what it has on to begin with (`OptionsPanel.start_tools`), no edit of the person's."""
         self.options_panel.start_tools()
