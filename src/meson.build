@@ -503,6 +503,7 @@ install_data(tureen_agent_sources, install_dir: moduledir / 'agent')
 tureen_skills_sources = [
   'skills/__init__.py',
   'skills/check.py',
+  'skills/fence.py',
   'skills/files.py',
   'skills/github.py',
   'skills/github_address.py',

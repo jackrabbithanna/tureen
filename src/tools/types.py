@@ -209,6 +209,10 @@ READ_DOCUMENT = 'read_document'
 # of an answer about it name beside the server, a name no tool of a server's is taken by (`executor._facts`).
 READ_RESOURCE = 'read_resource'
 RESOURCE_RULE = 'tureen:read_resource'
+# The two that give a skill's text, an agent's run's alone (`agent.skill_tools`, WP-299), and the media type of a skill's file
+# they store (WP-455): a text like any other to whoever puts it in, and another author's to who shows it to a model.
+LOAD_SKILL, READ_SKILL_FILE = 'load_skill', 'read_skill_resource'
+SKILL_MEDIA = 'text/plain; tureen=skill'
 # The two that keep something in the library (`tools.collections`, WP-370).
 CREATE_COLLECTION, ADD_TO_COLLECTION = 'create_collection', 'add_to_collection'
 # The one that sends the person a desktop notification (`tools.notify`, WP-372).

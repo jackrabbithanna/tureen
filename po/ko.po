@@ -18825,6 +18825,12 @@ msgstr "{address}, MCP 서버 {server}에서"
 msgid "the document “{title}” of the library"
 msgstr "라이브러리의 문서 “{title}”"
 
+#. Translators: where an agent saved a document from: {path} is a file's path, {skill} the name of the skill it is in.
+#: src/run_words.py
+#, python-brace-format
+msgid "the file {path} of the skill “{skill}”"
+msgstr "스킬 “{skill}”의 파일 {path}"
+
 #: src/run_words.py
 #, python-brace-format
 msgid "Embedding model: {0} on {1}"

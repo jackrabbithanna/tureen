@@ -19167,6 +19167,12 @@ msgstr "{address}, du serveur MCP {server}"
 msgid "the document “{title}” of the library"
 msgstr "le document « {title} » de la bibliothèque"
 
+#. Translators: where an agent saved a document from: {path} is a file's path, {skill} the name of the skill it is in.
+#: src/run_words.py
+#, python-brace-format
+msgid "the file {path} of the skill “{skill}”"
+msgstr "le fichier {path} de la compétence « {skill} »"
+
 #: src/run_words.py
 #, python-brace-format
 msgid "Embedding model: {0} on {1}"

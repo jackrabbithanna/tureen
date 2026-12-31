@@ -981,6 +981,11 @@ def saved_from_words(origin: dict) -> str:
         return _('{address}, from the MCP server {server}').format(address=origin['address'], server=origin['server'])
     if found == knowledge.FROM_DOCUMENT and origin.get('title'):
         return _('the document “{title}” of the library').format(title=origin['title'])
+    if found == knowledge.FROM_SKILL:
+        from .artifact_ids import parse_skill_file_url
+        skill, path = parse_skill_file_url(origin['address']) or ('', '')
+        # Translators: where an agent saved a document from: {path} is a file's path, {skill} the name of the skill it is in.
+        return _('the file {path} of the skill “{skill}”').format(path=path, skill=skill)
     return str(origin['address'])
 
 

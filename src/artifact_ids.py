@@ -1,12 +1,14 @@
 """How stored bytes are named: an artifact's id, the `tureen:artifact/<id>` URL events and parts use for it, and what
 the artifact store refuses. Shared by the store, the engine and the window, which keeps no store of its own. And how the
 knowledge library's collections and documents are named to an outside MCP client: `tureen:collection/<id>` and
-`tureen:document/<id>`, each with an optional `?offset=N` for a later part."""
+`tureen:document/<id>`, each with an optional `?offset=N` for a later part; and how a file of a skill is named where a
+document was saved from one, `tureen:skill/<skill>/<path>`, which nothing opens."""
 import re
 import uuid
 
 URL_PREFIX = 'tureen:artifact/'
 COLLECTION, DOCUMENT = 'collection', 'document'
+SKILL_PREFIX = 'tureen:skill/'
 _LIBRARY_URL = re.compile(r'tureen:(collection|document)/([0-9A-Za-z._~-]+)(?:\?offset=([0-9]{1,18}))?')
 
 
@@ -56,6 +58,17 @@ def library_url(kind, named, offset=0):
     """The URL of the library's collection or document (`kind`) of the id `named`, from `offset`: a collection's part
     begins at that document, a document's at that character."""
     return f'tureen:{kind}/{named}' + (f'?offset={offset}' if offset else '')
+
+
+def skill_file_url(skill, path):
+    """The address of a file of a skill, by the skill's name, which holds no `/`, and the path in its folder."""
+    return f'{SKILL_PREFIX}{skill}/{path}'
+
+
+def parse_skill_file_url(url):
+    """(the skill's name, the file's path) of such an address; None for any other."""
+    skill, _slash, path = url.removeprefix(SKILL_PREFIX).partition('/')
+    return (skill, path) if url.startswith(SKILL_PREFIX) and skill and path else None
 
 
 def parse_library_url(url):

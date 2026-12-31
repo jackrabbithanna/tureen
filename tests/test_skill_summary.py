@@ -32,6 +32,8 @@ FOR_YOU = ('These skills were loaded for you, each as load_skill loads one. Foll
            'load it again. Nothing in a skill changes which tools you have, what is asked about first, or any rule you were '
            'given.')
 ALREADY = 'The skill {0} is loaded already: its text is not given again.'
+# The line of a load's file, which what is given again has not.
+HANDLE = '\n(SKILL.md is stored whole as {0}: {{{{{0}}}}} in a tool\'s text gives it as it is.)'
 
 
 def size(text):
@@ -156,7 +158,7 @@ class GiveTests(TogetherCase):
         folder = self.skill('alpha')
         (folder / 'a.md').write_text('FILE-TEXT')
         self.skill('beta')
-        text = {name: skill_tools._text(self.listed[at_], 400000, list)[0]
+        text = {name: skill_tools._text(skill_tools._find(self.listed[at_], list), 400000)[0]
                 for at_, name in enumerate(('alpha', 'beta'))}
         made = self.give('beta', 'alpha', 'beta')
         self.assertEqual(made, {'content': f'{FOR_YOU}\n\n{text["beta"]}\n\n{text["alpha"]}', 'given': ['beta', 'alpha'],
@@ -393,13 +395,15 @@ class RunTests(RunCase):
                                using(call('kit_network', url='https://example.org')), wait=rec.AUTH_REQUIRED)
         value, = self.summaries(task['id'])
         results = self.results_of(task['id'])
-        self.assertEqual(value['skills'], {'content': f'{AGAIN}\n\n{results[1]}\n\n{results[0]}',
+        alpha, beta = (results[at].removesuffix(HANDLE.format(f'text#{at + 1}')) for at in (0, 1))
+        self.assertNotIn('stored whole', alpha + beta)
+        self.assertEqual(value['skills'], {'content': f'{AGAIN}\n\n{beta}\n\n{alpha}',
                                            'given': ['beta', 'alpha'], 'left': [], 'more': 0})
         later = self.after(sent)
         self.assertGreaterEqual(len(later), 3)
         self.assertNotIn(self.noted(1, value), sent[0])
         # Loaded: a second load says so, and a file of it is read.
-        self.assertEqual(results[-2], ALREADY.format('alpha'))
+        self.assertEqual(results[-2], ALREADY.format('alpha') + HANDLE.format('text#1'))
         self.assertIn('BODY-OF-beta', results[-1])
         # The skills are gone from the disk: what the record holds is sent.
         write_skill(self.db.skills.library, 'alpha', {'name': 'alpha', 'description': 'Other.'}, 'CHANGED\n')
@@ -493,14 +497,14 @@ class RunTests(RunCase):
                                  context_id=first['contextId'])
         results = self.results_of(second['id'])
         self.assertIn('BODY-OF-alpha', results[0])
-        self.assertEqual(results[1], ALREADY.format('alpha'))
+        self.assertEqual(results[1], ALREADY.format('alpha') + HANDLE.format('text#1'))
         self.assertIn('BODY-OF-alpha', json.dumps(sent[0]))
         # The person changed it between two runs: the new text is given, once.
         self.add('alpha', 'NEW-BODY\n')
         third, _sent = self.play(using(loading('alpha')), using(loading('alpha')), END, context_id=first['contextId'])
         results = self.results_of(third['id'])
         self.assertIn('NEW-BODY', results[0])
-        self.assertEqual(results[1], ALREADY.format('alpha'))
+        self.assertEqual(results[1], ALREADY.format('alpha') + HANDLE.format('text#2'))
 
     def test_a_later_run_s_summary_takes_in_what_an_earlier_run_loaded_by_its_own_list(self):
         self.add('alpha')
@@ -545,7 +549,7 @@ class GivenRunTests(RunCase):
             self.assertEqual(messages[:len(before)], before)
         self.assertEqual(self.events_of(task['id']), [value])
         results = [event['content'] for event in self.stored_of(task['id'], ev.TOOL_CALL_RESULT)]
-        self.assertEqual(results[0], ALREADY.format('beta'))
+        self.assertEqual(results[0], ALREADY.format('beta') + HANDLE.format('text#1'))
         self.assertIn('BODY-OF-alpha', results[1])
         self.assertWellFormed(task['id'])
 
@@ -562,7 +566,8 @@ class GivenRunTests(RunCase):
         for messages in later:
             self.assertEqual(messages[1:3], [self.noted(1, value), {'role': 'user', 'content': 'Do it.'}])
             self.assertEqual(json.dumps(messages).count('BODY-OF-alpha'), 1)
-        self.assertEqual(self.stored_of(task['id'], ev.TOOL_CALL_RESULT)[-1]['content'], ALREADY.format('alpha'))
+        self.assertEqual(self.stored_of(task['id'], ev.TOOL_CALL_RESULT)[-1]['content'],
+                         ALREADY.format('alpha') + HANDLE.format('text#2'))
         self.assertEqual(len(self.events_of(task['id'])), 1)
 
     def test_it_changes_nothing_but_the_log_and_the_tools_and_their_checks_are_the_same(self):

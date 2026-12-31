@@ -107,6 +107,8 @@ A result too large for you is stored whole, and a note says how to read on. Then
 2. If you need part of it, call `read_result` with the handle in `read_result.result`. For stored JSON, name the part in `read_result.path`, such as "hits[3].text"; for text, begin at `read_result.offset`. Each page that is not the last gives the offset to go on from.
 3. If you do not have `read_result`, have another model summarize it: put the handle in `generate_text.prompt`.
 
+A skill you loaded has a handle too, and so has each file of it you read: `{{text#1}}` passes the file on whole, as it is on the disk. Do not type it again.
+
 A handle is not a file's path: no tool that reads files takes it.
 
 ## Mistakes to avoid

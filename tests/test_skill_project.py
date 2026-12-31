@@ -99,7 +99,7 @@ class SeenTests(ProjectCase):
         self.assertEqual(self.folders(found), {'own': f'{real}/repo/a/b/.agents/skills/own',
                                                'root': f'{real}/repo/.agents/skills/root'})
         entry = {'name': 'own', 'place': places.PROJECT, 'folder': found.skills[0].skill.folder}
-        text, whole = skill_tools._text(entry, 100000, list, Reach(real).holds)
+        text, whole = skill_tools._text(skill_tools._find(entry, list, Reach(real).holds), 100000)
         self.assertTrue(whole)
         self.assertIn(f'Its folder is {real}/repo/a/b/.agents/skills/own,', text)
         self.assertNotIn(str(self.granted), text)

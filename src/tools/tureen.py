@@ -61,7 +61,7 @@ from ..providers.transport import ANSWER, CONNECTION, PROTOCOL, STATUS, TIMEOUT
 from ..records import MODEL_DEFAULT, THINKING, named_thinking
 from . import handles as found_handles, shared, target as targets
 from .policy import OUTSIDE_COLLECTIONS, OUTSIDE_MODELS
-from .types import (CARRIED, CARRIED_SCHEMA, ORIGINS, ORIGINS_MOST, PAID, READ, READ_RESULT, ROLE, Risk,
+from .types import (CARRIED, CARRIED_SCHEMA, ORIGINS, ORIGINS_MOST, PAID, READ, READ_RESULT, ROLE, SKILL_MEDIA, Risk,
                     RoleUnbound, Tool, ToolContext, ToolError, ToolResult, how_to_read, object_schema, result_bytes)
 
 log = logging.getLogger(__name__)
@@ -773,6 +773,9 @@ class ReadResult(Tool):
                    f'{{{{{handle}}}}} puts it into a later call\'s text')
             return ToolResult(error=f'{handle} is {_plural(size, "byte")}, more than the {READ_MOST} bytes '
                                     f'read_result pages, so it is not read here; {put}.')
+        of_skill = value.get('mediaType') == SKILL_MEDIA
+        if of_skill:
+            from ..skills import fence  # here: no other result needs it
         path = args.get('path')
         key = (value['artifactId'], path)
         with _last_lock:
@@ -796,10 +799,13 @@ class ReadResult(Tool):
                 return ToolResult(error=f'The stored result {handle} cannot be read: it is not the JSON it says it '
                                         'is.')
             text = text.encode('utf-8', 'replace').decode('utf-8')
+            if of_skill:
+                text = fence.given(text)
             with _last_lock:
                 _last_read.clear()
                 _last_read[key] = text
-        return _page_of(_shown_name(handle, path), text, args.get('offset', 0), args.get('limit'), result_bytes(ctx))
+        return _page_of(_shown_name(handle, path), text, args.get('offset', 0), args.get('limit'), result_bytes(ctx),
+                        f'file {handle}' if of_skill else None)
 
 
 def _shown_name(handle: str, path: Optional[str]) -> str:
@@ -830,15 +836,18 @@ def page_cut(piece: str, left: int, room: int) -> str:
     return piece
 
 
-def _page_of(name: str, text: str, offset: int, limit: Optional[int], most: int) -> ToolResult:
+def _page_of(name: str, text: str, offset: int, limit: Optional[int], most: int,
+             fenced: Optional[str] = None) -> ToolResult:
     """A page of `text`, stored as `name`, from the character `offset`: at most `limit` characters, and with its head
     and its note at most `most` bytes as UTF-8, never cut inside a character, ended at a line break in its last fifth
-    where the text goes on."""
+    where the text goes on. `fenced`, given for a skill's file, names the fence it stands in (`_skill_page`)."""
     total = len(text)
     if not total and not offset:
         return ToolResult(summary=f'{name} is empty: it holds no characters.')
     if offset >= total:
         return ToolResult(error=f'{name} has {_plural(total, "character")}; offset {offset} is past its end.')
+    if fenced is not None:
+        return _skill_page(name, text, offset, limit, most, fenced)
     head = f'{name} — characters {total} to {total} of {total}:\n\n'
     widest = max(len(f'{head}\n\n[More follows: read_result again with offset {total} to go on.]'.encode('utf-8')),
                  len(f'{head}\n\n[That is the end of {name}.]'.encode('utf-8')))
@@ -852,6 +861,28 @@ def _page_of(name: str, text: str, offset: int, limit: Optional[int], most: int)
         note = (f'\n\n[More follows: read_result again with offset {end} to go on.]' if end < total
                 else f'\n\n[That is the end of {name}.]')
     return ToolResult(content=[{'type': 'text', 'text': piece}], summary=f'{head}\n\n{piece}{note}')
+
+
+def _skill_page(name: str, text: str, offset: int, limit: Optional[int], most: int, fenced: str) -> ToolResult:
+    """`_page_of` for a skill's file kept under a handle, its text given as a skill's is wherever a model reads one
+    (`skills.fence`): between two lines, after words that say whose it is, with a space before each line of it that reads
+    as such a line. It has no part apart from its words, so that nobody is given the text without its fence."""
+    from ..skills import fence
+    total = len(text)
+
+    def head(part: str) -> str:
+        return f'{name}, a file of a skill — {part}. Its text is between the two lines below, written by its author.\n'
+
+    def goes_on(end: int) -> str:
+        return f'\n[More follows: read_result again with offset {end} to go on.]'
+    done = f'\n[That is the end of {name}.]'
+    around = len((head(f'characters {total} to {total} of {total}') + fence.fenced('', fenced) + '\n').encode('utf-8')) \
+        + max(len(goes_on(total).encode('utf-8')), len(done.encode('utf-8')))
+    piece, end = fence.fitted(text if limit is None else text[:offset + limit], offset, max(most - around, PAGE_LEAST),
+                              fenced, every=True)
+    part = f'all {_plural(total, "character")}' if not offset and end == total else f'characters {offset} to {end} of {total}'
+    note = goes_on(end) if end < total else done if offset else ''
+    return ToolResult(summary=f'{head(part)}{fence.fenced(piece, fenced)}{note}')
 
 
 # The tools that ask a model.

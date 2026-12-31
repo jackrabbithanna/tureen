@@ -32,15 +32,15 @@ from gettext import gettext as _
 from typing import Any, Optional
 from urllib.parse import urlsplit
 
-from ..artifact_ids import DOCUMENT, artifact_url, library_url
+from ..artifact_ids import DOCUMENT, artifact_url, library_url, skill_file_url
 from ..cli.output import clean
 from ..knowledge import (MAX_FILE, TookTooLong, extract_document, given_up_after, image_mime, make_document, new_config,
                          open_pdf, preset_for)
 from ..providers import RequestCancelled
 from . import handles, os as files, target as targets
 from .tureen import REF, collection_named, list_bytes, scrubbed
-from .types import (ADD_TO_COLLECTION, CREATE_COLLECTION, READ_DOCUMENT, READ_RESOURCE, SENT, STORED_FROM, WRITE, Keeps,
-                    Preview, Risk, Tool, ToolContext, ToolError, ToolResult, note)
+from .types import (ADD_TO_COLLECTION, CREATE_COLLECTION, LOAD_SKILL, READ_DOCUMENT, READ_RESOURCE, READ_SKILL_FILE,
+                    SENT, STORED_FROM, WRITE, Keeps, Preview, Risk, Tool, ToolContext, ToolError, ToolResult, note)
 from .web import local_address, local_name
 
 log = logging.getLogger(__name__)
@@ -412,6 +412,8 @@ class AddToCollection(_Keeping):
             return dict(origin, address=_line(structured['url'])[:ADDRESS_MOST])
         if tool == READ_DOCUMENT and isinstance(structured.get('document'), dict) and structured['document'].get('id'):
             return dict(origin, address=library_url(DOCUMENT, structured['document']['id']))
+        if tool in (LOAD_SKILL, READ_SKILL_FILE) and isinstance(facts.get('skill'), str):
+            return dict(origin, address=skill_file_url(_line(facts['skill']), _line(facts.get('path') or 'SKILL.md')))
         came = (facts.get(STORED_FROM) or {}).get(ref['ref']) if tool == READ_RESOURCE else None
         if isinstance(came, dict) and came.get('address') and came.get('server'):
             return dict(origin, server=_line(came['server']), address=_line(came['address'])[:ADDRESS_MOST])

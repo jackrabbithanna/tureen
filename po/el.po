@@ -19158,6 +19158,12 @@ msgstr "{address}, από τον διακομιστή MCP {server}"
 msgid "the document “{title}” of the library"
 msgstr "το έγγραφο «{title}» της βιβλιοθήκης"
 
+#. Translators: where an agent saved a document from: {path} is a file's path, {skill} the name of the skill it is in.
+#: src/run_words.py
+#, python-brace-format
+msgid "the file {path} of the skill “{skill}”"
+msgstr "το αρχείο {path} της δεξιότητας «{skill}»"
+
 #: src/run_words.py
 #, python-brace-format
 msgid "Embedding model: {0} on {1}"

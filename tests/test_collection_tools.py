@@ -544,6 +544,8 @@ class OriginTests(unittest.TestCase):
                  'from the document Birds (tureen:document/d)'),
                 ({'address': 'tureen:document/d'}, 'tureen:document/d',
                  'from a document no longer in the library (tureen:document/d)'),
+                ({'address': 'tureen:skill/sums/a/b.md'}, 'the file a/b.md of the skill “sums”',
+                 'from the file a/b.md of the skill sums'),
                 ({'address': 'text#2'}, 'a result of this run', 'from a result of its run'),
                 ({'path': '/work/a\nb.md'}, '/work/a\nb.md', 'from the file /work/a b.md')):
             with self.subTest(given=given):

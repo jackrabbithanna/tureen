@@ -14,6 +14,7 @@ from gettext import gettext as _
 
 from gi.repository import GLib
 from . import sent_files
+from .artifact_ids import parse_skill_file_url
 from .context import estimate_tokens
 from .image_files import reduced_png
 from .providers import ProviderError, RequestCancelled, validate_url
@@ -338,8 +339,8 @@ def validate_rag(options):
 
 
 # What an agent's document was saved from (`agent_source`).
-FROM_SERVER, FROM_FILE, FROM_RESULT, FROM_DOCUMENT, FROM_ADDRESS, OWN_WORDS = (
-    'server', 'file', 'result', 'document', 'address', 'words')
+FROM_SERVER, FROM_FILE, FROM_RESULT, FROM_DOCUMENT, FROM_SKILL, FROM_ADDRESS, OWN_WORDS = (
+    'server', 'file', 'result', 'document', 'skill', 'address', 'words')
 _HANDLE = re.compile(r'[a-z]+#[0-9]+')
 
 
@@ -359,6 +360,8 @@ def agent_source(origin):
         return FROM_SERVER
     if _HANDLE.fullmatch(address):
         return FROM_RESULT
+    if parse_skill_file_url(address):
+        return FROM_SKILL
     return FROM_DOCUMENT if address.startswith('tureen:document/') else FROM_ADDRESS
 
 
@@ -385,9 +388,11 @@ def origin_line(origin):
     source = agent_source(origin)
     if source == OWN_WORDS:
         return f'Written and saved by {who}\n'
+    skill, file = parse_skill_file_url(said('address')) or ('', '')
     came = {FROM_SERVER: f'the MCP server {said("server")}: {said("address")}',
             FROM_FILE: 'a file' if origin.get('path') == OUTSIDE_FILE else f'the file {said("path")}',
             FROM_RESULT: 'a result of its run',
+            FROM_SKILL: f'the file {file} of the skill {skill}',
             FROM_DOCUMENT: f'the document {said("title")} ({said("address")})' if origin.get('title') else
             f'a document no longer in the library ({said("address")})'}.get(source, said('address'))
     return f'Saved by {who} from {came}\n'
