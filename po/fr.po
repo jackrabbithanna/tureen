@@ -11718,6 +11718,32 @@ msgid "Suggested for the server’s command."
 msgstr "Suggéré pour la commande du serveur."
 
 #: src/widgets/mcp_servers.py
+msgid "Add and Try Again"
+msgstr "Ajouter et réessayer"
+
+#: src/widgets/mcp_servers.py
+msgid "Starting it in the sandbox…"
+msgstr "Lancement dans le bac à sable…"
+
+#: src/widgets/mcp_servers.py
+msgid "It started in the sandbox."
+msgstr "Il a démarré dans le bac à sable."
+
+#: src/widgets/mcp_servers.py
+msgid "It did not start in the sandbox."
+msgstr "Il n’a pas démarré dans le bac à sable."
+
+#: src/widgets/mcp_servers.py
+msgid "A tool may still need a folder that is not shown."
+msgstr "Un outil peut encore avoir besoin d’un dossier qui n’est pas visible."
+
+#: src/widgets/mcp_servers.py
+msgid "The sandbox was changed after the test. Test again to accept the tools."
+msgstr ""
+"Le bac à sable a changé après le test. Testez à nouveau pour accepter les "
+"outils."
+
+#: src/widgets/mcp_servers.py
 msgid "Folders in the Sandbox"
 msgstr "Dossiers dans le bac à sable"
 
@@ -13008,6 +13034,27 @@ msgstr "Le serveur {name} est réglé pour s’exécuter dans un bac à sable, i
 #: src/mcp/client.py
 msgid "It was started in a sandbox, which hides your home folder and Tureen’s data from it: its log may say what it could not reach. Add that folder to the server’s sandbox, or run it without the sandbox."
 msgstr "Il a été lancé dans un bac à sable, qui lui masque votre dossier personnel et les données de Tureen : son journal peut dire ce qu’il n’a pas pu atteindre. Ajoutez ce dossier au bac à sable du serveur, ou exécutez-le sans bac à sable."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid ""
+"It was started in a sandbox, which hides from it what its program needs: "
+"{folders}. Add that to the server’s sandbox, read-only, or run it without "
+"the sandbox."
+msgstr ""
+"Il a été lancé dans un bac à sable, qui lui masque ce dont son programme a "
+"besoin : {folders}. Ajoutez cela au bac à sable du serveur, en lecture "
+"seule, ou exécutez-le sans bac à sable."
+
+#: src/mcp/client.py
+msgid ""
+"It was started in a sandbox, which hides your home folder and Tureen’s data "
+"from it. If it needs a folder there, add that folder to the server’s "
+"sandbox, or run it without the sandbox."
+msgstr ""
+"Il a été lancé dans un bac à sable, qui lui masque votre dossier personnel "
+"et les données de Tureen. S’il a besoin d’un dossier qui s’y trouve, ajoutez "
+"ce dossier au bac à sable du serveur, ou exécutez-le sans bac à sable."
 
 #: src/mcp/client_http.py
 #, python-brace-format
@@ -15561,8 +15608,25 @@ msgstr "{path} ne peut pas être donné au bac à sable d’un serveur : il est,
 
 #: src/tools/contain.py
 #, python-brace-format
-msgid "The server’s command {command} lies in {folder}, which its sandbox hides; add {folder} to its sandbox, read-only, to run it there."
-msgstr "La commande {command} du serveur se trouve dans {folder}, que son bac à sable masque ; ajoutez {folder} à son bac à sable, en lecture seule, pour l’y exécuter."
+msgid ""
+"The server’s command {command} lies in {folder}, which its sandbox hides; "
+"add {folders} to its sandbox, read-only, to run it there."
+msgstr ""
+"La commande {command} du serveur se trouve dans {folder}, que son bac à "
+"sable masque ; ajoutez {folders} à son bac à sable, en lecture seule, pour "
+"l’y exécuter."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid ""
+"The server’s command {command} lies in {folder}, which its sandbox hides and "
+"which cannot be added to it. To run in a sandbox, the command must lie in a "
+"folder of its own and be given by its full path there."
+msgstr ""
+"La commande {command} du serveur se trouve dans {folder}, que son bac à "
+"sable masque et qui ne peut pas y être ajouté. Pour s’exécuter dans un bac à "
+"sable, la commande doit se trouver dans un dossier à elle et être donnée par "
+"son chemin complet."
 
 #: src/tools/contain.py
 msgid "Whether servers can run in a sandbox here is not known yet."

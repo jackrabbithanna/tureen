@@ -1079,7 +1079,8 @@ DEFS.update({
     'servers/remove#result': _object({'removed': FLAG}),
     # A test: the server as given (with `id`, a secret kept is that server's), as a job whose result is `tools`; failed for
     # want of a sign-in, its `errorData` is `{code}`: `signIn`, or `header` (given an `Authorization` header, it is never
-    # signed in to).
+    # signed in to); in a sandbox that does not show what its program needs, `{code: 'folders', folders}`, those to add
+    # (`SERVER_FOLDERS`, WP-460).
     'servers/test#params': _object({'transport': {'enum': list(SERVER_TRANSPORTS)}},
                                    {'id': ID, **{name: value for name, value in SERVER_GIVEN.items()
                                                  if name != 'transport'}}),

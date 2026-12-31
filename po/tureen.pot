@@ -6834,6 +6834,21 @@ msgid ""
 "server’s sandbox, or run it without the sandbox."
 msgstr ""
 
+#: src/mcp/client.py
+#, python-brace-format
+msgid ""
+"It was started in a sandbox, which hides from it what its program needs: "
+"{folders}. Add that to the server’s sandbox, read-only, or run it without "
+"the sandbox."
+msgstr ""
+
+#: src/mcp/client.py
+msgid ""
+"It was started in a sandbox, which hides your home folder and Tureen’s data "
+"from it. If it needs a folder there, add that folder to the server’s "
+"sandbox, or run it without the sandbox."
+msgstr ""
+
 #: src/mcp/client.py:1230
 #, python-brace-format
 msgid "The server {name} closed its output and stopped answering."
@@ -11233,7 +11248,15 @@ msgstr ""
 #, python-brace-format
 msgid ""
 "The server’s command {command} lies in {folder}, which its sandbox hides; "
-"add {folder} to its sandbox, read-only, to run it there."
+"add {folders} to its sandbox, read-only, to run it there."
+msgstr ""
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid ""
+"The server’s command {command} lies in {folder}, which its sandbox hides and "
+"which cannot be added to it. To run in a sandbox, the command must lie in a "
+"folder of its own and be given by its full path there."
 msgstr ""
 
 #: src/tools/contain.py:696
@@ -17109,6 +17132,30 @@ msgstr ""
 
 #: src/widgets/mcp_servers.py:822
 msgid "Suggested for the server’s command."
+msgstr ""
+
+#: src/widgets/mcp_servers.py
+msgid "Add and Try Again"
+msgstr ""
+
+#: src/widgets/mcp_servers.py
+msgid "Starting it in the sandbox…"
+msgstr ""
+
+#: src/widgets/mcp_servers.py
+msgid "It started in the sandbox."
+msgstr ""
+
+#: src/widgets/mcp_servers.py
+msgid "It did not start in the sandbox."
+msgstr ""
+
+#: src/widgets/mcp_servers.py
+msgid "A tool may still need a folder that is not shown."
+msgstr ""
+
+#: src/widgets/mcp_servers.py
+msgid "The sandbox was changed after the test. Test again to accept the tools."
 msgstr ""
 
 #: src/widgets/mcp_servers.py:867

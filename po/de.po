@@ -11717,6 +11717,33 @@ msgid "Suggested for the server’s command."
 msgstr "Vorgeschlagen für den Befehl des Servers."
 
 #: src/widgets/mcp_servers.py
+msgid "Add and Try Again"
+msgstr "Hinzufügen und erneut versuchen"
+
+#: src/widgets/mcp_servers.py
+msgid "Starting it in the sandbox…"
+msgstr "Er wird in der Sandbox gestartet …"
+
+#: src/widgets/mcp_servers.py
+msgid "It started in the sandbox."
+msgstr "Er ist in der Sandbox gestartet."
+
+#: src/widgets/mcp_servers.py
+msgid "It did not start in the sandbox."
+msgstr "Er ist in der Sandbox nicht gestartet."
+
+#: src/widgets/mcp_servers.py
+msgid "A tool may still need a folder that is not shown."
+msgstr ""
+"Ein Werkzeug braucht vielleicht noch einen Ordner, der nicht sichtbar ist."
+
+#: src/widgets/mcp_servers.py
+msgid "The sandbox was changed after the test. Test again to accept the tools."
+msgstr ""
+"Die Sandbox wurde nach dem Test geändert. Testen Sie erneut, um die "
+"Werkzeuge anzunehmen."
+
+#: src/widgets/mcp_servers.py
 msgid "Folders in the Sandbox"
 msgstr "Ordner in der Sandbox"
 
@@ -13007,6 +13034,28 @@ msgstr "Der Server {name} soll in einer Sandbox laufen und wurde daher nicht ges
 #: src/mcp/client.py
 msgid "It was started in a sandbox, which hides your home folder and Tureen’s data from it: its log may say what it could not reach. Add that folder to the server’s sandbox, or run it without the sandbox."
 msgstr "Er wurde in einer Sandbox gestartet, die Ihren persönlichen Ordner und Tureens Daten vor ihm verbirgt: Sein Protokoll sagt vielleicht, was er nicht erreichen konnte. Fügen Sie diesen Ordner zur Sandbox des Servers hinzu, oder führen Sie ihn ohne Sandbox aus."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid ""
+"It was started in a sandbox, which hides from it what its program needs: "
+"{folders}. Add that to the server’s sandbox, read-only, or run it without "
+"the sandbox."
+msgstr ""
+"Er wurde in einer Sandbox gestartet, die vor ihm verbirgt, was sein Programm "
+"braucht: {folders}. Fügen Sie das schreibgeschützt zur Sandbox des Servers "
+"hinzu, oder führen Sie ihn ohne Sandbox aus."
+
+#: src/mcp/client.py
+msgid ""
+"It was started in a sandbox, which hides your home folder and Tureen’s data "
+"from it. If it needs a folder there, add that folder to the server’s "
+"sandbox, or run it without the sandbox."
+msgstr ""
+"Er wurde in einer Sandbox gestartet, die Ihren persönlichen Ordner und "
+"Tureens Daten vor ihm verbirgt. Wenn er dort einen Ordner braucht, fügen Sie "
+"diesen Ordner zur Sandbox des Servers hinzu, oder führen Sie ihn ohne "
+"Sandbox aus."
 
 #: src/mcp/client_http.py
 #, python-brace-format
@@ -15560,8 +15609,25 @@ msgstr "{path} kann nicht in die Sandbox eines Servers gegeben werden: Der Ordne
 
 #: src/tools/contain.py
 #, python-brace-format
-msgid "The server’s command {command} lies in {folder}, which its sandbox hides; add {folder} to its sandbox, read-only, to run it there."
-msgstr "Der Befehl {command} des Servers liegt in {folder}, das seine Sandbox verbirgt; fügen Sie {folder} schreibgeschützt zu seiner Sandbox hinzu, um ihn dort auszuführen."
+msgid ""
+"The server’s command {command} lies in {folder}, which its sandbox hides; "
+"add {folders} to its sandbox, read-only, to run it there."
+msgstr ""
+"Der Befehl {command} des Servers liegt in {folder}, das seine Sandbox "
+"verbirgt; fügen Sie {folders} schreibgeschützt zu seiner Sandbox hinzu, um "
+"ihn dort auszuführen."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid ""
+"The server’s command {command} lies in {folder}, which its sandbox hides and "
+"which cannot be added to it. To run in a sandbox, the command must lie in a "
+"folder of its own and be given by its full path there."
+msgstr ""
+"Der Befehl {command} des Servers liegt in {folder}, das seine Sandbox "
+"verbirgt und das ihr nicht hinzugefügt werden kann. Um in einer Sandbox zu "
+"laufen, muss der Befehl in einem eigenen Ordner liegen und mit seinem "
+"vollständigen Pfad dort angegeben sein."
 
 #: src/tools/contain.py
 msgid "Whether servers can run in a sandbox here is not known yet."

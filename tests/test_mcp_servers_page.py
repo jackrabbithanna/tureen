@@ -481,12 +481,18 @@ class SandboxTests(ServersPageCase):
                    (found is not None and found.mode == contain.CONTAINED))
         return server, self.editor(server['id'])
 
+    def assert_never_started(self):
+        """Each change was tried (`test_mcp_sandbox_page` has it), and nothing started: the holder has no sandbox."""
+        pump_until(lambda: self.context.services.idle, timeout=WAIT)
+        self.assertEqual([(made.trial, made.contained, made.child) for made in self.holder.made],
+                         [(True, True, None)] * len(self.holder.made))
+
     def folders(self, server_id) -> list:
         return self.store.get(server_id)['contained_folders']
 
     def test_the_switch_the_folders_and_a_suggestion(self):
         suggested = [{'path': self.cache, 'write': True}]
-        suggest = patch.object(contain, 'server_suggestions', lambda _command, _search, _home, shown=(), system=None: [
+        suggest = patch.object(contain, 'server_suggestions', lambda _command, _search, _home, shown=(), system=None, own=(): [
             item for item in suggested if item['path'] not in shown])
         suggest.start()
         self.addCleanup(suggest.stop)
@@ -537,7 +543,7 @@ class SandboxTests(ServersPageCase):
         editor.question.emit('response', 'unsandbox')
         pump_until(lambda: not self.store.get(server['id'])['contained'] and not editor.sandbox.get_active())
         self.assertEqual(self.folders(server['id']), [{'path': self.cache, 'write': True}])
-        self.assertEqual(self.holder.made, [])  # nothing was started
+        self.assert_never_started()
 
     def test_the_network_row_is_shown_while_contained_starts_on_and_is_saved_as_switched(self):
         """WP-224: "Network" is in the sandbox's group, shown only while the server runs contained, on to begin with;
@@ -571,7 +577,7 @@ class SandboxTests(ServersPageCase):
         editor.question.emit('response', 'unsandbox')
         pump_until(lambda: not self.store.get(server['id'])['contained'] and not editor.network.get_visible())
         self.assertIs(self.store.get(server['id'])['contained_network'], False)
-        self.assertEqual(self.holder.made, [])  # nothing was started
+        self.assert_never_started()
 
     def test_where_servers_cannot_run_in_a_sandbox_the_switch_says_why_and_turns_only_off(self):
         missing = contain.Check(contain.ASK_BY_RULE, contain.MISSING)

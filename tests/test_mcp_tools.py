@@ -21,6 +21,7 @@ import tempfile
 import time
 import unittest
 import uuid
+from pathlib import Path
 from unittest.mock import patch
 
 import test_daemon
@@ -33,7 +34,7 @@ from src.engine import records as rec
 from src.engine import servers as server_calls
 from src.engine.errors import ClientNotPermittedError, EngineError
 from src.mcp import client
-from src.tools import ToolRegistry, ToolResult
+from src.tools import ToolRegistry, ToolResult, contain
 from src.tools.types import RESULT_BYTES, how_to_read
 from src.tools import mcp as outside
 from src.tools.registry import InvalidTool
@@ -951,6 +952,54 @@ class ServerCallsTests(OutsideCase):
         until(lambda: self.engine.get_job({'id': job_id})['state'] == 'canceled', WAIT, 'The test was not cancelled')
         made = self.holder.made[-1]
         until(lambda: gone(made.pid), WAIT, 'The cancelled test left its server running')
+
+    def test_a_test_in_a_sandbox_gives_the_folders_it_lacked_and_is_accepted_for_that_sandbox_alone(self):
+        """WP-460. The sandbox is a stand-in that hides nothing and runs what follows `--`."""
+        outside = tempfile.TemporaryDirectory(prefix='tureen-sandbox-')  # outside Tureen's data folder
+        self.addCleanup(outside.cleanup)
+        top = os.path.join(os.path.realpath(outside.name), 'env')
+        os.makedirs(os.path.join(top, 'bin'))
+        Path(top, 'pyvenv.cfg').write_text('')
+        for path, text in ((os.path.join(outside.name, 'bwrap'), 'while [ "$1" != -- ]; do shift; done\nshift\nexec "$@"'),
+                           (os.path.join(top, 'bin', 'server'), f'exec {sys.executable} "$@"')):
+            Path(path).write_text(f'#!/bin/sh\n{text}\n')
+            os.chmod(path, 0o755)
+        bwrap = patch.object(contain, 'BWRAP', os.path.join(outside.name, 'bwrap'))
+        bwrap.start()
+        self.addCleanup(bwrap.stop)
+        self.holder.options['sandbox'] = lambda: contain.Check(contain.CONTAINED)
+        fields = dict(self.fields(), command=os.path.join(top, 'bin', 'server'), contained=True)
+        lacked = [{'path': top, 'write': False}]
+        job = self.job(fields)
+        self.assertEqual((job['state'], job['errorData']), ('failed', {'code': 'folders', 'folders': lacked}))
+        self.assertIn(f'add {top} to its sandbox', job['error'])
+        # Seen, and started, with its `bin` alone: what it lacks is known all the same, and none of it is read from it.
+        alone = [{'path': os.path.join(top, 'bin'), 'write': False}]
+        job = self.job(dict(fields, containedFolders=alone,
+                            arguments=self.fields(exit=3, stderr=['No such file: /srv/elsewhere'])['arguments']))
+        self.assertEqual(job['errorData'], {'code': 'folders', 'folders': lacked})
+        self.assertIn(f'which hides from it what its program needs: {top}.', job['error'])
+        job = self.job(dict(fields, containedFolders=lacked, arguments=self.fields(exit=3)['arguments']))
+        self.assertNotIn('errorData', job)
+        self.assertEqual(self.logs(), [])
+        # What a test found is accepted for a server in the same sandbox alone.
+        fields['containedFolders'] = lacked
+        inside, without = self.job(fields), self.job(dict(fields, contained=False))
+        self.assertEqual((inside['state'], without['state']), ('completed', 'completed'))
+        server = self.engine.add_server(fields)
+        self.assertEqual(self.engine.accept_server_tools({'id': server['id'], 'jobId': inside['id']}),
+                         {'accepted': len(TOOLS)})
+        for change, job in (({}, without), ({'containedNetwork': False}, inside), ({'containedFolders': alone}, inside),
+                            ({'contained': False}, inside)):
+            with self.subTest(change=change):
+                self.engine.update_server({'id': server['id'], 'contained': True, 'containedFolders': lacked,
+                                           'containedNetwork': True, **change})
+                with self.assertRaises(EngineError) as raised:
+                    self.engine.accept_server_tools({'id': server['id'], 'jobId': job['id']})
+                self.assertIn('tested as another program', str(raised.exception))
+        # Outside one, the folders a sandbox would show count for nothing.
+        self.engine.update_server({'id': server['id'], 'contained': False, 'containedFolders': []})
+        self.engine.accept_server_tools({'id': server['id'], 'jobId': without['id']})
 
     def test_a_test_of_a_kept_server_reads_its_kept_secret_and_writes_its_log(self):
         record, environ = self.record(), os.path.join(self.folder, 'environ')

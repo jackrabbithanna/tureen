@@ -11632,6 +11632,32 @@ msgid "Suggested for the server’s command."
 msgstr "Sunucunun komutu için önerildi."
 
 #: src/widgets/mcp_servers.py
+msgid "Add and Try Again"
+msgstr "Ekle ve Yeniden Dene"
+
+#: src/widgets/mcp_servers.py
+msgid "Starting it in the sandbox…"
+msgstr "Korumalı alanda başlatılıyor…"
+
+#: src/widgets/mcp_servers.py
+msgid "It started in the sandbox."
+msgstr "Korumalı alanda başladı."
+
+#: src/widgets/mcp_servers.py
+msgid "It did not start in the sandbox."
+msgstr "Korumalı alanda başlamadı."
+
+#: src/widgets/mcp_servers.py
+msgid "A tool may still need a folder that is not shown."
+msgstr "Bir araç, görünmeyen bir klasöre yine de gereksinim duyabilir."
+
+#: src/widgets/mcp_servers.py
+msgid "The sandbox was changed after the test. Test again to accept the tools."
+msgstr ""
+"Korumalı alan testten sonra değişti. Araçları kabul etmek için yeniden test "
+"edin."
+
+#: src/widgets/mcp_servers.py
 msgid "Folders in the Sandbox"
 msgstr "Korumalı Alandaki Klasörler"
 
@@ -12922,6 +12948,27 @@ msgstr "{name} sunucusu korumalı alanda çalışacak şekilde ayarlı, bu yüzd
 #: src/mcp/client.py
 msgid "It was started in a sandbox, which hides your home folder and Tureen’s data from it: its log may say what it could not reach. Add that folder to the server’s sandbox, or run it without the sandbox."
 msgstr "Ev klasörünüzü ve Tureen’in verilerini ondan gizleyen bir korumalı alanda başlatıldı: neye erişemediği günlüğünde yazıyor olabilir. O klasörü sunucunun korumalı alanına ekleyin ya da onu korumalı alan olmadan çalıştırın."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid ""
+"It was started in a sandbox, which hides from it what its program needs: "
+"{folders}. Add that to the server’s sandbox, read-only, or run it without "
+"the sandbox."
+msgstr ""
+"Programının gereksinim duyduğu şeyleri ondan gizleyen bir korumalı alanda "
+"başlatıldı: {folders}. Bunu sunucunun korumalı alanına salt okunur olarak "
+"ekleyin ya da onu korumalı alan olmadan çalıştırın."
+
+#: src/mcp/client.py
+msgid ""
+"It was started in a sandbox, which hides your home folder and Tureen’s data "
+"from it. If it needs a folder there, add that folder to the server’s "
+"sandbox, or run it without the sandbox."
+msgstr ""
+"Ev klasörünüzü ve Tureen’in verilerini ondan gizleyen bir korumalı alanda "
+"başlatıldı. Oradaki bir klasöre gereksinimi varsa o klasörü sunucunun "
+"korumalı alanına ekleyin ya da onu korumalı alan olmadan çalıştırın."
 
 #: src/mcp/client_http.py
 #, python-brace-format
@@ -15475,8 +15522,24 @@ msgstr "{path} bir sunucunun korumalı alanına verilemez: korumalı alanın sun
 
 #: src/tools/contain.py
 #, python-brace-format
-msgid "The server’s command {command} lies in {folder}, which its sandbox hides; add {folder} to its sandbox, read-only, to run it there."
-msgstr "Sunucunun {command} komutu, korumalı alanının gizlediği {folder} içinde; orada çalıştırmak için {folder} klasörünü korumalı alana salt okunur olarak ekleyin."
+msgid ""
+"The server’s command {command} lies in {folder}, which its sandbox hides; "
+"add {folders} to its sandbox, read-only, to run it there."
+msgstr ""
+"Sunucunun {command} komutu, korumalı alanının gizlediği {folder} içinde; "
+"orada çalıştırmak için {folders} klasörünü korumalı alana salt okunur olarak "
+"ekleyin."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid ""
+"The server’s command {command} lies in {folder}, which its sandbox hides and "
+"which cannot be added to it. To run in a sandbox, the command must lie in a "
+"folder of its own and be given by its full path there."
+msgstr ""
+"Sunucunun {command} komutu, korumalı alanının gizlediği ve ona eklenemeyen "
+"{folder} içinde. Korumalı alanda çalışması için komutun kendine ait bir "
+"klasörde olması ve oradaki tam yoluyla verilmesi gerekir."
 
 #: src/tools/contain.py
 msgid "Whether servers can run in a sandbox here is not known yet."

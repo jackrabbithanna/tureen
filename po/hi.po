@@ -11613,6 +11613,33 @@ msgid "Suggested for the server’s command."
 msgstr "सर्वर के कमांड के लिए सुझाया गया।"
 
 #: src/widgets/mcp_servers.py
+msgid "Add and Try Again"
+msgstr "जोड़ें और फिर से कोशिश करें"
+
+#: src/widgets/mcp_servers.py
+msgid "Starting it in the sandbox…"
+msgstr "इसे सैंडबॉक्स में शुरू किया जा रहा है…"
+
+#: src/widgets/mcp_servers.py
+msgid "It started in the sandbox."
+msgstr "यह सैंडबॉक्स में शुरू हुआ।"
+
+#: src/widgets/mcp_servers.py
+msgid "It did not start in the sandbox."
+msgstr "यह सैंडबॉक्स में शुरू नहीं हुआ।"
+
+#: src/widgets/mcp_servers.py
+msgid "A tool may still need a folder that is not shown."
+msgstr ""
+"किसी टूल को अब भी ऐसे फ़ोल्डर की ज़रूरत हो सकती है जो दिखाया नहीं गया है।"
+
+#: src/widgets/mcp_servers.py
+msgid "The sandbox was changed after the test. Test again to accept the tools."
+msgstr ""
+"परीक्षण के बाद सैंडबॉक्स बदला गया। टूल स्वीकार करने के लिए फिर से परीक्षण "
+"करें।"
+
+#: src/widgets/mcp_servers.py
 msgid "Folders in the Sandbox"
 msgstr "सैंडबॉक्स में फ़ोल्डर"
 
@@ -12903,6 +12930,27 @@ msgstr "सर्वर {name} को सैंडबॉक्स में च�
 #: src/mcp/client.py
 msgid "It was started in a sandbox, which hides your home folder and Tureen’s data from it: its log may say what it could not reach. Add that folder to the server’s sandbox, or run it without the sandbox."
 msgstr "इसे एक सैंडबॉक्स में शुरू किया गया था, जो आपके होम फ़ोल्डर और Tureen के डेटा को इससे छिपाता है: इसका लॉग बता सकता है कि यह किस तक नहीं पहुँच सका। उस फ़ोल्डर को सर्वर के सैंडबॉक्स में जोड़ें, या इसे सैंडबॉक्स के बिना चलाएँ।"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid ""
+"It was started in a sandbox, which hides from it what its program needs: "
+"{folders}. Add that to the server’s sandbox, read-only, or run it without "
+"the sandbox."
+msgstr ""
+"इसे एक सैंडबॉक्स में शुरू किया गया था, जो इसके प्रोग्राम की ज़रूरत की चीज़ें "
+"इससे छिपाता है: {folders}। उसे केवल पढ़ने के लिए सर्वर के सैंडबॉक्स में "
+"जोड़ें, या इसे सैंडबॉक्स के बिना चलाएँ।"
+
+#: src/mcp/client.py
+msgid ""
+"It was started in a sandbox, which hides your home folder and Tureen’s data "
+"from it. If it needs a folder there, add that folder to the server’s "
+"sandbox, or run it without the sandbox."
+msgstr ""
+"इसे एक सैंडबॉक्स में शुरू किया गया था, जो आपके होम फ़ोल्डर और Tureen के डेटा "
+"को इससे छिपाता है। अगर इसे वहाँ के किसी फ़ोल्डर की ज़रूरत है, तो उस फ़ोल्डर "
+"को सर्वर के सैंडबॉक्स में जोड़ें, या इसे सैंडबॉक्स के बिना चलाएँ।"
 
 #: src/mcp/client_http.py
 #, python-brace-format
@@ -15456,8 +15504,23 @@ msgstr "{path} को सर्वर के सैंडबॉक्स मे�
 
 #: src/tools/contain.py
 #, python-brace-format
-msgid "The server’s command {command} lies in {folder}, which its sandbox hides; add {folder} to its sandbox, read-only, to run it there."
-msgstr "सर्वर का कमांड {command} {folder} में है, जिसे उसका सैंडबॉक्स छिपाता है; उसे वहाँ चलाने के लिए {folder} को केवल पढ़ने के लिए उसके सैंडबॉक्स में जोड़ें।"
+msgid ""
+"The server’s command {command} lies in {folder}, which its sandbox hides; "
+"add {folders} to its sandbox, read-only, to run it there."
+msgstr ""
+"सर्वर का कमांड {command} {folder} में है, जिसे उसका सैंडबॉक्स छिपाता है; उसे "
+"वहाँ चलाने के लिए {folders} को केवल पढ़ने के लिए उसके सैंडबॉक्स में जोड़ें।"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid ""
+"The server’s command {command} lies in {folder}, which its sandbox hides and "
+"which cannot be added to it. To run in a sandbox, the command must lie in a "
+"folder of its own and be given by its full path there."
+msgstr ""
+"सर्वर का कमांड {command} {folder} में है, जिसे उसका सैंडबॉक्स छिपाता है और "
+"जिसे उसमें जोड़ा नहीं जा सकता। सैंडबॉक्स में चलने के लिए, कमांड अपने अलग "
+"फ़ोल्डर में होना चाहिए और वहाँ के पूरे पथ से दिया जाना चाहिए।"
 
 #: src/tools/contain.py
 msgid "Whether servers can run in a sandbox here is not known yet."

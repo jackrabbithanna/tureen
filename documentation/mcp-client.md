@@ -36,7 +36,9 @@ An environment value or a header can be marked **Secret**: see [Secrets](#secret
 
 The form then has one of two buttons: **Test** for a program on this computer, and **Connect** for an address.
 
-**Test** starts the program as the form has it, without saving it, lists the tools it offers, and ends it. It runs as a task with **Cancel**. When it fails, it says why: the command was not found (with the `PATH` that was searched), the server ended before it finished starting, and so on.
+**Test** starts the program as the form has it, without saving it, lists the tools it offers, and ends it. It runs as a task with **Cancel**. When it fails, it says why: the command was not found (with the `PATH` that was searched), the server ended before it finished starting, and so on. A test proves that the program starts and lists its tools, not that each tool works.
+
+**Test uses the sandbox the form shows** (see [In a sandbox](#in-a-sandbox)), for a new server too. A test made in another sandbox than the one the server is saved with accepts nothing: **The sandbox was changed after the test. Test again to accept the tools.**
 
 **Connect** takes you from the address to the accepted tools without leaving the page, and one row says where it stands:
 
@@ -339,16 +341,35 @@ A value marked **Secret**, an environment value or a header, is kept in your des
 
 ### In a sandbox
 
-**Run in a Sandbox**, on the settings of a server started over stdio, runs it in a sandbox made with bubblewrap, as an [agent's commands](os-agent.md#contained) are. It is off unless you switch it on, and turning it on asks nothing. In the sandbox:
+**Run in a Sandbox**, on the settings of a server started over stdio, runs it in a sandbox made with bubblewrap, as an [agent's commands](os-agent.md#contained) are. It is off unless you switch it on, and turning it on asks nothing: Tureen [tries the server in it](#trying-the-sandbox) at once. In the sandbox:
 
 - **Your home folder and Tureen's data are hidden from the server,** and so are `/tmp`, `/run` and `/var/snap`. The rest of the system is seen read-only.
-- **It can change only its working folder** and the folders you add under **Folders in the Sandbox** (**Add Folder…**), each **Read Only** or **Read and Write**, at most 16. With no working folder, it starts in the sandbox's own empty `/tmp`. The whole file system, your home folder, Tureen's own folders, a hidden or system folder and a `.git` folder cannot be added. Tureen suggests folders the server's command needs, such as where `npx` keeps its packages, each with **Add**; nothing is added until you add it.
+- **It can change only its working folder** and the folders you add under **Folders in the Sandbox** (**Add Folder…**), each **Read Only** or **Read and Write**, at most 16. With no working folder, it starts in the sandbox's own empty `/tmp`. The whole file system, your home folder, Tureen's own folders, `/tmp`, `/run`, `/proc`, `/dev`, `/sys` and `/var/snap` themselves, and a `.git` folder cannot be added; a folder in your home folder whose name begins with a dot, such as `~/.npm`, can. Tureen suggests folders the server's command needs, such as where `npx` keeps its packages, each with **Add**; nothing is added until you add it.
 - **Network**, shown under the sandbox's switch while it is on, is on to begin with, and turning it either way asks nothing. **On: the server can reach the network, and services on this computer.** No port list and no other rule of an agent's run narrows it. **Off: the server cannot reach the network, nor services on this computer.**
 - Files that may hold secrets are not covered, and `.git` is not made read-only.
 
-**It never runs outside the sandbox by itself.** Where the sandbox cannot start on this computer, the server is not started, and says why: **The server example is set to run in a sandbox, so it was not started.** A command that lies in a folder the sandbox hides, such as `~/.local/bin`, is not started either: the words name the folder to add, read-only. A server that starts in the sandbox and then fails says: **It was started in a sandbox, which hides your home folder and Tureen’s data from it: its log may say what it could not reach. Add that folder to the server’s sandbox, or run it without the sandbox.** **Run Without Sandbox**, beside it, switches the sandbox off, asked first: **Outside the sandbox the server can read and change every file you can, Tureen’s data among them.**
+**It never runs outside the sandbox by itself.** Where the sandbox cannot start on this computer, the server is not started, and says why: **The server example is set to run in a sandbox, so it was not started.** A command that lies in a folder the sandbox hides, such as `~/.local/bin`, is not started either: the words name the folders to add, read-only. A server that starts in the sandbox and then fails names the folders its program needs, where Tureen knows of any, or says: **It was started in a sandbox, which hides your home folder and Tureen’s data from it: its log may say what it could not reach. Add that folder to the server’s sandbox, or run it without the sandbox.** **Run Without Sandbox**, beside it, switches the sandbox off, asked first: **Outside the sandbox the server can read and change every file you can, Tureen’s data among them.**
 
-Servers run in their sandbox wherever it can start, whatever **Contain commands** on the **Folders** page says. Changing **Run in a Sandbox**, its folders or its **Network** ends a running server, and it starts again as changed at its next call; its accepted tools stay accepted, since the program is the same.
+Servers run in their sandbox wherever it can start, whatever **Contain commands** on the **Folders** page says. Changing **Run in a Sandbox**, its folders or its **Network** ends a running server. While the sandbox is on, Tureen then tries the server as changed, and ends it again; the server itself starts at its next call. Its accepted tools stay accepted, since the program is the same.
+
+#### Trying the sandbox
+
+When you switch **Run in a Sandbox** on for a saved server, or change its folders or its **Network** while it is on, Tureen starts the server in the sandbox, as it is saved, and ends it. A row says how that went:
+
+- **Starting it in the sandbox…** Another change, or leaving the page, cancels it.
+- **It started in the sandbox.** This proves the start, not every tool: **A tool may still need a folder that is not shown.**
+- **It did not start in the sandbox.** The row says why. Where Tureen knows which folders are missing, **Add and Try Again** lists them, adds them, each **Read Only**, and tries again. Nothing is added unless you choose it, and the sandbox stays on.
+
+A new server is tried by **Test** alone, which offers **Add and Try Again** too.
+
+#### Which folders a program needs
+
+- **In a Python virtual environment,** the environment's folder, the one with `pyvenv.cfg` in it.
+- **Its Python,** where that lies in your home folder, as one from `uv` or `pyenv` does: the folder of that one version, or the folder that holds the versions where the environment names one through a link beside them.
+- **Installed with `pipx`, `uv tool` or `npm`:** the folder of the command, and the folder of its environment or its package.
+- **Any other program:** the folder it lies in.
+
+Your home folder itself, `~/.local` and `~/.local/share` are never suggested. A program that lies right in one of them cannot run in a sandbox there: move it to a folder of its own, and give its full path.
 
 ## In the Flatpak
 

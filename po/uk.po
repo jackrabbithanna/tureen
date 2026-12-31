@@ -11697,6 +11697,32 @@ msgid "Suggested for the server’s command."
 msgstr "Запропоновано для команди сервера."
 
 #: src/widgets/mcp_servers.py
+msgid "Add and Try Again"
+msgstr "Додати й спробувати ще раз"
+
+#: src/widgets/mcp_servers.py
+msgid "Starting it in the sandbox…"
+msgstr "Запуск у пісочниці…"
+
+#: src/widgets/mcp_servers.py
+msgid "It started in the sandbox."
+msgstr "Його запущено в пісочниці."
+
+#: src/widgets/mcp_servers.py
+msgid "It did not start in the sandbox."
+msgstr "Він не запустився в пісочниці."
+
+#: src/widgets/mcp_servers.py
+msgid "A tool may still need a folder that is not shown."
+msgstr "Інструменту все ще може знадобитися тека, якої не видно."
+
+#: src/widgets/mcp_servers.py
+msgid "The sandbox was changed after the test. Test again to accept the tools."
+msgstr ""
+"Пісочницю змінено після перевірки. Перевірте ще раз, щоб прийняти "
+"інструменти."
+
+#: src/widgets/mcp_servers.py
 msgid "Folders in the Sandbox"
 msgstr "Теки в пісочниці"
 
@@ -12990,6 +13016,27 @@ msgstr "Сервер {name} налаштовано працювати в піс�
 #: src/mcp/client.py
 msgid "It was started in a sandbox, which hides your home folder and Tureen’s data from it: its log may say what it could not reach. Add that folder to the server’s sandbox, or run it without the sandbox."
 msgstr "Його запущено в пісочниці, яка приховує від нього вашу домашню теку й дані Tureen: його журнал може сказати, до чого він не зміг дістатися. Додайте цю теку до пісочниці сервера або запустіть його без пісочниці."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid ""
+"It was started in a sandbox, which hides from it what its program needs: "
+"{folders}. Add that to the server’s sandbox, read-only, or run it without "
+"the sandbox."
+msgstr ""
+"Його запущено в пісочниці, яка приховує від нього те, що потрібно його "
+"програмі: {folders}. Додайте це до пісочниці сервера лише для читання або "
+"запустіть його без пісочниці."
+
+#: src/mcp/client.py
+msgid ""
+"It was started in a sandbox, which hides your home folder and Tureen’s data "
+"from it. If it needs a folder there, add that folder to the server’s "
+"sandbox, or run it without the sandbox."
+msgstr ""
+"Його запущено в пісочниці, яка приховує від нього вашу домашню теку й дані "
+"Tureen. Якщо йому потрібна тека звідти, додайте цю теку до пісочниці сервера "
+"або запустіть його без пісочниці."
 
 #: src/mcp/client_http.py
 #, python-brace-format
@@ -15569,8 +15616,23 @@ msgstr "{path} не можна дати пісочниці сервера: це 
 
 #: src/tools/contain.py
 #, python-brace-format
-msgid "The server’s command {command} lies in {folder}, which its sandbox hides; add {folder} to its sandbox, read-only, to run it there."
-msgstr "Команда сервера {command} лежить у {folder}, яку його пісочниця приховує; додайте {folder} до його пісочниці лише для читання, щоб виконати її там."
+msgid ""
+"The server’s command {command} lies in {folder}, which its sandbox hides; "
+"add {folders} to its sandbox, read-only, to run it there."
+msgstr ""
+"Команда сервера {command} лежить у {folder}, яку його пісочниця приховує; "
+"додайте {folders} до його пісочниці лише для читання, щоб виконати її там."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid ""
+"The server’s command {command} lies in {folder}, which its sandbox hides and "
+"which cannot be added to it. To run in a sandbox, the command must lie in a "
+"folder of its own and be given by its full path there."
+msgstr ""
+"Команда сервера {command} лежить у {folder}, яку його пісочниця приховує і "
+"яку не можна до неї додати. Щоб працювати в пісочниці, команда має лежати у "
+"власній теці й бути вказана повним шляхом до неї."
 
 #: src/tools/contain.py
 msgid "Whether servers can run in a sandbox here is not known yet."

@@ -11680,6 +11680,33 @@ msgid "Suggested for the server’s command."
 msgstr "Suggerita per il comando del server."
 
 #: src/widgets/mcp_servers.py
+msgid "Add and Try Again"
+msgstr "Aggiungi e riprova"
+
+#: src/widgets/mcp_servers.py
+msgid "Starting it in the sandbox…"
+msgstr "Avvio nella sandbox…"
+
+#: src/widgets/mcp_servers.py
+msgid "It started in the sandbox."
+msgstr "È stato avviato nella sandbox."
+
+#: src/widgets/mcp_servers.py
+msgid "It did not start in the sandbox."
+msgstr "Non si è avviato nella sandbox."
+
+#: src/widgets/mcp_servers.py
+msgid "A tool may still need a folder that is not shown."
+msgstr ""
+"Uno strumento potrebbe ancora aver bisogno di una cartella non visibile."
+
+#: src/widgets/mcp_servers.py
+msgid "The sandbox was changed after the test. Test again to accept the tools."
+msgstr ""
+"La sandbox è cambiata dopo la prova. Prova di nuovo per accettare gli "
+"strumenti."
+
+#: src/widgets/mcp_servers.py
 msgid "Folders in the Sandbox"
 msgstr "Cartelle nella sandbox"
 
@@ -12970,6 +12997,27 @@ msgstr "Il server {name} è impostato per essere eseguito in una sandbox, quindi
 #: src/mcp/client.py
 msgid "It was started in a sandbox, which hides your home folder and Tureen’s data from it: its log may say what it could not reach. Add that folder to the server’s sandbox, or run it without the sandbox."
 msgstr "È stato avviato in una sandbox, che gli nasconde la tua cartella home e i dati di Tureen: il suo registro può dire cosa non ha potuto raggiungere. Aggiungi quella cartella alla sandbox del server, oppure eseguilo senza sandbox."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid ""
+"It was started in a sandbox, which hides from it what its program needs: "
+"{folders}. Add that to the server’s sandbox, read-only, or run it without "
+"the sandbox."
+msgstr ""
+"È stato avviato in una sandbox, che gli nasconde ciò di cui il suo programma "
+"ha bisogno: {folders}. Aggiungilo alla sandbox del server, in sola lettura, "
+"oppure eseguilo senza sandbox."
+
+#: src/mcp/client.py
+msgid ""
+"It was started in a sandbox, which hides your home folder and Tureen’s data "
+"from it. If it needs a folder there, add that folder to the server’s "
+"sandbox, or run it without the sandbox."
+msgstr ""
+"È stato avviato in una sandbox, che gli nasconde la tua cartella home e i "
+"dati di Tureen. Se ha bisogno di una cartella che si trova lì, aggiungi "
+"quella cartella alla sandbox del server, oppure eseguilo senza sandbox."
 
 #: src/mcp/client_http.py
 #, python-brace-format
@@ -15523,8 +15571,25 @@ msgstr "{path} non può essere dato alla sandbox di un server: è, contiene o si
 
 #: src/tools/contain.py
 #, python-brace-format
-msgid "The server’s command {command} lies in {folder}, which its sandbox hides; add {folder} to its sandbox, read-only, to run it there."
-msgstr "Il comando {command} del server si trova in {folder}, che la sua sandbox nasconde; aggiungi {folder} alla sua sandbox, in sola lettura, per eseguirlo lì."
+msgid ""
+"The server’s command {command} lies in {folder}, which its sandbox hides; "
+"add {folders} to its sandbox, read-only, to run it there."
+msgstr ""
+"Il comando {command} del server si trova in {folder}, che la sua sandbox "
+"nasconde; aggiungi {folders} alla sua sandbox, in sola lettura, per "
+"eseguirlo lì."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid ""
+"The server’s command {command} lies in {folder}, which its sandbox hides and "
+"which cannot be added to it. To run in a sandbox, the command must lie in a "
+"folder of its own and be given by its full path there."
+msgstr ""
+"Il comando {command} del server si trova in {folder}, che la sua sandbox "
+"nasconde e che non può esservi aggiunta. Per essere eseguito in una sandbox, "
+"il comando deve trovarsi in una cartella propria ed essere indicato con il "
+"suo percorso completo."
 
 #: src/tools/contain.py
 msgid "Whether servers can run in a sandbox here is not known yet."

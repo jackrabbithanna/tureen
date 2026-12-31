@@ -11425,6 +11425,30 @@ msgid "Suggested for the server’s command."
 msgstr "为服务器的命令建议。"
 
 #: src/widgets/mcp_servers.py
+msgid "Add and Try Again"
+msgstr "添加并重试"
+
+#: src/widgets/mcp_servers.py
+msgid "Starting it in the sandbox…"
+msgstr "正在沙盒中启动…"
+
+#: src/widgets/mcp_servers.py
+msgid "It started in the sandbox."
+msgstr "它已在沙盒中启动。"
+
+#: src/widgets/mcp_servers.py
+msgid "It did not start in the sandbox."
+msgstr "它未能在沙盒中启动。"
+
+#: src/widgets/mcp_servers.py
+msgid "A tool may still need a folder that is not shown."
+msgstr "某个工具可能仍需要未显示的文件夹。"
+
+#: src/widgets/mcp_servers.py
+msgid "The sandbox was changed after the test. Test again to accept the tools."
+msgstr "测试之后沙盒已更改。请再次测试以接受工具。"
+
+#: src/widgets/mcp_servers.py
 msgid "Folders in the Sandbox"
 msgstr "沙盒中的文件夹"
 
@@ -12712,6 +12736,22 @@ msgstr "服务器 {name} 被设置为在沙盒中运行，因此没有启动。{
 #: src/mcp/client.py
 msgid "It was started in a sandbox, which hides your home folder and Tureen’s data from it: its log may say what it could not reach. Add that folder to the server’s sandbox, or run it without the sandbox."
 msgstr "它是在沙盒中启动的，沙盒对它隐藏了你的主文件夹和 Tureen 的数据：它的日志可能说明了它无法访问的内容。请把该文件夹加入服务器的沙盒，或在沙盒之外运行它。"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid ""
+"It was started in a sandbox, which hides from it what its program needs: "
+"{folders}. Add that to the server’s sandbox, read-only, or run it without "
+"the sandbox."
+msgstr "它是在沙盒中启动的，沙盒对它隐藏了其程序所需的内容：{folders}。请以只读方式将其加入服务器的沙盒，或在沙盒之外运行它。"
+
+#: src/mcp/client.py
+msgid ""
+"It was started in a sandbox, which hides your home folder and Tureen’s data "
+"from it. If it needs a folder there, add that folder to the server’s "
+"sandbox, or run it without the sandbox."
+msgstr ""
+"它是在沙盒中启动的，沙盒对它隐藏了你的主文件夹和 Tureen 的数据。如果它需要其中的某个文件夹，请把该文件夹加入服务器的沙盒，或在沙盒之外运行它。"
 
 #: src/mcp/client_http.py
 #, python-brace-format
@@ -15239,8 +15279,21 @@ msgstr "无法把 {path} 交给服务器的沙盒：它就是 {folder}、包含�
 
 #: src/tools/contain.py
 #, python-brace-format
-msgid "The server’s command {command} lies in {folder}, which its sandbox hides; add {folder} to its sandbox, read-only, to run it there."
-msgstr "服务器的命令 {command} 位于 {folder}，而它的沙盒会隐藏该文件夹；请以只读方式把 {folder} 加入它的沙盒，以便在其中运行。"
+msgid ""
+"The server’s command {command} lies in {folder}, which its sandbox hides; "
+"add {folders} to its sandbox, read-only, to run it there."
+msgstr ""
+"服务器的命令 {command} 位于 {folder}，而它的沙盒会隐藏该文件夹；请以只读方式把 {folders} 加入它的沙盒，以便在其中运行。"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid ""
+"The server’s command {command} lies in {folder}, which its sandbox hides and "
+"which cannot be added to it. To run in a sandbox, the command must lie in a "
+"folder of its own and be given by its full path there."
+msgstr ""
+"服务器的命令 {command} 位于 "
+"{folder}，它的沙盒会隐藏该文件夹，也无法将其加入沙盒。要在沙盒中运行，命令必须位于自己的文件夹中，并以其完整路径给出。"
 
 #: src/tools/contain.py
 msgid "Whether servers can run in a sandbox here is not known yet."

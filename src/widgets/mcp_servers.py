@@ -29,7 +29,7 @@ change made anywhere, a server's start, failure or ending among them, comes back
   tool is marked and off, a changed description shown beside the one accepted; turning one on accepts it, and
   "Accept All" accepts every one marked, each switch left as it is (one switched off stays off); a tool the registry
   left out says why. A server that offers no tools says so.
-- **Its sandbox** (a saved stdio server's, natively; step 7, WP-188): "Run in a Sandbox", off to begin with, which
+- **Its sandbox** (a stdio server's, natively; step 7, WP-188): "Run in a Sandbox", off to begin with, which
   says what the sandbox hides and what it does not; turning it on asks nothing, turning it off asks first, since the
   server can then read and change every file the person can. While it is on, "Network" (step 9, WP-224, on to begin
   with) says whether the sandbox has the network; turned either way, it asks nothing. Where servers cannot run in a
@@ -37,8 +37,17 @@ change made anywhere, a server's start, failure or ending among them, comes back
   shows, each read-only or writable, added with the folder dialog (`agent_folders.select_folder`) and removed; the folders Tureen
   suggests for the server's command, each added only when the person says so. A contained server that failed says
   how beside the switch, with its log and "Run Without Sandbox", which asks as turning the switch off does. Each is
-  a change to the saved server (`servers/update`), drawn as the record then says; the engine ends its connection, and
-  the next use starts it again.
+  a change to the saved server (`servers/update`); the engine ends its connection, and the next use starts it again.
+  *Changes are sent one at a time* (`_changes`): each is kept as what it does to a record, and is sent, against the record
+  the one before was answered with, once that has been; the page shows the record with those still to come. One made
+  before the page was left is still sent.
+- **The sandbox is tried** (step 24, WP-460) once the last change to it is answered, while it is on: the server as saved,
+  never as the form has it, by a job of its own (`servers/test`, apart from Test's: saving never accepts what it found). A
+  row says that it starts, that it started, which proves no more than the start, or why not; where the sandbox does not show
+  what the program needs, those folders (`errorData`) and "Add and Try Again", which alone adds them. A change made
+  meanwhile, or the page left, cancels it, and its answer is dropped (`_tries`).
+- **A server not saved yet has its sandbox in the form,** sent with Test and Save; nothing but Test tries it, and offers the
+  folders it lacked. What a test found is not accepted for a server in another sandbox, and the page says to test again.
 - **Its sign-in** (a saved HTTP server's that sets no `Authorization` itself; step 16, WP-358): a row that says how it is
   (the record's `signIn`), with "Sign In…", "Give Up" or "Sign Out". "Sign In…" (`SignInDialog`) has the engine find where
   to sign in (`servers/signIn`), says which site the browser will open, and opens it once the person says so
@@ -76,6 +85,12 @@ from .timeline import visible_line
 from .tool_switches import ToolSwitches
 
 STDIO, HTTP = TRANSPORTS
+# What of a server's record is its sandbox, and what else of it a try of the sandbox starts it with.
+SANDBOX = ('contained', 'containedFolders', 'containedNetwork')
+STARTED_WITH = ('name', 'transport', 'command', 'arguments', 'workingFolder', 'environment', 'roots', 'resources',
+                'startSeconds', 'callSeconds')
+# How the try of the sandbox is; None where there is none to tell of.
+STARTING, STARTED, NOT_STARTED = 'starting', 'started', 'notStarted'
 # Where Connect stands: the server tried; saved, as it asks for a sign-in; the sign-in's dialog open; the browser open;
 # signed in and tried again; its tools found.
 TRYING, SAVING, ASKED, BROWSER, READING, FOUND = 'trying', 'saving', 'asked', 'browser', 'reading', 'found'
@@ -88,6 +103,12 @@ def flatpak_words() -> str:
 def sandbox_words() -> str:
     return _('Your home folder and Tureen’s data are hidden from the server, and it can change only its working folder '
              'and the folders below that are not read-only.')
+
+
+def with_folders(record: dict, folders: list) -> list:
+    """The folders of a record's sandbox and those of `folders` it does not have."""
+    kept = [dict(item) for item in record['containedFolders']]
+    return kept + [dict(item) for item in folders if item['path'] not in [other['path'] for other in kept]]
 
 
 def network_words(on: bool) -> str:
@@ -271,6 +292,7 @@ class McpServers:
         self._reading = False
         if self.closed:
             return
+        fresh = not self._again
         if self._again:
             self.refresh()
         if found is None:
@@ -281,7 +303,7 @@ class McpServers:
         self.sandbox = found.get('sandbox') or {}
         self._show()
         if self.editor is not None:
-            self.editor.server_listed(self.servers)
+            self.editor.server_listed(self.servers, fresh)
         wanted = self.wanted
         if wanted is not None and (self.server(wanted) is not None or not self._reading):
             self.wanted = None
@@ -724,6 +746,19 @@ class ServerEditor:
         self._following: Optional[Callable] = None
         self._waiting: Optional[Callable] = None
         self._on: set = set()  # the tools switched on, as last shown
+        # The sandbox (see the module): a server's not saved, the changes not yet answered, and whether any was made since.
+        self._form: dict = {'contained': False, 'containedFolders': [], 'containedNetwork': True}
+        self._changes: list = []
+        self._changed = False
+        self._fresh = 0  # the first read of the server asked for after the last change was answered
+        self._drawn: Optional[tuple] = None  # the folders as last listed
+        self._tested_in: Optional[tuple] = None  # the sandbox of the last test (`_sandbox_now`)
+        self.try_state: Optional[str] = None
+        self.try_words = ''  # why it did not start
+        self.missing: list = []  # the folders it lacked, to add
+        self.try_job: Optional[str] = None  # the try under way
+        self._tries = 0  # an answer to an earlier one is dropped
+        self._try_waiting: Optional[Callable] = None
         self.saving = False
         content = Adw.PreferencesPage()
         self._build(content)
@@ -810,6 +845,8 @@ class ServerEditor:
         self.found_list = _boxed(_('Tools'))
         self.found_list.set_visible(False)
         test.add(self.found_list)
+        self.test_add_row = self._add_missing_row()
+        test.add(self.test_add_row)
         self.test_group = test
         content.add(test)
         # A saved server's tools.
@@ -982,24 +1019,54 @@ class ServerEditor:
         self.unsandbox_button.connect('clicked', lambda _button: self._ask_unsandbox())
         self.sandbox_failed.add_suffix(log)
         self.sandbox_failed.add_suffix(self.unsandbox_button)
+        self.try_row = Adw.ActionRow(use_markup=False, title_lines=0, subtitle_lines=0, visible=False)
+        self.try_spinner = Adw.Spinner(valign=Gtk.Align.CENTER)
+        self.try_row.add_suffix(self.try_spinner)
+        self.try_add_row = self._add_missing_row()
         self.sandbox_folders = _boxed(_('Folders in the Sandbox'))
         self.add_folder_row = Adw.ActionRow(title=_('Add Folder…'), activatable=True, use_markup=False)
         self.add_folder_row.add_prefix(Gtk.Image(icon_name='list-add-symbolic'))
         self.add_folder_row.connect('activated', lambda _row: select_folder(self.page, self.folder_chosen))
         self.folder_rows: dict = {}  # path -> (row, its access drop-down, its remove button)
         self.suggested_rows: dict = {}  # path -> (row, its Add button)
-        for widget in (self.sandbox, self.network, self.sandbox_failed):
+        self.sandbox_folders.append(self.add_folder_row)
+        for widget in (self.sandbox, self.network, self.sandbox_failed, self.try_row, self.try_add_row):
             self.sandbox_group.add(widget)
         self.sandbox_group.add(self.sandbox_folders)
         content.add(self.sandbox_group)
 
+    def _add_missing_row(self) -> Adw.ActionRow:
+        row = Adw.ActionRow(title=_('Add and Try Again'), activatable=True, use_markup=False, title_lines=0,
+                            subtitle_lines=0, visible=False)
+        row.add_prefix(Gtk.Image(icon_name='list-add-symbolic'))
+        row.connect('activated', lambda _row: self.add_missing())
+        return row
+
+    def _kept(self) -> bool:
+        """Whether the sandbox is a saved server's, changed by the engine, and not the form's."""
+        return self.server is not None and self.server['transport'] == STDIO
+
+    def _wanted(self) -> dict:
+        """The server's record, or what the form has of one, with the changes to its sandbox still to be answered."""
+        record = dict(self.server or {}) if self._kept() else dict(self._form)
+        for change in self._changes:
+            record.update(change(record))
+        return record
+
+    def _sandbox_now(self) -> Optional[tuple]:
+        """The sandbox the server runs in as the page has it, to be compared; None outside one."""
+        wanted = self._wanted()
+        if self.chosen_transport() != STDIO or not wanted['contained']:
+            return None
+        return bool(wanted['containedNetwork']), [(item['path'], item['write']) for item in wanted['containedFolders']]
+
     def _fill_sandbox(self) -> None:
-        """The saved server's sandbox, as its record says (see the module)."""
-        server = self.server
-        shown = (server is not None and server['transport'] == STDIO and not self.owner.flatpak
-                 and self.chosen_transport() == STDIO)
+        """The server's sandbox, as its record or the form has it (see the module)."""
+        server = self._wanted()
+        shown = not self.owner.flatpak and self.chosen_transport() == STDIO
         self.sandbox_group.set_visible(shown)
-        if not shown or server is None:
+        self._draw_try()
+        if not shown:
             return
         contained = bool(server.get('contained'))
         available = bool(self.owner.sandbox.get('available'))
@@ -1019,9 +1086,19 @@ class ServerEditor:
         failed = contained and state.get('state') == 'failed'
         self.sandbox_failed.set_visible(failed)
         self.sandbox_failed.set_title(state_words(server) if failed else '')
-        _clear(self.sandbox_folders)
+        folders = [dict(item) for item in server['containedFolders']]
+        paths = [item['path'] for item in folders]
+        suggested = [dict(item) for item in server.get('suggestedFolders') or () if item['path'] not in paths]
+        if self._drawn == (folders, suggested):
+            return
+        self._drawn = (folders, suggested)
+        rows = [row for row, *_rest in (*self.folder_rows.values(), *self.suggested_rows.values())]
+        if any(row.get_focus_child() is not None or row.has_focus() for row in rows):
+            self.add_folder_row.grab_focus()  # its row goes
+        for row in rows:
+            self.sandbox_folders.remove(row)
         self.folder_rows, self.suggested_rows = {}, {}
-        for item in server.get('containedFolders') or ():
+        for item in folders:
             path = item['path']
             row = Adw.ActionRow(title=visible_line(path), use_markup=False)
             access = Gtk.DropDown.new_from_strings(access_words())
@@ -1032,55 +1109,79 @@ class ServerEditor:
                 path, chosen.get_selected() == 1))
             remove = Gtk.Button(icon_name='user-trash-symbolic', tooltip_text=_('Remove'), valign=Gtk.Align.CENTER,
                                 css_classes=['flat'])
-            remove.connect('clicked', lambda _button, path=path: self._folders_changed(
-                [kept for kept in self._folders() if kept['path'] != path]))
+            remove.connect('clicked', lambda _button, path=path: self._sandbox_change(lambda record: {
+                'containedFolders': [kept for kept in record['containedFolders'] if kept['path'] != path]}))
             row.add_suffix(access)
             row.add_suffix(remove)
             self.folder_rows[path] = (row, access, remove)
-            self.sandbox_folders.append(row)
-        for item in server.get('suggestedFolders') or ():
+            self.sandbox_folders.insert(row, len(self.folder_rows) - 1)
+        for item in suggested:
             path = item['path']
             row = Adw.ActionRow(title=visible_line(path), use_markup=False, subtitle_lines=0,
                                 subtitle=_('Suggested for the server’s command.') + ' '
                                 + access_words()[1 if item['write'] else 0])
             add = Gtk.Button(label=_('Add'), valign=Gtk.Align.CENTER)
-            add.connect('clicked', lambda _button, item=item: self._folders_changed([*self._folders(), dict(item)]))
+            add.connect('clicked', lambda _button, item=item: self._add_folders([item]))
             row.add_suffix(add)
             self.suggested_rows[path] = (row, add)
-            self.sandbox_folders.append(row)
-        self.sandbox_folders.append(self.add_folder_row)
+            self.sandbox_folders.insert(row, len(self.folder_rows) + len(self.suggested_rows) - 1)
 
-    def _folders(self) -> list:
-        return [dict(item) for item in (self.server or {}).get('containedFolders') or ()]
+    def _draw_try(self) -> None:
+        """How the try of the sandbox is, and the folders it lacked."""
+        state = self.try_state
+        self.try_row.set_visible(state is not None)
+        self.try_spinner.set_visible(state == STARTING)
+        self.try_row.set_title({STARTING: _('Starting it in the sandbox…'), STARTED: _('It started in the sandbox.'),
+                                NOT_STARTED: _('It did not start in the sandbox.')}.get(state or '', ''))
+        self.try_row.set_subtitle(_('A tool may still need a folder that is not shown.') if state == STARTED else
+                                  plain(self.try_words) if state == NOT_STARTED else '')
+        (self.try_row.add_css_class if state == NOT_STARTED else self.try_row.remove_css_class)('error')
+        listed = '\n'.join(f"{visible_line(item['path'])}: {access_words()[1 if item['write'] else 0]}"
+                           for item in self.missing)
+        for row, shown, following in ((self.try_add_row, self._kept(), self.sandbox),
+                                      (self.test_add_row, not self._kept(), self.test_button)):
+            shown = shown and bool(self.missing)
+            if not shown and row.has_focus():
+                following.grab_focus()
+            row.set_subtitle(listed)
+            row.set_visible(shown)
 
     def folder_chosen(self, path: Optional[str]) -> None:
         """A folder chosen for the sandbox: added, read-only."""
-        if path and not self.closed and path not in [item['path'] for item in self._folders()]:
-            self._folders_changed([*self._folders(), {'path': path, 'write': False}])
+        if path:
+            self._add_folders([{'path': path, 'write': False}])
+
+    def _add_folders(self, folders: list) -> None:
+        self._sandbox_change(lambda record: {'containedFolders': with_folders(record, folders)})
+
+    def add_missing(self) -> None:
+        """Add and Try Again: the folders the server lacked, added; then it is tried, as saved or, not saved yet, by Test."""
+        folders, self.missing = self.missing, []
+        if not folders or self.closed:
+            return
+        self._add_folders(folders)
+        if not self._kept():
+            self.test()
 
     def _folder_access(self, path: str, write: bool) -> None:
-        folders = self._folders()
-        if any(item['path'] == path and item['write'] != write for item in folders):
-            self._folders_changed([dict(item, write=write) if item['path'] == path else item for item in folders])
-
-    def _folders_changed(self, folders: list) -> None:
-        self._sandbox_update({'containedFolders': folders})
+        if any(item['path'] == path and item['write'] != write for item in self._wanted()['containedFolders']):
+            self._sandbox_change(lambda record: {'containedFolders': [
+                dict(item, write=write) if item['path'] == path else item for item in record['containedFolders']]})
 
     def _sandbox_switched(self) -> None:
         on = self.sandbox.get_active()
-        if self.server is None or on == bool(self.server.get('contained')):
+        if on == bool(self._wanted()['contained']):
             return
-        if on:
-            self._sandbox_update({'contained': True})
+        if on or not self._kept():
+            self._sandbox_change(lambda _record: {'contained': on})
         else:
             self._ask_unsandbox()
 
     def _network_switched(self) -> None:
         """The contained server's network turned on or off: saved, asking nothing (WP-224)."""
         on = self.network.get_active()
-        if self.server is None or on == bool(self.server.get('containedNetwork', True)):
-            return
-        self._sandbox_update({'containedNetwork': on})
+        if on != bool(self._wanted()['containedNetwork']):
+            self._sandbox_change(lambda _record: {'containedNetwork': on})
 
     def _ask_unsandbox(self) -> None:
         """Run the server without its sandbox, once the person confirms what that means."""
@@ -1089,27 +1190,109 @@ class ServerEditor:
         self.question = ask(self.page, _('Run Without Sandbox?'),
                             _('Outside the sandbox the server can read and change every file you can, Tureen’s data '
                               'among them.'), 'unsandbox', _('Run Without Sandbox'),
-                            lambda: self._sandbox_update({'contained': False}), destructive=True,
+                            lambda: self._sandbox_change(lambda _record: {'contained': False}), destructive=True,
                             closed=self._unasked, cancelled=self._fill_sandbox)
 
     def _unasked(self) -> None:
         self.question = None
 
-    def _sandbox_update(self, changes: dict) -> None:
-        if self.server is None or self.closed:
-            return
-        self._say('')
-        self.directory.call(self.engine.update_server, self._sandbox_written, {'id': self.server['id'], **changes})
-
-    def _sandbox_written(self, found, error) -> None:
+    def _sandbox_change(self, change: Callable[[dict], dict]) -> None:
+        """A change to the sandbox, as `change` gives it for a record: sent once those before it are answered (see the
+        module), or put in the form."""
         if self.closed:
             return
+        self._say('')
+        if self._kept():
+            self._stop_trying()
+            self._changes.append(change)
+            self.try_state = STARTING if self._wanted()['contained'] else None
+            if len(self._changes) == 1:
+                self._send_change()
+        else:
+            self._form.update(change(self._form))
+            self.missing = []
+            GLib.idle_add(self._form_changed)  # not here: the row that was pressed may go
+        self._draw_try()
+        if self.tested is not None and self._tested_in != self._sandbox_now():
+            self._test_outdated()
+
+    def _form_changed(self) -> bool:
+        if not self.closed:
+            self._fill_sandbox()
+        return False
+
+    def _send_change(self) -> None:
+        assert self.server is not None
+        self.directory.call(self.engine.update_server, self._sandbox_written,
+                            {'id': self.server['id'], **self._changes[0](self.server)})
+
+    def _sandbox_written(self, found, error) -> None:
+        """A change answered: the next is sent; after the last the sandbox is tried."""
+        self._changes.pop(0)
         if found is not None:
-            self.server = dict(found['server'])
-        if error is not None:
+            self.server, self._changed = dict(found['server']), True
+            self._fresh = self._reads + 1
+        if self._changes:
+            self._send_change()
+        if self.closed:
+            return
+        if found is None:
             self._say(str(error) or _('Error occurred.'))
+            self._drawn = None  # a row may show what was refused
+        if not self._changes:
+            changed, self._changed = self._changed, False
+            if changed and self.server is not None and self.server['contained']:
+                self._try_sandbox()
+            else:
+                self.try_state = None
         self._fill_sandbox()
         self.owner.refresh()
+
+    # Trying the sandbox (see the module).
+
+    def _try_sandbox(self) -> None:
+        assert self.server is not None
+        self._stop_trying()
+        self.try_state = STARTING
+        number, server = self._tries, self.server
+        self.directory.call(self.engine.test_server, lambda found, error: self._try_begun(found, error, number),
+                            {'id': server['id'], **{name: server[name] for name in (*STARTED_WITH, *SANDBOX)}})
+
+    def _try_begun(self, found, error, number: int) -> None:
+        if number != self._tries:
+            if found is not None:
+                self.directory.call(self.engine.cancel_job, lambda *_args: None, {'id': found['jobId']})
+        elif found is None:
+            self._try_ended(NOT_STARTED, str(error))
+        else:
+            self.try_job = found['jobId']
+            self._try_waiting = self.directory.wait_job(self.try_job, lambda job, failed: self._try_done(
+                job, failed, number))
+
+    def _try_done(self, job, error, number: int) -> None:
+        if number != self._tries:
+            return
+        self.try_job = self._try_waiting = None
+        if job is None:
+            self._try_ended(NOT_STARTED, str(error) if error is not None else '')
+        elif job['state'] == 'failed':
+            self._try_ended(NOT_STARTED, job.get('error') or '', (job.get('errorData') or {}).get('folders') or [])
+        else:
+            self._try_ended(STARTED if job['state'] == 'completed' else None)
+
+    def _try_ended(self, state: Optional[str], words: str = '', missing: Any = ()) -> None:
+        self.try_state, self.try_words, self.missing = state, words or _('Error occurred.'), list(missing)
+        self._draw_try()
+
+    def _stop_trying(self) -> None:
+        """The try under way, if there is one, is cancelled, and what it or the last one said is taken back."""
+        self._tries += 1
+        waiting, job, self._try_waiting, self.try_job = self._try_waiting, self.try_job, None, None
+        self.try_state, self.missing = None, []
+        if waiting is not None:
+            waiting()
+        if job is not None:
+            self.directory.call(self.engine.cancel_job, lambda *_args: None, {'id': job})
 
     def _fill(self) -> None:
         server = self.server
@@ -1189,6 +1372,8 @@ class ServerEditor:
                 raise FormError(_('The arguments could not be read: a quotation mark is not closed.')) from None
             made.update(command=self.command.get_text().strip() or None, arguments=arguments,
                         workingFolder=self.folder.get_text().strip() or None, environment=self.environment.values())
+            if not self._kept():  # a saved server's is saved as it is changed
+                made.update(self._form)
         else:
             made.update(url=self.url.get_text().strip() or None, headers=self.headers.values(),
                         clientId=self.client_id.get_text().strip() or None)
@@ -1223,6 +1408,10 @@ class ServerEditor:
             params['id'] = self.server['id']
         if params['transport'] == STDIO and self.owner.flatpak:
             return
+        if self._kept() and params['transport'] == STDIO:
+            wanted = self._wanted()
+            params.update({name: wanted[name] for name in SANDBOX})
+        self._tested_in = self._sandbox_now()
         self._say('')
         if self.stage is not None:  # what Connect found is another program's now
             self._stand(None)
@@ -1232,6 +1421,9 @@ class ServerEditor:
     def _begin_test(self, params: dict) -> None:
         # A later test replaces the last: saving never accepts an earlier test's list, nor a failed test's.
         self.test_job, self.found, self.tested, self.test_state = None, None, None, 'working'
+        if not self._kept():
+            self.missing = []
+            self._draw_try()
         self.directory.call(self.engine.test_server, self._test_started, params)
 
     def _test_started(self, found, error) -> None:
@@ -1267,10 +1459,21 @@ class ServerEditor:
             self.found = job['result']['tools']
             self.tested = job['id']
             self._test_ended('completed', None)
+            if self.stage is None and self._tested_in != self._sandbox_now():
+                self._test_outdated()
         elif job['state'] == 'canceled':
             self._test_ended('canceled', None)
         else:
-            self._test_ended('failed', job.get('error') or _('Error occurred.'), (job.get('errorData') or {}).get('code'))
+            data = job.get('errorData') or {}
+            if not self._kept() and self._tested_in == self._sandbox_now():
+                self.missing = list(data.get('folders') or ())
+                self._draw_try()
+            self._test_ended('failed', job.get('error') or _('Error occurred.'), data.get('code'))
+
+    def _test_outdated(self) -> None:
+        """What the last test found was in another sandbox than the server's now: it is not to be accepted."""
+        self.found = self.tested = None
+        self._test_shown(_('The sandbox was changed after the test. Test again to accept the tools.'))
 
     def cancel_test(self) -> None:
         if self.test_state != 'working':
@@ -1588,6 +1791,7 @@ class ServerEditor:
             saved, error = found
             self.server = saved
             self.page.set_title(plain(saved['name']))
+            self._fill_sandbox()
         if error is not None:
             self._not_saved(str(error) or _('Error occurred.'), stage, found is not None)
             return
@@ -1665,10 +1869,15 @@ class ServerEditor:
 
     # A saved server's tools.
 
-    def server_listed(self, servers: list) -> None:
+    def _take(self, record: dict, fresh: bool) -> None:
+        """The server as a read gives it; its sandbox as before where the read may be older than the last change to it."""
+        kept = {} if fresh or self.server is None else {name: self.server[name] for name in (*SANDBOX, 'suggestedFolders')}
+        self.server = {**record, **kept}
+
+    def server_listed(self, servers: list, fresh: bool = True) -> None:
         """The list was read again: this server as it is now saved, for its title and for what saving compares the
         form with (S21); the form keeps what the person typed. Another server's sign-in that Connect waits for may
-        have ended."""
+        have ended. Not `fresh`: another read follows, asked for since this one was."""
         if self.closed:
             return
         if self.busy and not any((server.get('signIn') or {}).get('waiting') for server in servers):
@@ -1678,7 +1887,7 @@ class ServerEditor:
             return
         found = next((server for server in servers if server['id'] == self.server['id']), None)
         if found is not None:
-            self.server = dict(found)
+            self._take(found, fresh)
             self.page.set_title(plain(found['name']))
             self._fill_saved()
             self._draw_connect()
@@ -1714,7 +1923,7 @@ class ServerEditor:
             elif self.stage == BROWSER:
                 self._stand(None, _('This server was removed.'))
             return
-        self.server = {key: value for key, value in found.items() if key != 'tools'}  # as it is now saved
+        self._take({key: value for key, value in found.items() if key != 'tools'}, number >= self._fresh)
         self.tools = found['tools']
         self._show_tools()
         self._fill_saved()
@@ -1849,9 +2058,10 @@ class ServerEditor:
         self.read_tools()
 
     def close(self) -> None:
-        """The subpage left: a test under way is cancelled."""
+        """The subpage left: a test and a try of the sandbox under way are cancelled."""
         if self.closed:
             return
+        self._stop_trying()
         if self.test_state in ('working', 'cancelling') and self.test_job is not None:
             self.directory.call(self.engine.cancel_job, lambda *_args: None, {'id': self.test_job})
         self.closed = True

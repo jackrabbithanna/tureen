@@ -11671,6 +11671,30 @@ msgid "Suggested for the server’s command."
 msgstr "Imependekezwa kwa amri ya seva."
 
 #: src/widgets/mcp_servers.py
+msgid "Add and Try Again"
+msgstr "Ongeza na Ujaribu Tena"
+
+#: src/widgets/mcp_servers.py
+msgid "Starting it in the sandbox…"
+msgstr "Inaianzisha ndani ya sandbox…"
+
+#: src/widgets/mcp_servers.py
+msgid "It started in the sandbox."
+msgstr "Ilianza ndani ya sandbox."
+
+#: src/widgets/mcp_servers.py
+msgid "It did not start in the sandbox."
+msgstr "Haikuanza ndani ya sandbox."
+
+#: src/widgets/mcp_servers.py
+msgid "A tool may still need a folder that is not shown."
+msgstr "Huenda zana bado ikahitaji folda ambayo haionyeshwi."
+
+#: src/widgets/mcp_servers.py
+msgid "The sandbox was changed after the test. Test again to accept the tools."
+msgstr "Sandbox ilibadilishwa baada ya jaribio. Jaribu tena ili kukubali zana."
+
+#: src/widgets/mcp_servers.py
 msgid "Folders in the Sandbox"
 msgstr "Folda Ndani ya Sandbox"
 
@@ -12961,6 +12985,27 @@ msgstr "Seva {name} imewekwa iendeshwe ndani ya sandbox, kwa hiyo haikuanzishwa.
 #: src/mcp/client.py
 msgid "It was started in a sandbox, which hides your home folder and Tureen’s data from it: its log may say what it could not reach. Add that folder to the server’s sandbox, or run it without the sandbox."
 msgstr "Ilianzishwa ndani ya sandbox, inayoficha folda yako ya nyumbani na data ya Tureen kutoka kwake: kumbukumbu yake inaweza kusema ni nini haikuweza kufikia. Ongeza folda hiyo kwenye sandbox ya seva, au iendeshe bila sandbox."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid ""
+"It was started in a sandbox, which hides from it what its program needs: "
+"{folders}. Add that to the server’s sandbox, read-only, or run it without "
+"the sandbox."
+msgstr ""
+"Ilianzishwa ndani ya sandbox, inayoificha kile ambacho programu yake "
+"inahitaji: {folders}. Ongeza hicho kwenye sandbox ya seva, cha kusoma tu, au "
+"iendeshe bila sandbox."
+
+#: src/mcp/client.py
+msgid ""
+"It was started in a sandbox, which hides your home folder and Tureen’s data "
+"from it. If it needs a folder there, add that folder to the server’s "
+"sandbox, or run it without the sandbox."
+msgstr ""
+"Ilianzishwa ndani ya sandbox, inayoficha folda yako ya nyumbani na data ya "
+"Tureen kutoka kwake. Ikihitaji folda iliyo humo, ongeza folda hiyo kwenye "
+"sandbox ya seva, au iendeshe bila sandbox."
 
 #: src/mcp/client_http.py
 #, python-brace-format
@@ -15514,8 +15559,23 @@ msgstr "{path} haiwezi kupewa sandbox ya seva: ni {folder}, inaishikilia au iko 
 
 #: src/tools/contain.py
 #, python-brace-format
-msgid "The server’s command {command} lies in {folder}, which its sandbox hides; add {folder} to its sandbox, read-only, to run it there."
-msgstr "Amri ya seva {command} iko ndani ya {folder}, ambayo sandbox yake inaificha; ongeza {folder} kwenye sandbox yake, ya kusoma tu, ili kuiendesha humo."
+msgid ""
+"The server’s command {command} lies in {folder}, which its sandbox hides; "
+"add {folders} to its sandbox, read-only, to run it there."
+msgstr ""
+"Amri ya seva {command} iko ndani ya {folder}, ambayo sandbox yake inaificha; "
+"ongeza {folders} kwenye sandbox yake, ya kusoma tu, ili kuiendesha humo."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid ""
+"The server’s command {command} lies in {folder}, which its sandbox hides and "
+"which cannot be added to it. To run in a sandbox, the command must lie in a "
+"folder of its own and be given by its full path there."
+msgstr ""
+"Amri ya seva {command} iko ndani ya {folder}, ambayo sandbox yake inaificha "
+"na ambayo haiwezi kuongezwa humo. Ili iendeshwe ndani ya sandbox, amri "
+"lazima iwe ndani ya folda yake yenyewe na itolewe kwa njia yake kamili."
 
 #: src/tools/contain.py
 msgid "Whether servers can run in a sandbox here is not known yet."

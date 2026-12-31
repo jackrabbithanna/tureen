@@ -19,7 +19,8 @@ way, its pipes passed through; with the row's `contained_network` off (WP-224), 
 started so only where the daemon's start-up check for servers found the sandbox works (`sandbox`, which gives that
 `tools.contain.Check`); elsewhere, and for a folder or a program the sandbox could not
 show, it is not started at all and says why (it never starts uncontained). One that fails to start in the sandbox says
-it was started there, and its log has bubblewrap's or its own words. Its ending is the same one signal, to
+it was started there, and names the folders its program needs that the sandbox does not show (`StartFailed.folders`, by
+`tools.contain`'s rule, never from what the server wrote); its log has bubblewrap's or its own words. Its ending is the same one signal, to
 bubblewrap's PID, which takes the server and every child of its own with it (`--die-with-parent`, its PID namespace);
 the kernel ends them a moment after, so what was left is looked at for `runner.SETTLE_SECONDS` before it is noted.
 
@@ -185,7 +186,9 @@ class ClientError(Exception):
 
 
 class StartFailed(ClientError):
-    """The server did not start: not found, not run, a secret not read, or no handshake in time."""
+    """The server did not start: not found, not run, a secret not read, or no handshake in time. `folders`: where it was
+    to run in a sandbox, those its program needs and the sandbox does not show (`tools.contain.server_missing`)."""
+    folders: list = []
 
 
 class StartTimedOut(StartFailed):
@@ -1286,6 +1289,7 @@ class Connection(BaseConnection):
         self.environ = os.environ if environ is None else environ
         self.sandbox = sandbox or (lambda: None)  # the start-up check for servers (`tools.contain.Check`), or None
         self.contained = bool(server.get('contained'))
+        self.trial = False  # whether its log goes as it ends (`Servers.trial`), so that no words send a person there
         self.ending, self.kill_seconds = ending, kill_seconds
         self.lines = jsonrpc.LineReader(line_limit, skip=True)
         self.child: Optional[reaper.Child] = None
@@ -1315,9 +1319,9 @@ class Connection(BaseConnection):
                               .format(command=command, path=path))
         return found
 
-    def _contained(self, executable: str) -> list:
-        """The sandbox's arguments, before the program (see the module); StartFailed, in words, where it cannot be
-        used, with nothing started."""
+    def _contained(self, executable: str, search: str) -> list:
+        """The sandbox's arguments, before the program (see the module), `search` the server's `PATH`; StartFailed, in
+        words, where it cannot be used, with nothing started."""
         from ..tools import contain
         found = self.sandbox()
         why = contain.server_sandbox_words(found) if not flatpak.in_flatpak() else flatpak.stdio_refused()
@@ -1328,15 +1332,45 @@ class Connection(BaseConnection):
             if why is not None:
                 raise contain.Refused(why, contain.MISSING, why)
             working = os.path.realpath(working) if working else None
-            program = executable if os.path.isabs(executable) else os.path.join(working or contain.SERVER_CWD,
-                                                                                 executable)
+            program = self._program(executable, working)
             return contain.server_arguments(working, self.server.get('contained_folders') or [],
                                             paths.home_folder(self.environ),
                                             paths.own_folders(self.environ, self.folder), program,
-                                            network=bool(self.server.get('contained_network', True)))
+                                            network=bool(self.server.get('contained_network', True)), search=search)
         except contain.Refused as refused:
-            raise StartFailed(_('The server {name} is set to run in a sandbox, so it was not started. {reason}')
-                              .format(name=self.name, reason=refused.sentence)) from None
+            failed = StartFailed(_('The server {name} is set to run in a sandbox, so it was not started. {reason}')
+                                 .format(name=self.name, reason=refused.sentence))
+            failed.folders = refused.folders
+            raise failed from None
+
+    @staticmethod
+    def _program(executable: str, working: Optional[str]) -> str:
+        from ..tools import contain
+        return os.path.join(working or contain.SERVER_CWD, executable)
+
+    def _failed_inside(self, error: StartFailed, executable: str, search: str) -> StartFailed:
+        """`error`, of a server that started in its sandbox and failed, saying so, with the folders its program needs
+        that the sandbox does not show."""
+        from ..tools import contain
+        working = self.server.get('working_folder') or None
+        working = os.path.realpath(working) if working else None
+        shown = [item['path'] for item in self.server.get('contained_folders') or []] + ([working] if working else [])
+        missing = contain.server_missing(self._program(executable, working), search, paths.home_folder(self.environ),
+                                         paths.own_folders(self.environ, self.folder), shown)
+        if missing:
+            words = _('It was started in a sandbox, which hides from it what its program needs: {folders}. Add that to the '
+                      'server’s sandbox, read-only, or run it without the sandbox.').format(
+                          folders=', '.join(item['path'] for item in missing))
+        elif self.trial:
+            words = _('It was started in a sandbox, which hides your home folder and Tureen’s data from it. If it needs a '
+                      'folder there, add that folder to the server’s sandbox, or run it without the sandbox.')
+        else:  # its log may say what it lacked
+            words = _('It was started in a sandbox, which hides your home folder and Tureen’s data from it: its log may '
+                      'say what it could not reach. Add that folder to the server’s sandbox, or run it without the '
+                      'sandbox.')
+        failed = type(error)(f'{error} {words}')
+        failed.folders = missing
+        return failed
 
     def start(self) -> 'Connection':
         """Start the server and make the first exchange, within `start_seconds` from launch; StartFailed (and the
@@ -1346,7 +1380,8 @@ class Connection(BaseConnection):
         env = environment(self.server, self.secrets, self.environ)
         executable = self._executable(env)
         command = self.server['command']
-        front = self._contained(executable) if self.contained else None
+        search = env.get('PATH', os.defpath)
+        front = self._contained(executable, search) if self.contained else None
         began = time.monotonic()
         with self._end_lock:  # a close waits for the launch, and a launch never follows a close
             if self._over.is_set():
@@ -1382,11 +1417,8 @@ class Connection(BaseConnection):
             self._finish(error if isinstance(error, StartFailed) else StartFailed(str(error)))
             self.join()
             assert self.error is not None
-            if self.contained and isinstance(self.error, StartFailed):  # where it ran; its log may say what it lacked
-                raise type(self.error)(f'{self.error} ' + _('It was started in a sandbox, which hides your home folder '
-                                                            'and Tureen’s data from it: its log may say what it could '
-                                                            'not reach. Add that folder to the server’s sandbox, or '
-                                                            'run it without the sandbox.')) from None
+            if self.contained and isinstance(self.error, StartFailed):
+                raise self._failed_inside(self.error, executable, search) from None
             raise self.error from None
         except BaseException:
             self._finish(StartFailed(self._closed_words()))
@@ -1749,6 +1781,7 @@ class Servers:
                                                   signer=signs or None, **options)
         else:
             made = Connection(server, self.folder, secrets, self.version, start_seconds=seconds, **options)
+            made.trial = True
         with self._lock:
             if self._ended:
                 raise self._closed(server)

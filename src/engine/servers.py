@@ -69,12 +69,14 @@ or changed so as to be on, nor tested, and one that is on all the same is `faile
 **Test** (`servers/test`, the window's): a job (`jobs`, cancelled by `jobs/cancel`) that starts the server as the
 call gives it, without keeping it, reads its tools, and ends it; its result is the tools found, its failure the
 server's error in words, and beside them, where a sign-in is what the server asks for, `errorData`'s `code`: `signIn`, or
-`header` for a server given an `Authorization` header, which is never signed in to (the words then say so). Its log is its own, removed as it ends. A secret value is given as to `servers/add`, or
+`header` for a server given an `Authorization` header, which is never signed in to (the words then say so); or `folders`,
+for a server in a sandbox that does not show what its program needs, with those `folders`, each `{path, write}` as
+`containedFolders` takes it (WP-460). Its log is its own, removed as it ends. A secret value is given as to `servers/add`, or
 `{"secret": true}` for one the server of `id` keeps, sent only while the test is of that server's own command and
 arguments, or address. Nothing is kept of the test but its list, in memory, for `servers/accept` to take:
 **accepting** (`servers/accept`) a test's list keeps it as the server's own and accepts every tool of it, only for the
-server tested (`id`) and while it is still what was tested (`_tried`: how it is reached, with what, and with which
-values, a secret one by its name alone); accepting tools by name accepts them as last read. Accepting leaves each
+server tested (`id`) and while it is still what was tested (`_tried`: how it is reached, in which sandbox, with what, and
+with which values, a secret one by its name alone); accepting tools by name accepts them as last read. Accepting leaves each
 tool's switch as it is; turning a tool on (`servers/setTool`) accepts it. **The log** (`servers/log`, the window's)
 gives the end of a server's standard-error log as text, never its path (no call takes or returns a file path)."""
 import hashlib
@@ -202,10 +204,11 @@ def tools(listed: list, switches: list) -> list:
 
 
 def _tried(row: dict) -> dict:
-    """What a test tried, as `servers/accept` compares it with the server (D2): how the server is reached and with
-    what, each environment value and header by its name, and by whether it is secret or else its value's SHA-256; a
+    """What a test tried, as `servers/accept` compares it with the server (D2): how the server is reached, its sandbox,
+    whose folders and network count only while it is on, and with what, each environment value and header by its name, and by whether it is secret or else its value's SHA-256; a
     secret value is never in it."""
     made = {field: row.get(field) for field in TRIED}
+    made.update({field: row.get(field) if row.get('contained') else None for field in SANDBOX})
     for part in SERVER_PARTS:
         made[part] = {name: 'secret' if value == SECRET
                       else hashlib.sha256(str(value).encode('utf-8', 'surrogatepass')).hexdigest()
@@ -307,7 +310,8 @@ class ServerCalls(own.Part):
         shown = [item['path'] for item in row['contained_folders']] + ([row['working_folder']]
                                                                      if row['working_folder'] else [])
         try:
-            return contain.server_suggestions(row['command'], search, self._places()[0], shown)
+            home, own = self._places()
+            return contain.server_suggestions(row['command'], search, home, shown, own=own)
         except OSError:
             log.exception('The folders to suggest for the server %s could not be found', row['id'])
             return []
@@ -586,7 +590,7 @@ class ServerCalls(own.Part):
                                         'command or address; enter its value to test this one.').format(name=name),
                                       (part, name))
         holder = self._holder()
-        trial_id = f'{kept_id or uuid.uuid4()}.test'  # its own log, never the held connection's
+        trial_id = f'{uuid.uuid4()}.test'  # its own log: never the held connection's, nor another trial's
         row = dict(made, id=trial_id, protocol_form=None, protocol_probed_at=None)
         secrets = _Secrets(self.storage.credentials, kept_id if same else None, given)
         tried = _tried(made)
@@ -615,6 +619,10 @@ class ServerCalls(own.Part):
                 if signable(made):
                     raise JobFailed(str(error), {'code': 'signIn'}) from None
                 raise JobFailed(header_words(made['name']), {'code': 'header'}) from None
+            except mcp_client.StartFailed as error:
+                if not error.folders:
+                    raise
+                raise JobFailed(str(error), {'code': 'folders', 'folders': error.folders}) from None
             finally:
                 if handler:
                     job.cancel.disconnect(handler)

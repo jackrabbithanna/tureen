@@ -11442,6 +11442,30 @@ msgid "Suggested for the server’s command."
 msgstr "서버의 명령에 맞춰 제안되었습니다."
 
 #: src/widgets/mcp_servers.py
+msgid "Add and Try Again"
+msgstr "추가하고 다시 시도"
+
+#: src/widgets/mcp_servers.py
+msgid "Starting it in the sandbox…"
+msgstr "샌드박스에서 시작하는 중…"
+
+#: src/widgets/mcp_servers.py
+msgid "It started in the sandbox."
+msgstr "샌드박스에서 시작되었습니다."
+
+#: src/widgets/mcp_servers.py
+msgid "It did not start in the sandbox."
+msgstr "샌드박스에서 시작되지 않았습니다."
+
+#: src/widgets/mcp_servers.py
+msgid "A tool may still need a folder that is not shown."
+msgstr "도구에 표시되지 않은 폴더가 아직 필요할 수 있습니다."
+
+#: src/widgets/mcp_servers.py
+msgid "The sandbox was changed after the test. Test again to accept the tools."
+msgstr "테스트 후에 샌드박스가 변경되었습니다. 도구를 승인하려면 다시 테스트하세요."
+
+#: src/widgets/mcp_servers.py
 msgid "Folders in the Sandbox"
 msgstr "샌드박스의 폴더"
 
@@ -12729,6 +12753,25 @@ msgstr "서버 {name}은(는) 샌드박스에서 실행하도록 설정되어 �
 #: src/mcp/client.py
 msgid "It was started in a sandbox, which hides your home folder and Tureen’s data from it: its log may say what it could not reach. Add that folder to the server’s sandbox, or run it without the sandbox."
 msgstr "홈 폴더와 Tureen의 데이터를 숨기는 샌드박스에서 시작되었습니다. 접근하지 못한 것이 로그에 있을 수 있습니다. 그 폴더를 서버의 샌드박스에 추가하거나 샌드박스 없이 실행하세요."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid ""
+"It was started in a sandbox, which hides from it what its program needs: "
+"{folders}. Add that to the server’s sandbox, read-only, or run it without "
+"the sandbox."
+msgstr ""
+"프로그램에 필요한 것을 숨기는 샌드박스에서 시작되었습니다: {folders}. 이를 읽기 전용으로 서버의 샌드박스에 추가하거나 샌드박스 "
+"없이 실행하세요."
+
+#: src/mcp/client.py
+msgid ""
+"It was started in a sandbox, which hides your home folder and Tureen’s data "
+"from it. If it needs a folder there, add that folder to the server’s "
+"sandbox, or run it without the sandbox."
+msgstr ""
+"홈 폴더와 Tureen의 데이터를 숨기는 샌드박스에서 시작되었습니다. 그곳의 폴더가 필요하면 그 폴더를 서버의 샌드박스에 추가하거나 "
+"샌드박스 없이 실행하세요."
 
 #: src/mcp/client_http.py
 #, python-brace-format
@@ -15256,8 +15299,22 @@ msgstr "{path}은(는) 서버의 샌드박스에 줄 수 없습니다. 이 폴�
 
 #: src/tools/contain.py
 #, python-brace-format
-msgid "The server’s command {command} lies in {folder}, which its sandbox hides; add {folder} to its sandbox, read-only, to run it there."
-msgstr "서버의 명령 {command}은(는) 샌드박스가 숨기는 {folder}에 있습니다. 그 안에서 실행하려면 {folder}을(를) 읽기 전용으로 샌드박스에 추가하세요."
+msgid ""
+"The server’s command {command} lies in {folder}, which its sandbox hides; "
+"add {folders} to its sandbox, read-only, to run it there."
+msgstr ""
+"서버의 명령 {command}은(는) 샌드박스가 숨기는 {folder}에 있습니다. 그 안에서 실행하려면 {folders}을(를) 읽기 "
+"전용으로 샌드박스에 추가하세요."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid ""
+"The server’s command {command} lies in {folder}, which its sandbox hides and "
+"which cannot be added to it. To run in a sandbox, the command must lie in a "
+"folder of its own and be given by its full path there."
+msgstr ""
+"서버의 명령 {command}은(는) 샌드박스가 숨기며 추가할 수도 없는 {folder}에 있습니다. 샌드박스에서 실행하려면 명령이 "
+"별도의 폴더에 있어야 하고 그곳의 전체 경로로 지정해야 합니다."
 
 #: src/tools/contain.py
 msgid "Whether servers can run in a sandbox here is not known yet."
