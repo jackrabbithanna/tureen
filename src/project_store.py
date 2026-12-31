@@ -228,23 +228,29 @@ class ProjectDatabase(Repository):
 
     def put(self, fields: dict, project_id: Optional[str] = None, archived: Optional[bool] = None,
             collections: Optional[Iterable[str]] = None, at: Optional[float] = None,
-            defaults: Optional[Callable[[dict], dict]] = None) -> tuple:
+            defaults: Optional[Callable[[dict], dict]] = None,
+            folders: Optional[Callable[[Optional[str], List[str]], List[str]]] = None,
+            added: Iterable[str] = (), removed: Iterable[str] = ()) -> tuple:
         """Keep a project, new, or with `project_id` that one changed, in one transaction: `fields` are those of `FIELDS` that
         are given, checked already, a new one's `name` among them, and the rest stays as it is; `archived`, given, archives
-        it or makes it active again; `collections`, given, are all that are in it; `defaults`, given, makes what it is to have of
-        the defaults it has as this is written, and what it raises stops the put. Returns (the project, as `get` gives it;
+        it or makes it active again; `collections`, given, are all that are in it, and else those `removed` are taken out of it and
+        then those `added` put in it, one that is not there or is already changing nothing; `defaults`, given, makes what it is to have of
+        the defaults it has as this is written, and `folders` its further folders, of its main one as it is to be and those it has: what
+        either raises stops the put. Returns (the project, as `get` gives it;
         whether it is new). `ProjectGone` for an id no project has, `NameTaken` for a name another one holds, case set aside,
         and `CollectionGone`: nothing is written."""
         with self._get_conn() as conn:
             conn.execute('BEGIN IMMEDIATE')
             row, created = self._put(conn, fields, project_id, archived, collections, time.time() if at is None else at,
-                                     defaults)
+                                     defaults, folders, added, removed)
             conn.commit()
         return row, created
 
     def _put(self, conn, fields: dict, project_id: Optional[str], archived: Optional[bool],
              collections: Optional[Iterable[str]], at: float,
-             defaults: Optional[Callable[[dict], dict]] = None) -> tuple:
+             defaults: Optional[Callable[[dict], dict]] = None,
+             folders: Optional[Callable[[Optional[str], List[str]], List[str]]] = None,
+             added: Iterable[str] = (), removed: Iterable[str] = ()) -> tuple:
         """`put`, in a caller's transaction."""
         old = None if project_id is None else self._whole(conn, 'p.id=?', project_id)
         if project_id is not None and old is None:
@@ -257,6 +263,8 @@ class ProjectDatabase(Repository):
         archived_at = held['archived_at']
         if archived is not None:
             archived_at = None if not archived else at if archived_at is None else archived_at
+        if folders is not None:
+            made['folders'] = folders(made['folder'], made['folders'])
         values = (made['name'], made['description'], made['folder'], _text(further(made['folder'], made['folders'])),
                   _text(held['defaults'] if defaults is None else defaults(held['defaults'])), at, archived_at)
         if project_id is None:
@@ -268,11 +276,14 @@ class ProjectDatabase(Repository):
                          'archived_at=? WHERE id=?', (*values, project_id))
         if collections is not None:
             conn.execute('DELETE FROM project_collections WHERE project_id=?', (project_id,))
-            for collection_id in dict.fromkeys(collections):
-                if conn.execute('SELECT 1 FROM knowledge_collections WHERE id=?', (collection_id,)).fetchone() is None:
-                    raise CollectionGone(collection_id)
-                conn.execute('INSERT INTO project_collections(project_id, collection_id) VALUES (?,?)',
-                             (project_id, collection_id))
+            added, removed = collections, ()
+        conn.executemany('DELETE FROM project_collections WHERE project_id=? AND collection_id=?',
+                         [(project_id, each) for each in removed])
+        for collection_id in added:
+            if conn.execute('SELECT 1 FROM knowledge_collections WHERE id=?', (collection_id,)).fetchone() is None:
+                raise CollectionGone(collection_id)
+            conn.execute('INSERT INTO project_collections(project_id, collection_id) VALUES (?,?) ON CONFLICT DO NOTHING',
+                         (project_id, collection_id))
         return self._whole(conn, 'p.id=?', project_id), old is None
 
     def folders_used(self) -> List[dict]:

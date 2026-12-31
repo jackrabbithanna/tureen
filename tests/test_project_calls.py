@@ -187,6 +187,32 @@ class ProjectCallTests(ProjectCase):
         self.assertEqual(len(self.put(id=made['id'], folders=[*many[1:], main])['folders']), MOST_FOLDERS)
         self.assertIsNone(self.put(id=made['id'], folder=None)['folder'])
 
+    def test_what_is_added_and_taken_out_is_put_in_a_new_project_too_and_not_beside_the_whole_list(self):
+        root = os.path.realpath(tempfile.mkdtemp(prefix='tureen-folders-'))
+        self.addCleanup(shutil.rmtree, root, True)
+        first, second, link = (os.path.join(root, name) for name in ('first', 'second', 'link'))
+        for path in (first, second):
+            os.mkdir(path)
+        os.symlink(second, link)
+        for name in ('Atlas', 'Manuals'):
+            add_collection(self.db, name)
+        made = self.put(name='One', addFolders=[first, link, first], removeFolders=['/gone'],
+                        addCollectionIds=['Atlas', 'Atlas'], removeCollectionIds=['gone'])
+        self.assertEqual((made['folders'], made['collectionIds']), ([first, second], ['Atlas']))
+        for fields in ({'folders': [], 'addFolders': [first]}, {'folders': [first], 'removeFolders': []},
+                       {'collectionIds': [], 'addCollectionIds': ['Manuals']}, {'collectionIds': [], 'removeCollectionIds': ['Atlas']}):
+            with self.subTest(fields=fields), self.assertRaises(InvalidParamsError):
+                self.engine.put_project({'id': made['id'], **fields})
+        with self.assertRaises(FolderRefusedError):
+            self.engine.put_project({'id': made['id'], 'addFolders': [os.path.join(root, 'no')], 'addCollectionIds': ['Manuals']})
+        self.assertEqual(self.call('get_project', {'id': made['id']}), made)
+        # The whole of the one goes beside a part of the other. One there already that is gone since is added again all the same.
+        os.rmdir(second)
+        changed = self.put(id=made['id'], addFolders=[second], collectionIds=['Manuals'])
+        self.assertEqual((changed['folders'], changed['collectionIds']), ([first, second], ['Manuals']))
+        # Taken out and added in one put, it is in the project.
+        self.assertEqual(self.put(id=made['id'], removeCollectionIds=['Manuals'], addCollectionIds=['Manuals'])['collectionIds'], ['Manuals'])
+
     def test_the_sessions_of_a_project_and_of_none_are_listed_pinned_first_in_pages_and_counted(self):
         add_collection(self.db, 'Manuals')
         project = self.put(name='One', collectionIds=['Manuals'])['id']
@@ -928,6 +954,21 @@ class WhoMayTests(DoorCase):
         with self.assertRaises(ClientNotPermittedError):
             marked.send(rec.send_params(naming(self.project), AGENT))
 
+    def test_the_window_alone_adds_to_a_project_and_takes_out(self):
+        add_collection(self.db, 'Atlas')
+        kept = self.window.get_project({'id': self.project})
+        self.marked = True
+        marked = self.client('command')
+        self.marked = False
+        door = self.door()
+        self.assertIn('result', door.ask('initialize', INITIALIZE))
+        for fields in ({'addCollectionIds': ['Atlas']}, {'removeCollectionIds': ['Atlas']}, {'addFolders': ['/x']}, {'removeFolders': ['/x']}):
+            for client in (self.command, marked):
+                with self.subTest(fields=fields), self.assertRaises(ClientNotPermittedError):
+                    client.put_project({'id': self.project, **fields})
+            self.assertEqual(door.ask('projects/put', {'id': self.project, **fields})['error']['code'], -32601)
+        self.assertEqual(self.window.get_project({'id': self.project}), kept)
+
     def test_an_outside_client_is_told_of_no_project(self):
         self.start_in(self.window, str(uuid.uuid4()))
         self.kinds['tool'].scripts = collections.defaultdict(lambda: [[finishing]])
@@ -964,6 +1005,116 @@ class WhoMayTests(DoorCase):
         self.assertEqual([tuple(row) for row in made], [(None, None)])
         with self.assertRaises(ClientNotPermittedError):
             self.engine.send(rec.send_params(naming(self.project), AGENT), 'mcp')
+
+
+class TwoWindowsTests(DoorCase):
+    """Two windows that change one project's collections and folders (WP-449). Each reads the project before the other writes, as a
+    window has when its person presses."""
+
+    def setUp(self):
+        super().setUp()
+        self.one, self.two = self.client('window'), self.client('window')
+        for name in ('Atlas', 'Manuals', 'Papers'):
+            add_collection(self.db, name)
+        # A folder of its own: the engine's holds Tureen's own data, which no folder may.
+        self.root = os.path.realpath(tempfile.mkdtemp(prefix='tureen-folders-'))
+        self.addCleanup(shutil.rmtree, self.root, True)
+
+    def made(self, name):
+        path = os.path.join(self.root, name)
+        os.mkdir(path)
+        return path
+
+    def begin(self, **fields):
+        """A project that both windows have read."""
+        project = self.one.put_project({'name': 'Heron', **fields})['project']
+        self.assertEqual([window.get_project({'id': project['id']}) for window in (self.one, self.two)], [project] * 2)
+        return project['id']
+
+    def now(self, project, field):
+        return self.one.get_project({'id': project})[field]
+
+    def test_each_adds_another_collection_and_both_are_in_the_project(self):
+        project = self.begin(collectionIds=['Papers'])
+        self.one.put_project({'id': project, 'addCollectionIds': ['Atlas']})
+        self.two.put_project({'id': project, 'addCollectionIds': ['Manuals']})
+        self.assertEqual(self.now(project, 'collectionIds'), ['Atlas', 'Manuals', 'Papers'])
+        self.one.put_project({'id': project, 'removeCollectionIds': ['Atlas']})
+        self.two.put_project({'id': project, 'removeCollectionIds': ['Papers']})
+        self.assertEqual(self.now(project, 'collectionIds'), ['Manuals'])
+
+    def test_both_add_and_take_out_the_same_and_neither_is_refused(self):
+        folder = self.made('a')
+        project = self.begin()
+        for part, kept in (('add', True), ('remove', False)):
+            for window in (self.one, self.two):
+                window.put_project({'id': project, f'{part}CollectionIds': ['Atlas'], f'{part}Folders': [folder]})
+                self.assertEqual((self.now(project, 'collectionIds'), self.now(project, 'folders')),
+                                 (['Atlas'], [folder]) if kept else ([], []))
+
+    def test_a_collection_deleted_meanwhile_is_refused_only_where_it_is_added(self):
+        project = self.begin(collectionIds=['Atlas'])
+        for name in ('Manuals', 'Atlas'):
+            self.one.delete_collection({'id': name})
+        with self.assertRaises(KnowledgeNotFoundError) as raised:
+            self.two.put_project({'id': project, 'name': 'Egret', 'addCollectionIds': ['Papers', 'Manuals']})
+        self.assertEqual(raised.exception.data, {'collectionId': 'Manuals'})
+        self.assertEqual((self.now(project, 'name'), self.now(project, 'collectionIds')), ('Heron', []))
+        self.two.put_project({'id': project, 'addCollectionIds': ['Papers'], 'removeCollectionIds': ['Atlas']})
+        self.assertEqual(self.now(project, 'collectionIds'), ['Papers'])
+
+    def test_each_adds_another_folder_and_one_takes_out_a_third(self):
+        first, second, third = (self.made(name) for name in 'abc')
+        project = self.begin(folders=[first])
+        self.one.put_project({'id': project, 'addFolders': [second], 'removeFolders': [first]})
+        self.two.put_project({'id': project, 'addFolders': [third]})
+        self.assertEqual(self.now(project, 'folders'), [second, third])
+
+    def test_the_last_folder_there_is_room_for_goes_to_the_first_and_the_next_is_refused(self):
+        held = [self.made(f'f{n}') for n in range(MOST_FOLDERS - 1)]
+        last, over = self.made('last'), self.made('over')
+        project = self.begin(folders=held)
+        self.one.put_project({'id': project, 'addFolders': [last]})
+        with self.assertRaises(ProjectRefusedError) as raised:
+            self.two.put_project({'id': project, 'name': 'Egret', 'addFolders': [over]})
+        self.assertEqual((raised.exception.message, raised.exception.data),
+                         ('folders: may hold at most 32 items.', {'field': 'folders'}))
+        self.assertEqual((self.now(project, 'name'), self.now(project, 'folders')), ('Heron', [*held, last]))
+        self.two.put_project({'id': project, 'addFolders': [last]})  # one that is there takes no room
+        self.two.put_project({'id': project, 'addFolders': [over], 'removeFolders': [held[0]]})  # nor one in another's place
+        self.assertEqual(self.now(project, 'folders'), [*held[1:], last, over])
+
+    def test_a_folder_added_as_the_main_one_goes_or_is_that_very_folder(self):
+        main, other = self.made('main'), self.made('other')
+
+        def kept(project):
+            return self.now(project, 'folder'), self.now(project, 'folders')
+        # The main one is taken out: the one added stays a further one, and none is made the main one in its place.
+        project = self.begin(folder=main)
+        self.one.put_project({'id': project, 'folder': None})
+        self.two.put_project({'id': project, 'addFolders': [other]})
+        self.assertEqual(kept(project), (None, [other]))
+        # The very folder that is no longer the main one: it was, as this window read it, and is a further one now.
+        self.two.put_project({'id': project, 'addFolders': [main]})
+        self.assertEqual(kept(project), (None, [other, main]))
+        # Another window makes the folder the main one before it is added, and after: it is the project's once, as that.
+        for order in ((self.one, self.two), (self.two, self.one)):
+            project = self.begin(name=f'Order {order[0] is self.one}')
+            for window in order:
+                window.put_project({'id': project, **({'folder': other} if window is self.one else {'addFolders': [other]})})
+            self.assertEqual(kept(project), (other, []))
+        # Taken out of the further ones by a window that has not heard that it is the main one: it stays that.
+        self.two.put_project({'id': project, 'removeFolders': [other]})
+        self.assertEqual(kept(project), (other, []))
+        # Room is counted with the main one there is as it is written.
+        many = [self.made(f'f{n}') for n in range(MOST_FOLDERS)]
+        project = self.begin(name='Full', folder=main, folders=many)
+        self.two.put_project({'id': project, 'addFolders': [main]})
+        self.assertEqual(kept(project), (main, many))
+        self.one.put_project({'id': project, 'folder': None})
+        with self.assertRaises(ProjectRefusedError):
+            self.two.put_project({'id': project, 'addFolders': [main]})
+        self.assertEqual(kept(project), (None, many))
 
 
 if __name__ == '__main__':

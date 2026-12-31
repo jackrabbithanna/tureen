@@ -4,6 +4,7 @@ deleted, each seen in the list and on the page by its notice; its folders, one g
 order, search and Archived; projects made of the folders used already; its sessions and collections; an archived one's run going on; the dialog that refuses a deletion;
 and the section in the header and in a narrow window. Needs a display."""
 from gettext import gettext as _
+import contextlib
 import os
 import shutil
 import tempfile
@@ -107,6 +108,20 @@ class ProjectsViewCase(test_chat_view.ViewCase):
     def choose(self, dialog, path, main=False):
         dialog.select = lambda _widget, chosen: chosen(path)
         dialog.choose(main)
+
+    @contextlib.contextmanager
+    def before_its_put(self, widget, other):
+        """Another client's `other()`, written after all that `widget` reads for its next `projects/put` and before that put."""
+        waiting, engine = [other], widget.engine
+
+        class Engine:
+            def __getattr__(self, name):
+                if name == 'put_project' and waiting:
+                    waiting.pop()()
+                return getattr(engine, name)
+        with patch.object(widget, 'engine', Engine()):
+            yield
+            pump_until(lambda: not waiting, timeout=WAIT)
 
     def message(self, project_id, text='Go'):
         host = self.storage.get_all_hosts()[0]
@@ -336,6 +351,17 @@ class ProjectsViewTests(ProjectsViewCase):
         self.click(dialog.removers[second])
         self.choose(dialog, fourth)
         self.save(view, dialog)
+        self.assertEqual(self.runtime.engine.get_project({'id': project})['folders'], [first, third, fourth])
+
+    def test_a_folder_another_client_adds_or_takes_out_as_the_dialog_saves_is_kept_so(self):
+        first, second, third, fourth, fifth = (self.folder(name, granted=True) for name in 'abcde')
+        project = self.put(name='Heron', folders=[first, second, fifth])
+        _window, view = self.section()
+        dialog = self.opened(view, lambda: self.click(view.page.edit_button))
+        self.click(dialog.removers[second])
+        self.choose(dialog, fourth)
+        with self.before_its_put(dialog, lambda: self.put(id=project, folders=[first, second, third])):
+            self.save(view, dialog)
         self.assertEqual(self.runtime.engine.get_project({'id': project})['folders'], [first, third, fourth])
 
     def test_a_folder_there_is_no_room_for_is_not_asked_about(self):
@@ -712,6 +738,25 @@ class ProjectsViewTests(ProjectsViewCase):
         pump_until(lambda: not page.knowledge.get_visible(), timeout=WAIT)
         self.assertEqual(self.runtime.engine.get_project({'id': project})['collectionIds'], [])
         self.assertIn(MARKUP, [each['id'] for each in self.runtime.engine.list_collections()['collections']])
+
+    def test_a_collection_another_window_adds_or_takes_out_at_the_same_moment_is_kept_so(self):
+        for name in ('Atlas', 'Manuals', 'Papers'):
+            add_collection(self.storage.db, name)
+        project = self.put(name='Heron', collectionIds=['Papers'])
+        _window, view = self.section()
+        page = view.page
+        with self.before_its_put(page, lambda: self.put(id=project, collectionIds=['Papers', 'Manuals'])):
+            self.click(page.add_button)
+            self.dialog(view, CollectionChoice).rows['Atlas'].emit('activated')
+            pump_until(lambda: 'Atlas' in page.knowledge.rows and not view.dialogs, timeout=WAIT)
+        self.settle(view)
+        self.assertEqual(titles(page.knowledge), ['Atlas', 'Manuals', 'Papers'])
+        with self.before_its_put(page, lambda: self.put(id=project, collectionIds=['Atlas', 'Papers'])):
+            remove, = [each for each in find(page.knowledge.rows['Papers'], Gtk.Button) if each.get_label() == _('Remove')]
+            self.click(remove)
+            pump_until(lambda: 'Papers' not in page.knowledge.rows, timeout=WAIT)
+        self.settle(view)
+        self.assertEqual(self.runtime.engine.get_project({'id': project})['collectionIds'], ['Atlas'])
 
     # Runs.
 

@@ -24,12 +24,15 @@ They are the window's to put as the rest is, and grant nothing. A put changes th
 alone; and `projects/repository`, its main folder's repository as the git tool finds it, a call of its own, for it starts a program.
 Any caller may have the first; a command that an agent runs may not have the second (`calls.OWN_ACCESS`).
 
+**Further folders and collections** (WP-449) are put whole, or by what is added and what is taken out, which is applied to those the
+project has in the transaction that writes them: so two windows that each add one at the same moment both have it kept.
+
 Each change is told to every listener of `listen_changes` as `notifications/projects/list_changed` with the project's id."""
 import os
 import time
 import unicodedata
 from gettext import gettext as _
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from ..agent import plan as plans
 from ..agent.recipe import MOST_NAME
@@ -246,8 +249,17 @@ class ProjectCalls(own.Part):
         ProjectNotFoundError for an id no project has. Of `defaults` only the members named are changed, null clearing one, and
         ProjectRefusedError names the one that does not fit; `defaultsWere` says what the caller read there, and where the project
         has another by now the put is refused, `data.reason` `changed`; `defaultsAgreed` names the models the person said yes to with what
-        their hosts were then, and where one is not so now the put is refused, `data.reason` `moved` (`project_defaults`). Nothing is then kept."""
+        their hosts were then, and where one is not so now the put is refused, `data.reason` `moved` (`project_defaults`). Nothing is then kept.
+
+        `folders` and `collectionIds` are all the project is to have. `removeFolders` and then `addFolders`, `removeCollectionIds` and then
+        `addCollectionIds`, change those it has as this is written instead, and are refused (InvalidParamsError) beside the whole of the same. A
+        folder to take out is named as the project has it. To add one that is there and to take out one that is not change nothing; the
+        main folder is never among the further ones, so to add it, or one another window has just made it, changes nothing either."""
         params = own.params('projects/put', self._in(params))
+        for every, parts in (('folders', ('addFolders', 'removeFolders')), ('collectionIds', ('addCollectionIds', 'removeCollectionIds'))):
+            for part in parts:
+                if every in params and part in params:
+                    raise invalid(f'{part}: not beside {every}, which is the whole list', (part,))
         project_id, store = params.get('id'), self.project_store
         old = store.get(project_id) if project_id is not None else None
         if project_id is not None and old is None:
@@ -256,7 +268,8 @@ class ProjectCalls(own.Part):
             raise _fault('name', _('{field}: this field is needed.'))
         check_words(params)
         fields = {field: params[field] for field in ('name', 'description') if field in params}
-        fields.update(self._project_folders(params, old))
+        folder, folders = self._project_folders(params, old)
+        fields.update(folder)
 
         def put(kept: dict) -> dict:
             defaults.unchanged(kept, params.get('defaultsWere') or {})
@@ -265,7 +278,8 @@ class ProjectCalls(own.Part):
             given = self._defaults_checked(params) if 'defaults' in params else None
             found, created = self.write(lambda: store.put(
                 fields, project_id, params.get('archived'), params.get('collectionIds'),
-                defaults=None if given is None else put))
+                defaults=None if given is None else put, folders=folders,
+                added=params.get('addCollectionIds', ()), removed=params.get('removeCollectionIds', ())))
         except defaults.DefaultsChanged as exc:
             raise ProjectRefusedError(str(exc), {'reason': 'changed', 'field': exc.field}) from None
         except defaults.DefaultsMoved as exc:
@@ -301,8 +315,9 @@ class ProjectCalls(own.Part):
             error.data = {**(error.data or {}), 'path': exc.path or path}  # which of the folders given it was
             raise error from None
 
-    def _project_folders(self, params: dict, old: Optional[dict]) -> dict:
-        """The `folder` and `folders` a put gives, each by its real path, checked but where the project has it already."""
+    def _project_folders(self, params: dict, old: Optional[dict]) -> Tuple[dict, Optional[Callable]]:
+        """The `folder` a put gives, and what makes the further folders of the main one and those the project has as it is written
+        (`ProjectDatabase.put`), None where the put names none: each by its real path, checked but where the project has it already."""
         kept = {old['folder'], *old['folders']} if old is not None else set()
 
         def real(path: str) -> str:
@@ -310,13 +325,18 @@ class ProjectCalls(own.Part):
         fields: dict = {}
         if 'folder' in params:
             fields['folder'] = None if params['folder'] is None else real(params['folder'])
-        if 'folders' in params:
-            main = fields['folder'] if 'folder' in fields else old['folder'] if old is not None else None
-            found: List[str] = further(main, [real(path) for path in params['folders']])
+        if not {'folders', 'addFolders', 'removeFolders'} & set(params):
+            return fields, None
+        whole_list = 'folders' in params
+        added, removed = [real(path) for path in params.get('folders', params.get('addFolders', ()))], params.get('removeFolders', ())
+
+        def made(main: Optional[str], held: List[str]) -> List[str]:
+            left = [] if whole_list else [path for path in held if path not in removed]
+            found = further(main, [*left, *added])
             if len(found) > MOST_FOLDERS:
                 raise _fault('folders', _('{field}: may hold at most {most} items.'), most=MOST_FOLDERS)
-            fields['folders'] = found
-        return fields
+            return found
+        return fields, made
 
     def used_folders(self, params: Any = None) -> dict:
         """`projects/usedFolders`: the working folders (`project_store`) of the agents' sessions that are in no project and may be

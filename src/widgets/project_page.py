@@ -512,16 +512,10 @@ class ProjectPage(Gtk.Box):
             self.present(CollectionChoice(self._addable(), lambda found: self._change_collections(add=found)))
 
     def _change_collections(self, add: Optional[str] = None, remove: Optional[str] = None) -> None:
-        """Put one in the project or take one out of it, of those it has now."""
-        project_id, engine = self.project_id, self.engine
-
-        def work() -> None:
-            project = engine.get_project({'id': project_id})
-            if project is None:
-                return
-            held = [each for each in project['collectionIds'] if each not in (add, remove)]
-            engine.put_project({'id': project_id, 'collectionIds': held + ([add] if add is not None else [])})
-        self.directory.call(work, lambda _found, error: self._refused(error))
+        """Put one in the project or take one out of it; the others are left as they are by then."""
+        self.directory.call(self.engine.put_project, lambda _found, error: self._refused(error),
+                            {'id': self.project_id, **({'addCollectionIds': [add]} if add is not None else {}),
+                             **({'removeCollectionIds': [remove]} if remove is not None else {})})
 
     def delete(self) -> None:
         """Asked first, with what stays; then tried, and refused by the engine while a run that began in it is unfinished."""

@@ -333,22 +333,25 @@ class ProjectDialog(Adw.Dialog):
     # Saving.
 
     def fields(self) -> dict:
-        """What `projects/put` is sent: of a project changed here, only what is not as it was, its further folders aside, which
-        another client may have changed meanwhile (`act`)."""
+        """What `projects/put` is sent: of a project changed here, only what is not as it was; of its further folders,
+        which another client may change meanwhile, those added and those taken out here."""
         now: dict = {'name': self.name(), 'description': self.words(), 'folder': self.folder}
         if self.project is None:
             return {**now, 'folders': self.further}
-        return {'id': self.project['id'], **{field: value for field, value in now.items() if value != self.project[field]}}
+        before = self.project['folders']
+        now = {field: value for field, value in now.items() if value != self.project[field]}
+        for field, paths in (('addFolders', [path for path in self.further if path not in before]),
+                             ('removeFolders', [path for path in before if path not in self.further])):
+            if paths:
+                now[field] = paths
+        return {'id': self.project['id'], **now}
 
     def act(self, home: bool = False) -> None:
         """Save. `home` once the home folder, or one that holds it, was confirmed; one granted already was then."""
         if self.closed or self.busy or not self.save_button.get_sensitive():
             return
         fields = self.fields()
-        before = self.project['folders'] if self.project is not None else []
-        added = [path for path in self.further if path not in before]
-        removed = [path for path in before if path not in self.further]
-        if self.project is not None and len(fields) == 1 and not added and not removed:
+        if self.project is not None and len(fields) == 1:
             self.close()
             return
         granted = {each['path'] for each in self.granted or ()}
@@ -356,20 +359,19 @@ class ProjectDialog(Adw.Dialog):
             fields['homeConfirmed'] = True
         if fields.get('folder') is not None:
             fields['folder'] = self.opened.get(fields['folder'], fields['folder'])
-        if 'folders' in fields:
-            fields['folders'] = [self.opened.get(path, path) for path in fields['folders']]
+        for field in ('folders', 'addFolders'):
+            if field in fields:
+                fields[field] = [self.opened.get(path, path) for path in fields[field]]
+        moves = self.project is not None and bool({'folder', 'addFolders', 'removeFolders'} & set(fields))
         engine, said, folder, further = self.engine, self.effects(), self.folder, list(self.further)
 
         def work() -> dict:
-            if self.project is not None and (added or removed or 'folder' in fields):
-                # Added to and taken from what the project has now, not what it had as the dialog opened.
+            if moves:
+                # What is said goes by the folders the project has now, not those it had as the dialog opened.
                 now = engine.get_project({'id': fields['id']})  # with none, the put says so
                 rules = self._allowed()
                 if now is not None and change_words(rules, *self.folders_after(now, folder, further), visible_line) != said:
                     return {'now': now, 'rules': rules}
-            if self.project is not None and (added or removed):
-                held = [path for path in (now['folders'] if now else ()) if path not in removed and path not in added]
-                fields['folders'] = held + [self.opened.get(path, path) for path in added]
             return engine.put_project(fields)
         for label in (self.name_error, self.folders_error, self.notice):
             self._say(label, '')

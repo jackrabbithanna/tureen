@@ -740,7 +740,8 @@ DEFS.update({
 # whole, with how many sessions, drafts with no session and collections are in it and how many notes are its own (`counts`; `notes` only for a caller that may list them). `projects/put` changes
 # of `defaults` what it names, null clearing it (`engine.project_defaults`, which says their form and checks it by hand, so that a
 # refusal names the member). A folder is a path as the daemon sees it, and `homeConfirmed` the second confirmation the home folder needs, as
-# `folders/add` has it.
+# `folders/add` has it. `folders` and `collectionIds` are the whole of them; `addFolders`, `removeFolders` and their like for collections
+# change those the project has as the put is written, and go beside no whole list of the same.
 NULL_TIME = {'oneOf': [{'type': 'null'}, TIME]}
 # The most a project's description holds, in characters, and the most folders beside its main one.
 PROJECT_DESCRIPTION, PROJECT_FOLDERS = 2000, 32
@@ -765,7 +766,10 @@ DEFS.update({
     'projects/put#params': _object({}, {'id': ID, 'name': TEXT, 'description': TEXT, 'folder': {'type': ['string', 'null']},
                                         'folders': WORDS, 'homeConfirmed': FLAG, 'archived': FLAG,
                                         'defaults': {'type': 'object'}, 'defaultsWere': {'type': 'object'},
-                                        'defaultsAgreed': {'type': 'array', 'items': {'type': 'object'}}, 'collectionIds': {'type': 'array', 'items': ID}}),
+                                        'defaultsAgreed': {'type': 'array', 'items': {'type': 'object'}}, 'collectionIds': {'type': 'array', 'items': ID},
+                                        'addFolders': WORDS, 'removeFolders': WORDS,
+                                        'addCollectionIds': {'type': 'array', 'items': ID},
+                                        'removeCollectionIds': {'type': 'array', 'items': ID}}),
     'projects/put#result': _object({'project': _ref('Project'), 'created': FLAG}),
     # The working folders of the agents' sessions in no project, by their real paths, and projects made of some of them.
     'projects/usedFolders#params': _object({}),
