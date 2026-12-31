@@ -2752,11 +2752,17 @@ class NewAgentTests(AgentCase):
         self.assertTrue(entered.wait(WAIT))
         pump_until(lambda: picker.read_only and not picker.removers[other].get_visible(), timeout=WAIT)
         # The rows are made anew at each reading of the folders, and a run that begins brings one: a button taken before
-        # it is no longer on the page (CI, 2026-12-28). The one that is there is waited for and pressed.
+        # it is no longer on the page (CI, 2026-12-28). The one that is there is waited for and pressed in the same look,
+        # for another reading between the wait and the press took the button away again (CI, 2026-12-31).
         self.unfold(tab)
-        pump_until(lambda: other in picker.settings and picker.settings[other].get_mapped()
-                   and picker.settings[other].get_sensitive(), timeout=WAIT)
-        self.click(picker.settings[other])
+
+        def pressed():
+            button = picker.settings.get(other)
+            if button is None or not (button.get_mapped() and button.get_sensitive()):
+                return False
+            button.emit('clicked')
+            return True
+        pump_until(pressed, timeout=WAIT)
         page = self.settings_shown(window, ids[other])
         self.runtime.engine.update_folder({'id': ids[other], 'trust': 'read_only'})
         pump_until(lambda: picker.further_list.get_row_at_index(0).get_subtitle() == _('Read Only'), timeout=WAIT)
