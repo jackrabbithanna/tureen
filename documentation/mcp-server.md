@@ -32,7 +32,7 @@ Each tool has a switch on the **MCP Clients** page, all on to start with. A tool
 
 A call's result is text the client's model can read, with a JSON object beside it where the tool gives one. `search_collection` and `read_document` declare the shape of theirs (`outputSchema` in `tools/list`), in which `_tureen` carries Tureen's note, the result's words, and the handle of what was stored. A tool that fails, a call that is refused and a limit that is reached are results too, marked as errors, with words that say why: the client's model reads them like any other result. Only a call to a tool that does not exist, and a malformed request, are protocol errors.
 
-**What a result keeps.** A tool's text, decision or image is stored in the session as a *handle*, such as `text#1` or `image#2`, and a later call of the same session can use it: `{"ref": "image#2"}` passes an image on, and `{{text#1}}` puts a text into a prompt. A handle means nothing in another session.
+**What a result keeps.** A tool's text, decision or image is stored in the session as a *handle*, such as `text#1` or `image#2`, and a later call of the same session can use it: `{"ref": "image#2"}` passes an image on, and `{{text#1}}` puts a text into a prompt. `{{=text#1}}` sends the braces themselves, as `{{text#1}}`. A handle means nothing in another session.
 
 **Images** come inline in the result up to 1 MiB. A larger one comes as a link, `tureen:artifact/<id>`, which the client reads with `resources/read`. Tureen gives no file path. The picture of `render_diagram` is always inline: it is at most 1,600 pixels on its longer side, and is drawn smaller where it would be over 1 MiB.
 

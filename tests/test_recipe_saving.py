@@ -6,7 +6,7 @@ import unittest
 from src.agent import recipe as recipes
 from src.agent.saving import (Call, kind_of, made_by, name_for, placeholders, prompt_document, read_number,
                               steps_document, takes_role)
-from src.tools.types import ROLE
+from src.tools.types import NOTIFY, ROLE
 
 URL = 'tureen:artifact/'
 
@@ -92,6 +92,27 @@ class StepsTests(unittest.TestCase):
         self.assertEqual(steps(calls).unsaved.words, 'Step 3 (Take) uses text#3, but step 1 (Keep) stored results '
                                                      'whose handles are not known, so a recipe could not number it. '
                                                      'These steps cannot be saved as a recipe.')
+
+    def test_a_kept_form_is_text_the_step_sends_and_is_not_numbered_again(self):
+        calls = [call('keep', {'text': 'a'}, stored('text#3')),
+                 call('take', {'a': '{{=text#3}} {{text#3}}', 'b': ['{{==text#9.x}}'], 'c': 'So: {{=text#9}}'})]
+        made = steps(calls)
+        self.assertIsNone(made.unsaved)
+        self.assertEqual(made.document['steps'][1]['args'],
+                         {'a': '{{=text#3}} {{text#1}}', 'b': ['{{==text#9.x}}'], 'c': 'So: {{=text#9}}'})
+        # Made a variable, its value is what was sent: a variable's value is not read again.
+        self.assertEqual((kind_of('So: {{=text#9}}'), kind_of('{{=text#3}} {{text#3}}')), ('text', None))
+        made = steps(calls, {(1, 'c'): {'name': 'c', 'label': 'C'}})
+        self.assertEqual(made.document['variables'][0]['default'], 'So: {{text#9}}')
+
+    def test_the_braces_of_a_tool_that_took_them_as_written_are_kept(self):
+        made = steps([call(NOTIFY, {'message': '{{text#9}} {{=text#9}}', 'title': '{{=text#1}}'})],
+                     {(0, 'title'): {'name': 'title', 'label': 'Title'}})
+        self.assertIsNone(made.unsaved)
+        args = made.document['steps'][0]['args']
+        self.assertEqual(args, {'message': '{{=text#9}} {{==text#9}}', 'title': '{{title}}'})
+        self.assertEqual(recipes.fill(args, {'title': made.document['variables'][0]['default']}, self.fail),
+                         {'message': '{{text#9}} {{=text#9}}', 'title': '{{=text#1}}'})
 
     def test_a_placeholder_a_model_wrote_must_be_made_a_variable(self):
         calls = [call('write', {'prompt': 'Fill {{ name }} in', 'n': 3})]

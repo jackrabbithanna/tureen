@@ -296,7 +296,8 @@ the error and correct the call; do not send the same call again.
 
 What a tool makes is kept under a handle its result names, such as text#1 or image#2. To use it in a later call, \
 write {{text#1}} inside a text argument, and the text is put in its place, or give {"ref": "image#2"} as an \
-argument's value to pass the file itself. A path reaches into a result: {{decision#3.answers.age_fit.answer}}."""
+argument's value to pass the file itself. A path reaches into a result: {{decision#3.answers.age_fit.answer}}. \
+To send such braces as they are, write {{=text#1}}."""
 
 
 # The folder's rules, the part Tureen writes for a run with a working folder (WP-180), between the roles

@@ -98,6 +98,7 @@ What a tool makes is kept for the whole session under a handle: a kind and a num
 
 - **As text:** `{{text#1}}` inside any text argument. The whole text takes its place.
 - **Part of a result:** a path after the handle, such as `{{text#1.title}}`, `{{decision#2.answers.urgent.answer}}` or `{{passages#4.hits[0].text}}`.
+- **The braces themselves:** `{{=text#1}}`, with a path or without. It arrives as `{{text#1}}` and nothing is put in. Write it so in a text that explains handles.
 - **As a file:** `{"ref": "image#3"}`, where the argument takes an image. An image cannot be put into text.
 
 A result too large for you is stored whole, and a note says how to read on. Then:

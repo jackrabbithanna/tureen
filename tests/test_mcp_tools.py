@@ -15,6 +15,7 @@ The waits are generous where a slow machine must start Python in time. Every ser
 import base64
 import json
 import os
+import re
 import sys
 import tempfile
 import time
@@ -41,6 +42,7 @@ from test_mcp_client_http import Harness
 from test_cli import run as run_main
 from test_mcp_client_stdio import ENDING, LIFE, SCRIPT, STARTED, gone
 from test_tool_run import ToolCase, ours
+from skill_kit import BUILT_IN
 from tool_kit import KitTool
 from host_kit import MemoryKeys
 
@@ -453,6 +455,19 @@ class CallTests(OutsideCase):
         for line in self.recorded(record):
             if line.get('method') == 'tools/call':
                 self.assertEqual(line['params']['arguments'], {'q': 'hi'} if line['params']['name'] == 'echo' else {})
+
+    def test_a_text_that_explains_handles_arrives_byte_for_byte_with_its_braces_kept(self):
+        _server_id, record = self.add()
+        with open(os.path.join(BUILT_IN, 'tureen-tools', 'SKILL.md'), 'rb') as file:
+            whole = file.read()
+        text = whole.decode('utf-8')
+        self.assertIn('{{=text#1}}', text)  # the skill names the kept form itself
+        written, count = re.subn(r'\{\{(=*[a-z]+#[0-9])', r'{{=\1', text)
+        self.assertGreater(count, 4)
+        self.assertEqual(count, text.count('{{'))  # every pair of braces in it is a handle's
+        self.ran('scripted__echo', {'q': written}, profile='cli')
+        call, = [line for line in self.recorded(record) if line.get('method') == 'tools/call']
+        self.assertEqual(call['params']['arguments']['q'].encode('utf-8'), whole)
 
     def test_a_long_name_and_a_dotted_one_are_called_by_their_real_names(self):
         _server_id, record = self.add()

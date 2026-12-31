@@ -40,7 +40,8 @@ role's or a tool's name) is shown cleaned and cut (`shown`). At most `MOST_FINDI
 checked against its tool's schema only when they hold no placeholder and no handle: the rest are checked when the run
 has filled them (the player's). A handle (`{{text#1}}`, `{"ref": "image#2"}`) must name the result of a step before
 it: a kind an earlier step's tool makes, and no more of it than those steps make (an image step may make several, so
-images are not counted).
+images are not counted). A handle's kept form (`{{=text#1}}`, `tools.handles`) is none: it needs no step before it, and
+a step that holds no more than that is checked with the text it will send.
 """
 import copy
 import json
@@ -424,8 +425,9 @@ def fill(value: Any, values: dict, handle: Optional[Callable[[str], Any]] = None
     A string inside arguments (an object or a list) that is one placeholder and nothing else is replaced by the value
     itself, a copy keeping its type: `{"count": "{{n}}"}` with n 3 gives `{"count": 3}`; one that is a handle and
     nothing else, by what `handle` gave. Objects' keys are not filled, nor `{"ref": handle}` (the executor's). With no
-    `handle`, handles are left as they are (to show what a run would do). RecipeError for a placeholder `values` has
-    no value for; whatever `handle` raises, as it is.
+    `handle`, handles are left as they are (to show what a run would do). A handle's kept form (`{{=text#1}}`) loses one
+    `=` in the same pass where handles are replaced, and is left as it is where they are left. RecipeError for a
+    placeholder `values` has no value for; whatever `handle` raises, as it is.
 
     The player (`agent.player`) fills a step with its resolver as `handle`, and writes its call marked filled
     (`Executor.write_calls(filled=True)`), so that the executor does not put in `{{handle}}` text again: a filled text
@@ -438,10 +440,10 @@ def fill(value: Any, values: dict, handle: Optional[Callable[[str], Any]] = None
             if name not in values:
                 raise _missing(name)
             return text_of(values[name])
-        named = handles.IN_TEXT.fullmatch(found)
-        if named is not None and handle is not None:
-            return text_of(handle(named.group(1) + named.group(2)))
-        return found
+        if handle is None:
+            return found
+        given = handle
+        return handles.replaced(found, lambda named, path: text_of(given(named + path)))
 
     def inner(found: Any) -> Any:
         if isinstance(found, str):
@@ -1026,7 +1028,7 @@ class _Check:
             if args is not None and self.tools is not None:
                 self._handles(f'{field}.args', args, made)
                 if tool is not None and not _placed(args):
-                    self._arguments(f'{field}.args', tool, args)
+                    self._arguments(f'{field}.args', tool, handles.replaced(args, lambda *_named: None))
             kind = tool.kind if tool is not None else None
             if kind is not None:
                 made[kind] = made.get(kind, 0) + 1
@@ -1154,7 +1156,8 @@ def _walk(value: Any) -> Iterable[Any]:
 
 
 def _placed(args: Any) -> bool:
-    """Whether a step's arguments hold a placeholder or a handle: then they are checked once filled, at run time."""
+    """Whether a step's arguments hold a placeholder or a handle (a kept form is neither): then they are checked once
+    filled, at run time."""
     for value in _walk(args):
         if handles.is_ref(value):
             return True

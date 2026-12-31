@@ -10,7 +10,7 @@ from unittest.mock import patch
 import engine_modes
 import test_engine
 import test_tool_run
-from src.agent import player, request
+from src.agent import player, request, saving
 from src.engine import events as ev
 from src.engine import records as rec
 from pdf_kit import TWO_PAGES, encoded, locked
@@ -349,6 +349,38 @@ class MoreStepsTests(RecipeCase):
         self.assertEqual(task['status']['state'], rec.COMPLETED, self.said(task))
         self.assertEqual(self.kit['kit_read'].calls, [{'key': '{{held}} and {{text#1}}'},
                                                       {'key': 'it said {{held}} and {{text#1}}'}])
+
+    def test_a_run_whose_calls_kept_their_braces_is_saved_and_played_with_the_same_text(self):
+        class AsWritten(type(self.kit['kit_read'])):
+            name, title, as_written = 'kit_own_words', 'Own words', True
+        own = self.kit['kit_own_words'] = AsWritten()
+        self.restart()  # the kit's tools are registered again, this one among them
+        read = self.kit['kit_read']
+        task = self.run_agent([piece(calls=[call('kit_store', kind='text', text='blue {{=text#1}}')]), done()],
+                              [piece(calls=[call('kit_read', key='{{=text#1}} {{==text#8.a}} {{text#1}}'),
+                                            call('kit_read', key='{{=text#1}}'),
+                                            call('kit_own_words', key='{{text#1}} {{=text#1}}')]), done()],
+                              [piece('Done.'), done()], tools=['kit_store', 'kit_read', 'kit_own_words'])
+        self.assertEqual(task['status']['state'], rec.COMPLETED, self.said(task))
+        sent = [{'key': '{{text#1}} {{=text#8.a}} blue {{text#1}}'}, {'key': '{{text#1}}'}]
+        self.assertEqual((read.calls, own.calls), (sent, [{'key': '{{text#1}} {{=text#1}}'}]))
+        results = {event['toolCallId']: self.ours(event) for event in self.stored_of(task['id'], ev.TOOL_CALL_RESULT)}
+        made = []
+        for start in self.stored_of(task['id'], ev.TOOL_CALL_START):
+            function = self.ours(start)['call']['function']
+            arguments = function['arguments']
+            made.append(saving.Call(function['name'], function['name'],
+                                    json.loads(arguments) if isinstance(arguments, str) else arguments,
+                                    *saving.made_by(results[start['toolCallId']])))
+        for marks in ({}, {(2, 'key'): {'name': 'key', 'label': 'Key'}}):
+            with self.subTest(marks=marks), patch.object(saving, 'AS_WRITTEN', ('kit_own_words',)):
+                saved = saving.steps_document('Saved', '', made, marks)
+                self.assertIsNone(saved.unsaved)
+                read.calls.clear()
+                own.calls.clear()
+                played = self.play(saved.document)
+                self.assertEqual(played['status']['state'], rec.COMPLETED, self.said(played))
+                self.assertEqual((read.calls, own.calls), (sent, [{'key': '{{text#1}} {{=text#1}}'}]))
 
     def test_a_file_variable_in_text_is_put_in_as_its_handle(self):
         document = steps(('kit_read', {'key': 'file {{photo}}'}), variables=[{'name': 'photo', 'type': 'file'}])

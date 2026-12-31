@@ -102,6 +102,7 @@ class RequestTests(unittest.TestCase):
                              [(None, None), ('Local', None), ('OpenRouter', 'two')])
         self.assertTrue(made.startswith(loop.RULES))
         self.assertIn('{{text#1}}', made)
+        self.assertIn('{{=text#1}}', made)
         self.assertIn('{"ref": "image#2"}', made)
         self.assertIn('- writer (chat): one on Local\n- judge (decision): bound to no model', made)
         self.assertIn('You may name any model on any host, any model on Local, two on OpenRouter.', made)

@@ -3179,10 +3179,10 @@ class PutInTests(AgentCase):
         window, tab = self.session(dict(kind='text', text=STORY), dict(kind='decision', structured=DECIDED),
                                    dict(kind='passages', structured={'hits': [{'title': 'Sea', 'text': 'Salt.'}]}))
         chat = self.opens(window, tab, 'generate_text',
-                          prompt='On {{text#1}}: {{decision#1.answers.topic.answer}}, {{passages#1.hits[0].text}}')
+                          prompt='On {{text#1}}: {{decision#1.answers.topic.answer}}, {{passages#1.hits[0].text}} {{=text#1}}')
         self.assertIsInstance(chat, ChatTab)
         # Word for word, and what is put in is not read again: its own braces stay.
-        self.written(chat, f'On {STORY}: friendship, Salt.')
+        self.written(chat, f'On {STORY}: friendship, Salt. {{{{text#1}}}}')
         decision = self.opens(window, tab, 'decide', state='{{decision#1}}', questions={
             'q': {'type': 'noul', 'criteria': 'Is it {{decision#1.answers.topic.answer}}?'}})
         pump_until(lambda: decision.state_text() == json.dumps(DECIDED['answers'], separators=(',', ':')), timeout=WAIT)
@@ -3252,10 +3252,15 @@ class PutInTests(AgentCase):
                 self.assertIsInstance(chat, ChatTab)
                 self.written(chat, prompt)
             # A recipe's step was filled before it was written: what it holds is what it was given.
-            _label, act = tab._opener('generate_text', {'prompt': '{{text#1}}'}, {'filled': True}, 'call')
-            chat = act()
+            for prompt in ('{{text#1}}', '{{=text#1}}'):
+                _label, act = tab._opener('generate_text', {'prompt': prompt}, {'filled': True}, 'call')
+                chat = act()
+                self.drafts.append(chat)
+                self.written(chat, prompt)
+            # Braces kept as written name nothing to read: the tab holds them as the call sent them.
+            chat = self.act(tab, 'generate_text', prompt='{{=text#1}}, {{==text#9.a}}')()
             self.drafts.append(chat)
-            self.written(chat, '{{text#1}}')
+            self.written(chat, '{{text#1}}, {{=text#9.a}}')
         whole.assert_not_called()
         read.assert_not_called()
         self.assertEqual(self.said(), [])

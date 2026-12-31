@@ -10,6 +10,7 @@ import test_engine
 import test_tool_executor as executor_tests
 import test_tool_run as run_tests
 from src import tool_run
+from src.agent import presets
 from src.artifact_ids import artifact_url
 from src.engine import events as ev
 from src.engine import records as rec
@@ -17,6 +18,7 @@ from src.engine.artifacts import read_whole
 from src.knowledge import passage
 from src.tools import ToolResult, handles
 from src.tools.handles import HandleError, resolve_refs, resolve_text
+from src.tools.types import AS_WRITTEN
 from tool_kit import handle_tools
 
 TUREEN = ev.TUREEN
@@ -85,10 +87,54 @@ class PureTests(unittest.TestCase):
             with self.subTest(value=value):
                 self.assertEqual(resolve_text(value, self.lookup), value)
 
+    def test_a_kept_form_loses_one_equals_sign_and_nothing_is_looked_up(self):
+        def none(handle):
+            self.fail(f'{handle} was looked up')
+        for written, expected in (('{{=text#1}}', '{{text#1}}'),
+                                  ('See {{=decision#3.answers.fit[0].text}}.', 'See {{decision#3.answers.fit[0].text}}.'),
+                                  ('{{=text#1}} and {{=text#99}}', '{{text#1}} and {{text#99}}'),
+                                  ('{{==text#1}}', '{{=text#1}}'), ('{{===text#1.a}}', '{{==text#1.a}}'),
+                                  ('{{= text#1 }}', '{{ text#1 }}'), ('{{=text#1 }}', '{{text#1 }}'),
+                                  ('{{{=text#1}}}', '{{{text#1}}}'),
+                                  (['{{=text#1}}', {'deep': ['a {{=image#2}}', 3, None]}],
+                                   ['{{text#1}}', {'deep': ['a {{image#2}}', 3, None]}]),
+                                  ({'{{=text#1}}': '{{=text#1}}'}, {'{{=text#1}}': '{{text#1}}'})):
+            with self.subTest(written=written):
+                self.assertEqual(resolve_text(written, none), expected)
+        self.assertEqual(resolve_text('{{=text#1}}: {{text#1}}, {{==text#1}}', self.lookup),
+                         '{{text#1}}: a quick fox, {{=text#1}}')
+        for left in ('{{=name}}', '{{ name }}', '{{=x#y}}', '{{ =text#1}}', '{{= =text#1}}', '{{=text#}}', '{{=}}',
+                     '{=text#1}', '{{=text#1 x}}'):
+            with self.subTest(left=left):
+                self.assertEqual(resolve_text(left, none), left)
+
+    def test_what_is_kept_comes_back_as_it_was(self):
+        given = {'a': ['{{text#1}} {{=text#1}} {{ decision#3.answers }} {{{text#1}}}', '{{name}} {{=name}} {{x#y}}', 4],
+                 '{{text#1}}': True}
+        written = handles.kept(given)
+        self.assertEqual(written['a'][0], '{{=text#1}} {{==text#1}} {{= decision#3.answers }} {{{=text#1}}}')
+        self.assertEqual(resolve_text(written, lambda handle: self.fail(handle)), given)
+
+    def test_the_error_of_a_handle_in_text_names_the_kept_form_and_a_ref_s_does_not(self):
+        for written, form in (('{{text#5}}', '{{=text#5}}'), ('a {{ text#1.title }}', '{{=text#1.title}}'),
+                              ('{{image#2}}', '{{=image#2}}'), ('{{decision#3.answers.age}}', '{{=decision#3.answers.age}}')):
+            with self.subTest(written=written):
+                with self.assertRaises(HandleError) as raised:
+                    resolve_text(written, self.lookup)
+                self.assertTrue(str(raised.exception).endswith(f'. To send the braces themselves, write {form}.'),
+                                str(raised.exception))
+        for act in (lambda: resolve_refs({'ref': 'text#5'}, self.lookup), lambda: handles.value_at(self.text, 'title')):
+            with self.assertRaises(HandleError) as raised:
+                act()
+            self.assertNotIn('braces', str(raised.exception))
+
     def test_text_put_in_is_not_read_again(self):
         braces = artifact('text#9', b'{{text#1}} stays', 'text/plain')
         self.assertEqual(resolve_text({'a': '{{text#9}}'}, lookup_of(braces, self.text)), {'a': '{{text#1}} stays'})
         self.assertEqual(resolve_refs({'a': '{{text#1}}'}, self.lookup), {'a': '{{text#1}}'})
+        both = artifact('text#9', b'{{=text#1}} and {{text#1}}', 'text/plain')
+        self.assertEqual(resolve_text('{{text#9}}, {{=text#9}}', lookup_of(both, self.text)),
+                         '{{=text#1}} and {{text#1}}, {{text#9}}')
 
     def test_a_ref_is_replaced_by_the_artifact_as_a_tool_takes_one_wherever_it_is(self):
         image = self.image
@@ -298,6 +344,29 @@ class ReplaceTests(HandleCase):
         self.in_session('kit_take', {'prompt': 'Hi {{ name }} {{x#y}}'}, self.session)
         self.assertEqual(self.take.calls, [{'prompt': 'Hi {{ name }} {{x#y}}'}])
 
+    def test_a_kept_form_reaches_the_tool_as_the_braces_and_the_log_keeps_it_as_written(self):
+        written = {'prompt': '{{=text#9.title}}: {{text#1}}'}
+        task = self.in_session('kit_take', written, self.session)
+        self.assertEqual(self.take.calls, [{'prompt': '{{text#9.title}}: a quick fox'}])
+        item, = self.tool_calls(task['id'])
+        self.assertEqual(json.loads(item['fields']['arguments']), written)
+
+    def test_a_tool_that_takes_its_arguments_as_written_gets_both_forms_as_they_are(self):
+        class AsWritten(type(self.take)):
+            name, title, as_written = 'kit_own_words', 'Own words', True
+        tool = AsWritten()
+        self.runtime.context.tools.register('own words', [tool])
+        written = {'prompt': '{{text#1}} {{=text#1}} {{==text#1}}'}
+        self.in_session('kit_own_words', written, self.session)
+        self.assertEqual(tool.calls, [written])
+
+    def test_the_tools_a_saved_step_was_sent_as_written_are_those_marked_so(self):
+        # A run that worked in a folder is not saved as steps: the file tools are none of them.
+        registry = self.runtime.context.tools
+        marked = {name for name in registry.listed(presets.sources())
+                  if registry.get(name).as_written and name not in presets.FILE_TOOLS}
+        self.assertEqual(marked, set(AS_WRITTEN))
+
     def test_an_unknown_handle_a_bad_path_and_an_image_in_text_end_the_call_invalid(self):
         for arguments, words in (
                 ({'prompt': '{{text#4}}'}, 'There is no artifact text#4 in this session.'),
@@ -440,6 +509,21 @@ class AskTests(HandleCase):
         self.assertEqual(json.loads(call['fields']['arguments']), written)
         rule, = self.db.rules.rules()
         self.assertEqual((rule['kind'], rule['site']), ('site', 'example.org'))
+
+    def test_a_kept_form_loses_one_equals_sign_however_often_its_call_is_checked(self):
+        session = str(uuid.uuid4())
+        sent = {'url': 'https://example.org/{{text#1}}/{{=text#2}}'}
+        for restarted in (False, True):
+            with self.subTest(restarted=restarted):
+                self.kit['kit_site'].calls.clear()
+                task = self.engine.send(tool_run.send_params(
+                    'kit_site', {'url': 'https://example.org/{{=text#1}}/{{==text#2}}'}, context_id=session))
+                self.reach(task['id'], rec.AUTH_REQUIRED)
+                if restarted:
+                    self.restart()
+                self.respond(task['id'], 'allow_once')
+                self.reach(task['id'], rec.COMPLETED)
+                self.assertEqual(self.kit['kit_site'].calls, [sent])
 
 
 class ParallelTests(executor_tests.ExecutorCase):

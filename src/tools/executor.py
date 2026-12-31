@@ -100,10 +100,10 @@ gives the handle, numbered for its kind in the session by the artifact store as 
 storage writer: unique when a reply's tools store at once, and kept across a restart. What a tool stores is whole; the
 log's copy of a result is not (see above), so a kind that needs a result's bytes or a large structured value after a
 wait reads them from the artifact. Nothing is stored for a tool that stores nothing itself. Handles in a call's
-arguments (`tools.handles`) are replaced each time the call is checked, from its arguments as the log keeps them:
-text first, then the schema, then the values; the risk and the policy see the arguments as the tool will get them, the
-log and the approval keep them as the model wrote them, and a handle that no longer fits when an answer arrives ends
-the call `invalid` then. A handle names an artifact of the run's session alone; in a `tool` run and a recipe's run of
+arguments (`tools.handles`) are replaced each time the call is checked, from its arguments as the log keeps them (so a
+kept form, `{{=text#1}}`, loses one `=` for the tool however often the call is checked): text first, then the schema,
+then the values; the risk and the policy see the arguments as the tool will get them, the log and the approval keep
+them as the model wrote them, and a handle that no longer fits when an answer arrives ends the call `invalid` then. A handle names an artifact of the run's session alone; in a `tool` run and a recipe's run of
 fixed steps (its record marked `namesAttachments`), `attachment#k` names the k-th artifact the run's message names
 instead (`attachments_named`). A call
 whose writer filled its arguments already (a recipe's step: `write_calls(filled=True)`, kept as `filled` on its start)

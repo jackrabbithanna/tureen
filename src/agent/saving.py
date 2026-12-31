@@ -13,6 +13,13 @@ kept step made (a call that failed or is not kept, an earlier run's, a file sent
 step, nor one stored after a step whose stored results are not all known (they could not be numbered); either way the
 run cannot be saved as steps (`Unsaved`, in words), unless the argument that names it is made a variable.
 
+**A handle's kept form** (`{{=text#1}}`, `tools.handles`) is text the step sends, no link to an earlier step: it stays as
+written, not numbered again, and loses its `=` as the player fills the step, as it did when the run's call was sent. An
+argument that holds one and no handle may be made a variable, whose default is the text as it was sent, since a
+variable's value is not read for either form. A tool that takes its arguments as written (`types.AS_WRITTEN`) was sent
+its braces as they stand: each handle and kept form in its text is written with one `=` more (`handles.kept`), so that
+the player sends the same.
+
 **A placeholder in what a model wrote.** A recipe reads `{{name}}` in a step's text as a variable, and the format has
 no escape for it: an argument that holds one as written (`placeholders_in`) must be made a variable whole, or the
 steps cannot be saved; it is never filled from a variable of that name.
@@ -38,7 +45,7 @@ from gettext import gettext as _
 from typing import Any, Iterable, Optional
 
 from ..tools import handles
-from ..tools.types import ROLE
+from ..tools.types import AS_WRITTEN, ROLE
 from . import recipe as recipes
 
 # The types a variable of a prompt may be given in the dialog: a choice needs its choices, which it does not ask.
@@ -107,7 +114,7 @@ def takes_role(schema: Any) -> bool:
 
 
 def _named(value: Any) -> bool:
-    """Whether text names a handle (`{{text#1}}`)."""
+    """Whether text names a handle (`{{text#1}}`; not a kept form, `{{=text#1}}`)."""
     return isinstance(value, str) and handles.IN_TEXT.search(value) is not None
 
 
@@ -230,6 +237,7 @@ def steps_document(name: str, description: str, calls: list, marks: dict) -> Mad
     steps, variables, roles, tools = [], [], [], []
     for index, call in enumerate(calls):
         arguments = {}
+        literal = call.tool in AS_WRITTEN
         for key, value in call.arguments.items():
             mark = marks.get((index, key))
             kind = kind_of(value)
@@ -237,10 +245,10 @@ def steps_document(name: str, description: str, calls: list, marks: dict) -> Mad
                 arguments[key] = '{{' + mark['name'] + '}}'
                 variable = {'name': mark['name'], 'type': kind, 'label': mark.get('label') or label_for(key)}
                 if kind != 'file':
-                    variable['default'] = value
+                    variable['default'] = value if literal else handles.replaced(value, lambda *_named: None)
                 variables.append(variable)
                 continue
-            made, named = _renumbered(value, mapping)
+            made, named = _renumbered(handles.kept(value) if literal else value, mapping)
             if named and named[0] not in mapping and named[0] not in uncounted:
                 return Made(None, Unsaved(_('Step {0} ({1}) uses {2}, which no saved step made: the result of a call '
                                             'that is not kept, or of an earlier run. These steps cannot be saved as '

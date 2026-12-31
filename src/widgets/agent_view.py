@@ -218,7 +218,8 @@ def _arguments(fields):
 
 
 def _handles_in(value) -> list:
-    """Each handle written in the text of a JSON value's strings (`handles.IN_TEXT`), as (handle, path), in order."""
+    """Each handle written in the text of a JSON value's strings (`handles.IN_TEXT`), as (handle, path), in order; no kept
+    form (`{{=text#1}}`), which names nothing to read."""
     if isinstance(value, str):
         return [match.groups() for match in handles.IN_TEXT.finditer(value)]
     inner = value.values() if isinstance(value, dict) else value if isinstance(value, list) else ()
@@ -227,14 +228,9 @@ def _handles_in(value) -> list:
 
 def _put_in(value, texts: dict):
     """A copy of `value` with each handle in its text replaced by its text of `texts`; one with none there is left as
-    it is written. What is put in is not read again for handles, and an object's keys are not read, as in a call."""
-    if isinstance(value, str):
-        return handles.IN_TEXT.sub(lambda match: texts.get(match.groups(), match.group(0)), value)
-    if isinstance(value, dict):
-        return {key: _put_in(inner, texts) for key, inner in value.items()}
-    if isinstance(value, list):
-        return [_put_in(inner, texts) for inner in value]
-    return value
+    it is written. The rest as in a call (`handles.replaced`): a kept form loses one `=`, what is put in is not read
+    again, and an object's keys are not read."""
+    return handles.replaced(value, lambda handle, path: texts.get((handle, path)))
 
 
 def _held(session) -> dict:
@@ -4123,7 +4119,7 @@ class AgentTab(Gtk.Box):
             return None
         named = Counter([] if filled else _handles_in(asked))
         if not named:
-            return self._open_draft(mode, values(asked))
+            return self._open_draft(mode, values(asked if filled else _put_in(asked, {})))
 
         def finish():
             self._openings.pop(row_id, None)
