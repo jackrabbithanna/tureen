@@ -87,7 +87,8 @@ call asked about is checked again without the answers of the stretch now open, w
 on the cards.
 
 What a result is in the log: its `content` is the text the model reads (the tool's summary, then its structured
-result as compact JSON; or the words of a refusal or an error). Its `metadata`, under Tureen's key, says how the
+result as compact JSON, but where the summary already is that value, `ToolResult.once`; or the words of a refusal or an
+error). Its `metadata`, under Tureen's key, says how the
 call ended (`ending`, one of `events.ENDINGS`; `code` for a refusal or a fault) and carries what the tool gave
 beside it: `allowedBy`, `answer` (the option a person chose), `risk`, `site`, `alwaysAsk` (on a refused call that
 is asked about every time), `putIn` (what was put into its text for handles, see "Artifacts and handles"), `artifact` (the handle of what the tool stored, `text#1`) with `artifactUrl` (its
@@ -3158,8 +3159,11 @@ class Executor:
             if size <= LOG_BYTES:
                 figures['structured'] = outcome.structured
             # The structured value is given after the summary unless it alone passes what a model reads; past it, the
-            # summary and where the whole is, unless the tool's summary says so itself (`ToolResult.told`).
-            if size <= result_bytes(call.own):
+            # summary and where the whole is, unless the tool's summary says so itself (`ToolResult.told`). A summary that
+            # already is the value (`ToolResult.once`) stands alone.
+            if outcome.once:
+                pass
+            elif size <= result_bytes(call.own):
                 words = f'{words}\n{structured}' if words else structured
             elif not (outcome.told and outcome.artifact):
                 words = _too_large(words, size, outcome.artifact, call.own, outcome.structured, structured)

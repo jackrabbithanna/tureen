@@ -72,6 +72,9 @@ CALLS = {'echo': {'result': {'content': [{'type': 'text', 'text': 'echoed'}], 's
          'wait': {'hang': True},
          'slow': {'progress': [{'progress': 1, 'total': 2, 'message': 'half way'}], 'delay': 0.2,
                   'result': {'content': [{'type': 'text', 'text': 'done'}]}}}
+# A page as text and as data, the text written with another order of keys and other white space.
+PAGE = {'title': 'Heron', 'rows': [{'id': 1, 'on': True, 'note': None}, {'id': 2.5, 'on': False, 'note': 'reeds'}]}
+PAGE_TEXT = json.dumps({key: PAGE[key] for key in ('rows', 'title')}, indent=4)
 ACCEPTED = ['echo', 'picture', 'fail', 'files.read', LONG, 'change', 'wait', 'slow', 'bad']
 LONG_NAME = 'scripted__' + LONG[:54]
 
@@ -83,6 +86,10 @@ def tearDownModule():
     left = [pid for pid in STARTED if not gone(pid)]
     assert not left, f'Processes left running: {left}'
     test_daemon.tearDownModule()
+
+
+def compact(value) -> str:
+    return json.dumps(value, ensure_ascii=False, separators=(',', ':'))
 
 
 def script_of(record: str, **more) -> dict:
@@ -269,9 +276,104 @@ class ResultTests(unittest.TestCase):
         failed = self.result({'content': [{'type': 'text', 'text': 'no\ud800'}], 'isError': True})
         failed.error.encode('utf-8')
 
+    def both(self, text, structured, most=None, more=()) -> ToolResult:
+        """The result of one text part (or of each of a list) beside a structured value, for a model that reads `most`."""
+        self.stored.clear()
+        texts = [text] if isinstance(text, str) else text
+        return outside.result_of({'content': [*({'type': 'text', 'text': each} for each in texts), *more],
+                                  'structuredContent': structured}, self.tool,
+                                 ToolContext(store_artifact=self.store, result_bytes=most, reads_results=True))
+
+    def test_a_text_that_is_the_structured_value_s_json_or_its_only_member_is_the_same(self):
+        same = ((PAGE_TEXT, PAGE), (compact(PAGE), PAGE), (' \n{}\t', {}),
+                ('{"n": [1, 1.0, 1e0, 100, 1e2, -0.0]}', {'n': [1.0, 1, 1, 1e2, 100, 0]}),
+                ('{"s": "\\u00e9"}', {'s': 'é'}),
+                ('Plain words.', {'result': 'Plain words.'}), ('Plain words.', {'any name': 'Plain words.'}),
+                (' "quoted"\n', {'result': ' "quoted"\n'}), ('{"a": 1}', {'result': '{"a": 1}'}))
+        for text, structured in same:
+            with self.subTest(text=text, structured=structured):
+                made = self.both(text, structured)
+                self.assertEqual((made.once, made.summary, made.structured, made.artifact),
+                                 (True, text + '\n(stored as text#1)', structured, 'text#1'))
+                self.assertEqual(self.stored, [('text', text, None, None)])
+
+    def test_a_text_that_says_anything_else_is_given_beside_the_value(self):
+        infinite = float('inf')
+        other = (('{"a": 1}', {'a': True}), ('{"a": true}', {'a': 1}), ('{"a": 0}', {'a': False}),
+                 ('{"a": [{"b": 1}]}', {'a': [{'b': True}]}), ('{"a": null}', {'a': False}), ('{"a": null}', {}),
+                 ('{"a": "1"}', {'a': 1}), ('{"a": [1, 2]}', {'a': [2, 1]}), ('{"a": [1]}', {'a': [1, 2]}),
+                 ('{"a": {}}', {'a': []}), ('{"a": 1, "b": 2}', {'a': 1}), ('{"a": 1}', {'a': 1, 'b': 2}),
+                 ('{"a": "Heron"}', {'a': 'heron'}), ('{"a": NaN}', {'a': float('nan')}), ('{"a": 1e999}', {'a': infinite}),
+                 ('{"a": Infinity}', {'a': infinite}), ('{"a": 9007199254740993}', {'a': 9007199254740992.0}),
+                 ('{"a": 1} and more', {'a': 1}), ('[1]', {'a': [1]}), ('{"a":' * 3000 + '1' + '}' * 3000, {'a': 1}),
+                 ('Rows.', {'rows': []}), ('Rows.', {'result': 'Rows'}), ('Rows. ', {'result': 'Rows.'}),
+                 ('rows.', {'result': 'Rows.'}), ('Rows.', {'result': 'Rows.', 'count': 1}), ('Rows.', {'result': ['Rows.']}),
+                 ('1', {'result': 1}), ('', {'result': ''}), (['{"a": 1', '}'], {'a': 1}), (['one', 'two'], {'result': 'one\ntwo'}))
+        for text, structured in other:
+            with self.subTest(text=text[:60], structured=structured):
+                made = self.both(text, structured)
+                self.assertFalse(made.once)
+                self.assertIs(type(made.structured), dict)
+        self.assertFalse(outside.same_twice([], {'a': 1}))  # a value with no text, and a text with no value
+        self.assertFalse(outside.same_twice(['{"a": 1}'], None))
+
+    def test_a_text_is_parsed_up_to_the_bound_and_not_past_it(self):
+        text = '{"é": 1}'
+        size = len(text.encode())
+        for bound, once in ((size, True), (size - 1, False)):
+            with self.subTest(bound=bound), patch.object(outside, 'SAME_BYTES', bound):
+                self.assertEqual(self.both(text, {'é': 1}).once, once)
+        with patch.object(outside, 'SAME_BYTES', 1):  # a wrapped text is not parsed
+            self.assertTrue(self.both('Plain words.', {'result': 'Plain words.'}).once)
+
+    def test_an_image_beside_the_one_text_keeps_its_line(self):
+        image = {'type': 'image', 'data': base64.b64encode(PNG).decode(), 'mimeType': 'image/png'}
+        made = self.both(PAGE_TEXT, PAGE, more=[image])
+        self.assertEqual((made.once, made.summary, made.artifact),
+                         (True, PAGE_TEXT + '\n(stored as text#1)\nImage image#2 (image/png, 32 bytes).', 'text#1'))
+
+    def test_a_small_model_reads_the_text_or_the_shorter_value_whole_and_else_the_text_cut(self):
+        value = {'rows': [{'id': number, 'name': 'reed'} for number in range(40)]}
+        text, short = json.dumps(value, indent=4), compact(value)
+        note = '\n(stored as text#1)'
+        self.assertLess(len(short) * 2, len(text))
+        for most, read in ((len(text + note), text + note), (len(text + note) - 1, short + note), (len(short + note), short + note),
+                           (len(short), short + note)):  # the last: the value alone fits, as it always was given then
+            with self.subTest(most=most):
+                made = self.both(text, value, most)
+                self.assertEqual((made.once, made.summary, made.artifact), (True, read, 'text#1'))
+                self.assertEqual(self.stored, [('text', text, None, None)])
+        # Neither fits: the text cut, with how to read on, and one artifact.
+        made = self.both(text, value, len(short) - 1)
+        self.assertLess(len(made.summary.encode()), len(short))
+        shown, _mark, words = made.summary.partition('\n… (cut at ')
+        self.assertTrue(shown and text.startswith(shown))
+        self.assertEqual(words, f'{len(shown)} of {len(text)} characters; the whole text is text#1) '
+                                + how_to_read('text#1', ToolContext(reads_results=True), offset=len(shown)))
+        self.assertEqual((made.once, made.artifact, self.stored), (True, 'text#1', [('text', text, None, None)]))
+        # A wrapped text is shorter than its value: given whole wherever the value was.
+        words = 'reed ' * 200
+        wrapped = {'result': words}
+        made = self.both(words, wrapped, len(compact(wrapped)))
+        self.assertEqual(made.summary, words + note)
+        made = self.both(words, wrapped, 600)
+        self.assertIn('the whole text is text#1', made.summary)
+        self.assertLessEqual(len(made.summary.encode()), 600)
+        self.assertEqual(len(self.stored), 1)
+
+    def test_a_text_that_could_not_be_stored_is_given_beside_the_value(self):
+        made = outside.result_of({'content': [{'type': 'text', 'text': PAGE_TEXT}], 'structuredContent': PAGE}, self.tool,
+                                 ToolContext())
+        self.assertEqual((made.once, made.summary, made.structured), (False, PAGE_TEXT, PAGE))
+
     def test_an_error_is_the_tool_s_error_in_the_server_s_words(self):
         made = self.result({'content': [{'type': 'text', 'text': 'No such file.'}], 'isError': True})
         self.assertEqual(made.error, 'The tool t of the server srv failed: No such file.')
+        self.assertEqual(self.stored, [])
+        # Given as data too, it is the same words.
+        made = self.result({'content': [{'type': 'text', 'text': 'No such file.'}], 'isError': True,
+                            'structuredContent': {'result': 'No such file.'}})
+        self.assertEqual((made.error, made.once), ('The tool t of the server srv failed: No such file.', False))
         self.assertEqual(self.stored, [])
         self.assertEqual(self.result({'isError': True}).error, 'The tool t of the server srv failed: it gave no reason')
 
@@ -427,7 +529,7 @@ class RegisteredTests(OutsideCase):
         self.assertEqual(self.holder.made, [])
         # The first call starts it.
         task = self.ran('scripted__echo', {'q': 'hi'}, profile='cli')
-        self.assertEqual(self.last(task['id'])['result']['text'], 'echoed\n(stored as text#1)\n{"said":"echoed"}')
+        self.assertEqual(self.last(task['id'])['result']['text'], 'echoed\n(stored as text#1)')
         self.assertIsNotNone(self.holder.started(server_id))
 
 
@@ -505,6 +607,92 @@ class CallTests(OutsideCase):
                 _task, result = self.put(name, session, state)
                 self.assertEqual(result['content'].split('\n')[-1], line)
                 self.assertLessEqual(len(result['content'].encode()), RESULT_BYTES)
+
+    def answers(self, name, text, structured) -> dict:
+        """The scripted tools' answers, with that of `name` a text and a structured value."""
+        return dict(CALLS, **{name: {'result': {'content': [{'type': 'text', 'text': text}],
+                                                'structuredContent': structured}}})
+
+    def step(self, task_id) -> dict:
+        """The fields of the run's one tool call, as the timeline reads them."""
+        found, = self.tool_calls(task_id)
+        return found['fields']
+
+    def test_the_same_given_as_text_and_as_data_is_read_once_and_the_record_keeps_the_value(self):
+        self.add(calls=dict(self.answers('echo', PAGE_TEXT, PAGE), change=self.answers('x', 'Two rows.', PAGE)['x']))
+        session = str(uuid.uuid4())
+        task, result = self.put('scripted__echo', session, q='hi')
+        self.assertEqual(result['content'], PAGE_TEXT + '\n(stored as text#1)')
+        self.assertEqual(result['content'].count('Heron'), 1)
+        self.assertEqual((ours(result)['structured'], ours(result)['artifact'], len(ours(result)['artifactUrls'])),
+                         (PAGE, 'text#1', 1))
+        fields = self.step(task['id'])
+        self.assertEqual((fields['result'], fields['metadata'][ev.TUREEN]['structured']), (result['content'], PAGE))
+        # A path into the text put into the next call, whose line comes last.
+        _task, result = self.put('scripted__echo', session, q='{{text#1.title}}')
+        self.assertEqual(result['content'],
+                         PAGE_TEXT + '\n(stored as text#2)\ntext#1.title (5 characters) was put in for {{text#1.title}}.')
+        # A text of its own is kept, and the value given after it.
+        _task, result = self.put('scripted__change', session, q='hi')
+        self.assertEqual(result['content'], 'Two rows.\n(stored as text#3)\n' + compact(PAGE))
+        self.assertEqual(ours(result)['structured'], PAGE)
+
+    def test_a_wrapped_text_is_read_alone(self):
+        self.add(calls=self.answers('echo', 'A heron stands.', {'result': 'A heron stands.'}))
+        task, result = self.put('scripted__echo', str(uuid.uuid4()), q='hi')
+        self.assertEqual(result['content'], 'A heron stands.\n(stored as text#1)')
+        self.assertEqual(self.step(task['id'])['metadata'][ev.TUREEN]['structured'], {'result': 'A heron stands.'})
+
+    def test_the_same_too_large_to_give_is_one_artifact_read_on_by_its_handle_and_a_path(self):
+        value = {'rows': [{'id': number, 'name': f'reed {number}'} for number in range(1500)], 'last': 'the end'}
+        text = json.dumps(value)
+        self.assertGreater(len(compact(value)), RESULT_BYTES)
+        self.add(calls=self.answers('echo', text, value))
+        session = str(uuid.uuid4())
+        _task, result = self.put('scripted__echo', session, q='hi')
+        self.assertLessEqual(len(result['content'].encode()), RESULT_BYTES)
+        self.assertEqual((ours(result)['artifact'], len(ours(result)['artifactUrls'])), ('text#1', 1))
+        self.assertEqual(self.kept(session), ['text#1'])
+        self.assertNotIn('structured', ours(result))  # past the log's bound, as ever
+        shown = result['content'].partition('\n… (cut at ')[0]
+        self.assertTrue(text.startswith(shown))
+        page = self.reads(session, offset=len(shown))
+        self.assertIn(text[len(shown):len(shown) + 1000], page)
+        self.assertIn('the end', self.reads(session, path='last'))
+
+    def kept(self, session) -> list:
+        """The handles of what the session stored of tools' results, in order."""
+        return [name for name in (f'text#{number}' for number in range(1, 10)) if self.db.artifacts.find(session, name)]
+
+    def reads(self, session, handle='text#1', **args) -> str:
+        """What `read_result` gives of a result of the session."""
+        params = tool_run.send_params('read_result', {'result': {'ref': handle}, **args}, context_id=session)
+        task = self.reach(in_process(self.engine).send(params, 'cli')['id'], rec.COMPLETED)
+        return self.last(task['id'])['result']['text']
+
+    def test_a_result_of_an_old_run_that_holds_both_is_read_as_it_is(self):
+        value = {'rows': ['reed'] * 4000}
+        self.add(calls=dict(self.answers('echo', PAGE_TEXT, PAGE), change=self.answers('x', json.dumps(value), value)['x']))
+        session = str(uuid.uuid4())
+        with patch.object(outside, 'same_twice', return_value=False):  # as Tureen gave it before
+            task, result = self.put('scripted__echo', session, q='hi')
+            self.put('scripted__change', session, q='hi')
+        old = PAGE_TEXT + '\n(stored as text#1)\n' + compact(PAGE)
+        self.assertEqual(result['content'], old)
+        self.assertEqual(self.kept(session), ['text#1', 'text#2', 'text#3'])
+        self.restart()
+        fields = self.step(task['id'])
+        self.assertEqual((fields['result'], fields['metadata'][ev.TUREEN]['structured']), (old, PAGE))
+        self.assertIn(PAGE_TEXT, self.reads(session))
+        for handle in ('text#2', 'text#3'):
+            self.assertIn('reed', self.reads(session, handle, path='rows[3999]'))
+
+    def test_a_tool_of_tureen_s_own_still_gives_its_words_and_then_its_value(self):
+        task = self.ran('list_models', {}, profile='cli')
+        result = self.last(task['id'])['result']
+        words, _break, value = result['text'].rpartition('\n')
+        self.assertTrue(words)
+        self.assertEqual(json.loads(value), result['structured'])
 
     def test_a_refused_call_reached_no_server_so_its_words_say_nothing_was_put_in(self):
         server_id, _record = self.add()

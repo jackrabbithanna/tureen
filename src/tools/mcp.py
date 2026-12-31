@@ -57,10 +57,14 @@ and how the run reads on from the cut (`types.how_to_read`); each image an
 `image` artifact, named to the model by its handle; an embedded text resource a `text` artifact, named by its handle;
 `structuredContent` the result's `structured`, and stored as an artifact of its own, the result's handle, when it is
 too large to give whole, so that the handle and a path into it reach it; `isError` the tool's error, in the server's
-words. Audio, resource links and binary resources are not fetched nor stored: each is described to the model in a
-line (the first `LINES`, then how many more), and kept in the call's metadata without its bytes where that is small
-enough (`executor._small_parts`). What a model reads is English and not translated; words of the server's are said as
-the server's.
+words. **A server that says the same twice** (step 24, WP-452), as the specification asks of one that gives
+`structuredContent`: where the one text part is that value (`same_twice`), the model reads it once and the text's
+artifact is the only one stored. It reads the text as the server gave it, where it fits whole; else the value as compact
+JSON, where that fits (a text written with line breaks and indents is longer); else the text cut. The result says that
+its summary is the value (`ToolResult.once`), which stays its `structured`, for the record. Audio, resource links and
+binary resources are not fetched nor stored: each is described to the model in a line (the first `LINES`, then how many
+more), and kept in the call's metadata without its bytes where that is small enough (`executor._small_parts`). What a
+model reads is English and not translated; words of the server's are said as the server's.
 
 **What a server offers to read** (step 17, WP-366), for `read_resource` (`tools.resources`) and whoever else asks:
 `readable` gives the servers that are on and whose switch for resources is on, from the store at each call, and
@@ -81,6 +85,7 @@ from functools import partial
 from gettext import gettext as _
 import json
 import logging
+import math
 import os
 import queue
 import re
@@ -113,6 +118,9 @@ SAID = 2000
 LINE_SAID = 300
 # The parts of a result described in a line each, at most; the rest are counted.
 LINES = 20
+# The longest text of a result, in bytes as UTF-8, that is parsed to see whether it is the result's structured value
+# (`same_twice`): the client itself bounds no result.
+SAME_BYTES = 1024 * 1024
 # What of a server's progress notice reaches the run.
 PROGRESS_PARTS = ('progress', 'total', 'message')
 # Why a kept tool was left out of the registry (`mcp_servers.tool_list`'s `left_out`), as a code the window words:
@@ -772,6 +780,52 @@ def _fitted(text: str, handle: Optional[str], lines: list, ctx: ToolContext, mos
     return told, shown + _text_note(text, shown, handle, ctx)
 
 
+def _no_constant(word: str) -> Any:
+    raise ValueError(f'{word} is not JSON')
+
+
+def _equal(one: Any, other: Any) -> bool:
+    """Whether two parsed JSON values are the same as JSON: objects by their members in any order, lists in order,
+    strings letter for letter, numbers by their value (`1` is `1.0`, never `true`). A number JSON has no way to write,
+    NaN or one past a float's range, is the same as nothing."""
+    left = [(one, other)]
+    while left:
+        a, b = left.pop()
+        if isinstance(a, dict):
+            if not isinstance(b, dict) or a.keys() != b.keys():
+                return False
+            left.extend((value, b[key]) for key, value in a.items())
+        elif isinstance(a, list):
+            if not isinstance(b, list) or len(a) != len(b):
+                return False
+            left.extend(zip(a, b))
+        elif isinstance(a, (int, float)) and not isinstance(a, bool):
+            if isinstance(b, bool) or not isinstance(b, (int, float)) or a != b:
+                return False
+            if isinstance(a, float) and not math.isfinite(a):
+                return False
+        elif type(a) is not type(b) or a != b:
+            return False
+    return True
+
+
+def same_twice(texts: list, structured: Optional[dict]) -> bool:
+    """Whether a result's text parts (`texts`) say its structured value and nothing else, so that a model need read it
+    only once: there is one, not empty, and it is the value's JSON (`_equal`; parsed up to `SAME_BYTES`), or, letter for
+    letter, the string that is the value's only member, whatever the member's name."""
+    if structured is None or len(texts) != 1 or not texts[0]:
+        return False
+    text = texts[0]
+    if len(structured) == 1 and next(iter(structured.values())) == text:
+        return True
+    if not text.lstrip(' \t\r\n').startswith('{') or len(text) > SAME_BYTES or _bytes(text) > SAME_BYTES:
+        return False
+    try:
+        return _equal(json.loads(text, parse_constant=_no_constant), structured)
+    except (ValueError, RecursionError):
+        return False
+
+
 def _linked_line(part: dict, address: Any, hidden: bool, tool: OutsideTool, ctx: ToolContext) -> str:
     """The line on a resource a server linked: how to open it, where the run may (`address` is then the one shown, and
     `hidden` whether a sign-in was taken out of it)."""
@@ -887,11 +941,18 @@ def result_of(result: dict, tool: OutsideTool, ctx: ToolContext,
         lines.append(f'Image {stored} ({_said(media, LINE_SAID)}, {len(body)} bytes).')
         first = first or stored
     most = result_bytes(ctx)
-    if structured is not None:
-        if _bytes(json.dumps(structured, ensure_ascii=False, separators=(',', ':'))) > most:
-            # Too large to give: the executor names the result's handle, which is then this value's.
-            first = _stored(store, 'text', structured=structured)
+    # Where the text could not be stored, both are given, as the value may still be.
+    once = handle is not None and same_twice(texts, structured)
+    value = json.dumps(structured, ensure_ascii=False, separators=(',', ':')) if structured is not None else ''
+    fits = _bytes(value) <= most
+    if not fits and not once:
+        # Too large to give: the executor names the result's handle, which is then this value's.
+        first = _stored(store, 'text', structured=structured)
     told, shown = _fitted(text, handle, lines, ctx, most)
+    if once and fits and not shown.startswith(text):
+        # The text would be cut and the value need not be: the shorter of the two whole, as a value that fits always is.
+        short = min(text, value, key=_bytes)
+        shown = short + _text_note(short, short, handle, ctx)
     summary = '\n'.join(piece for piece in (shown, told) if piece)
     return ToolResult(artifact=first, content=content, structured=structured, summary=summary, facts=_given(given),
-                      arrived=True)
+                      once=once, arrived=True)

@@ -248,7 +248,7 @@ CARRIED_SCHEMA = dict(object_schema({
 
 @dataclass
 class ToolResult:
-    """The one result every tool returns. The model sees `summary` and `structured`, the timeline `content`
+    """The one result every tool returns. The model sees `summary` and `structured` (unless `once`), the timeline `content`
     (MCP content parts), an MCP client `content`, `structured` and whether there is an `error`. `facts` are what the
     record keeps of the call beside its words, in the result's metadata as they are, whatever its ending, and no model
     reads them (`shell`'s exit code and where it ran)."""
@@ -267,6 +267,9 @@ class ToolResult:
     # the summary already gives what fits of a structured part too large to give whole, with its handle and how to
     # read the rest (`search_collection`): the executor adds no note of its own
     told: bool = False
+    # the summary already is the structured value, whole, or cut with its handle and how to read on (`tools.mcp`, a server
+    # that gave the same as text and as data): the executor adds no copy of the value, and the record keeps it
+    once: bool = False
     # an outside server answered the call, with a result or an error of its own, so what was put into its text reached it
     # (`tools.mcp`): the executor then says to the model what that was
     arrived: bool = False

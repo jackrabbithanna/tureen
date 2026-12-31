@@ -395,7 +395,7 @@ class AgentTests(HistoryCase):
                                      '  Starting the MCP server scripted',
                                      '  Tool call scripted__echo (done): {"q": "hi"}',
                                      '    From outside Tureen: the server scripted, its tool echo',
-                                     '    Result: echoed (stored as text#1) {"said":"echoed"}', '  Reply:', '    Echoed.'])
+                                     '    Result: echoed (stored as text#1)', '  Reply:', '    Echoed.'])
         self.assert_program_lines(lines)
 
 
