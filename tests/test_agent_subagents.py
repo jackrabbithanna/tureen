@@ -26,7 +26,7 @@ import test_tool_run
 from engine_kind import WAIT
 from host_kit import MemoryKeys
 from src.agent import owner as owners
-from src.agent import instructions, presets, subagents
+from src.agent import instructions, own_plan, presets, subagents
 from src.agent import plan as plans
 from src.agent import summary as summaries
 from src.settings_registry import MAX_OUTPUT
@@ -45,7 +45,7 @@ from src.tools import tureen as subagents_tureen
 from src.providers.transport import ProviderError
 from src.tools import executor as executors
 from src.tools.executor import LIMIT_FINISH, LIMIT_RAISE, Executor
-from src.tools.types import (PAID, READ, RESULT_BYTES, WAITING, WRITE as WRITE_CLASS, Risk, ToolError, ToolResult,
+from src.tools.types import (PAID, PLAN_GIVEN, READ, RESULT_BYTES, WAITING, WRITE as WRITE_CLASS, Risk, ToolError, ToolResult,
                              only_waited)
 from test_agent_loop import TARGET, AgentCase, serialised
 from test_agent_stuck import gated
@@ -3608,6 +3608,7 @@ class ChildPlanTests(SubagentCase):
         given = events[plan_at + 1]
         self.assertTrue(plans.is_given(given, a))
         self.assertEqual(given['value'], {'plan': pending('Look', 'Count', 'Tell'), 'done': 0, 'count': 3,
+                                          PLAN_GIVEN: [own_plan.whole_steps(pending('Look', 'Count', 'Tell')['plan'])],
                                           'content': first.split('\n\n', 1)[1]})
         self.assertFalse(plans.is_given(given))  # never the run's first agent's
         self.assertLess(plan_at, next(index for index, event in enumerate(events) if event['type'] == ev.STEP_STARTED
