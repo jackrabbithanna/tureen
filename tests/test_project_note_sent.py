@@ -757,7 +757,7 @@ class StoreTests(PlanCase):
             conn.commit()
         db.close()
         db = self.open()
-        self.assertEqual((db.upgraded_from, self.rows(db, 'PRAGMA user_version'), self.rows(db, 'SELECT plan_sent FROM runs')), (69, [(70,)], [('automatic',)]))
+        self.assertEqual((db.upgraded_from, self.rows(db, 'PRAGMA user_version'), self.rows(db, 'SELECT plan_sent FROM runs')), (69, [(database.target_version(),)], [('automatic',)]))
 
     def test_a_fresh_store_keeps_it_as_the_session_had_it(self):
         plan = self.plans.make(self.project, 'One')

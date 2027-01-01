@@ -13383,6 +13383,55 @@ msgstr ""
 "Esta sessão não está em nenhum projeto, por isso o seu plano não pode "
 "tornar-se um plano de projeto."
 
+#: src/engine/project_plans.py
+msgid ""
+"A diagram that this plan shows was drawn again or removed since you looked "
+"at it, so nothing was approved. Look at it again."
+msgstr ""
+"Um diagrama que este plano mostra foi desenhado de novo ou removido desde "
+"que o viu, por isso nada foi aprovado. Veja-o novamente."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This project already has diagrams named {names}, so nothing was saved. Give "
+"each another name, or use the one of the project."
+msgstr ""
+"Este projeto já tem diagramas chamados {names}, por isso nada foi guardado. "
+"Dê outro nome a cada um ou use o do projeto."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "The name {name} is used for another diagram, so nothing was saved."
+msgstr "O nome {name} é usado para outro diagrama, por isso nada foi guardado."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"The name of a diagram has only lower-case letters, digits and hyphens, "
+"begins with a letter and is at most {most} characters long, so nothing was "
+"saved."
+msgstr ""
+"O nome de um diagrama tem apenas letras minúsculas, algarismos e hífenes, "
+"começa por uma letra e tem no máximo {most} caracteres, por isso nada foi "
+"guardado."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "This project has no diagram named {name}, so nothing was saved."
+msgstr ""
+"Este projeto não tem nenhum diagrama chamado {name}, por isso nada foi "
+"guardado."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This project would have more than {most} diagrams, which is the most it may "
+"have, so nothing was saved. Remove one first."
+msgstr ""
+"Este projeto ficaria com mais de {most} diagramas, o máximo que pode ter, "
+"por isso nada foi guardado. Primeiro, remova um."
+
 #: src/task_words.py
 #, python-brace-format
 msgid "Task {number} of the plan was taken out."

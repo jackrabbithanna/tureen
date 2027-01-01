@@ -9,7 +9,7 @@ client is told of none, and no session of its is in one. A session is moved by `
 home folder without `homeConfirmed` among them) and kept by its real path. It is not granted, and no grant is looked for. One
 the project has already is not looked at again, so that one gone since stands in the way of nothing.
 
-**Deleting** one deletes no session, no draft and no collection, and with it go the notes kept for it (WP-438, `notes_store`) and its plans (WP-465, `project_plan_store`). It is refused while a run that began in it is not finished,
+**Deleting** one deletes no session, no draft and no collection, and with it go the notes kept for it (WP-438, `notes_store`) its plans (WP-465, `project_plan_store`) and its diagrams (WP-468, `project_diagram_store`). It is refused while a run that began in it is not finished,
 wherever its session is now (`ProjectBusyError`, which names the runs): a run keeps to its project's rules to its end.
 
 **Projects from folders used already** (WP-433): `projects/usedFolders` lists the working folders of the agents' sessions that are
@@ -95,10 +95,10 @@ def row(found: dict, described: bool = True) -> dict:
 
 
 def whole(found: dict) -> dict:
-    """A project with its defaults, and how much is in it: what a deletion leaves in none, and the `notes` the approval `rules` and the `plans` it takes."""
+    """A project with its defaults, and how much is in it: what a deletion leaves in none, and the `notes` the approval `rules`, the `plans` and the `diagrams` it takes."""
     return {**row(found), 'defaults': found['defaults'],
             'counts': {'sessions': found['sessions'], 'drafts': found['drafts'], 'collections': len(found['collections']),
-                       'notes': found['notes'], 'rules': found['rules'], 'plans': found['plans']}}
+                       'notes': found['notes'], 'rules': found['rules'], 'plans': found['plans'], 'diagrams': found['diagrams']}}
 
 
 def unfinished_runs(runs: List[dict]) -> List[dict]:
@@ -191,14 +191,14 @@ class ProjectCalls(own.Part):
 
     def get_project(self, params: Any, with_notes: bool = True) -> Optional[dict]:
         """`projects/get`: the project of `id`, or of `name` (case set aside), with its `defaults`, its `collectionIds` and
-        its `counts` (`{sessions, drafts, collections, rules, notes, plans}`: every session, a command's too, the drafts with no session, the
-        project's approval rules, and its notes and its plans, these two left out without `with_notes`: for a caller that may not list them, `calls.own_methods`,
+        its `counts` (`{sessions, drafts, collections, rules, notes, plans, diagrams}`: every session, a command's too, the drafts with no session, the
+        project's approval rules, and its notes, its plans and its diagrams that are not removed, these three left out without `with_notes`: for a caller that may not list them, `calls.own_methods`,
         which is given no `description` either); null where there is none."""
         params = own.params('projects/get', self._in(params))
         found = self.project_store.get(params['id']) if 'id' in params else self.project_store.named(params['name'])
         project = None if found is None else whole(found)
         if project is not None and not with_notes:
-            del project['counts']['notes'], project['counts']['plans'], project['description']
+            del project['counts']['notes'], project['counts']['plans'], project['counts']['diagrams'], project['description']
         return self._out(project)
 
     def project_overview(self, params: Any) -> dict:
@@ -415,14 +415,14 @@ class ProjectCalls(own.Part):
 
     def delete_project(self, params: Any) -> dict:
         """`projects/delete`: forget a project; whether there was one. Its sessions, drafts and runs are then in none, and its
-        collections stay in the library; the notes kept for it, its approval rules and its plans are deleted with it. ProjectBusyError, `data.runs` naming them, while runs that began in it are not
+        collections stay in the library; the notes kept for it, its approval rules, its plans and its diagrams are deleted with it. ProjectBusyError, `data.runs` naming them, while runs that began in it are not
         finished. The sessions that were in it are told as changed."""
         project_id = own.params('projects/delete', self._in(params))['id']
         store, rules = self.project_store, self.rule_store
         try:  # one job of the one writer, so that no session comes in or goes in between
-            sessions, found, gone, planned, deleted = self.write(lambda: (
+            sessions, found, gone, planned, drawn, deleted = self.write(lambda: (
                 store.sessions_in(project_id), store.get(project_id), [str(row['id']) for row in rules.rules(project_id=project_id)],
-                self.project_plan_store.ids(project_id),
+                self.project_plan_store.ids(project_id), self.project_diagram_store.names(project_id),
                 store.delete(project_id)))
         except ProjectError as exc:
             raise refused(exc) from None
@@ -432,6 +432,8 @@ class ProjectCalls(own.Part):
                 self._sessions_changed(sessions)
             if planned:
                 self._changed(own.PROJECT_PLANS_CHANGED, {'projectId': project_id, 'planIds': planned})
+            if drawn:
+                self._changed(own.PROJECT_DIAGRAMS_CHANGED, {'projectId': project_id, 'names': drawn})
             if found is not None and found['notes']:
                 self._changed(own.NOTES_CHANGED, {})
             if gone:

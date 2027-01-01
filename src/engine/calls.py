@@ -230,6 +230,8 @@ OWN_ACCESS = {
     'projectPlans/list': WINDOW, 'projectPlans/get': WINDOW, 'projectPlans/put': WINDOW, 'projectPlans/delete': WINDOW,
     'projectPlans/version': WINDOW, 'projectPlans/write': WINDOW, 'projectPlans/restore': WINDOW, 'projectPlans/approve': WINDOW,
     'projectPlans/takeBack': WINDOW, 'projectPlans/changeTasks': WINDOW, 'projectPlans/copySession': WINDOW,
+    # So are its named diagrams, which `sessions/diagram` and `sessions/diagrams`, that anyone may read, never give.
+    'projectDiagrams/list': WINDOW, 'projectDiagrams/get': WINDOW, 'projectDiagrams/remove': WINDOW,
     # Skills outside a project (step 13): a command may switch one, as `tureen skills on` does, and a marked one not, so
     # that no agent's own command switches a skill on, lets its scripts run, removes one or brings one in.
     'skills/list': READ, 'skills/get': READ, 'skills/update': WRITE, 'skills/remove': WRITE,
@@ -397,10 +399,10 @@ def engine_methods(engine, holder_of: Callable = lambda caller: None) -> list:
 def _change(caller: Caller, notify, item: dict):
     """A change told to a connection: a write the store could not make only to one that may write; an import's
     changes that wait only to a window, whose alone they are to confirm, and so an agent's message to the person and that a
-    note or a project's plan changed, which no marked one is told either."""
-    if item['method'] in (own.STORAGE_FAILED, own.NOTES_CHANGED, own.PROJECT_PLANS_CHANGED) and caller.marked:
+    note, a project's plan or a project's diagram changed, which no marked one is told either."""
+    if item['method'] in (own.STORAGE_FAILED, own.NOTES_CHANGED, own.PROJECT_PLANS_CHANGED, own.PROJECT_DIAGRAMS_CHANGED) and caller.marked:
         return
-    if item['method'] in (own.IMPORT_WAITING, own.MESSAGE, own.NOTES_CHANGED, own.PROJECT_PLANS_CHANGED) and caller.kind != 'window':
+    if item['method'] in (own.IMPORT_WAITING, own.MESSAGE, own.NOTES_CHANGED, own.PROJECT_PLANS_CHANGED, own.PROJECT_DIAGRAMS_CHANGED) and caller.kind != 'window':
         return
     notify(item['method'], item['params'])
 

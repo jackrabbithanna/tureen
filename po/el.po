@@ -13418,6 +13418,57 @@ msgstr ""
 "Αυτή η συνεδρία δεν ανήκει σε κανένα έργο, οπότε το σχέδιό της δεν μπορεί να "
 "γίνει σχέδιο έργου."
 
+#: src/engine/project_plans.py
+msgid ""
+"A diagram that this plan shows was drawn again or removed since you looked "
+"at it, so nothing was approved. Look at it again."
+msgstr ""
+"Ένα διάγραμμα που δείχνει αυτό το σχέδιο σχεδιάστηκε ξανά ή αφαιρέθηκε "
+"αφότου το είδατε, οπότε δεν εγκρίθηκε τίποτα. Δείτε το ξανά."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This project already has diagrams named {names}, so nothing was saved. Give "
+"each another name, or use the one of the project."
+msgstr ""
+"Αυτό το έργο έχει ήδη διαγράμματα με όνομα {names}, οπότε δεν αποθηκεύτηκε "
+"τίποτα. Δώστε στο καθένα άλλο όνομα ή χρησιμοποιήστε εκείνο του έργου."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "The name {name} is used for another diagram, so nothing was saved."
+msgstr ""
+"Το όνομα {name} χρησιμοποιείται για άλλο διάγραμμα, οπότε δεν αποθηκεύτηκε "
+"τίποτα."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"The name of a diagram has only lower-case letters, digits and hyphens, "
+"begins with a letter and is at most {most} characters long, so nothing was "
+"saved."
+msgstr ""
+"Το όνομα ενός διαγράμματος έχει μόνο πεζά λατινικά γράμματα, ψηφία και "
+"παύλες, αρχίζει με γράμμα και έχει μήκος το πολύ {most} χαρακτήρες, οπότε "
+"δεν αποθηκεύτηκε τίποτα."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "This project has no diagram named {name}, so nothing was saved."
+msgstr ""
+"Αυτό το έργο δεν έχει διάγραμμα με όνομα {name}, οπότε δεν αποθηκεύτηκε "
+"τίποτα."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This project would have more than {most} diagrams, which is the most it may "
+"have, so nothing was saved. Remove one first."
+msgstr ""
+"Αυτό το έργο θα είχε περισσότερα από {most} διαγράμματα, και δεν μπορεί να "
+"έχει περισσότερα, οπότε δεν αποθηκεύτηκε τίποτα. Αφαιρέστε πρώτα ένα."
+
 #: src/task_words.py
 #, python-brace-format
 msgid "Task {number} of the plan was taken out."

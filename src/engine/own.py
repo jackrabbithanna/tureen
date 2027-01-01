@@ -27,7 +27,7 @@ from . import records as rec
 from .errors import invalid
 # The notices, kept where a client reads them without this module.
 from .names import (CHANGES, CHANGES_REVERTED, CLEARED_BY_AGENT, CLEARED_BY_PERSON, COLLECTIONS_CHANGED, FOLDERS_CHANGED, HOSTS_CHANGED, JOB_PROGRESS, JOBS_CHANGED, MODELS_CHANGED,  # noqa: F401
-                    AGENTS_CHANGED, IMPORT_WAITING, MESSAGE, PLAN_ASK, PLAN_USE, NOTES_CHANGED, PROJECT_PLANS_CHANGED, PROJECTS_CHANGED, RECIPES_CHANGED, SERVERS_CHANGED, SESSIONS_CHANGED,
+                    AGENTS_CHANGED, IMPORT_WAITING, MESSAGE, PLAN_ASK, PLAN_USE, NOTES_CHANGED, PROJECT_DIAGRAMS_CHANGED, PROJECT_PLANS_CHANGED, PROJECTS_CHANGED, RECIPES_CHANGED, SERVERS_CHANGED, SESSIONS_CHANGED,
                     SETTINGS_CHANGED, SKILLS_CHANGED, STORAGE_FAILED, TOOLS_CHANGED)
 from .names import SESSION_FAILED, SESSION_QUEUED, SESSION_STATES, SESSION_WAITING, SESSION_WORKING
 
@@ -757,7 +757,7 @@ DEFS.update({
 })
 
 # Projects (`engine.projects`, step 23): one as a list shows it, `lastActiveAt` when a session of it was last active, and
-# whole, with how many sessions, drafts with no session and collections are in it and how many notes are its own (`counts`; `notes` and `plans` only for a caller that may list the notes). `projects/put` changes
+# whole, with how many sessions, drafts with no session and collections are in it and how many notes are its own (`counts`; `notes`, `plans` and `diagrams` only for a caller that may list the notes). `projects/put` changes
 # of `defaults` what it names, null clearing it (`engine.project_defaults`, which says their form and checks it by hand, so that a
 # refusal names the member). A folder is a path as the daemon sees it, and `homeConfirmed` the second confirmation the home folder needs, as
 # `folders/add` has it. `folders` and `collectionIds` are the whole of them; `addFolders`, `removeFolders` and their like for collections
@@ -778,7 +778,7 @@ DEFS.update({
     'Project': _object({**PROJECT_ROW, 'defaults': {'type': 'object'},
                         'counts': _object({name: {'type': 'integer', 'minimum': 0}
                                            for name in ('sessions', 'drafts', 'collections')},
-                                          {'notes': COUNT, 'rules': COUNT, 'plans': COUNT})}, {'description': TEXT}),
+                                          {'notes': COUNT, 'rules': COUNT, 'plans': COUNT, 'diagrams': COUNT})}, {'description': TEXT}),
     'projects/list#params': _object({}),
     'projects/list#result': _object({'projects': {'type': 'array', 'items': _ref('ProjectRow')}}),
     'projects/get#params': {'oneOf': [_object({'id': ID}), _object({'name': NAME})]},
@@ -891,7 +891,8 @@ DEFS.update({
     'projectPlans/restore#params': _object({'id': ID, 'version': PLAN_NUMBER}),
     'projectPlans/restore#result': _object({'version': _ref('ProjectPlanVersion'), 'written': FLAG,
                                                'tasksLeft': {'type': 'array', 'items': _ref('ProjectTaskLeft')}}),
-    'projectPlans/approve#params': _object({'id': ID, 'version': PLAN_NUMBER}),
+    # `diagrams`: the version of each of the project's diagrams the version shows, by name, as the person was shown them.
+    'projectPlans/approve#params': _object({'id': ID, 'version': PLAN_NUMBER}, {'diagrams': {'type': 'object', 'additionalProperties': PLAN_NUMBER}}),
     'projectPlans/approve#result': _object({'plan': _ref('ProjectPlanRow')}),
     'projectPlans/takeBack#params': _object({'id': ID}),
     'projectPlans/takeBack#result': _object({'plan': _ref('ProjectPlanRow')}),
@@ -901,9 +902,29 @@ DEFS.update({
             'state': PLAN_NUMBER, 'status': PLAN_TASK_STATUS, 'result': TEXT, 'text': TEXT, 'section': NAMED_SECTION, 'after': AFTER, 'out': FLAG}),
          'dependentRequired': {'status': ['state'], 'result': ['state']}}]}}}),
     'projectPlans/changeTasks#result': _object({'tasks': {'type': 'array', 'items': _ref('ProjectTask')}, 'written': FLAG}),
-    'projectPlans/copySession#params': _object({'contextId': ID, 'name': TEXT}),
+    # `diagrams`: what becomes of each of the session's diagrams by its name, where the project has one of that name: another name, or null for the project's own.
+    'projectPlans/copySession#params': _object({'contextId': ID, 'name': TEXT}, {
+        'diagrams': {'type': 'object', 'additionalProperties': {'type': ['string', 'null']}}}),
     'projectPlans/copySession#result': _object({'plan': _ref('ProjectPlan')}),
     PROJECT_PLANS_CHANGED: _object({'projectId': ID, 'planIds': {'type': 'array', 'items': ID, 'minItems': 1}}),
+})
+
+# The named diagrams of a project (`engine.project_diagrams`, step 25, WP-468): a version as a session's diagram has one (`DiagramVersion`), but that it says who its `author` is, and where it is from only as
+# long as that is there. `approved` of a plan is the version of the diagram its approval names.
+DEFS.update({
+    'ProjectDiagramVersion': _object({'name': ID, 'version': PLAN_NUMBER, 'at': TIME, 'title': TEXT, 'size': COUNT, 'author': {'enum': ['agent', 'person', 'copied']}, 'seen': FLAG},
+                                     {'contextId': ID, 'taskId': ID, 'by': _ref('DiagramAuthor'), 'source': TEXT}),
+    'PlanOfDiagram': _object({'id': ID, 'number': PLAN_NUMBER, 'name': NAME, 'approved': {'oneOf': [{'type': 'null'}, PLAN_NUMBER]}}),
+    'ProjectDiagram': _object({'id': ID, 'name': ID, 'title': TEXT, 'version': PLAN_NUMBER, 'versions': {'type': 'array', 'items': _ref('ProjectDiagramVersion')},
+                               'plans': {'type': 'array', 'items': _ref('PlanOfDiagram')}}),
+    'projectDiagrams/list#params': _object({'projectId': ID}),
+    'projectDiagrams/list#result': _object({'diagrams': {'type': 'array', 'items': _ref('ProjectDiagram')}}),
+    'projectDiagrams/get#params': {'oneOf': [_object({'id': ID}, {'version': PLAN_NUMBER}), _object({'projectId': ID, 'name': ID}, {'version': PLAN_NUMBER})]},
+    'projectDiagrams/get#result': _object({'id': NULL_ID, 'diagram': {'oneOf': [{'type': 'null'}, _ref('ProjectDiagramVersion')]},
+                                           'versions': {'type': 'array', 'items': _ref('ProjectDiagramVersion')}}),
+    'projectDiagrams/remove#params': _object({'id': ID}),
+    'projectDiagrams/remove#result': _object({'removed': FLAG, 'plans': {'type': 'array', 'items': _ref('PlanOfDiagram')}}),
+    PROJECT_DIAGRAMS_CHANGED: _object({'projectId': ID, 'names': {'type': 'array', 'items': ID, 'minItems': 1}}),
 })
 
 # Skills (`engine.skills`, step 13). Outside a project, one is named by its place, its name and, in a further folder the
@@ -1714,6 +1735,7 @@ CALLS = {
     'projectPlans/delete': 'delete_project_plan', 'projectPlans/version': 'project_plan_version', 'projectPlans/write': 'write_plan_version',
     'projectPlans/restore': 'restore_plan_version', 'projectPlans/approve': 'approve_plan_version', 'projectPlans/takeBack': 'take_back_plan_version',
     'projectPlans/changeTasks': 'change_plan_tasks', 'projectPlans/copySession': 'copy_session_plan',
+    'projectDiagrams/list': 'list_project_diagrams', 'projectDiagrams/get': 'get_project_diagram', 'projectDiagrams/remove': 'remove_project_diagram',
     'skills/list': 'list_skills', 'skills/get': 'get_skill', 'skills/update': 'update_skill',
     'skills/remove': 'remove_skill', 'skills/unpack': 'unpack_skills', 'skills/fetch': 'fetch_skills',
     'skills/check': 'check_skills', 'skills/preview': 'preview_skill',
@@ -1982,7 +2004,7 @@ def read_capabilities(value: dict) -> Capabilities:
 
 class Part:
     """What the parts of `Engine` that make Tureen's own calls use of it (`sessions`, `drafts`, `artifacts`,
-    `hosts`, `models`, `jobs`, `settings`, `rules`, `roles`, `recipes`, `agents`, `projects`, `project_plans`, `skills`, `skillsmp`, `tools`)."""
+    `hosts`, `models`, `jobs`, `settings`, `rules`, `roles`, `recipes`, `agents`, `projects`, `project_plans`, `project_diagrams`, `skills`, `skillsmp`, `tools`)."""
     storage: Any
     context: Any
     run_store: Any
@@ -1994,6 +2016,7 @@ class Part:
     project_store: Any
     project_plan_store: Any
     project_task_store: Any
+    project_diagram_store: Any
     plan_work_store: Any
     instructions_store: Any
     skill_store: Any

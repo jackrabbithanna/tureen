@@ -13413,6 +13413,53 @@ msgstr ""
 "Цей сеанс не належить до жодного проєкту, тож його план не може стати планом "
 "проєкту."
 
+#: src/engine/project_plans.py
+msgid ""
+"A diagram that this plan shows was drawn again or removed since you looked "
+"at it, so nothing was approved. Look at it again."
+msgstr ""
+"Діаграму, яку показує цей план, перемальовано або вилучено після того, як ви "
+"його переглянули, тож нічого не схвалено. Перегляньте його ще раз."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This project already has diagrams named {names}, so nothing was saved. Give "
+"each another name, or use the one of the project."
+msgstr ""
+"Цей проєкт уже має діаграми з назвами {names}, тож нічого не збережено. "
+"Дайте кожній іншу назву або використайте діаграму проєкту."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "The name {name} is used for another diagram, so nothing was saved."
+msgstr "Назву {name} використано для іншої діаграми, тож нічого не збережено."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"The name of a diagram has only lower-case letters, digits and hyphens, "
+"begins with a letter and is at most {most} characters long, so nothing was "
+"saved."
+msgstr ""
+"Назва діаграми має лише малі латинські літери, цифри й дефіси, починається з "
+"літери та має щонайбільше {most} символів, тож нічого не збережено."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "This project has no diagram named {name}, so nothing was saved."
+msgstr ""
+"У цьому проєкті немає діаграми з назвою {name}, тож нічого не збережено."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This project would have more than {most} diagrams, which is the most it may "
+"have, so nothing was saved. Remove one first."
+msgstr ""
+"Цей проєкт мав би понад {most} діаграм, а більше мати не може, тож нічого не "
+"збережено. Спершу вилучіть одну."
+
 #: src/task_words.py
 #, python-brace-format
 msgid "Task {number} of the plan was taken out."

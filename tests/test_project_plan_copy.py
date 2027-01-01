@@ -115,7 +115,7 @@ class CopyTests(PlanCallCase):
             conn.commit()
         before = self.kept()
         with self.assertRaisesRegex(sqlite3.IntegrityError, 'fault'):
-            self.db.project_plans.copy(context_id, 'The Copy', lambda: (document, [('One', 'done')]))
+            self.db.project_plans.copy(context_id, 'The Copy', lambda: (document, [('One', 'done')]), lambda _names: [])
         self.assertEqual(self.kept(), before)
         with self.db._get_conn() as conn:
             conn.execute('DROP TRIGGER fault')

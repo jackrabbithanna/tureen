@@ -11,7 +11,7 @@ with nothing.
 the project its session was in as it began (`runs.project_id`, written once, by `RunDatabase.start_run`), however the session
 is moved after; and a draft with no session yet (`drafts.project_id`: a session's draft is in its session's project and has
 none of its own, which the table holds to). Deleting a project makes each null, takes its rows of `project_collections`
-and deletes the notes (`notes_store`), the approval rules (`rule_store`) and the plans (`project_plan_store`) that are its own, each by the table, and deletes nothing else. One that a run began in which is not finished (`records.OPEN`) is not deleted.
+and deletes the notes (`notes_store`), the approval rules (`rule_store`), the plans (`project_plan_store`) and the diagrams (`project_diagram_store`) that are its own, each by the table, and deletes nothing else. One that a run began in which is not finished (`records.OPEN`) is not deleted.
 
 **The project plan a session works on** (step 25, WP-465; `sessions.plan_id`, null for none, and `plan_sent`, how it is sent, one of
 `SENT`) is one of the project it is in (`check_plan`), so that moving the session to another project, or out of its own, takes it away in
@@ -195,6 +195,12 @@ def check_plan(conn, plan_id: str, project_id: Optional[str]) -> None:
         raise PlanElsewhere(plan_id)
 
 
+def diagrams_there(conn, project_id: str) -> int:
+    """How many named diagrams of the project are not removed: those whose newest version has a source (`project_diagram_store`)."""
+    return conn.execute('''SELECT count(*) FROM project_diagrams d WHERE d.project_id=? AND (SELECT size FROM project_diagram_versions
+        WHERE diagram_id=d.id ORDER BY version DESC LIMIT 1)>0''', (project_id,)).fetchone()[0]
+
+
 def unfinished(conn, where: str, value: str) -> List[dict]:
     """The runs `r` that are not finished and of which `where`, a condition with `value` as its `?1`, holds, each once: see `ProjectDatabase.unfinished`."""
     return [dict(row) for row in conn.execute(f'''SELECT r.id, r.session_id, r.state, s.title, s.kind, s.origin,
@@ -283,11 +289,12 @@ class ProjectDatabase(Repository):
         sessions, drafts, notes, rules, plans = (conn.execute(f'SELECT count(*) FROM {table} WHERE project_id=?', (row['id'],)).fetchone()[0]
                                                  for table in ('sessions', 'drafts', 'notes', 'approval_rules', 'project_plans'))
         return {**_row(row), 'collections': [found[0] for found in held], 'sessions': sessions, 'drafts': drafts, 'notes': notes, 'rules': rules, 'plans': plans,
+                'diagrams': diagrams_there(conn, row['id']),
                 'waiting': 0, 'working': 0, **project_counts(conn, row['id']).get(row['id'], {})}
 
     def get(self, project_id: str) -> Optional[dict]:
         """A project's row, with `collections`, the ids of the collections in it by their names, and how many `sessions` and
-        `drafts` (those with no session) are in it and how many `notes` (`notes_store`), approval `rules` (`rule_store`) and `plans` (`project_plan_store`) are its own; None for none."""
+        `drafts` (those with no session) are in it and how many `notes` (`notes_store`), approval `rules` (`rule_store`), `plans` (`project_plan_store`) and `diagrams` that are not removed (`project_diagram_store`) are its own; None for none."""
         with self._get_conn() as conn:
             return self._whole(conn, 'p.id=?', project_id)
 

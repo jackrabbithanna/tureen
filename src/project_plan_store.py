@@ -14,9 +14,9 @@ are empty once those are deleted: the version stays. It is not superseded by a t
 before it was written. `links` are the numbers of the plans it links to (`plan_sections.links`), as they stand in the text: one may be of no plan, or of the
 plan itself. A version of no bytes is one that cleared the document, and a plan may have none.
 
-**The approval** is the person's, of one version, or none: `version`, `at`, the version of each diagram it shows (`diagrams`, by name) and the
-revision of each task there was (`tasks`, by number), kept as they were then. No later version takes it away, and no change of a task: what changed
-since is counted as the plan is read (`since`).
+**The approval** is the person's, of one version, or none: `version`, `at`, the version of each of the project's diagrams it shows (`diagrams`, by name, as the person
+was shown them: `approve` refuses what is no longer so) and the revision of each task there was (`tasks`, by number), kept as they were then. No later version takes it away, no diagram drawn again or
+removed, and no change of a task: what changed since is counted as the plan is read (`since`). The diagrams' versions it names stay while it does (`project_diagram_store`).
 
 **The sections for every agent** (`marked`) are kept by their headings, as `plan_sections.Sections.keep` does, in the order they were marked, and are no
 part of the approval.
@@ -27,10 +27,12 @@ Callers write on the writer thread, which writes every run's start too."""
 import json
 import time
 import uuid
-from typing import Any, Callable, Iterable, List, Optional
+from typing import Any, Callable, Collection, Iterable, List, Mapping, Optional
 
 from .hidden_text import quoted
+from .markdown_syntax import named_blocks
 from .plan_sections import links
+from .project_diagram_store import copy_named, newest_of
 from .project_store import AUTOMATIC, PlanFinished, PlanGone, ProjectError, VersionGone, Work, check_open, unfinished
 from .project_task_store import AGENT, COPIED, HOLDS, PERSON, Who, copy_steps, counts, left_without, revisions, since
 from .project_words import PLAN_NAME_BYTES, told_plans
@@ -106,6 +108,14 @@ class PlanBusy(ProjectError):
 
 class NoProject(ProjectError):
     """The session is in no project, so that its plan can become none's."""
+
+
+class DiagramsChanged(ProjectError):
+    """What the person was shown of the diagrams of the version is not what is there: `diagrams`, the newest version of each that it shows and that is not removed."""
+
+    def __init__(self, diagrams: dict):
+        super().__init__(diagrams)
+        self.diagrams = diagrams
 
 
 class NothingToCopy(ProjectError):
@@ -358,12 +368,15 @@ class ProjectPlanDatabase(Repository):
         conn.execute('UPDATE project_plans SET updated_at=? WHERE id=?', (at, plan_id))
         return row, True, left_without(conn, plan_id, newest['text'] if newest is not None else None, text)
 
-    def copy(self, session_id: str, name: str, read: Callable[[], tuple], at: Optional[float] = None) -> tuple:
+    def copy(self, session_id: str, name: str, read: Callable[[], tuple], drawn: Callable[[Collection[str]], List[dict]],
+             choices: Mapping[str, Optional[str]] = {}, at: Optional[float] = None) -> tuple:
         """Make a plan of a session's own, in the project the session is in, under a name that was checked, all of it in one transaction or nothing:
         `read()` gives, in that transaction, (the session's plan document as `RunDatabase.plan_document` does, None for none; its steps, each (its text, its
         status as a task's)). The document is its first version, `COPIED`, the steps its tasks (`project_task_store.copy_steps`), and the
-        session works on it from then on. The session's own plan stays as it is, and so does its approval, which is not this plan's. Returns (the plan's id; that of the plan
-        the session worked on, None for none). `SessionGone`, `NoProject`, `NothingToCopy`, and what `make`, `write` and `copy_steps` refuse."""
+        session works on it from then on. The session's own named diagrams that the document shows, which `drawn(names)` gives in that transaction, become the project's, and `choices` says
+        what becomes of a name the project has (`project_diagram_store.copy_named`). The session's own plan and its diagrams stay as they are, and so does its approval, which is not this plan's.
+        Returns (the plan's id; that of the plan the session worked on, None for none; the names of the project's diagrams written). `SessionGone`, `NoProject`, `NothingToCopy`, and what
+        `make`, `write`, `copy_named` and `copy_steps` refuse."""
         at = time.time() if at is None else at
         with self._get_conn() as conn:
             conn.execute('BEGIN IMMEDIATE')
@@ -376,13 +389,14 @@ class ProjectPlanDatabase(Repository):
             if document is None and not steps:
                 raise NothingToCopy(session_id)
             plan_id = self._make(conn, session['project_id'], name, at)
-            # The session's named diagrams are copied here, before the text that shows them is written with their new names (WP-468).
+            diagrams: List[str] = []
             if document is not None:
-                self._write(conn, plan_id, lambda _newest: document['text'], COPIED, session_id, document['run_id'], False, None, (), at)
+                text, diagrams = copy_named(conn, session['project_id'], session_id, document['text'], drawn, choices, at)
+                self._write(conn, plan_id, lambda _newest: text, COPIED, session_id, document['run_id'], False, None, (), at)
             copy_steps(conn, plan_id, steps, Who(COPIED, session_id, None, at))
             conn.execute('UPDATE sessions SET plan_id=?, plan_sent=?, plan_purpose=?, plan_task=?, plan_may_change=? WHERE id=?', (plan_id, AUTOMATIC, *Work(), session_id))
             conn.commit()
-        return plan_id, session['plan_id']
+        return plan_id, session['plan_id'], diagrams
 
     def restore(self, plan_id: str, version: int, keep: Iterable[int] = (), at: Optional[float] = None) -> tuple:
         """Write the text of a version again as the newest, the person's own; as `write` returns. `VersionGone`, and `VersionEmpty` for one that cleared
@@ -396,18 +410,27 @@ class ProjectPlanDatabase(Repository):
             return found['text']
         return self.write(plan_id, text, PERSON, keep=keep, at=at)
 
-    def approve(self, plan_id: str, version: int, diagrams: Optional[dict] = None, at: Optional[float] = None) -> None:
-        """Keep the person's approval of a version, with the revision of each task there is, in place of the one there was. `PlanGone`, `VersionGone` and `VersionEmpty`."""
+    def approve(self, plan_id: str, version: int, diagrams: Mapping[str, int] = {}, at: Optional[float] = None) -> None:
+        """Keep the person's approval of a version in place of the one there was, with the revision of each task there is and `diagrams`, the version of each of the project's diagrams
+        its text shows, by name, as the person was shown them. In this transaction each is the newest that is not removed, or the one this plan's approval of the same version names, which is
+        what that is shown with; a name of neither is not given. One that is otherwise, or left out, is `DiagramsChanged`: nothing is written. What is given of a name the text does not show is not looked at.
+        `PlanGone`, `VersionGone` and `VersionEmpty`."""
         with self._get_conn() as conn:
             conn.execute('BEGIN IMMEDIATE')
-            self._row(conn, plan_id)
-            found = conn.execute('SELECT size FROM project_plan_versions WHERE plan_id=? AND version=?', (plan_id, version)).fetchone()
+            plan = self._row(conn, plan_id)
+            found = conn.execute('SELECT size, text FROM project_plan_versions WHERE plan_id=? AND version=?', (plan_id, version)).fetchone()
             if found is None:
                 raise VersionGone(version)
             if not found[0]:
                 raise VersionEmpty(version)
+            shown = {block.source for block in named_blocks(found[1])}
+            newest = newest_of(conn, plan['project_id'], shown)
+            held = json.loads(plan['approved_diagrams']) if plan['approved_version'] == version else {}
+            given = {name: number for name, number in diagrams.items() if name in shown}
+            if {*given} != {*newest, *held} or any(number not in (newest.get(name), held.get(name)) for name, number in given.items()):
+                raise DiagramsChanged(newest)
             conn.execute('UPDATE project_plans SET approved_version=?, approved_at=?, approved_diagrams=?, approved_tasks=? WHERE id=?',
-                         (version, time.time() if at is None else at, _text(diagrams or {}), _text(revisions(conn, plan_id)), plan_id))
+                         (version, time.time() if at is None else at, _text(given), _text(revisions(conn, plan_id)), plan_id))
             conn.commit()
 
     def take_back(self, plan_id: str) -> bool:
@@ -455,5 +478,5 @@ class ProjectPlanDatabase(Repository):
         return deleted
 
 
-__all__ = ['AGENT', 'AUTHORS', 'COPIED', 'DocumentTooLarge', 'FILE', 'MIGRATION', 'MOST_PLANS', 'NameTaken', 'NoProject', 'NothingToCopy', 'PERSON',
+__all__ = ['AGENT', 'AUTHORS', 'COPIED', 'DiagramsChanged', 'DocumentTooLarge', 'FILE', 'MIGRATION', 'MOST_PLANS', 'NameTaken', 'NoProject', 'NothingToCopy', 'PERSON',
            'PlanBusy', 'PlanFinished', 'ProjectPlanDatabase', 'SessionGone', 'TooManyPlans', 'VersionEmpty', 'VersionGone']

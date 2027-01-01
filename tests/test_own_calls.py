@@ -100,6 +100,7 @@ SOME = {
     'projectPlans/version': {'id': 'x'}, 'projectPlans/write': {'id': 'x', 'text': 'One', 'from': None},
     'projectPlans/restore': {'id': 'x', 'version': 1}, 'projectPlans/approve': {'id': 'x', 'version': 1}, 'projectPlans/takeBack': {'id': 'x'},
     'projectPlans/changeTasks': {'id': 'x', 'changes': [{'text': 'One'}]}, 'projectPlans/copySession': {'contextId': 'x', 'name': 'One'},
+    'projectDiagrams/list': {'projectId': 'x'}, 'projectDiagrams/get': {'id': 'x'}, 'projectDiagrams/remove': {'id': 'x'},
     # Skills outside a project (`test_skill_calls` makes them work): none of this name in the run's own home folder.
     'skills/list': {'folder': '/nowhere'}, 'skills/get': {'place': 'agents', 'name': 'x'},
     'skills/update': {'place': 'agents', 'name': 'x', 'on': True},
@@ -185,6 +186,7 @@ WINDOW_CALLS = {'hosts/status', 'hosts/signIn', 'hosts/finishSignIn',
                 'agents/forClients', 'projects/put', 'projects/delete', 'projects/usedFolders', 'projects/fromFolders',
                 'projectPlans/list', 'projectPlans/get', 'projectPlans/put', 'projectPlans/delete', 'projectPlans/version', 'projectPlans/write',
                 'projectPlans/restore', 'projectPlans/approve', 'projectPlans/takeBack', 'projectPlans/changeTasks', 'projectPlans/copySession',
+                'projectDiagrams/list', 'projectDiagrams/get', 'projectDiagrams/remove',
                 'skillsmp/setToken'}
 # These write, and for every session (no `contextId`) only the window may make them; a session's own, any writer.
 WINDOW_UNLESS_OWN = {'roles/set', 'roles/clear', 'allowedModels/set'}

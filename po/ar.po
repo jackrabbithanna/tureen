@@ -13452,6 +13452,52 @@ msgid ""
 "This session is in no project, so its plan cannot become a project plan."
 msgstr "هذه الجلسة ليست في أي مشروع، لذا لا يمكن أن تصبح خطتها خطة مشروع."
 
+#: src/engine/project_plans.py
+msgid ""
+"A diagram that this plan shows was drawn again or removed since you looked "
+"at it, so nothing was approved. Look at it again."
+msgstr ""
+"رُسم مخطط تعرضه هذه الخطة من جديد أو أُزيل منذ أن اطلعت عليها، لذا لم تتم "
+"الموافقة على شيء. اطلع عليها مرة أخرى."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This project already has diagrams named {names}, so nothing was saved. Give "
+"each another name, or use the one of the project."
+msgstr ""
+"في هذا المشروع مخططات بالأسماء {names} بالفعل، لذا لم يُحفظ شيء. أعطِ كلًا "
+"منها اسمًا آخر، أو استخدم مخطط المشروع."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "The name {name} is used for another diagram, so nothing was saved."
+msgstr "الاسم {name} مستخدم لمخطط آخر، لذا لم يُحفظ شيء."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"The name of a diagram has only lower-case letters, digits and hyphens, "
+"begins with a letter and is at most {most} characters long, so nothing was "
+"saved."
+msgstr ""
+"لا يحتوي اسم المخطط إلا على أحرف لاتينية صغيرة وأرقام وشرطات، ويبدأ بحرف، "
+"ولا يتجاوز طوله {most} من الأحرف، لذا لم يُحفظ شيء."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "This project has no diagram named {name}, so nothing was saved."
+msgstr "لا يوجد في هذا المشروع مخطط باسم {name}، لذا لم يُحفظ شيء."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This project would have more than {most} diagrams, which is the most it may "
+"have, so nothing was saved. Remove one first."
+msgstr ""
+"سيصبح في هذا المشروع أكثر من {most} مخططًا، وهو أقصى عدد مسموح به، لذا لم "
+"يُحفظ شيء. أزل أحدها أولًا."
+
 #: src/task_words.py
 #, python-brace-format
 msgid "Task {number} of the plan was taken out."

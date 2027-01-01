@@ -13380,6 +13380,54 @@ msgstr ""
 "Kipindi hiki hakiko katika mradi wowote, kwa hiyo mpango wake hauwezi kuwa "
 "mpango wa mradi."
 
+#: src/engine/project_plans.py
+msgid ""
+"A diagram that this plan shows was drawn again or removed since you looked "
+"at it, so nothing was approved. Look at it again."
+msgstr ""
+"Mchoro unaoonyeshwa na mpango huu ulichorwa upya au uliondolewa tangu "
+"ulipouangalia, kwa hiyo hakuna kilichoidhinishwa. Uangalie tena."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This project already has diagrams named {names}, so nothing was saved. Give "
+"each another name, or use the one of the project."
+msgstr ""
+"Mradi huu tayari una michoro inayoitwa {names}, kwa hiyo hakuna "
+"kilichohifadhiwa. Upe kila mmoja jina lingine, au utumie ule wa mradi."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "The name {name} is used for another diagram, so nothing was saved."
+msgstr ""
+"Jina {name} linatumika kwa mchoro mwingine, kwa hiyo hakuna kilichohifadhiwa."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"The name of a diagram has only lower-case letters, digits and hyphens, "
+"begins with a letter and is at most {most} characters long, so nothing was "
+"saved."
+msgstr ""
+"Jina la mchoro lina herufi ndogo, tarakimu na vistari tu, huanza na herufi "
+"na lina herufi {most} zaidi, kwa hiyo hakuna kilichohifadhiwa."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "This project has no diagram named {name}, so nothing was saved."
+msgstr ""
+"Mradi huu hauna mchoro unaoitwa {name}, kwa hiyo hakuna kilichohifadhiwa."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This project would have more than {most} diagrams, which is the most it may "
+"have, so nothing was saved. Remove one first."
+msgstr ""
+"Mradi huu ungekuwa na michoro zaidi ya {most}, ambayo ndiyo mingi zaidi "
+"unayoweza kuwa nayo, kwa hiyo hakuna kilichohifadhiwa. Kwanza ondoa mmoja."
+
 #: src/task_words.py
 #, python-brace-format
 msgid "Task {number} of the plan was taken out."

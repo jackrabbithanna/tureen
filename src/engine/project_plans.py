@@ -1,7 +1,7 @@
 """Tureen's own calls on the plans of a project (step 25, WP-465), as the engine makes them in process: listing and reading them,
 making, renaming, finishing and deleting one, its versions read, written and restored, the person's approval of one, its tasks changed, and a
 session's plan made a project's (`project_plan_store` and `project_task_store`, where the rules are, and `plan_sections`). Nothing here is a
-session's own plan (`sessions/planDocument`), but where that is copied.
+session's own plan (`sessions/planDocument`), but where that is copied. The named diagrams a plan shows are `project_diagrams`'.
 
 **Who may:** the window alone, each of them, and it alone is told of a change (`calls`). What the calls write is the person's.
 
@@ -21,10 +21,12 @@ from typing import Any, Callable, List, Optional
 
 from ..agent import plan as steps
 from ..agent.plan import cleaned
+from ..diagram_store import NAME_MOST
 from ..hidden_text import visible_line
 from ..plan_sections import FOUND, Sections
 from ..plan_work_store import Next
-from ..project_plan_store import MOST_PLANS, PERSON, NoProject, NothingToCopy, PlanBusy, TooManyPlans, VersionEmpty, VersionGone
+from ..project_diagram_store import MOST_DIAGRAMS, DiagramsTaken, NewNameTaken, NoDiagramName, NotInProject, TooManyDiagrams
+from ..project_plan_store import MOST_PLANS, PERSON, DiagramsChanged, NoProject, NothingToCopy, PlanBusy, TooManyPlans, VersionEmpty, VersionGone
 from ..project_store import REVIEW, NoPlan, NotForTask, PlanFinished, PlanGone, ProjectError, ProjectGone, Work
 from ..project_task_store import (DONE, IN_PROGRESS, MOST_TASKS, PENDING, BadChange, TaskChanged, TaskDone, TaskGone, TaskHeld, TaskMarked, TaskOut,
                                   TooManyTasks, WordsRefused)
@@ -166,6 +168,30 @@ def next_work(found: Next) -> dict:
     return made
 
 
+def _diagram_refused(exc: Exception) -> Optional[EngineError]:
+    """What the store refused of the diagrams a plan shows as it is approved, or a session's plan brings, as a call says it; None for what is of none."""
+    if isinstance(exc, DiagramsChanged):
+        return ProjectPlanRefusedError(_('A diagram that this plan shows was drawn again or removed since you looked at it, so nothing was approved. Look at it '
+                                         'again.'), {'reason': 'diagramsChanged', 'diagrams': exc.diagrams})
+    if isinstance(exc, DiagramsTaken):
+        return ProjectPlanRefusedError(_('This project already has diagrams named {names}, so nothing was saved. Give each another name, or use the one of the '
+                                         'project.').format(names=', '.join(exc.names)), {'reason': 'diagramsTaken', 'names': exc.names})
+    if isinstance(exc, NewNameTaken):
+        return ProjectPlanRefusedError(_('The name {name} is used for another diagram, so nothing was saved.').format(name=exc.new),
+                                       {'reason': 'diagramNameTaken', 'diagram': exc.name, 'name': exc.new})
+    if isinstance(exc, NoDiagramName):
+        return ProjectPlanRefusedError(_('The name of a diagram has only lower-case letters, digits and hyphens, begins with a letter and is at most {most} '
+                                         'characters long, so nothing was saved.').format(most=NAME_MOST), {
+                                           'reason': 'diagramName', 'most': NAME_MOST, **({'diagram': exc.name} if exc.name is not None else {})})
+    if isinstance(exc, NotInProject):
+        return ProjectPlanRefusedError(_('This project has no diagram named {name}, so nothing was saved.').format(name=exc.name),
+                                       {'reason': 'diagramGone', 'diagram': exc.name})
+    if isinstance(exc, TooManyDiagrams):
+        return ProjectPlanRefusedError(_('This project would have more than {most} diagrams, which is the most it may have, so nothing was saved. Remove one '
+                                         'first.').format(most=MOST_DIAGRAMS), {'reason': 'manyDiagrams', 'most': MOST_DIAGRAMS})
+    return None
+
+
 def refused(exc: Exception) -> EngineError:
     """What the store refused, as a call says it."""
     if isinstance(exc, NameTaken):
@@ -197,9 +223,9 @@ def refused(exc: Exception) -> EngineError:
         return ProjectPlanRefusedError(_('This session is in no project, so its plan cannot become a project plan.'), {'reason': 'noProject'})
     if isinstance(exc, NothingToCopy):
         return ProjectPlanRefusedError(_('This session has no plan.'), {'reason': 'noPlan'})
-    of_task = _task_refused(exc)
-    if of_task is not None:
-        return of_task
+    of_part = _task_refused(exc) or _diagram_refused(exc)
+    if of_part is not None:
+        return of_part
     if isinstance(exc, ProjectError):
         return project_refused(exc)
     raise exc
@@ -212,6 +238,7 @@ REFUSALS = (ProjectError, NameTaken, DocumentTooLarge, NewerVersion, SessionGone
 class ProjectPlanCalls(own.Part):
     """The engine's calls on the plans of a project (`Engine` is made of this)."""
     _sessions_changed: Callable[[list], None]
+    _diagrams_changed: Callable[[str, List[str]], None]
 
     def _plans_changed(self, project_id: str, plan_ids: List[str]) -> None:
         """Tell the windows that these plans of the project changed; nothing for none."""
@@ -364,10 +391,11 @@ class ProjectPlanCalls(own.Part):
         return self._out({'version': None if version is None else version_row(version), 'written': written, 'tasksLeft': left})
 
     def approve_plan_version(self, params: Any) -> dict:
-        """`projectPlans/approve`: keep the person's approval of a `version`, with the revision of each task there is, in place of the one there was; the plan, as the list has it. ProjectPlanRefusedError where
-        the version is not kept or has no text."""
+        """`projectPlans/approve`: keep the person's approval of a `version`, with the revision of each task there is, in place of the one there was; the plan, as the list has it. `diagrams`
+        is the version of each of the project's diagrams the text shows, by name, as the person was shown them, left out for none: the newest, or what the approval of this same version names. ProjectPlanRefusedError where
+        the version is not kept or has no text, and with `data.reason` `diagramsChanged`, and the `diagrams` that are there now, where one of them is another or is gone."""
         params = own.params('projectPlans/approve', self._in(params))
-        return self._approval(params['id'], lambda: self.project_plan_store.approve(params['id'], params['version']))
+        return self._approval(params['id'], lambda: self.project_plan_store.approve(params['id'], params['version'], params.get('diagrams', {})))
 
     def take_back_plan_version(self, params: Any) -> dict:
         """`projectPlans/takeBack`: take the approval back, also where there is none; the plan, as the list has it."""
@@ -388,18 +416,22 @@ class ProjectPlanCalls(own.Part):
 
     def copy_session_plan(self, params: Any) -> dict:
         """`projectPlans/copySession`: make a plan, under a `name`, of the one a session has, in the project the session is in: its plan document is the first
-        version, its steps the tasks, and the session works on the plan from then on, its own staying as it is. All of it, or nothing (`ProjectPlanDatabase.copy`). The `plan`.
-        ProjectPlanRefusedError, in words, as for a plan that is made, written and given tasks, and for a session in no project or with no plan."""
+        version, its steps the tasks, the session's named diagrams which the document shows are the project's, and the session works on the plan from then on, its own staying as it is. All of it, or nothing
+        (`ProjectPlanDatabase.copy`). The `plan`. `diagrams` says, by the name of a diagram that the project has one of, what becomes of the session's: another name, which the plan's text then has, or null for
+        the project's own, which the plan then shows. ProjectPlanRefusedError, in words, as for a plan that is made, written and given tasks, and for a session in no project or with no plan; and with
+        `data.reason` `diagramsTaken` and all their `names` where the project has diagrams of names that nothing was said of, `diagramNameTaken`, `diagramName`, `diagramGone` and `manyDiagrams`."""
         params = own.params('projectPlans/copySession', self._in(params))
         self._check_name(params)
-        context_id, runs = params['contextId'], self.run_store
+        context_id, runs, drawn = params['contextId'], self.run_store, self.diagram_store
 
         def read() -> tuple:
             plan = steps.session_plan(runs.newest_activity(context_id, steps.TYPE)).plan
             return runs.plan_document(context_id), [(step['step'], STATUS[step['status']]) for step in (plan or {'plan': []})['plan']]
-        plan_id, before = self._write_plan(lambda: self.project_plan_store.copy(context_id, params['name'], read))
+        plan_id, before, diagrams = self._write_plan(lambda: self.project_plan_store.copy(
+            context_id, params['name'], read, lambda names: drawn.among(context_id, names), params.get('diagrams', {})))
         plan = self._whole_plan(plan_id)
         self._plans_changed(plan['projectId'], [*([before] if before is not None else []), plan_id])
+        self._diagrams_changed(plan['projectId'], diagrams)
         self._sessions_changed([context_id])
         return self._out({'plan': plan})
 

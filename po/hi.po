@@ -13321,6 +13321,54 @@ msgstr ""
 "यह सत्र किसी प्रोजेक्ट में नहीं है, इसलिए इसकी योजना प्रोजेक्ट योजना नहीं बन "
 "सकती।"
 
+#: src/engine/project_plans.py
+msgid ""
+"A diagram that this plan shows was drawn again or removed since you looked "
+"at it, so nothing was approved. Look at it again."
+msgstr ""
+"आपके देखने के बाद इस योजना में दिखाया गया कोई आरेख फिर से बनाया गया या हटाया "
+"गया, इसलिए कुछ भी स्वीकृत नहीं हुआ। इसे फिर से देखें।"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This project already has diagrams named {names}, so nothing was saved. Give "
+"each another name, or use the one of the project."
+msgstr ""
+"इस प्रोजेक्ट में {names} नाम के आरेख पहले से हैं, इसलिए कुछ भी सहेजा नहीं "
+"गया। हर एक को दूसरा नाम दें, या प्रोजेक्ट का आरेख उपयोग करें।"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "The name {name} is used for another diagram, so nothing was saved."
+msgstr ""
+"{name} नाम किसी अन्य आरेख के लिए उपयोग में है, इसलिए कुछ भी सहेजा नहीं गया।"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"The name of a diagram has only lower-case letters, digits and hyphens, "
+"begins with a letter and is at most {most} characters long, so nothing was "
+"saved."
+msgstr ""
+"आरेख के नाम में केवल छोटे लैटिन अक्षर, अंक और हाइफ़न होते हैं, वह अक्षर से "
+"शुरू होता है और अधिकतम {most} वर्ण लंबा होता है, इसलिए कुछ भी सहेजा नहीं गया।"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "This project has no diagram named {name}, so nothing was saved."
+msgstr ""
+"इस प्रोजेक्ट में {name} नाम का कोई आरेख नहीं है, इसलिए कुछ भी सहेजा नहीं गया।"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This project would have more than {most} diagrams, which is the most it may "
+"have, so nothing was saved. Remove one first."
+msgstr ""
+"इस प्रोजेक्ट में {most} से अधिक आरेख हो जाते, और इससे अधिक नहीं हो सकते, "
+"इसलिए कुछ भी सहेजा नहीं गया। पहले किसी एक को हटाएँ।"
+
 #: src/task_words.py
 #, python-brace-format
 msgid "Task {number} of the plan was taken out."

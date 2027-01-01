@@ -13392,6 +13392,55 @@ msgstr ""
 "Esta sesión no está en ningún proyecto, así que su plan no puede convertirse "
 "en un plan de proyecto."
 
+#: src/engine/project_plans.py
+msgid ""
+"A diagram that this plan shows was drawn again or removed since you looked "
+"at it, so nothing was approved. Look at it again."
+msgstr ""
+"Un diagrama que muestra este plan se volvió a dibujar o se eliminó desde que "
+"lo miró, así que no se aprobó nada. Mírelo de nuevo."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This project already has diagrams named {names}, so nothing was saved. Give "
+"each another name, or use the one of the project."
+msgstr ""
+"Este proyecto ya tiene diagramas llamados {names}, así que no se guardó "
+"nada. Dé a cada uno otro nombre o use el del proyecto."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "The name {name} is used for another diagram, so nothing was saved."
+msgstr "El nombre {name} se usa para otro diagrama, así que no se guardó nada."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"The name of a diagram has only lower-case letters, digits and hyphens, "
+"begins with a letter and is at most {most} characters long, so nothing was "
+"saved."
+msgstr ""
+"El nombre de un diagrama solo tiene letras minúsculas, dígitos y guiones, "
+"empieza por una letra y tiene como mucho {most} caracteres, así que no se "
+"guardó nada."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "This project has no diagram named {name}, so nothing was saved."
+msgstr ""
+"Este proyecto no tiene ningún diagrama llamado {name}, así que no se guardó "
+"nada."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This project would have more than {most} diagrams, which is the most it may "
+"have, so nothing was saved. Remove one first."
+msgstr ""
+"Este proyecto tendría más de {most} diagramas, que es el máximo que puede "
+"tener, así que no se guardó nada. Elimine uno primero."
+
 #: src/task_words.py
 #, python-brace-format
 msgid "Task {number} of the plan was taken out."

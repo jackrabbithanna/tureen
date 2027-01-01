@@ -13100,6 +13100,44 @@ msgid ""
 "This session is in no project, so its plan cannot become a project plan."
 msgstr "此会话不在任何项目中，因此其计划无法成为项目计划。"
 
+#: src/engine/project_plans.py
+msgid ""
+"A diagram that this plan shows was drawn again or removed since you looked "
+"at it, so nothing was approved. Look at it again."
+msgstr "自您查看以来，此计划显示的某个图表已被重新绘制或移除，因此未批准任何内容。请重新查看。"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This project already has diagrams named {names}, so nothing was saved. Give "
+"each another name, or use the one of the project."
+msgstr "此项目已有名为 {names} 的图表，因此未保存任何内容。请为每个图表另取名称，或使用项目中的图表。"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "The name {name} is used for another diagram, so nothing was saved."
+msgstr "名称 {name} 已用于另一个图表，因此未保存任何内容。"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"The name of a diagram has only lower-case letters, digits and hyphens, "
+"begins with a letter and is at most {most} characters long, so nothing was "
+"saved."
+msgstr "图表名称只能包含小写字母、数字和连字符，以字母开头，且最多 {most} 个字符，因此未保存任何内容。"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "This project has no diagram named {name}, so nothing was saved."
+msgstr "此项目没有名为 {name} 的图表，因此未保存任何内容。"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This project would have more than {most} diagrams, which is the most it may "
+"have, so nothing was saved. Remove one first."
+msgstr "此项目的图表将超过 {most} 个的上限，因此未保存任何内容。请先移除一个。"
+
 #: src/task_words.py
 #, python-brace-format
 msgid "Task {number} of the plan was taken out."

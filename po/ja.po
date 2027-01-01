@@ -13117,6 +13117,46 @@ msgid ""
 "This session is in no project, so its plan cannot become a project plan."
 msgstr "このセッションはどのプロジェクトにも属していないため、その計画をプロジェクト計画にすることはできません。"
 
+#: src/engine/project_plans.py
+msgid ""
+"A diagram that this plan shows was drawn again or removed since you looked "
+"at it, so nothing was approved. Look at it again."
+msgstr "この計画に表示される図が、確認した後に描き直されたか削除されたため、何も承認されませんでした。もう一度確認してください。"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This project already has diagrams named {names}, so nothing was saved. Give "
+"each another name, or use the one of the project."
+msgstr ""
+"このプロジェクトには {names} "
+"という名前の図がすでにあるため、何も保存されませんでした。それぞれに別の名前を付けるか、プロジェクトの図を使ってください。"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "The name {name} is used for another diagram, so nothing was saved."
+msgstr "{name} という名前は別の図に使われているため、何も保存されませんでした。"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"The name of a diagram has only lower-case letters, digits and hyphens, "
+"begins with a letter and is at most {most} characters long, so nothing was "
+"saved."
+msgstr "図の名前に使えるのは英小文字、数字、ハイフンだけで、英字で始まり、最大 {most} 文字です。そのため、何も保存されませんでした。"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "This project has no diagram named {name}, so nothing was saved."
+msgstr "このプロジェクトには {name} という名前の図がないため、何も保存されませんでした。"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This project would have more than {most} diagrams, which is the most it may "
+"have, so nothing was saved. Remove one first."
+msgstr "このプロジェクトの図が上限の {most} 件を超えるため、何も保存されませんでした。先にいずれかを削除してください。"
+
 #: src/task_words.py
 #, python-brace-format
 msgid "Task {number} of the plan was taken out."

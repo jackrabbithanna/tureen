@@ -62,7 +62,7 @@ log = logging.getLogger(__name__)
 # Notices a view may follow by name, and what its callback is given.
 SIGNALS = ('command-plan', 'plan', 'hosts', 'models', 'settings', 'rules', 'roles', 'jobs', 'knowledge', 'storage', 'tools', 'recipes',
            'agents', 'servers', 'http', 'folders', 'imports', 'skills', 'model_settings', 'messages', 'changes', 'notes', 'projects',
-           'project-plans')
+           'project-plans', 'project-diagrams')
 # The profiles whose allowed models the `roles` notice names once attached again (`settings_descriptors.PROFILES`).
 PROFILES = ('tab', 'cli', 'mcp', 'agent')
 # The `jobs` notice given once attached again (`restart`).
@@ -503,11 +503,12 @@ class Directory:
     def _missed(self):
         """The notices missed while away, told on the main loop: every setting's key, the rules, the roles and every
         profile's allowed models, the servers (with no id: a view that follows one server reads it on a change it is
-        told of), the folders, the skills, the notes and the plans of every project (`projectId` null, for any)."""
+        told of), the folders, the skills, the notes, and the plans and the diagrams of every project (`projectId` null, for any)."""
         keys = [descriptor.key for descriptor in default_registry()]
         for signal, args in (('settings', (keys,)), ('rules', ([],)), ('roles', ([], list(PROFILES))),
                              ('servers', ([],)), ('folders', ()), ('skills', ()), ('notes', ()),
-                             ('project-plans', ({'projectId': None, 'planIds': []},))):
+                             ('project-plans', ({'projectId': None, 'planIds': []},)),
+                             ('project-diagrams', ({'projectId': None, 'names': []},))):
             self._emit(signal, *args)
         return False
 
@@ -541,6 +542,7 @@ class Directory:
         `projects` with nothing, once the projects were read again (`reload_projects`).
         `project-plans` with `notifications/projectPlans/list_changed`'s `{projectId, planIds}`, when plans of a project, or which sessions work on
         them, changed.
+        `project-diagrams` with `notifications/projectDiagrams/changed`'s `{projectId, names}`, when named diagrams of a project changed.
         `model_settings` with a host's id and a model, when this window changed the model's own settings
         (`model_settings_changed`): the engine sends no notice of those.
         Once attached again, `settings`, `rules`, `roles`, `servers`, `folders`, `skills` and `notes` are told as if everything
@@ -601,6 +603,8 @@ class Directory:
             self.reload_projects()
         elif method == own.PROJECT_PLANS_CHANGED:
             self._emit('project-plans', params)
+        elif method == own.PROJECT_DIAGRAMS_CHANGED:
+            self._emit('project-diagrams', params)
         elif method == own.SERVERS_CHANGED:
             self._emit('servers', params['serverIds'])
         elif method == own.FOLDERS_CHANGED:

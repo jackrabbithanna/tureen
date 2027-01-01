@@ -1,5 +1,6 @@
 """A session's named diagrams (step 20, WP-401): every version an agent drew with `draw_diagram` (`agent.draw_diagram`), kept
-as the plan document's are (`run_store`, WP-330). No widgets, and nothing of the engine.
+as the plan document's are (`run_store`, WP-330). No widgets, and nothing of the engine. A project's are `project_diagram_store`'s, which
+has the form of a name (`is_name`) and the bounds from here.
 
 A version is of one name of one session, numbered from 1 in its name, a number never used again, and is kept with the run
 that wrote it: `agent_id` and `agent_name` say which sub-agent of the run did, both NULL for its first agent. It is
@@ -9,8 +10,9 @@ of the name, whose next version goes on from its number. It keeps the title the 
 
 At most `MOST_BYTES` and `MOST_CHARACTERS` of one source, `MOST_VERSIONS` of one name, the oldest removed as a newer is
 written, and `MOST_DIAGRAMS` that are not removed in a session. Callers write on the writer thread."""
+import re
 import time
-from typing import Any, Callable, Iterable, List, Optional
+from typing import Any, Callable, Container, Iterable, List, Optional
 
 from .diagrams.settings import SOURCE_LIMIT
 from .store_common import Repository
@@ -19,6 +21,8 @@ MOST_CHARACTERS = SOURCE_LIMIT
 MOST_BYTES = 64 * 1024
 MOST_VERSIONS = 50
 MOST_DIAGRAMS = 50
+NAME_MOST = 64
+_NAME = re.compile(r'[a-z][a-z0-9-]*')
 MIGRATION = '''
 CREATE TABLE named_diagrams(
     session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
@@ -34,6 +38,11 @@ CREATE TABLE named_diagrams(
     PRIMARY KEY(session_id, name, version));
 CREATE INDEX named_diagrams_run ON named_diagrams(run_id);
 '''
+
+
+def is_name(name: Any) -> bool:
+    """Whether a value has the form of a diagram's name."""
+    return isinstance(name, str) and len(name) <= NAME_MOST and _NAME.fullmatch(name) is not None
 
 
 class SourceTooLong(ValueError):
@@ -129,11 +138,17 @@ class NamedDiagramDatabase(Repository):
                 return self._current(conn, session_id, name)
             return next(iter(self._rows(conn, session_id, 'AND name=? AND version=?', (name, version), True)), None)
 
+    def among(self, session_id: str, names: Container[str]) -> List[dict]:
+        """Those of these names the session has and did not remove, each its newest version as `get` gives it."""
+        with self._get_conn() as conn:
+            return [found for row in self._listed(conn, session_id) if row['name'] in names
+                    and (found := self._current(conn, session_id, row['name'])) is not None]
+
     def versions(self, session_id: str, name: str) -> List[dict]:
         """Every version kept of a name, removed or not, newest first, without the sources."""
         with self._get_conn() as conn:
             return self._rows(conn, session_id, 'AND name=? ORDER BY version DESC', (name,))
 
 
-__all__ = ['MIGRATION', 'MOST_BYTES', 'MOST_CHARACTERS', 'MOST_DIAGRAMS', 'MOST_VERSIONS', 'NamedDiagramDatabase',
-           'SourceTooLong', 'TooManyDiagrams']
+__all__ = ['MIGRATION', 'MOST_BYTES', 'MOST_CHARACTERS', 'MOST_DIAGRAMS', 'MOST_VERSIONS', 'NAME_MOST', 'NamedDiagramDatabase',
+           'SourceTooLong', 'TooManyDiagrams', 'is_name']

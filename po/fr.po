@@ -13429,6 +13429,56 @@ msgstr ""
 "Cette session n’est dans aucun projet ; son plan ne peut donc pas devenir un "
 "plan de projet."
 
+#: src/engine/project_plans.py
+msgid ""
+"A diagram that this plan shows was drawn again or removed since you looked "
+"at it, so nothing was approved. Look at it again."
+msgstr ""
+"Un diagramme que montre ce plan a été redessiné ou supprimé depuis que vous "
+"l’avez regardé ; rien n’a donc été approuvé. Regardez-le à nouveau."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This project already has diagrams named {names}, so nothing was saved. Give "
+"each another name, or use the one of the project."
+msgstr ""
+"Ce projet a déjà des diagrammes nommés {names} ; rien n’a donc été "
+"enregistré. Donnez à chacun un autre nom ou utilisez celui du projet."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "The name {name} is used for another diagram, so nothing was saved."
+msgstr ""
+"Le nom {name} est utilisé pour un autre diagramme ; rien n’a donc été "
+"enregistré."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"The name of a diagram has only lower-case letters, digits and hyphens, "
+"begins with a letter and is at most {most} characters long, so nothing was "
+"saved."
+msgstr ""
+"Le nom d’un diagramme ne contient que des lettres minuscules, des chiffres "
+"et des traits d’union, commence par une lettre et compte au plus {most} "
+"caractères ; rien n’a donc été enregistré."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "This project has no diagram named {name}, so nothing was saved."
+msgstr ""
+"Ce projet n’a pas de diagramme nommé {name} ; rien n’a donc été enregistré."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This project would have more than {most} diagrams, which is the most it may "
+"have, so nothing was saved. Remove one first."
+msgstr ""
+"Ce projet aurait plus de {most} diagrammes, le maximum possible ; rien n’a "
+"donc été enregistré. Supprimez-en d’abord un."
+
 #: src/task_words.py
 #, python-brace-format
 msgid "Task {number} of the plan was taken out."

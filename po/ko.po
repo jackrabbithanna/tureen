@@ -13120,6 +13120,47 @@ msgid ""
 "This session is in no project, so its plan cannot become a project plan."
 msgstr "이 세션은 어떤 프로젝트에도 속하지 않아 그 계획을 프로젝트 계획으로 만들 수 없습니다."
 
+#: src/engine/project_plans.py
+msgid ""
+"A diagram that this plan shows was drawn again or removed since you looked "
+"at it, so nothing was approved. Look at it again."
+msgstr "이 계획에 표시되는 다이어그램이 확인한 뒤에 다시 그려졌거나 제거되어 아무것도 승인되지 않았습니다. 다시 확인하세요."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This project already has diagrams named {names}, so nothing was saved. Give "
+"each another name, or use the one of the project."
+msgstr ""
+"이 프로젝트에는 이름이 {names}인 다이어그램이 이미 있어 아무것도 저장되지 않았습니다. 각각 다른 이름을 지정하거나 프로젝트의 "
+"다이어그램을 사용하세요."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "The name {name} is used for another diagram, so nothing was saved."
+msgstr "이름 {name}이(가) 다른 다이어그램에 사용되고 있어 아무것도 저장되지 않았습니다."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"The name of a diagram has only lower-case letters, digits and hyphens, "
+"begins with a letter and is at most {most} characters long, so nothing was "
+"saved."
+msgstr ""
+"다이어그램의 이름은 영문 소문자, 숫자, 하이픈으로만 이루어지고 글자로 시작하며 최대 {most}자이므로 아무것도 저장되지 않았습니다."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "This project has no diagram named {name}, so nothing was saved."
+msgstr "이 프로젝트에는 이름이 {name}인 다이어그램이 없어 아무것도 저장되지 않았습니다."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This project would have more than {most} diagrams, which is the most it may "
+"have, so nothing was saved. Remove one first."
+msgstr "이 프로젝트의 다이어그램이 최대 개수인 {most}개를 넘게 되어 아무것도 저장되지 않았습니다. 먼저 하나를 제거하세요."
+
 #: src/task_words.py
 #, python-brace-format
 msgid "Task {number} of the plan was taken out."

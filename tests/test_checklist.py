@@ -74,6 +74,7 @@ OTHER_TABLES = frozenset({
     'notes',  # what agents keep between sessions (step 17, WP-374), which no session's or run's deletion takes away
     'projects', 'project_collections',  # what a person made (step 23, WP-432): no session's or run's deletion takes one away
     'project_plans', 'project_plan_versions', 'project_tasks',  # a project's (step 25, WP-465): a session's or run's deletion empties its marks alone
+    'project_diagrams', 'project_diagram_versions',  # a project's (WP-468): a session's or run's deletion empties its marks alone
     'run_plan_tasks',  # what a run goes by of a project's tasks (WP-465): it goes with the run
     'removed_sessions_notice'})
 # What SQLite makes for itself and for the full-text tables.

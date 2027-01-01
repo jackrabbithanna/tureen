@@ -249,8 +249,8 @@ class VersionTests(PlanCase):
                 self.plans.approve(self.plan, version)
         self.assertIsNone(self.plans.get(self.plan)['approved'])
         none = {'added': 0, 'out': 0, 'reworded': 0, 'elsewhere': 0}
-        self.plans.approve(self.plan, 1, {'flow': 3}, at=5.0)
-        kept = {'version': 1, 'at': 5.0, 'diagrams': {'flow': 3}, 'tasks': {}, 'since': none}
+        self.plans.approve(self.plan, 1, at=5.0)  # which diagrams it names: `test_project_diagram_store`
+        kept = {'version': 1, 'at': 5.0, 'diagrams': {}, 'tasks': {}, 'since': none}
         self.write(self.plan, 'Four')
         self.assertEqual(self.plans.get(self.plan)['approved'], kept)
         self.plans.approve(self.plan, 4, at=6.0)
