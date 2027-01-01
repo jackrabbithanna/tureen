@@ -1,6 +1,6 @@
 ---
 name: tureen-reviewer
-description: Reads the diff of a package of Tureen marked L against its plan, before the commit, and reports faults by weight. For every such package but those README.md's "Who reviews" gives to tureen-reviewer-mythos.
+description: Reads the diff of a package of Tureen marked L against its plan, before the commit, and reports faults by weight. For every such package but those README.md's "Who reviews" gives to tureen-reviewer-sensitive.
 model: opus
 tools: Bash, Read
 color: green

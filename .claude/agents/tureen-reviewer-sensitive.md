@@ -1,6 +1,6 @@
 ---
-name: tureen-reviewer-mythos
-description: The same review on the lead's own model, Mythos. Only for a package that changes what is allowed without asking, what holds when two things write at once, or a migration that rewrites or removes stored data, as README.md's "Who reviews" says.
+name: tureen-reviewer-sensitive
+description: The same review on the model the lead runs on. Only for a package that changes what is allowed without asking, what holds when two things write at once, or a migration that rewrites or removes stored data, as README.md's "Who reviews" says.
 model: inherit
 tools: Bash, Read
 color: purple
