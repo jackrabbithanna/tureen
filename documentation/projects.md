@@ -116,6 +116,9 @@ Most moves are made at once, with **Undo** for a moment. There is no **Undo** fo
 | **Its next runs use the collections of …**, or **no longer use** them | An agent's session that may search collections, where the project has some |
 | **Its next runs are sent the notes of …**, or **are no longer sent** them | An agent's session with **Memory** on, where the project has some |
 | **Its next runs go by the approval rules of …**, or **no longer go by** them | A chat or an agent's session, where the project has some |
+| **Its next runs are told of the plans of …**, or **are no longer told of** them | An agent's session with **Project Plans** on, where the project has plans that are not finished |
+| **The plan … is no longer sent.** What was said and read of it stays in the conversation, and a new session leaves that behind | An agent's session that works on a plan of the project it leaves and was given it in a run, with **Project Plans** on. While a run is at work it says **From its next run on** |
+| **It works on the project plan … now, and will work on none.** | The same with **Project Plans** off, and where no run was given the plan yet |
 | **The run under way goes on with what it began with.** | While a run of the session is not finished |
 
 A decision or an image moves with no question, since none of this reaches it.
@@ -225,7 +228,7 @@ An agent's tab in a project has two choices at the top of its [**Plan** panel](p
 
 Beside **Is Sent** stands about how many tokens the next run would be sent of the plan, by the model chosen and the conversation as it is, for an empty message. Under it the panel says where there is little room and the plan is given in short, or where there is none and no run would begin, each time with what takes the room; where the conversation is compacted first to make room for it, and the tokens are then those of the plan after that; which sections that hold for every agent are given, and which are only named, for the agent to read itself. No host is asked for this, so for a model whose context is not known yet, the panel says that, and that the plan is given in short. With **Project Plans** off it says that this agent is not told of the plan; the choice stays.
 
-A plan that is deleted is no longer worked on, and a tab moved to another project works on none of it.
+A plan that is deleted is no longer worked on, and a tab moved to another project works on none of it. Moved back, it works on none until you choose the plan again under **Works On**.
 
 **Keeping a note for the project.** In a session of a project, an agent can save a note for it with **Save Note** (`remember`), which asks you every time, and find all of them with **Find Notes** (`recall`). With no working folder, a new note is for the project unless the agent says otherwise. You read and change them under **Memory** in the side pane or in Preferences. A project takes 200 notes, and an archived one no new note from you. The rest is under [Memory](agents.md#memory).
 

@@ -34,7 +34,7 @@ import json
 import time
 from typing import Any, Iterable, Iterator, List, NamedTuple, Optional, Tuple
 
-from .engine.events import CUSTOM, TOOL_CALL_RESULT, TUREEN
+from .engine.events import CUSTOM, PROJECT_NOTE, TOOL_CALL_RESULT, TUREEN
 from .engine.records import OPEN
 from .project_store import AUTOMATIC, DO_TASK, ON_PLAN, REVIEW, SECTIONS, WHOLE, PlanFinished, ProjectError, Work, reviewed, work_of
 from .project_task_store import AGENT, DONE, IN_PROGRESS, TaskDone, TaskOut, TaskRefused, Who, change, follow, hold, hold_again, may_hold, one
@@ -366,6 +366,12 @@ class PlanWorkDatabase(Repository):
         with self._get_conn() as conn:
             found = [row[0] for row in conn.execute(_IN_USE, (plan_id,))]
         yield from found
+
+    def was_given(self, session_id: str, plan_id: str) -> bool:
+        """Whether a run of the session was given a note of the plan (`events.PROJECT_NOTE`). The text is looked at before it is taken apart, as in `in_use`."""
+        with self._get_conn() as conn:
+            return conn.execute('''SELECT 1 FROM run_events WHERE session_id=? AND type=? AND instr(event, ?) AND json_extract(event, '$.name')=?
+                AND json_extract(event, '$.value.planId')=? LIMIT 1''', (session_id, CUSTOM, plan_id, PROJECT_NOTE, plan_id)).fetchone() is not None
 
     def held(self, run_id: str) -> List[tuple]:
         """(the project's id, the plan's) of each plan of which the run took a task last, whether it is finished or not."""

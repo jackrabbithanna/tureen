@@ -2935,17 +2935,22 @@ class AgentKind(RunKind):
         """The session's context details (`RunContext.context_details`) without the agent's replies that failed
         (`dropped`), and its latest summary (`agent.summary.latest`) as it is sent now (`agent.summary.standing`), or
         None. For the run's first agent, of the notes of project's plans (`events.PROJECT_NOTE`) and the news of them those alone that stand (`agent.summary.project_notes`): of the plan
-        its own newest note is of, else of the one it is to be given (`works`), none for a run on none; and the one sentence of a run that is told of no plan, its own."""
+        its own newest note is of, else of the one it is to be given (`works`), none for a run on none; and the one sentence of a run that is told of no plan, its own. What the result of
+        a call that was not made says of a task of such a plan goes by the same rule (`agent.summary.without_task_words`), and the line in place of a trimmed read of a plan names it
+        where the run can read it again (`agent.trimming.of_plans_elsewhere`)."""
         details = context.context_details()
         if dropped:
             details = dict(details, messages=[row for row in details['messages'] if row['uid'] not in dropped])
         owner = owners.of(context)
-        if owner is None and any(event.get('name') == ev.PROJECT_NOTE for event in details['events']):
+        if owner is None and any(event.get('name') == ev.PROJECT_NOTE or ev.PLAN_TASK in (event.get('ours') or ()) for event in details['events']):
             value = project_note_in(context) or {}
             of = (value['planId'], value['projectId']) if value.get('planId') else works
+            details = summaries.without_task_words(details, context.task_id, of)
             stand = {id(event) for event in summaries.project_notes(details, *of)} if of is not None else set()
             details = dict(details, events=[event for event in details['events'] if event.get('name') not in (ev.PROJECT_NOTE, ev.PROJECT_NEWS) or id(event) in stand
                                             or event['run_id'] == context.task_id and not (event.get('ours') or {}).get('planId')])
+        if owner is None:
+            details = trimming.of_plans_elsewhere(details, lambda: context.project_id() if presets.told_of_plans(context.request, context.profile) else None)
         found = summaries.latest(details, owner=owner)
         # A sub-agent's plan document is what it was handed as it started, not the session's as it stands.
         return details, found if owner is not None else summaries.standing(found, context.plan_document_cleared)
@@ -3112,6 +3117,8 @@ class AgentKind(RunKind):
         the tokens trimming took out of that part just before (`agent.summary.Whole`)."""
         owner = owners.of(context)
         details, found = self._details(context, state(context, owner=owner)[2], stretch.works)
+        if owner is None and stretch.works is not None:  # the model that writes is given none of a plan: the note made after the summary has the run's task as it is
+            details = summaries.without_task_words(details)
         way = summaries.Way(summaries.outline_with(words_of(context.settings, SUMMARY_INSTRUCTIONS), words), summaries.ASK,
                             summaries.share_kept(reason, context.settings), reason)
         by = summaries.Writer(_over_http(stretch.connection), stretch.model, stretch.details, stretch.wire,

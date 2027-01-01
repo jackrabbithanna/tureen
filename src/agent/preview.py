@@ -84,6 +84,9 @@ class Preview:
     def run_request(self) -> dict:
         return self.request
 
+    def project_id(self) -> Optional[str]:
+        return self.begins.get('projectId')
+
     def context_details(self) -> dict:
         """What the session holds so far (`RunStore.context_details`), nothing for one that is not made yet."""
         return self._engine.run_store.context_details(self.context_id)

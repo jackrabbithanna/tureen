@@ -231,9 +231,17 @@ class ProjectPlanDatabase(Repository):
 
     @staticmethod
     def _room(conn, project_id: str) -> None:
-        if conn.execute('SELECT count(*) FROM project_plans WHERE project_id=? AND finished_at IS NULL',
-                        (project_id,)).fetchone()[0] >= MOST_PLANS:
+        if ProjectPlanDatabase._open(conn, project_id) >= MOST_PLANS:
             raise TooManyPlans(project_id)
+
+    @staticmethod
+    def _open(conn, project_id: str) -> int:
+        return conn.execute('SELECT count(*) FROM project_plans WHERE project_id=? AND finished_at IS NULL', (project_id,)).fetchone()[0]
+
+    def count_told(self, project_id: str) -> int:
+        """How many plans of the project are not finished, which are those a run is told of (`plans_told`)."""
+        with self._get_conn() as conn:
+            return self._open(conn, project_id)
 
     def check_new(self, project_id: str) -> None:
         """That the project may have one more plan: it is there and active (`project_store.check_open`), and has room (`TooManyPlans`)."""

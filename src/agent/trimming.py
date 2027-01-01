@@ -20,19 +20,20 @@ line of a call that did not end well always stays.
 `read_result`, and is of the project the run began in. The least worth it follows the model (`least_read`), whose reads may all be under `LEAST`. What was read of one plan in one version goes together,
 oldest first: the first of them has a line that names each section, with the call that reads one again (`PLAN_WORDS`), and each other a few words (`PLAN_LEFT`), since every call sent needs a result
 of its own. They go where what is left is at most one part in `PLAN_SHARE` of them all. What the tools that change a plan answered is left. What went counts as seen no longer: its facts are not in the
-request (`chat_run.context_of`).
+request (`chat_run.context_of`). The lines stand as they are in every later request of a run that can read that plan again; in one of another project, or that is told of no plans, neither the
+plan's number nor the call would be true, and each is sent as `PLAN_GONE` (`of_plans_elsewhere`).
 
 **The record** is a `CUSTOM` event named `events.TRIMMED`, one for each time. Its `value`:
 
 - `reason`: what a summary was due for (`agent.summary.FULL`, `REFUSED`, `AUTO`);
 - `results`, each trimmed one: `callId`; `name`, its tool; `handle`, or for what was read of a plan `read`, what that was in words; `tokens` and `left`, what it took and what it takes now;
-  and `content`, the words every later request sends in its place (`chat_run.context_of`), which so never change;
+  and `content`, the words every later request sends in its place (`chat_run.context_of`), which so never change but for a plan that is another project's;
 - `tokens`: `results` and `lines`, the sums of those; `before` and `after`, the whole request's.
 
 It has no `text`, and so is never taken for a summary."""
 import json
 import math
-from typing import Any, Dict, List, NamedTuple, Optional, Tuple
+from typing import Any, Callable, Dict, List, NamedTuple, Optional, Tuple
 
 from .. import called
 from ..artifact_ids import artifact_url
@@ -56,6 +57,8 @@ WORDS = '[To make room, Tureen left out here what {0} gave, about {1} tokens. It
 # What stands for the first of several old reads of one plan, or for the only one: the plan's number and its version, what was read, and the calls that read it again; and what stands for each other.
 PLAN_WORDS = '[To make room, Tureen left out here what project_plans gave of plan {0}{1}: {2}. To read {3} again: {4}]'
 PLAN_LEFT = '[Left out to make room. project_plans gives it again.]'
+# What stands for either in a run that cannot read that plan again.
+PLAN_GONE = "[What was read here of a project's plan was left out to make room.]"
 # They are trimmed only where what is sent in their place is at most one part in this many of them all, and the line names this many of them.
 PLAN_SHARE = 2
 READS_NAMED = 12
@@ -168,6 +171,26 @@ def _plan_results(version: Optional[int], found: List[Tuple[str, dict, int, dict
         results.append({'callId': call_id, 'name': PROJECT_PLANS, 'read': f'{read["what"]} of plan {read["number"]}', 'tokens': tokens,
                         'left': summaries._size(dict(message, content=content), scale), 'content': content})
     return results if sum(each['left'] for each in results) * PLAN_SHARE <= sum(each['tokens'] for each in results) else []
+
+
+def of_plans_elsewhere(details, project: Callable[[], Optional[str]]) -> dict:
+    """`details` with `PLAN_GONE` in place of the line of each trimmed read of a plan that is not of the project `project()`, which is None where the run that is sent them is told of no
+    plans. It is asked for only where a read of a plan was trimmed."""
+    def trimmed(event) -> bool:
+        return event['type'] == ev.CUSTOM and event.get('name') == ev.TRIMMED and isinstance(event.get('ours'), dict)
+    went = {each.get('callId') for event in details['events'] if trimmed(event) for each in event['ours'].get('results') or () if each.get('name') == PROJECT_PLANS}
+    if not went:
+        return details
+    here = project()
+    ours = {event['call_id'] for event in details['events'] if event['type'] == ev.TOOL_CALL_RESULT and event['call_id'] in went
+            and here is not None and (((event.get('ours') or {}).get('facts') or {}).get(PLAN_GIVEN) or {}).get('project') == here}
+    if went == ours:
+        return details
+
+    def sent(each: dict) -> dict:
+        return dict(each, content=PLAN_GONE) if each.get('name') == PROJECT_PLANS and each.get('callId') not in ours else each
+    return dict(details, events=[dict(event, ours={**event['ours'], 'results': [sent(each) for each in event['ours'].get('results') or ()]}) if trimmed(event) else event
+                                 for event in details['events']])
 
 
 def plan_line(version: Optional[int], reads: List[dict]) -> str:

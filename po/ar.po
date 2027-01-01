@@ -21786,6 +21786,30 @@ msgstr "لم تعد عملياتها التالية تتبع قواعد المو
 msgid "It works on the project plan {plan} now, and will work on none."
 msgstr "تعمل الآن على خطة المشروع {plan}، ولن تعمل بعد ذلك على أي خطة."
 
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs are told of the plans of {project}."
+msgstr "تُخبَر عملياتها التالية بخطط {project}."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs are no longer told of the plans of {project}."
+msgstr "لم تعد عملياتها التالية تُخبَر بخطط {project}."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "The plan “{plan}” is no longer sent."
+msgstr "لم تعد الخطة «{plan}» تُرسَل."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "From its next run on, the plan “{plan}” is no longer sent."
+msgstr "ابتداءً من عمليتها التالية، لن تُرسَل الخطة «{plan}» بعد ذلك."
+
+#: src/widgets/session_moves.py
+msgid "What was said and read of it stays in the conversation. Start a new session to leave that behind."
+msgstr "ما قيل عنها وما قُرئ منها يبقى في المحادثة. ابدأ جلسة جديدة لتترك ذلك خلفك."
+
 #: src/engine/rules.py
 msgid "There is no such rule. It may have been removed meanwhile."
 msgstr "لا توجد قاعدة كهذه. ربما أُزيلت في هذه الأثناء."

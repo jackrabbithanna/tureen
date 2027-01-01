@@ -80,7 +80,9 @@ from ..tools import policy
 from ..tools.types import Caller
 from . import context as contexts
 from . import owner as owners
+from . import presets
 from . import summary as summaries
+from . import trimming
 from .summary import KEEP
 from .loop import CONTEXT, HELD, KIND, AgentKind, kept_caller, other_writer, ready_writer, told
 
@@ -309,7 +311,9 @@ class CompactKind(RunKind):
 
     def look(self, record: dict, details: dict, runs: Any) -> Look:
         """What the compact of `record` would do (`Look`), from the session's `details` (`RunStore.context_details`) and
-        the logs in `runs`, the run store. Nothing is written and no host asked."""
+        the logs in `runs`, the run store. Nothing is written and no host asked. What a result says of a task of a project's plan is left out, as the plan's notes are:
+        the next run on that plan is given it anew. The line in place of a trimmed read of a plan is as the session's next run would be sent it (`agent.trimming.of_plans_elsewhere`)."""
+        details = summaries.without_task_words(details)
         found = summaries.latest(details)
         rows = [row for row in map(runs.get_run, details['runs'])
                 if row is not None and (row['kind'] in AGENT_KINDS or row['kind'] == CHAT)]
@@ -321,6 +325,8 @@ class CompactKind(RunKind):
             rows = [row for row in rows if row['id'] not in unasked]
             return self._look_chat(record, details, found, rows, runs) if rows else Look(details, found, None)
         found = summaries.standing(found, lambda: runs.plan_document_cleared(last['session_id']))
+        details = trimming.of_plans_elsewhere(details, lambda: runs.get_session(last['session_id'])['project_id']
+                                              if presets.told_of_plans(last['request'], rec.profile_of(last['request'])) else None)
         whole, limit, target = self._whole(details, found, rows, runs)
         now = None
         if record.get('rebuild'):

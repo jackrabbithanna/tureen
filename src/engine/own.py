@@ -71,8 +71,8 @@ COUNT = {'type': 'integer', 'minimum': 0}
 # A project a session is moved from or to, null for none (`sessions/moveEffects`): what of it the session's next runs may take.
 MOVED_PROJECT = {'oneOf': [{'type': 'null'}, {
     'type': 'object', 'properties': {'id': ID, 'name': {'type': 'string'}, 'collections': COUNT, 'notes': COUNT,
-                                       'rules': COUNT},
-    'required': ['id', 'name', 'collections', 'notes', 'rules'], 'additionalProperties': False}]}
+                                       'rules': COUNT, 'plans': COUNT},
+    'required': ['id', 'name', 'collections', 'notes', 'rules', 'plans'], 'additionalProperties': False}]}
 # How a project plan is sent to the runs of the session that works on it (`project_store.SENT`, written out as `CHANGE_REASONS` is, a test holding the two
 # together).
 PLAN_SENT = {'enum': ['automatic', 'whole', 'sections']}
@@ -208,7 +208,7 @@ DEFS: dict = {
     'sessions/moveEffects#params': {**_object({'projectId': NULL_ID}, {'contextId': ID, 'draftId': ID}),
                                     'minProperties': 2, 'maxProperties': 2},
     'sessions/moveEffects#result': _object({'kind': ID, 'from': MOVED_PROJECT, 'to': MOVED_PROJECT, 'searches': FLAG,
-                                              'remembers': FLAG, 'unfinished': FLAG}, {'plan': _ref('ProjectPlanName')}),
+                                              'remembers': FLAG, 'toldOfPlans': FLAG, 'planWasGiven': FLAG, 'unfinished': FLAG}, {'plan': _ref('ProjectPlanName')}),
     'sessions/attention#params': _object({}),
     'sessions/attention#result': _object({'sessions': {'type': 'array', 'items': _object(
         {'contextId': ID, 'title': TEXT, 'kind': {'enum': [*LISTED, *ACTIVITY_KINDS]}, 'origin': {'enum': ORIGINS},

@@ -8,7 +8,7 @@ has anything to give. A chat takes the approval rules alone, and its question sa
 tool, so no rule reaches them and they move with no question. What else a project comes to give is one more member of that read and one more sentence there; a member that
 is not given says nothing. For a tab with something written and not sent, the question goes by the tab's switches as they are, before
 the project's settings are taken, so its sentence on collections can be untrue where the project's agent then switches the search off,
-and that on notes where it switches memory off.
+that on notes where it switches memory off, and that on plans where it switches Project Plans off.
 
 **Three things are moved** (`Moved`): a session, by `sessions/update`; a draft no tab has open, by keeping it again
 (`drafts.move_draft`); and a tab with no session, whose project is its own until its first message (`ProjectButton.put`). Which
@@ -42,7 +42,7 @@ from .tool_switches import boxed
 
 # The kinds of session whose runs are given what a project has. A chat takes a project's collections only as the person chooses them, and
 # an agent is told of them only where it may search collections (`searches` of `sessions/moveEffects`). It is sent a project's notes only
-# where it has memory (`remembers`), which a recipe's run never has.
+# where it has memory (`remembers`), and told of its plans only with **Project Plans** on (`toldOfPlans`): a recipe's run has neither.
 TAKES = ('agent',)
 # The kinds whose runs call tools, and so go by the approval rules of the project they begin in (`Executor.rules_project`): a chat's
 # with Tureen's tools too. A recipe's session is an agent's. Of the others' runs (`decision_run`, `image_run`) none has the executor.
@@ -71,11 +71,23 @@ def sentences(effects: dict, keeps: bool = True) -> List[str]:
             said.append(_('Its next runs go by the approval rules of {project}.').format(project=visible_line(new['name'])))
         if old.get('rules'):
             said.append(_('Its next runs no longer go by the approval rules of {project}.').format(project=visible_line(old['name'])))
+    told, unfinished = effects['kind'] in TAKES and effects.get('toldOfPlans'), effects.get('unfinished')
+    if told:
+        if new.get('plans'):
+            said.append(_('Its next runs are told of the plans of {project}.').format(project=visible_line(new['name'])))
+        if old.get('plans'):
+            said.append(_('Its next runs are no longer told of the plans of {project}.').format(project=visible_line(old['name'])))
     if effects.get('plan'):
-        said.append(_('It works on the project plan {plan} now, and will work on none.').format(plan=visible_line(effects['plan']['name'])))
+        plan = visible_line(effects['plan']['name'])
+        if told and effects.get('planWasGiven'):  # what the next request leaves out (`agent.summary.project_notes`), and what nothing takes out
+            gone = _('From its next run on, the plan “{plan}” is no longer sent.') if unfinished else _('The plan “{plan}” is no longer sent.')
+            said.append(' '.join((gone.format(plan=plan), _(
+                'What was said and read of it stays in the conversation. Start a new session to leave that behind.'))))
+        else:
+            said.append(_('It works on the project plan {plan} now, and will work on none.').format(plan=plan))
     if not said:
         return []
-    if effects.get('unfinished'):
+    if unfinished:
         said.append(_('The run under way goes on with what it began with.'))
     return [*([_('This session keeps its folders, model, tools and instructions.')] if keeps and effects['kind'] in TAKES else []), *said]
 
@@ -274,6 +286,8 @@ class Moves:
             if moved.tab is not None and effects['kind'] in TAKES:  # an open tab's switches may differ from what is stored
                 searches = moved.tab.searches_collections()
                 effects = effects if searches is None else {**effects, 'searches': searches}
+                told = moved.tab.told_of_plans()
+                effects = effects if told is None else {**effects, 'toldOfPlans': told}
                 effects = {**effects, 'remembers': every and moved.tab.has_memory()}
             said = sentences(effects, keeps=not takes)
             if not said:

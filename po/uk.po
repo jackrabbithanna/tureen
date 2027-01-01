@@ -21436,6 +21436,30 @@ msgstr ""
 "Зараз він працює над планом проєкту {plan}, а далі не працюватиме над "
 "жодним."
 
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs are told of the plans of {project}."
+msgstr "Його наступним запускам повідомляють про плани проєкту {project}."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs are no longer told of the plans of {project}."
+msgstr "Його наступним запускам більше не повідомляють про плани проєкту {project}."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "The plan “{plan}” is no longer sent."
+msgstr "План «{plan}» більше не надсилається."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "From its next run on, the plan “{plan}” is no longer sent."
+msgstr "Починаючи з наступного запуску, план «{plan}» більше не надсилається."
+
+#: src/widgets/session_moves.py
+msgid "What was said and read of it stays in the conversation. Start a new session to leave that behind."
+msgstr "Сказане про нього і прочитане з нього залишається в розмові. Почніть новий сеанс, щоб залишити це позаду."
+
 #: src/engine/rules.py
 msgid "There is no such rule. It may have been removed meanwhile."
 msgstr "Такого правила немає. Можливо, його тим часом вилучено."

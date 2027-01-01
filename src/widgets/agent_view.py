@@ -2105,6 +2105,10 @@ class AgentTab(Gtk.Box):
             return False if 'steps' in document or project_words.SEARCH not in document.get('tools', (project_words.SEARCH,)) else None
         return None if self.tools_unread() else project_words.SEARCH in self._offered()
 
+    def told_of_plans(self):
+        """Whether the tab's next run is told of its project's plans, by the switch as it stands; None where the session's stored tools say it."""
+        return None if self.recipe is None and self.tools_unread() else self.plans_on()
+
     def has_memory(self):
         """Whether the tab leaves its next run the notes kept between sessions, its project's among them: never a recipe's; the
         setting for every agent may still have it none."""

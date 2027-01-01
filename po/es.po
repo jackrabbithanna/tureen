@@ -21310,6 +21310,30 @@ msgstr ""
 "Ahora trabaja en el plan de proyecto {plan}, y después no trabajará en "
 "ninguno."
 
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs are told of the plans of {project}."
+msgstr "A sus próximas ejecuciones se les informa de los planes de {project}."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs are no longer told of the plans of {project}."
+msgstr "A sus próximas ejecuciones ya no se les informa de los planes de {project}."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "The plan “{plan}” is no longer sent."
+msgstr "El plan «{plan}» ya no se envía."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "From its next run on, the plan “{plan}” is no longer sent."
+msgstr "A partir de su próxima ejecución, el plan «{plan}» ya no se envía."
+
+#: src/widgets/session_moves.py
+msgid "What was said and read of it stays in the conversation. Start a new session to leave that behind."
+msgstr "Lo que se dijo y se leyó de él permanece en la conversación. Inicie una sesión nueva para dejarlo atrás."
+
 #: src/engine/rules.py
 msgid "There is no such rule. It may have been removed meanwhile."
 msgstr "No existe esa regla. Puede que se haya eliminado entretanto."

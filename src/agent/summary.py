@@ -345,6 +345,27 @@ def project_notes(details, plan_id: str, project_id: str) -> List[dict]:
     return [event for events in found.values() for event in events]
 
 
+def without_task_words(details, task_id: Optional[str] = None, of: Optional[tuple] = None) -> dict:
+    """`details` without what Tureen said of a task in the result of a call that was not made since a task of a project's plan had changed (`engine.plan_work.agent_words`): that it was not
+    made and why, its first line, stays, and the task's words and section go, which are the plan's and go by its notes' rule. They stay in the run `task_id`'s own results, and in those of a run
+    that was given a note of the plan `of` (its id and its project's), the one the run `task_id` works on. So they go from the results of a run that had **Project Plans** off, which was given
+    no note, whatever a later run works on: one on the same plan is given the task by its own note. With neither, they go from every result."""
+    there: Dict[str, str] = {}  # the run of each such call
+    noted = {task_id}
+    for event in details['events']:
+        ours = event.get('ours')
+        if not isinstance(ours, dict):
+            continue
+        if event['type'] == ev.TOOL_CALL_RESULT and ev.PLAN_TASK in ours:
+            there[event['call_id']] = event['run_id']
+        elif of is not None and event.get('name') == ev.PROJECT_NOTE and (ours.get('planId'), ours.get('projectId')) == of:
+            noted.add(event['run_id'])
+    cut = {call_id for call_id, run_id in there.items() if run_id not in noted}
+    if not cut:
+        return details
+    return dict(details, messages=[dict(row, content=row['content'].split('\n', 1)[0]) if row['role'] == 'tool' and row['tool_call_id'] in cut else row for row in details['messages']])
+
+
 def note(text: str, truncated: bool = False, joined: bool = False, plan: Optional[dict] = None,
          plan_text: Optional[str] = None, skills: Optional[dict] = None, document: Optional[dict] = None,
          prefix: str = PREFIX, diagrams: Optional[dict] = None) -> dict:

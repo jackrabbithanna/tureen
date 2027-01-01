@@ -21310,6 +21310,30 @@ msgstr "Le sue prossime esecuzioni non seguono più le regole di approvazione di
 msgid "It works on the project plan {plan} now, and will work on none."
 msgstr "Ora lavora al piano di progetto {plan}, e poi non lavorerà a nessuno."
 
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs are told of the plans of {project}."
+msgstr "Le sue prossime esecuzioni vengono informate dei piani di {project}."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs are no longer told of the plans of {project}."
+msgstr "Le sue prossime esecuzioni non vengono più informate dei piani di {project}."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "The plan “{plan}” is no longer sent."
+msgstr "Il piano «{plan}» non viene più inviato."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "From its next run on, the plan “{plan}” is no longer sent."
+msgstr "Dalla sua prossima esecuzione il piano «{plan}» non viene più inviato."
+
+#: src/widgets/session_moves.py
+msgid "What was said and read of it stays in the conversation. Start a new session to leave that behind."
+msgstr "Ciò che se ne è detto e letto resta nella conversazione. Iniziate una nuova sessione per lasciarlo indietro."
+
 #: src/engine/rules.py
 msgid "There is no such rule. It may have been removed meanwhile."
 msgstr "Questa regola non esiste. Forse nel frattempo è stata rimossa."

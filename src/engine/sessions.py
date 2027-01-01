@@ -14,7 +14,7 @@ from typing import Any, Callable, Optional
 
 from .. import history, project_words, session_states
 from ..agent import notes as session_notes
-from ..agent.presets import requested, session_tools
+from ..agent.presets import PROJECT_PLANS, requested, session_tools
 from ..agent.request import RECIPE
 from ..export import export_json, export_markdown, session_snapshot
 from ..plan_work_store import next_of
@@ -170,12 +170,14 @@ class SessionCalls(own.Part):
     def move_effects(self, params: Any) -> dict:
         """`sessions/moveEffects` (WP-434), the window's alone: what a move of a session, or of a draft in none (`draftId`), to
         the project `projectId`, or out of its own with null, would be between: its `kind` (a draft's mode), the project it is
-        in (`from`) and the other (`to`), each null for none, with how many `collections`, `notes` (WP-438) and approval `rules` (WP-439) it has;
+        in (`from`) and the other (`to`), each null for none, with how many `collections`, `notes` (WP-438) and approval `rules` (WP-439) it has,
+        and how many `plans` that are not finished (WP-467);
         whether its next run is an agent's that may search collections, which alone is told of its project's (`searches`);
-        whether it is an agent's with memory on, which alone is sent its project's notes (`remembers`, never a recipe's); and
+        whether it is an agent's with memory on, which alone is sent its project's notes (`remembers`, never a recipe's);
+        whether it is an agent's with **Project Plans** on, which alone is told of its project's plans (`toldOfPlans`, never a recipe's); and
         whether a run of the session is not finished (`unfinished`), which keeps the project it began in. What a kind's runs take from their
         project is the reader's to know. `plan`, its `{id, number, name}`, is there where it works on a plan of the project it leaves, and will
-        work on none. Writes nothing; refused as the move would be: a session or a draft that is gone, a
+        work on none; and `planWasGiven` says whether a run of the session was given a note of that very plan, so that something of it is sent no more. Writes nothing; refused as the move would be: a session or a draft that is gone, a
         project there is none of or an archived one, and any project for a session that is in no project ever."""
         params = own.params('sessions/moveEffects', self._in(params))
         context_id, draft = params.get('contextId'), None
@@ -198,7 +200,8 @@ class SessionCalls(own.Part):
             project = self.project_store.get(project_id) if project_id is not None else None
             return None if project is None else {'id': project['id'], 'name': project['name'],
                                                  'collections': len(project['collections']), 'notes': project['notes'],
-                                                 'rules': project['rules']}
+                                                 'rules': project['rules'],
+                                                 'plans': self.project_plan_store.count_told(project['id'])}
         found: Any = session if session is not None else draft
         new = side(params['projectId'])
         if new is None and params['projectId'] is not None:
@@ -207,6 +210,8 @@ class SessionCalls(own.Part):
         return self._out({'kind': found['kind' if session is not None else 'mode'], 'from': side(found['project_id']),
                           'to': new, 'searches': self._next_searches(found, session is not None),
                           'remembers': self._next_remembers(found, session is not None),
+                          'toldOfPlans': self._next_told_of_plans(found, session is not None),
+                          'planWasGiven': plan is not None and session is not None and self.plan_work_store.was_given(session['id'], plan['id']),
                           'unfinished': session is not None and self.run_store.has_open_run(context_id),
                           **({'plan': plan} if plan is not None else {})})
 
@@ -226,6 +231,15 @@ class SessionCalls(own.Part):
             return False
         settings = found['settings'] if is_session else {'request': found['settings']}
         return session_notes.is_on(requested(settings), self.settings_store)
+
+    def _next_told_of_plans(self, found: dict, is_session: bool) -> bool:
+        """Whether the next run of a session, or of a draft in none, is one that is told of its project's plans (`agent.presets.told_of_plans`), by
+        its settings or by the default they leave, as `_next_searches`: an agent's with their switch on, and never a recipe's."""
+        if (found['kind' if is_session else 'mode'] != 'agent' or self.context is None
+                or is_session and self.run_store.newest_kind(found['id']) == RECIPE):
+            return False
+        settings = found['settings'] if is_session else {'request': found['settings']}
+        return PROJECT_PLANS in session_tools(settings, self.context.tools)
 
     def sessions_overview(self, params: Any = None) -> dict:
         """`sessions/overview`: what a sidebar shows, in one read: a section for the drafts, the pinned sessions and

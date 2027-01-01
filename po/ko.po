@@ -20914,6 +20914,30 @@ msgstr "다음 실행부터 {project}의 승인 규칙을 더 이상 따르지 �
 msgid "It works on the project plan {plan} now, and will work on none."
 msgstr "지금은 프로젝트 계획 {plan}(으)로 작업하지만, 앞으로는 어떤 계획으로도 작업하지 않습니다."
 
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs are told of the plans of {project}."
+msgstr "다음 실행부터 {project}의 계획을 알려 줍니다."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs are no longer told of the plans of {project}."
+msgstr "다음 실행부터 {project}의 계획을 더 이상 알려 주지 않습니다."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "The plan “{plan}” is no longer sent."
+msgstr "계획 “{plan}”은(는) 더 이상 전송되지 않습니다."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "From its next run on, the plan “{plan}” is no longer sent."
+msgstr "다음 실행부터 계획 “{plan}”은(는) 더 이상 전송되지 않습니다."
+
+#: src/widgets/session_moves.py
+msgid "What was said and read of it stays in the conversation. Start a new session to leave that behind."
+msgstr "이 계획에 대해 말한 것과 읽은 것은 대화에 남습니다. 그것을 남겨 두고 시작하려면 새 세션을 시작하세요."
+
 #: src/engine/rules.py
 msgid "There is no such rule. It may have been removed meanwhile."
 msgstr "그런 규칙이 없습니다. 그사이 삭제되었을 수 있습니다."

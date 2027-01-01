@@ -20910,6 +20910,30 @@ msgstr "次の実行からは {project} の承認ルールに従わなくなり�
 msgid "It works on the project plan {plan} now, and will work on none."
 msgstr "現在はプロジェクト計画 {plan} に取り組んでいますが、今後はどの計画にも取り組みません。"
 
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs are told of the plans of {project}."
+msgstr "次の実行からは {project} の計画が伝えられます。"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs are no longer told of the plans of {project}."
+msgstr "次の実行からは {project} の計画が伝えられなくなります。"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "The plan “{plan}” is no longer sent."
+msgstr "計画「{plan}」はもう送られません。"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "From its next run on, the plan “{plan}” is no longer sent."
+msgstr "次の実行から、計画「{plan}」は送られなくなります。"
+
+#: src/widgets/session_moves.py
+msgid "What was said and read of it stays in the conversation. Start a new session to leave that behind."
+msgstr "この計画について話されたことや読まれた内容は会話に残ります。残したくない場合は、新しいセッションを始めてください。"
+
 #: src/engine/rules.py
 msgid "There is no such rule. It may have been removed meanwhile."
 msgstr "そのルールはありません。その間に削除された可能性があります。"

@@ -402,6 +402,11 @@ class RunContext:
         item = next((item for item in self._run.last_asked if ev.asks_to_begin(item)), None)
         return None if item is None else (item, next((entry for entry in self._run.input.get('resume', []) if entry.get('interruptId') == item['id']), None))
 
+    def project_id(self) -> Optional[str]:
+        """The project the run began in, wherever its session is now; None for none, and for one deleted since."""
+        project = self._run.engine.project_store.of_run(self.task_id)
+        return None if project is None else project['id']
+
     def keeps_tasks(self) -> bool:
         """Whether the run holds or reviews a task of a project's plan, or has (`plan_work_store`)."""
         return bool(self._run.engine.plan_work_store.kept(self.task_id))

@@ -20,7 +20,7 @@ from src.widgets.works_on import ALL_OF_IT, NEW, NewPlanDialog
 from provider_fixture import provider_patch
 from test_agent_view import made
 from test_chat_view import answer, calls
-from test_session_projects import MARKUP, WAIT, ProjectWindowCase
+from test_session_projects import GOES_ON, KEEPS, MARKUP, NO_PLANS, PLANS, STAYS, WAIT, ProjectWindowCase
 from test_ui import pump_until
 
 STORE, CONTEXT = 'The store', 65536
@@ -99,6 +99,19 @@ class WorksOnCase(ProjectWindowCase):
                    and self.context.services.idle, timeout=WAIT)
         self.settled(tab)
         return self.told(tab)
+
+    def hold(self):
+        import threading
+        entered, release = threading.Event(), threading.Event()
+        done = answer('Done.')
+
+        def chat(**kwargs):
+            entered.set()
+            release.wait(WAIT)
+            return done(**kwargs)
+        chat.entered, chat.release = entered, release
+        self.addCleanup(release.set)
+        return chat
 
     def told(self, tab):
         return self.engine.run_instructions({'contextId': tab.strategy.chat_id}).get('plan')
@@ -222,19 +235,6 @@ class ChoiceTests(WorksOnCase):
         held.release.set()
         pump_until(lambda: self.engine.idle and tab.works_on.list.get_sensitive(), timeout=WAIT)
 
-    def hold(self):
-        import threading
-        entered, release = threading.Event(), threading.Event()
-        done = answer('Done.')
-
-        def chat(**kwargs):
-            entered.set()
-            release.wait(WAIT)
-            return done(**kwargs)
-        chat.entered, chat.release = entered, release
-        self.addCleanup(release.set)
-        return chat
-
     def test_plans_that_could_not_be_read_are_read_as_the_panel_comes_into_view_again(self):
         self.plan()
         self.shown, _first = self.opens()
@@ -352,6 +352,42 @@ class ElsewhereTests(WorksOnCase):
         self.engine.update_session({'contextId': tab.strategy.chat_id, 'projectId': other})
         self.still(tab, lambda: self.names(tab) == [_('None'), _('New Plan…')])
         self.assertIsNone(tab.works_on.stands())
+
+    def asked(self, tab, project):
+        """What the question before a move of the tab says, which is then not answered with one."""
+        self.shown.moves.move(self.shown.moves.of_tab(tab), project)
+        said = self.answer(self.shown, 'cancel')[1]
+        pump_until(lambda: not self.shown.moves.dialogs, timeout=WAIT)
+        return said
+
+    def test_the_question_before_a_move_says_what_is_sent_no_more_by_the_tab_s_switch(self):
+        other = self.put('Other')
+        mine, later, _theirs = self.plan(MARKUP), self.plan('Later'), self.plan('Theirs', other)
+        tab, names = self.tab(), [PLANS.format('Other'), NO_PLANS.format(MARKUP)]
+        works, gone = f'It works on the project plan {MARKUP} now, and will work on none.', f'The plan “{MARKUP}” is no longer sent. {STAYS}'
+        self.pick(tab, mine)
+        self.write(tab, 'Begin.')
+        self.assertEqual(self.asked(tab, other), [KEEPS, *names, works])  # nothing was sent yet
+        self.runs(tab, 'Begin.')
+        self.assertEqual(self.asked(tab, other), [KEEPS, *names, gone])
+        self.assertEqual(self.asked(tab, None), [KEEPS, names[1], gone])
+        self.show_panel(tab, 'plan')
+        self.pick(tab, later)  # no run was given this one
+        self.assertEqual(self.asked(tab, other), [KEEPS, *names, 'It works on the project plan Later now, and will work on none.'])
+        self.pick(tab, mine)
+        tab.plan_page.plans_switch.set_active(False)
+        self.assertEqual(self.asked(tab, other), [KEEPS, works])
+        tab.plan_page.plans_switch.set_active(True)
+        held = self.hold()
+        self.chat.side_effect = held
+        before = self.newest_run(tab)[0]
+        self.write(tab, 'Go on.')
+        self.click(tab.run_button)
+        pump_until(lambda: held.entered.is_set() and self.newest_run(tab)[0] > before and tab.sending is None, timeout=WAIT)
+        self.assertEqual(self.asked(tab, other), [KEEPS, *names, f'From its next run on, the plan “{MARKUP}” is no longer sent. {STAYS}', GOES_ON])
+        held.release.set()
+        pump_until(lambda: self.engine.idle and self.context.services.idle, timeout=WAIT)
+        self.assertEqual(self.session(tab)[0], mine)
 
     def test_with_the_switch_off_the_rows_stay_and_say_so(self):
         one = self.plan()
