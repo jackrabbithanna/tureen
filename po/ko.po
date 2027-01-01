@@ -11923,6 +11923,18 @@ msgid "Clients using the current token stop working until they are given the new
 msgstr "현재 토큰을 사용하는 클라이언트는 새 토큰을 받을 때까지 작동하지 않습니다."
 
 #: src/agent/loop.py
+msgid "The run’s first request was not sent: the model’s context has no room for what the agent has to be told of the project’s plan."
+msgstr "실행의 첫 요청을 보내지 않았습니다: 프로젝트 계획에 대해 에이전트에게 알려야 할 내용이 모델의 컨텍스트에 들어갈 자리가 없습니다."
+
+#: src/agent/loop.py
+msgid "Context: {0} tokens. Instructions: about {1}. Tools: about {2}. Earlier conversation: about {3}. Your message with what is attached: about {4}. Kept for the reply: {5}. Kept for a tool’s result: {6}. Needed for the project’s plan: at least {7}."
+msgstr "컨텍스트: {0}개 토큰. 지침: 약 {1}. 도구: 약 {2}. 이전 대화: 약 {3}. 첨부를 포함한 메시지: 약 {4}. 응답용으로 남긴 토큰: {5}. 도구 결과용으로 남긴 토큰: {6}. 프로젝트 계획에 필요한 토큰: 최소 {7}."
+
+#: src/agent/loop.py
+msgid "What would help: fewer tools, the agent Small Model, or a model with a larger context."
+msgstr "도움이 되는 것: 더 적은 도구, ‘작은 모델’ 에이전트, 또는 컨텍스트가 더 큰 모델."
+
+#: src/agent/loop.py
 #, python-brace-format
 msgid "The next request was not sent: with {0} tokens kept for the reply it would need about {1} tokens, and the model’s context holds {2}."
 msgstr "다음 요청을 보내지 않았습니다: 응답용으로 {0}개 토큰을 남기면 약 {1}개 토큰이 필요하지만 모델의 컨텍스트는 {2}개입니다."
@@ -17339,6 +17351,10 @@ msgstr "압축할 이전 작업이 너무 적었습니다."
 #: src/agent/summary.py
 msgid "The run went on without the compact."
 msgstr "압축 없이 실행을 계속했습니다."
+
+#: src/agent/summary.py
+msgid "Autocompact does nothing here: the system prompt, the tools, what the agent is told of the project’s plan and the room kept for a reply alone take {0}% of the model’s context."
+msgstr "자동 압축은 여기서 아무것도 하지 않습니다: 시스템 프롬프트, 도구, 에이전트에게 알리는 프로젝트 계획의 내용, 답변을 위해 남겨 둔 공간만으로 모델 컨텍스트의 {0}%를 차지합니다."
 
 #: src/agent/summary.py
 msgid "Autocompact does nothing here: the system prompt, the tools and the room kept for a reply alone take {0}% of the model’s context."

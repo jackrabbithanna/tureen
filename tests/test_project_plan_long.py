@@ -187,22 +187,17 @@ class LimitTests(LongCase):
         def keep(each):
             gave.append(list(each))
             return real(gave[-1])
-        emit = loop.AgentKind._emit_given
-
-        def emitted(context, value, held):
-            """With what a note of WP-467's gives: none says anything of a plan's text yet."""
-            emit(context, value and {**value, PLAN_GIVEN: {'plan': self.one, 'project': self.project, 'version': 1}}, held)
         self.fresh()
         context = self.go_on(END)['contextId']
         self.engine.update_session({'contextId': context, 'planId': self.one, 'planWork': {'for': 'task', 'task': 1}})
         self.finished(self.go_on(END, context_id=context, project_id=None))
         self.change(self.one, 1, status='done')
-        with patch.object(loop, 'PlanLooks', keep), patch.object(loop.AgentKind, '_emit_given', staticmethod(emitted)):
+        with patch.object(loop, 'PlanLooks', keep):
             self.finished(self.go_on(see(), END, context_id=context, project_id=None))
             own = gave[:]
             gave.clear()
             self.finished(self.go_on(see(), END, context_id=context, project_id=None))
-        self.assertEqual([[bool(facts.get(EARLIER)) for facts in each] for each in (own[0], gave[0])], [[False], [True, True, False]])
+        self.assertEqual([[bool(facts.get(EARLIER)) for facts in each] for each in (own[1], gave[1])], [[False], [True, False]])  # as the first request went out, built again with the note: its own note; and a later run's, the result of the run before, whose note it is not sent, and its own
 
     def test_with_neither_known_it_goes_by_what_was_seen_alone(self):
         self.unknown()

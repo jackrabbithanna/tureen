@@ -112,9 +112,16 @@ SKILLS_GIVEN = TUREEN + ':skillsGiven'
 # The name of the `CUSTOM` event by which an agent's run keeps, once, before its first request, the session's plan of
 # an earlier run it is given (`agent.plan.given`, step 12, WP-282): its `value` holds the plan as written (`plan`), the
 # run it was written in (`taskId`), how many steps are completed of how many (`done`, `count`) and the words every
-# request of the run sends after the person's message (`content`). Last in those words, or alone, that the task of a project's plan
-# its session is for is done (`engine.plan_work.given_done`, step 25, WP-465), which `PLAN_TASK` in the value says too. No view shows it.
+# request of the run sends after the person's message (`content`). In a log of before WP-467 those words may end with, or be, that the task
+# of a project's plan its session is for is done, which `PLAN_TASK` in the value says too. No view shows it.
 PLAN_GIVEN = TUREEN + ':planGiven'
+# The name of the `CUSTOM` event by which an agent's run keeps, once, before its first request, the note of the project's plan it
+# works on (`agent.project_note`, `agent.loop.AgentKind._give_note`, step 25, WP-467): its `value` holds the exact words every request of that run, and of
+# no other, sends after the person's message (`content`); the plan (`planId`, `projectId`, `number`, `version`) and what the run is for (`purpose`, `task`);
+# how the document was to be sent and was (`sent`, `sentAs`); whether the note is in `short`; its `rows`, the `sections` it has by their text, those it
+# names (`named`) and what it `left` out; its `tokens` and the figures of the `room` it was made for; and what it gave, as `tools.types.PLAN_GIVEN` says
+# it. Or, with Project Plans off, the one sentence that a task is done, which is no note of a plan (`doneAlone`, its number). No view shows it.
+PROJECT_NOTE = TUREEN + ':projectNote'
 # The name of the `CUSTOM` event by which an agent's run keeps the person's answer to its plan's question (`agent.plan_first`,
 # step 12, WP-285): its `value` names the answer that ended planning (`messageId`), what was answered (`choice`:
 # `approved` or `sentBack`) and the words every later request sends after that answer (`content`; none where the

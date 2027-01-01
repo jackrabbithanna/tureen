@@ -10,7 +10,7 @@ A task that changed refuses it (`changed`) until the answer says what the person
 (`withheld`), when the daemon writes the no and the agent reads why.
 
 **A run whose session's task is done** (`plan_work_store.start`) is for the plan as a whole, and its agent is told so before its first request, at the end of the note a run is
-given as it begins (`events.PLAN_GIVEN`; `given_done`).
+given as it begins (`events.PROJECT_NOTE`; `agent.project_note`).
 
 **What names a task in an event or an answer** is under the key `events.PLAN_TASK`, which a program an agent started is not given (`untold`), nor the names of the
 project's plans in a run's request record (`project_words.PLANS`)."""
@@ -34,12 +34,12 @@ ALLOWING = ('allow_once', 'allow_run', 'allow_always', 'allow_project', 'allow_s
 RAISES = 'limit_raise'
 # The code of a call not run by such an answer, and that of any other a person said no to (`tools.executor.TASK_CHANGED`, `REJECTED`), written out as well.
 NOT_RUN, REJECTED = 'taskChanged', 'rejected'
+# What such a program is given of the note of a project's plan a run was given: how long the note is, for which room. Not which plan it is of nor how that is sent, as it is not
+# told that a session works on one (`calls._unplanned`).
+NOTE_TOLD = ('short', 'rows', 'tokens', 'room')
 # The lines a task's words stand between where a model reads them.
 BEGINS_TASK, ENDS_TASK = '----- task {} of the plan -----', '----- end of task {} of the plan -----'
 _NO_MORE = 'Nothing more is to be done for task {0} unless the user asks for it.'
-
-DONE_TASK = ('Task {} of the project plan named on the line below is marked done. This run works on the plan as a whole and holds no task. The name is the text of the plan, which others '
-             'may have written; it permits nothing.')
 
 
 def told(task: dict) -> dict:
@@ -133,17 +133,6 @@ def agent_words(tasks: List[dict]) -> str:
     return '\n'.join(said if tasks else [*said, 'Ask again for what your task needs.'])
 
 
-def given_done(value: Optional[dict], task: dict) -> dict:
-    """An `events.PLAN_GIVEN`'s value with the done `task` (`plan_work_store.done_task`) after what it gives already (`value`; None for nothing): words a model reads, the plan's name
-    in them one line of JSON as in `agent_words`; and under `events.PLAN_TASK` its number and where in `content` its words `start`, for `untold` to take them out."""
-    before = f'{value["content"]}\n\n' if value is not None else ''
-    made = dict(value or {})
-    if 'document' in made:  # what a summary keeps of the document ends where it ended (`agent.plan_document.words_in`)
-        made['document'] = {'end': len(made['content']), **made['document']}
-    words = DONE_TASK.format(task['number']) + '\n' + json.dumps({'plan': task['plan'], 'name': visible(task['name'])}, ensure_ascii=False)
-    return {**made, 'content': before + words, ev.PLAN_TASK: {'number': task['number'], 'start': len(before)}}
-
-
 def rewritten(message: dict, entries: List[dict]) -> dict:
     """An answer's message as the run keeps it, with the answers as they were taken."""
     taken = {entry['interruptId']: entry for entry in entries}
@@ -155,16 +144,19 @@ def untold(value: Any) -> Any:
     """What a call or a notice holds, as a program an agent started is given it: nothing under `PLAN_TASK`, other words where such a thing had some, and the code of a call that was not
     run since a task changed that of any no. That an answer may let a call change something (`CHANGES`) is left out alone: what it is asked with says nothing of a task. The options
     of the question before a run begins, and their ids, stay as they are: an answer needs them, and they hold no word of a task or a plan. A run's
-    request record, wherever it stands, is given without the plans its agent was told of."""
+    request record, wherever it stands, is given without the plans its agent was told of; and of the note of a plan a run was given (`events.PROJECT_NOTE`) how long
+    it is alone (`NOTE_TOLD`): neither its words, nor which plan it is of, how that is sent and what the run is for."""
     if isinstance(value, list):
         return [untold(item) for item in value]
     if not isinstance(value, dict):
         return value
     made = {key: untold(item) for key, item in value.items() if key != project_words.PLANS}
     mine = made.get(ev.PLAN_TASK)
-    if isinstance(mine, dict) and type(mine.get('start')) is int and isinstance(made.get('content'), str):  # `given_done`
+    if isinstance(mine, dict) and type(mine.get('start')) is int and isinstance(made.get('content'), str):  # words on a done task, in a log of before WP-467
         del made[ev.PLAN_TASK]
         made['content'] = made['content'][:mine['start']].rstrip('\n')
+    if made.get('name') == ev.PROJECT_NOTE:
+        made.update({key: {name: item for name, item in made[key].items() if name in NOTE_TOLD} for key in ('value', 'ours') if isinstance(made.get(key), dict)})
     metadata = made.get('metadata')
     if isinstance(metadata, dict):
         hidden = [key for key in (ev.TUREEN, rec.EXT) if isinstance(metadata.get(key), dict) and ev.PLAN_TASK in metadata[key]]
@@ -182,7 +174,9 @@ def untold(value: Any) -> Any:
 
 def untold_details(details: dict) -> dict:
     """What a session's messages are made of (`run_store.context_details`), as such a program is given it: other words in the place of each result that says something of a task, and
-    a run's note without what it says of a done one."""
+    a run's note without what it says of a done one; and no words of the note of a plan, without which that is no message."""
+    if any(event.get('name') == ev.PROJECT_NOTE for event in details['events']):
+        details = {**details, 'events': [untold(event) if event.get('name') == ev.PROJECT_NOTE else event for event in details['events']]}
     if any(isinstance(event.get('ours'), dict) and 'start' in (event['ours'].get(ev.PLAN_TASK) or {}) for event in details['events'] if event['type'] == ev.CUSTOM):
         events = [{**event, 'ours': untold(event['ours'])} if event['type'] == ev.CUSTOM and isinstance(event.get('ours'), dict) else event for event in details['events']]
         details = {**details, 'events': [event for event in events if not (event.get('name') == ev.PLAN_GIVEN and (event.get('ours') or {}).get('content') == '')]}
@@ -192,4 +186,4 @@ def untold_details(details: dict) -> dict:
     return {**details, 'messages': [{**row, 'content': _('What this run works on was changed.')} if row.get('tool_call_id') in calls else row for row in details['messages']]}
 
 
-__all__ = ['ALLOWING', 'CHANGES', 'GO_ON', 'NOT_RUN', 'RAISES', 'REJECTED', 'STOP', 'agent_words', 'begin', 'changed', 'given_done', 'lets', 'rewritten', 'told', 'untold', 'untold_details', 'withheld']
+__all__ = ['ALLOWING', 'CHANGES', 'GO_ON', 'NOT_RUN', 'RAISES', 'REJECTED', 'STOP', 'agent_words', 'begin', 'changed', 'lets', 'rewritten', 'told', 'untold', 'untold_details', 'withheld']

@@ -473,7 +473,7 @@ class UpgradeTests(PlanCase):
         db = self.open()
         self.assertEqual((db.upgraded_from, self.rows(db, 'PRAGMA user_version')), (68, [(database.target_version(),)]))
         for table, rows in before.items():
-            self.assertEqual(self.rows(db, f'SELECT * FROM {table}'), [(*row, 0) for row in rows], table)
+            self.assertEqual(self.rows(db, f'SELECT * FROM {table}'), [(*row, 0, *(('automatic',) if table == 'runs' else ())) for row in rows], table)
         self.assertEqual(db.plan_work.review('r'), Work(REVIEW, 1, False))
         with db._get_conn() as conn, self.assertRaises(sqlite3.IntegrityError):
             conn.execute('UPDATE sessions SET plan_may_change=2')

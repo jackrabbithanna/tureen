@@ -12104,6 +12104,18 @@ msgid "Clients using the current token stop working until they are given the new
 msgstr "मौजूदा टोकन इस्तेमाल करने वाले क्लाइंट तब तक काम नहीं करेंगे जब तक उन्हें नया टोकन न दिया जाए।"
 
 #: src/agent/loop.py
+msgid "The run’s first request was not sent: the model’s context has no room for what the agent has to be told of the project’s plan."
+msgstr "रन का पहला अनुरोध नहीं भेजा गया: एजेंट को प्रोजेक्ट की योजना के बारे में जो बताना ज़रूरी है, उसके लिए मॉडल के संदर्भ में जगह नहीं है।"
+
+#: src/agent/loop.py
+msgid "Context: {0} tokens. Instructions: about {1}. Tools: about {2}. Earlier conversation: about {3}. Your message with what is attached: about {4}. Kept for the reply: {5}. Kept for a tool’s result: {6}. Needed for the project’s plan: at least {7}."
+msgstr "संदर्भ: {0} टोकन। निर्देश: लगभग {1}। टूल: लगभग {2}। पहले की बातचीत: लगभग {3}। संलग्नक सहित आपका संदेश: लगभग {4}। उत्तर के लिए रखे गए: {5}। टूल के परिणाम के लिए रखे गए: {6}। प्रोजेक्ट की योजना के लिए ज़रूरी: कम से कम {7}।"
+
+#: src/agent/loop.py
+msgid "What would help: fewer tools, the agent Small Model, or a model with a larger context."
+msgstr "इनसे मदद मिलेगी: कम टूल, “छोटा मॉडल” एजेंट, या बड़े संदर्भ वाला मॉडल।"
+
+#: src/agent/loop.py
 #, python-brace-format
 msgid "The next request was not sent: with {0} tokens kept for the reply it would need about {1} tokens, and the model’s context holds {2}."
 msgstr "अगला अनुरोध नहीं भेजा गया: उत्तर के लिए {0} टोकन रखने पर इसे लगभग {1} टोकन चाहिए, और मॉडल का संदर्भ {2} टोकन रखता है।"
@@ -17594,6 +17606,10 @@ msgstr "कॉम्पैक्ट करने के लिए पहले �
 #: src/agent/summary.py
 msgid "The run went on without the compact."
 msgstr "रन कॉम्पैक्ट किए बिना आगे बढ़ा।"
+
+#: src/agent/summary.py
+msgid "Autocompact does nothing here: the system prompt, the tools, what the agent is told of the project’s plan and the room kept for a reply alone take {0}% of the model’s context."
+msgstr "अपने-आप कॉम्पैक्ट यहाँ कुछ नहीं करता: सिस्टम प्रॉम्प्ट, टूल, एजेंट को प्रोजेक्ट की योजना के बारे में जो बताया जाता है और उत्तर के लिए रखी गई जगह ही मॉडल के संदर्भ का {0}% ले लेते हैं।"
 
 #: src/agent/summary.py
 msgid "Autocompact does nothing here: the system prompt, the tools and the room kept for a reply alone take {0}% of the model’s context."

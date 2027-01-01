@@ -505,6 +505,14 @@ Before release, recheck the linked terms, disclosures and supported requests. Sc
 - **Check:** none.
 - **Held by:** `tests/test_host_search.py`, `tests/test_sent_figures.py`; the user's pages [Agent runs](agents.md#web-search-by-the-host) and [Chats and responses](chats.md#web-search-by-the-host).
 
+**`plan-note`: what a run is told of the project's plan it works on.** `src/agent/project_note.py`: `ON_PLAN_WORDS`, `TASK_WORDS`, `REVIEW_WORDS`, `HOLDS`, `NOT_WHOLE`, `SHORT`, `DONE_TASK`, `DONE_TASK_ALONE`, `BEGINNING`, `TASKS_MOST`
+- **Holds:** the English words of the note a run that works on a project's plan begins with: what a run on the plan, one that does a task and one that reviews a task are to do, that the note takes the place of what was said before, and that it is short; the least it has of the task's section and the most tasks it lists.
+- **When stale:** a new model takes a second task, marks one done that it did not check, changes files in a review, reads the whole document though the note has its section, or asks for what the note says.
+- **Truth:** only a run shows it: a run for each of the three on a larger model and on a small one, read by a person.
+- **Check:** one short run for each of the three. Paid on a paid host.
+- **A decision:** the words and the figures.
+- **Held by:** `tests/test_project_note.py`, `tests/test_project_note_sent.py`; the user's page [Projects](projects.md#instructions-notes-and-collections).
+
 **`plan-words`: what a model is told of the plan.** `src/settings_registry.py`: `DEFAULT_PLANNING`, `DEFAULT_LATER_TASK`; `src/agent/plan_first.py`: `INSTRUCTIONS`, `DOCUMENT_INSTRUCTIONS`, `CHILD`; `src/agent/plan_document.py`: `DESCRIPTION`, `GIVEN`, `NOT_THIS`; `src/tools/policy.py`: `PLANNING_WORDS`, `PLANNING_DOCUMENT_WORDS`
 - **Holds:** the instructions of a run that plans first, what a call refused while it plans is answered, the words of `write_plan`, and those of the note that gives a later run the session's plan document. The two in `settings_registry.py` are the defaults of `agent.planning_instructions` and `agent.later_task_instructions`: a text a person set is sent in their place.
 - **When stale:** a new model writes a thin plan or no document, stops to ask where it should plan, clears a plan nobody asked it to clear, or adds nothing to the plan for work done since.
@@ -593,4 +601,4 @@ Each was recorded from the host and is read by the tests in place of it. Refresh
 - **An image model:** `openai-images` or `gemini-image-models` (paid to measure), `vercel-images`, then the user's page on images.
 - **An embedding model:** `openai-embedding-context`, `gemini-embeddings`, `preset-by-name` and `retrieval-presets`, `vector-dimensions`.
 - **A changed API version or tool version:** `openai-api`, `anthropic-api-version`, `anthropic-search-tool`, `gemini-api`, `gemini-search`, then `too-long-wordings`.
-- **Any model you plan with:** `plan-words`.
+- **Any model you plan with:** `plan-words`, `plan-note`.

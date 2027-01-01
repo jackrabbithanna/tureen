@@ -59,7 +59,7 @@ from bisect import bisect_left, bisect_right
 from collections import Counter
 from functools import cached_property
 from gettext import gettext as _
-from typing import Any, Callable, Dict, List, NamedTuple, NoReturn, Optional, Tuple
+from typing import Any, Callable, Dict, List, NamedTuple, NoReturn, Optional, Set, Tuple
 
 from ..hidden_text import quoted, visible, visible_line
 from ..plan_sections import Section, drawn
@@ -561,6 +561,12 @@ class Answer:
                 made.setdefault(names[found], []).append(task['number'])
         return made
 
+    @cached_property
+    def every(self) -> Set[int]:
+        """The places of the sections the person marked for every agent, those that are found in this version."""
+        found = [self.reading.sections.find(kept)[1] for kept in self.plan['marked']]
+        return {bisect_left(self.begins, section.start) for section in found if section is not None}
+
     def inside(self, index: int) -> int:
         """Where the sections in this one end, in the list."""
         return max(index + 1, bisect_left(self.begins, self.all[index].end))
@@ -737,7 +743,7 @@ class Answer:
         inside = self.inside(index)
         tasks = [number for each, numbers in self.tasks_in.items() if index <= each < (inside if hides else index + 1) for number in numbers]
         said = [f'~{self.all[index].tokens:,} tokens', *([_some(sorted(tasks))] if tasks else []),
-                *([f'{inside - index - 1:,} smaller in it'] if hides and inside - index > 1 else []), *self.news(index)]
+                *([f'{inside - index - 1:,} smaller in it'] if hides and inside - index > 1 else []), *(['for every agent'] if index in self.every else []), *self.news(index)]
         return f'{"  " * min(depth, 6)}- {self.label(index, most)}: {"; ".join(said)}'
 
     def headings(self, parent: Optional[int], room: int, at: int = 0, page: int = 1) -> str:

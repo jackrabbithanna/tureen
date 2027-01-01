@@ -11920,6 +11920,18 @@ msgid "Clients using the current token stop working until they are given the new
 msgstr "現在のトークンを使うクライアントは、新しいトークンを渡されるまで動作しなくなります。"
 
 #: src/agent/loop.py
+msgid "The run’s first request was not sent: the model’s context has no room for what the agent has to be told of the project’s plan."
+msgstr "この実行の最初のリクエストは送信されませんでした: プロジェクトの計画についてエージェントに伝える必要のある内容が、モデルのコンテキストに収まりません。"
+
+#: src/agent/loop.py
+msgid "Context: {0} tokens. Instructions: about {1}. Tools: about {2}. Earlier conversation: about {3}. Your message with what is attached: about {4}. Kept for the reply: {5}. Kept for a tool’s result: {6}. Needed for the project’s plan: at least {7}."
+msgstr "コンテキスト: {0} トークン。指示: 約 {1}。ツール: 約 {2}。これまでの会話: 約 {3}。添付を含むあなたのメッセージ: 約 {4}。返信用の確保分: {5}。ツールの結果用の確保分: {6}。プロジェクトの計画に必要な分: 少なくとも {7}。"
+
+#: src/agent/loop.py
+msgid "What would help: fewer tools, the agent Small Model, or a model with a larger context."
+msgstr "役に立つこと: ツールを減らす、エージェント「小さなモデル」を使う、またはコンテキストの大きいモデルを使う。"
+
+#: src/agent/loop.py
 #, python-brace-format
 msgid "The next request was not sent: with {0} tokens kept for the reply it would need about {1} tokens, and the model’s context holds {2}."
 msgstr "次のリクエストは送信されませんでした: 返信用に {0} トークンを確保すると約 {1} トークン必要ですが、モデルのコンテキストは {2} トークンです。"
@@ -17335,6 +17347,10 @@ msgstr "圧縮するには、これまでの作業が少なすぎました。"
 #: src/agent/summary.py
 msgid "The run went on without the compact."
 msgstr "圧縮せずに実行を続けました。"
+
+#: src/agent/summary.py
+msgid "Autocompact does nothing here: the system prompt, the tools, what the agent is told of the project’s plan and the room kept for a reply alone take {0}% of the model’s context."
+msgstr "自動圧縮はここでは何もしません: システムプロンプト、ツール、プロジェクトの計画についてエージェントに伝える内容、返信用に確保する分だけで、モデルのコンテキストの {0}% を占めます。"
 
 #: src/agent/summary.py
 msgid "Autocompact does nothing here: the system prompt, the tools and the room kept for a reply alone take {0}% of the model’s context."

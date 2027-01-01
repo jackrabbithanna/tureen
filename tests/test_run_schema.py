@@ -26,7 +26,7 @@ COLUMNS = {
              ('finished_at', 'REAL', 0, None, 0), ('project_id', 'TEXT', 0, None, 0), ('cost', 'REAL', 0, None, 0),
              ('cost_unknown', 'INTEGER', 0, None, 0), ('on_plan', 'INTEGER', 0, None, 0),
              ('plan_id', 'TEXT', 0, None, 0), ('plan_purpose', 'TEXT', 1, "'plan'", 0), ('plan_task', 'INTEGER', 0, None, 0),
-             ('plan_may_change', 'INTEGER', 1, '0', 0)],
+             ('plan_may_change', 'INTEGER', 1, '0', 0), ('plan_sent', 'TEXT', 1, "'automatic'", 0)],
     'run_events': [('session_id', 'TEXT', 1, None, 1), ('ordinal', 'INTEGER', 1, None, 2), ('sequence', 'INTEGER', 1, None, 3),
                    ('stretch_id', 'TEXT', 1, None, 0), ('type', 'TEXT', 1, None, 0), ('at', 'REAL', 1, None, 0),
                    ('event', 'TEXT', 1, None, 0), ('content', 'TEXT', 0, None, 0)],

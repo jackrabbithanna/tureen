@@ -12122,6 +12122,18 @@ msgid "Clients using the current token stop working until they are given the new
 msgstr "Geçerli belirteci kullanan istemciler, yenisi verilene kadar çalışmaz."
 
 #: src/agent/loop.py
+msgid "The run’s first request was not sent: the model’s context has no room for what the agent has to be told of the project’s plan."
+msgstr "Çalıştırmanın ilk isteği gönderilmedi: modelin bağlamında, ajana proje planı hakkında söylenmesi gerekenler için yer yok."
+
+#: src/agent/loop.py
+msgid "Context: {0} tokens. Instructions: about {1}. Tools: about {2}. Earlier conversation: about {3}. Your message with what is attached: about {4}. Kept for the reply: {5}. Kept for a tool’s result: {6}. Needed for the project’s plan: at least {7}."
+msgstr "Bağlam: {0} belirteç. Talimatlar: yaklaşık {1}. Araçlar: yaklaşık {2}. Önceki konuşma: yaklaşık {3}. Ekleriyle birlikte iletiniz: yaklaşık {4}. Yanıt için ayrılan: {5}. Bir aracın sonucu için ayrılan: {6}. Proje planı için gereken: en az {7}."
+
+#: src/agent/loop.py
+msgid "What would help: fewer tools, the agent Small Model, or a model with a larger context."
+msgstr "Yardımcı olabilecekler: daha az araç, “Küçük Model” ajanı veya bağlamı daha büyük bir model."
+
+#: src/agent/loop.py
 #, python-brace-format
 msgid "The next request was not sent: with {0} tokens kept for the reply it would need about {1} tokens, and the model’s context holds {2}."
 msgstr "Sonraki istek gönderilmedi: yanıt için {0} belirteç ayrıldığında yaklaşık {1} belirteç gerekir, modelin bağlamı ise {2} belirteç alır."
@@ -17618,6 +17630,10 @@ msgstr "Sıkıştırılamayacak kadar az önceki çalışma vardı."
 #: src/agent/summary.py
 msgid "The run went on without the compact."
 msgstr "Çalıştırma, sıkıştırma olmadan sürdü."
+
+#: src/agent/summary.py
+msgid "Autocompact does nothing here: the system prompt, the tools, what the agent is told of the project’s plan and the room kept for a reply alone take {0}% of the model’s context."
+msgstr "Otomatik sıkıştırma burada bir şey yapmaz: sistem istemi, araçlar, ajana proje planı hakkında söylenenler ve yanıt için ayrılan yer tek başına modelin bağlamının %{0} kadarını kaplıyor."
 
 #: src/agent/summary.py
 msgid "Autocompact does nothing here: the system prompt, the tools and the room kept for a reply alone take {0}% of the model’s context."

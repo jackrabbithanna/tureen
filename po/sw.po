@@ -12159,6 +12159,18 @@ msgid "Clients using the current token stop working until they are given the new
 msgstr "Wateja wanaotumia tokeni ya sasa wanaacha kufanya kazi hadi wapewe mpya."
 
 #: src/agent/loop.py
+msgid "The run’s first request was not sent: the model’s context has no room for what the agent has to be told of the project’s plan."
+msgstr "Ombi la kwanza la utekelezaji halikutumwa: muktadha wa modeli hauna nafasi ya yale ambayo wakala lazima aambiwe kuhusu mpango wa mradi."
+
+#: src/agent/loop.py
+msgid "Context: {0} tokens. Instructions: about {1}. Tools: about {2}. Earlier conversation: about {3}. Your message with what is attached: about {4}. Kept for the reply: {5}. Kept for a tool’s result: {6}. Needed for the project’s plan: at least {7}."
+msgstr "Muktadha: tokeni {0}. Maagizo: takriban {1}. Zana: takriban {2}. Mazungumzo ya awali: takriban {3}. Ujumbe wako pamoja na viambatisho: takriban {4}. Zilizotengwa kwa jibu: {5}. Zilizotengwa kwa matokeo ya zana: {6}. Zinazohitajika kwa mpango wa mradi: angalau {7}."
+
+#: src/agent/loop.py
+msgid "What would help: fewer tools, the agent Small Model, or a model with a larger context."
+msgstr "Kinachoweza kusaidia: zana chache zaidi, wakala “Muundo mdogo”, au modeli yenye muktadha mkubwa zaidi."
+
+#: src/agent/loop.py
 #, python-brace-format
 msgid "The next request was not sent: with {0} tokens kept for the reply it would need about {1} tokens, and the model’s context holds {2}."
 msgstr "Ombi linalofuata halikutumwa: likiwekea jibu tokeni {0} lingehitaji takriban tokeni {1}, na muktadha wa modeli unachukua {2}."
@@ -17657,6 +17669,10 @@ msgstr "Kazi ya awali ilikuwa ndogo mno kubanwa."
 #: src/agent/summary.py
 msgid "The run went on without the compact."
 msgstr "Uendeshaji uliendelea bila ubanaji."
+
+#: src/agent/summary.py
+msgid "Autocompact does nothing here: the system prompt, the tools, what the agent is told of the project’s plan and the room kept for a reply alone take {0}% of the model’s context."
+msgstr "Ubanaji wa kiotomatiki haufanyi chochote hapa: maagizo ya mfumo, zana, yale ambayo wakala anaambiwa kuhusu mpango wa mradi na nafasi iliyotengwa kwa jibu pekee huchukua {0}% ya muktadha wa modeli."
 
 #: src/agent/summary.py
 msgid "Autocompact does nothing here: the system prompt, the tools and the room kept for a reply alone take {0}% of the model’s context."

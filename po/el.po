@@ -12199,6 +12199,18 @@ msgid "Clients using the current token stop working until they are given the new
 msgstr "Οι πελάτες που χρησιμοποιούν το τρέχον διακριτικό σταματούν να λειτουργούν μέχρι να λάβουν το νέο."
 
 #: src/agent/loop.py
+msgid "The run’s first request was not sent: the model’s context has no room for what the agent has to be told of the project’s plan."
+msgstr "Το πρώτο αίτημα της εκτέλεσης δεν στάλθηκε: το πλαίσιο του μοντέλου δεν έχει χώρο για όσα πρέπει να ειπωθούν στον πράκτορα για το σχέδιο του έργου."
+
+#: src/agent/loop.py
+msgid "Context: {0} tokens. Instructions: about {1}. Tools: about {2}. Earlier conversation: about {3}. Your message with what is attached: about {4}. Kept for the reply: {5}. Kept for a tool’s result: {6}. Needed for the project’s plan: at least {7}."
+msgstr "Πλαίσιο: {0} διακριτικά. Οδηγίες: περίπου {1}. Εργαλεία: περίπου {2}. Προηγούμενη συνομιλία: περίπου {3}. Το μήνυμά σας με τα συνημμένα: περίπου {4}. Για την απάντηση: {5}. Για το αποτέλεσμα ενός εργαλείου: {6}. Για το σχέδιο του έργου χρειάζονται: τουλάχιστον {7}."
+
+#: src/agent/loop.py
+msgid "What would help: fewer tools, the agent Small Model, or a model with a larger context."
+msgstr "Τι θα βοηθούσε: λιγότερα εργαλεία, ο πράκτορας «Μικρό μοντέλο» ή ένα μοντέλο με μεγαλύτερο πλαίσιο."
+
+#: src/agent/loop.py
 #, python-brace-format
 msgid "The next request was not sent: with {0} tokens kept for the reply it would need about {1} tokens, and the model’s context holds {2}."
 msgstr "Το επόμενο αίτημα δεν στάλθηκε: με {0} διακριτικά για την απάντηση θα χρειαζόταν περίπου {1} διακριτικά, και το πλαίσιο του μοντέλου χωράει {2}."
@@ -17696,6 +17708,10 @@ msgstr "Η προηγούμενη εργασία ήταν πολύ λίγη γι
 #: src/agent/summary.py
 msgid "The run went on without the compact."
 msgstr "Η εκτέλεση συνεχίστηκε χωρίς τη συμπύκνωση."
+
+#: src/agent/summary.py
+msgid "Autocompact does nothing here: the system prompt, the tools, what the agent is told of the project’s plan and the room kept for a reply alone take {0}% of the model’s context."
+msgstr "Η αυτόματη συμπύκνωση δεν κάνει τίποτα εδώ: η προτροπή συστήματος, τα εργαλεία, όσα λέγονται στον πράκτορα για το σχέδιο του έργου και ο χώρος που κρατιέται για μια απάντηση καταλαμβάνουν από μόνα τους το {0}% του πλαισίου του μοντέλου."
 
 #: src/agent/summary.py
 msgid "Autocompact does nothing here: the system prompt, the tools and the room kept for a reply alone take {0}% of the model’s context."

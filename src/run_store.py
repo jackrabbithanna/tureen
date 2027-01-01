@@ -20,6 +20,7 @@ from typing import Any, Optional
 from . import called, project_models, run_costs
 from .attached_text import is_text_type, served_of
 from .citations import file_names
+from .context import HOST
 from .engine import events, records
 from .engine.records import OPEN, TERMINAL, supersedes
 from .history import QUICK
@@ -168,6 +169,8 @@ RUN_COLUMNS = ('id, session_id, ordinal, kind, state, status_message, generation
 END_KEYS = ('status', 'again', 'callsAsText', 'cutPlan', 'warned')
 ENDS = ', '.join(f"'{key}', json_extract(e.event, '$.metadata.\"{events.TUREEN}\".{key}')" for key in END_KEYS)
 # Of a table `runs`: a compact made between runs that completed, whose summary is read.
+# How many of the newest runs of agents are looked at for the context a host said a model was loaded with (`RunStore.learned_context`).
+LEARNED_RUNS = 200
 COMPACTED = f"(kind='{records.COMPACT}' AND state='{records.COMPLETED}')"
 EVENT_COLUMNS = 'e.ordinal, e.sequence, e.stretch_id, e.type, e.at, e.event, e.content'
 MESSAGE_COLUMNS = 'uid, run_id, position, role, name, content, tool_calls, tool_call_id'
@@ -871,8 +874,8 @@ class RunDatabase(Repository):
                                    (session_id,)).fetchone()[0]
             try:
                 works = kind != records.COMPACT
-                conn.execute(f"""INSERT INTO runs({RUN_COLUMNS}, project_id, plan_id{', plan_purpose, plan_task, plan_may_change' if works else ''})
-                    SELECT ?,?,?,?,'TASK_STATE_SUBMITTED',NULL,1,0,?,NULL,?,?,NULL, project_id, plan_id{', plan_purpose, plan_task, plan_may_change' if works else ''}
+                conn.execute(f"""INSERT INTO runs({RUN_COLUMNS}, project_id, plan_id{', plan_sent, plan_purpose, plan_task, plan_may_change' if works else ''})
+                    SELECT ?,?,?,?,'TASK_STATE_SUBMITTED',NULL,1,0,?,NULL,?,?,NULL, project_id, plan_id{', plan_sent, plan_purpose, plan_task, plan_may_change' if works else ''}
                     FROM sessions WHERE id=?""", (run_id, session_id, ordinal, kind, _dump(request), at, at, session_id))
             except sqlite3.IntegrityError:
                 # runs_one_open: a session has at most one run that is not finished.
@@ -1084,7 +1087,7 @@ class RunDatabase(Repository):
         `ours`: Tureen's metadata of a call's start, a result, a carried part or a closing event, and of a message's
         end what `END_KEYS` name, those it has; and each summary of an agent's earlier work (`CUSTOM` named
         `events.SUMMARY`), the old tool results a run trimmed (`events.TRIMMED`, WP-341), each plan a
-        run was given (`events.PLAN_GIVEN`), the skills Tureen loaded for one (`events.SKILLS_GIVEN`) and each answer to a plan's question
+        run was given (`events.PLAN_GIVEN`), the note of its project's plan (`events.PROJECT_NOTE`, WP-467), the skills Tureen loaded for one (`events.SKILLS_GIVEN`) and each answer to a plan's question
         (`events.PLAN_ANSWERED`), and each model a stretch was asked of where it is not the run's record's
         (`events.STRETCH_MODEL`, WP-289), its `value` as `ours` and its `name` as `name`. `given`: {message id: sequence} of the user's messages each
         stretch was given as it started (its `RUN_STARTED`), the first stretch to give one; a text attached to one has among
@@ -1139,9 +1142,9 @@ class RunDatabase(Repository):
                       AND (e.type IN ('TEXT_MESSAGE_START', 'TEXT_MESSAGE_END', 'REASONING_MESSAGE_START',
                                       'REASONING_MESSAGE_END', 'REASONING_ENCRYPTED_VALUE', 'TOOL_CALL_START', 'TOOL_CALL_RESULT',
                                       'RUN_FINISHED', 'RUN_ERROR')
-                           OR (e.type='CUSTOM' AND json_extract(e.event, '$.name') IN (?, ?, ?, ?, ?, ?, ?)))
+                           OR (e.type='CUSTOM' AND json_extract(e.event, '$.name') IN (?, ?, ?, ?, ?, ?, ?, ?)))
                     ORDER BY r.ordinal, e.sequence""", (ours, session_id, session_id, *after, events.SUMMARY,
-                                                       events.PLAN_GIVEN, events.SKILLS_GIVEN,
+                                                       events.PLAN_GIVEN, events.PROJECT_NOTE, events.SKILLS_GIVEN,
                                                        events.PLAN_ANSWERED, events.STRETCH_MODEL,
                                                        events.TRIMMED, events.COMPACT_UNDONE)).fetchall()
                 for row in conn.execute(f"""SELECT r.ordinal, e.sequence, json_extract(e.event, '$.input.messages') AS given
@@ -1233,6 +1236,22 @@ class RunDatabase(Repository):
             content = json.loads(row['content']) if isinstance(row['content'], str) else None
             found = {'taskId': row['run_id'], 'content': content}
         return {'newest': newest['id'] if newest is not None else None, 'found': found}
+
+    def learned_context(self, host_id: str, model: str) -> Optional[int]:
+        """The context the host last said this model was loaded with, by what the newest earlier run of an agent asked of it kept of a request (its
+        reply's end, `context`): for a host that says it only once a model is loaded. None for none among the newest `LEARNED_RUNS` runs of agents. A run
+        that was asked of more than one model is passed over, since a reply does not say which it is of."""
+        ours = f'$.metadata."{events.TUREEN}".context'
+        with self._get_conn() as conn:
+            row = conn.execute("""SELECT json_extract(e.event, ?1 || '.limit') FROM (
+                    SELECT session_id, ordinal, created_at, json_extract(request, '$.target.hostId') AS host, json_extract(request, '$.target.model') AS model FROM runs WHERE kind='agent' ORDER BY created_at DESC LIMIT ?2) r
+                JOIN run_events e ON e.session_id=r.session_id AND e.ordinal=r.ordinal
+                WHERE r.host=?3 AND r.model=?4 AND e.type='TEXT_MESSAGE_END'
+                    AND json_extract(e.event, '$.subagentRunId') IS NULL AND json_extract(e.event, ?1 || '.source')=?5
+                    AND NOT EXISTS (SELECT 1 FROM run_events m WHERE m.session_id=r.session_id AND m.ordinal=r.ordinal AND m.type='CUSTOM'
+                                    AND json_extract(m.event, '$.name')=?6)
+                ORDER BY r.created_at DESC, e.sequence DESC LIMIT 1""", (ours, LEARNED_RUNS, host_id, model, HOST, events.STRETCH_MODEL)).fetchone()
+        return row[0] if row is not None and type(row[0]) is int and row[0] > 0 else None
 
     def outside_resources(self, session_id, server_id) -> list:
         """What the results of an outside MCP server's tools in a session name of its resources (WP-366), the newest

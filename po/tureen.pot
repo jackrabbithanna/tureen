@@ -674,6 +674,26 @@ msgstr ""
 msgid "Do Not Read Them"
 msgstr ""
 
+#: src/agent/loop.py
+msgid ""
+"The run’s first request was not sent: the model’s context has no room for "
+"what the agent has to be told of the project’s plan."
+msgstr ""
+
+#: src/agent/loop.py
+msgid ""
+"Context: {0} tokens. Instructions: about {1}. Tools: about {2}. Earlier "
+"conversation: about {3}. Your message with what is attached: about {4}. "
+"Kept for the reply: {5}. Kept for a tool’s result: {6}. Needed for the "
+"project’s plan: at least {7}."
+msgstr ""
+
+#: src/agent/loop.py
+msgid ""
+"What would help: fewer tools, the agent Small Model, or a model with a "
+"larger context."
+msgstr ""
+
 #: src/agent/loop.py:465
 #, python-brace-format
 msgid ""
@@ -19066,6 +19086,13 @@ msgstr ""
 
 #: src/agent/summary.py
 msgid "The run went on without the compact."
+msgstr ""
+
+#: src/agent/summary.py
+msgid ""
+"Autocompact does nothing here: the system prompt, the tools, what the "
+"agent is told of the project’s plan and the room kept for a reply alone "
+"take {0}% of the model’s context."
 msgstr ""
 
 #: src/agent/summary.py

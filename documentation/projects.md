@@ -197,6 +197,15 @@ An agent's request begins with what it is told, in a fixed order. What comes fro
 3. **The names of the project's collections,** where **Search Collection** is on. They take at most 1 KiB: of more, the agent is told how many there are, and **List Models**, where it is on, lists them all, the project's first.
 4. **The names of the project's plans** that are not finished, where **Project Plans** is on: of each its number, its name, and whether you approved a version of its document. They take at most 1 KiB: of more, the agent is told how many there are, and can list them all. They are those of the moment the run began. A sub-agent is told them too, where it has **Read Project Plans**. With **Project Plans** off in the [Plan panel](planning.md#the-plan-panel), none are sent.
 
+**A session that works on a plan is given it as each run begins,** where **Project Plans** is on, right after your message and for that run alone. How much depends on what the run is for, and on the room in the model's context:
+
+- **On the plan as a whole:** the document where it is short, else how it begins and the list of its sections; the next tasks that are free; and what other sessions are at work on.
+- **To do one task, or to review one:** the task, its section, the sections that hold for every agent, and for a review the task's result.
+- **Where there is little room,** the agent is told the least it needs, and how to read the rest. Where a long conversation takes the room, it is compacted first with [Autocompact](agents.md#compact) on, and also with it off where there would be no room at all.
+- **Where there is no room even for that,** no request is sent: the run ends and says how many tokens the instructions, the tools, the conversation, your message and the reply take. Fewer tools, the agent **Small Model** or a model with a larger context helps.
+
+It is the plan as it was when the run began. The agent reads what changed later with **Read Project Plans**. A sub-agent is not given it.
+
 [**What Is Sent**](agents.md#what-is-sent), at the end of the **Instructions** panel, shows each of these parts with its words and its size, as the last request had them and as the next one would.
 
 **Keeping a note for the project.** In a session of a project, an agent can save a note for it with **Save Note** (`remember`), which asks you every time, and find all of them with **Find Notes** (`recall`). With no working folder, a new note is for the project unless the agent says otherwise. You read and change them under **Memory** in the side pane or in Preferences. A project takes 200 notes, and an archived one no new note from you. The rest is under [Memory](agents.md#memory).

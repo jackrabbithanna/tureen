@@ -11906,6 +11906,18 @@ msgid "Clients using the current token stop working until they are given the new
 msgstr "使用当前令牌的客户端将停止工作，直到获得新令牌。"
 
 #: src/agent/loop.py
+msgid "The run’s first request was not sent: the model’s context has no room for what the agent has to be told of the project’s plan."
+msgstr "此运行的第一个请求未发送：模型的上下文容纳不下必须告诉智能体的项目计划内容。"
+
+#: src/agent/loop.py
+msgid "Context: {0} tokens. Instructions: about {1}. Tools: about {2}. Earlier conversation: about {3}. Your message with what is attached: about {4}. Kept for the reply: {5}. Kept for a tool’s result: {6}. Needed for the project’s plan: at least {7}."
+msgstr "上下文：{0} 个令牌。指令：约 {1}。工具：约 {2}。之前的对话：约 {3}。您的消息及其附件：约 {4}。为回复保留：{5}。为工具结果保留：{6}。项目计划所需：至少 {7}。"
+
+#: src/agent/loop.py
+msgid "What would help: fewer tools, the agent Small Model, or a model with a larger context."
+msgstr "可以改善的办法：减少工具、使用“小模型”智能体，或使用上下文更大的模型。"
+
+#: src/agent/loop.py
 #, python-brace-format
 msgid "The next request was not sent: with {0} tokens kept for the reply it would need about {1} tokens, and the model’s context holds {2}."
 msgstr "下一个请求未发送：为回复保留 {0} 个令牌后，它约需 {1} 个令牌，而模型的上下文只能容纳 {2} 个。"
@@ -17316,6 +17328,10 @@ msgstr "之前的工作太少，未压缩。"
 #: src/agent/summary.py
 msgid "The run went on without the compact."
 msgstr "运行已在未压缩的情况下继续。"
+
+#: src/agent/summary.py
+msgid "Autocompact does nothing here: the system prompt, the tools, what the agent is told of the project’s plan and the room kept for a reply alone take {0}% of the model’s context."
+msgstr "自动压缩在此不起作用：仅系统提示、工具、告诉智能体的项目计划内容和为回复预留的空间就占用了模型上下文的 {0}%。"
 
 #: src/agent/summary.py
 msgid "Autocompact does nothing here: the system prompt, the tools and the room kept for a reply alone take {0}% of the model’s context."

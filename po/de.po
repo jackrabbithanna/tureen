@@ -12208,6 +12208,18 @@ msgid "Clients using the current token stop working until they are given the new
 msgstr "Clients, die das aktuelle Token verwenden, funktionieren nicht mehr, bis sie das neue erhalten."
 
 #: src/agent/loop.py
+msgid "The run’s first request was not sent: the model’s context has no room for what the agent has to be told of the project’s plan."
+msgstr "Die erste Anfrage des Laufs wurde nicht gesendet: Im Kontext des Modells ist kein Platz für das, was dem Agenten vom Projektplan gesagt werden muss."
+
+#: src/agent/loop.py
+msgid "Context: {0} tokens. Instructions: about {1}. Tools: about {2}. Earlier conversation: about {3}. Your message with what is attached: about {4}. Kept for the reply: {5}. Kept for a tool’s result: {6}. Needed for the project’s plan: at least {7}."
+msgstr "Kontext: {0} Tokens. Anweisungen: etwa {1}. Werkzeuge: etwa {2}. Bisheriges Gespräch: etwa {3}. Ihre Nachricht mit Anhängen: etwa {4}. Für die Antwort freigehalten: {5}. Für ein Werkzeugergebnis freigehalten: {6}. Für den Projektplan nötig: mindestens {7}."
+
+#: src/agent/loop.py
+msgid "What would help: fewer tools, the agent Small Model, or a model with a larger context."
+msgstr "Was helfen würde: weniger Werkzeuge, der Agent „Kleines Modell“ oder ein Modell mit größerem Kontext."
+
+#: src/agent/loop.py
 #, python-brace-format
 msgid "The next request was not sent: with {0} tokens kept for the reply it would need about {1} tokens, and the model’s context holds {2}."
 msgstr "Die nächste Anfrage wurde nicht gesendet: Mit {0} Tokens für die Antwort bräuchte sie etwa {1} Tokens, und der Kontext des Modells fasst {2}."
@@ -17710,6 +17722,10 @@ msgstr "Es gab zu wenig bisherige Arbeit zum Komprimieren."
 #: src/agent/summary.py
 msgid "The run went on without the compact."
 msgstr "Der Lauf ging ohne das Komprimieren weiter."
+
+#: src/agent/summary.py
+msgid "Autocompact does nothing here: the system prompt, the tools, what the agent is told of the project’s plan and the room kept for a reply alone take {0}% of the model’s context."
+msgstr "Das automatische Komprimieren bewirkt hier nichts: Der System-Prompt, die Werkzeuge, was dem Agenten vom Projektplan gesagt wird und der für eine Antwort freigehaltene Platz belegen allein {0} % des Kontexts des Modells."
 
 #: src/agent/summary.py
 msgid "Autocompact does nothing here: the system prompt, the tools and the room kept for a reply alone take {0}% of the model’s context."

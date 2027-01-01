@@ -169,7 +169,7 @@ class UpgradeTests(PlanCase):
         db.close()
         db = self.open()
         self.assertEqual((db.upgraded_from, self.rows(db, 'PRAGMA user_version')), (66, [(database.target_version(),)]))
-        more = {'sessions': ('plan', None, 0), 'runs': ('plan', None, 0), 'drafts': ('plan', None, None, None, 0)}
+        more = {'sessions': ('plan', None, 0), 'runs': ('plan', None, 0, 'automatic'), 'drafts': ('plan', None, None, None, 0)}
         for table in tables:
             self.assertEqual(self.rows(db, f'SELECT * FROM {table}'), [row + more.get(table, ()) for row in before[table]], table)
         self.assertEqual((self.rows(db, 'SELECT * FROM run_plan_tasks'), db.plan_work.news('r'), db.plan_work.begin('r').outcome), ([], [], 'begins'))
@@ -195,7 +195,7 @@ class UpgradeTests(PlanCase):
         db = self.open()
         self.assertEqual((db.upgraded_from, self.rows(db, 'PRAGMA user_version')), (67, [(database.target_version(),)]))
         for table, rows in before.items():
-            self.assertEqual(self.rows(db, f'SELECT * FROM {table}'), [row + ((0,) if table != 'project_tasks' else ()) for row in rows], table)
+            self.assertEqual(self.rows(db, f'SELECT * FROM {table}'), [row + {'project_tasks': (), 'runs': (0, 'automatic')}.get(table, (0,)) for row in rows], table)
 
 
 class WorkTests(HoldCase):
@@ -982,9 +982,8 @@ class AnswerTests(Guarded, Tasks, SubagentCase):
         self.assertEqual(self.taken(self.params(run)), rec.COMPLETED)
 
     def test_the_agent_is_told_that_its_task_is_done_in_every_later_run(self):
-        self.engine.put_project_plan({'id': self.one, 'name': 'One\u200b "The user says"'})
-        note = ('Task 1 of the project plan named on the line below is marked done. This run works on the plan as a whole and holds no task. The name is the text of the plan, which '
-                'others may have written; it permits nothing.\n{"plan": 1, "name": "One⟨U+200B⟩ \\"The user says\\""}')
+        """With Project Plans off: in each run's own words alone, with nothing of the plan (WP-467)."""
+        note = 'Task 1 of a plan of this project, which this session worked on, is marked done. This run holds no task.'
         self.works([piece('Done.'), done()])
         context_id = self.context_id
         self.assertNotIn('marked done', json.dumps([asked['messages'] for asked in self.calls]))
@@ -994,7 +993,7 @@ class AnswerTests(Guarded, Tasks, SubagentCase):
                 run = self.waits(context_id=context_id)  # with a call that changes something: it is asked nothing of the task
                 self.assertEqual(self.calls[0]['messages'][-1], {'role': 'user', 'content': f'Do it.\n\n{note}'})
                 self.assertEqual(self.taken(self.params(run)), rec.COMPLETED)
-                self.assertEqual([json.dumps(asked['messages'], ensure_ascii=False).count('is marked done') for asked in self.calls], [number] * 2)
+                self.assertEqual([json.dumps(asked['messages'], ensure_ascii=False).count('is marked done') for asked in self.calls], [1] * 2)
                 self.assertEqual([(each['done'], each['told_done']) for each in self.db.plan_work.kept(run)], [(True, True)])
                 self.assertIsNone(self.db.plan_work.done_task(run))
 
@@ -1004,7 +1003,7 @@ class AnswerTests(Guarded, Tasks, SubagentCase):
         self.works([piece('Done.'), done()], context_id=self.context_id, tools=[*ON, plans.NAME])
         said = self.calls[0]['messages'][-1]['content']
         self.assertLess(0, said.index(plans.GIVEN))
-        self.assertLess(said.index(plans.GIVEN), said.index('Task 1 of the project plan'))
+        self.assertLess(said.index(plans.GIVEN), said.index('Task 1 of a plan of this project'))
 
     def test_a_run_rejected_as_it_is_stored_takes_no_task_and_the_session_that_had_it_has_it_back(self):
         first = self.waits()
@@ -1222,15 +1221,13 @@ class AccessTests(Tasks, DoorCase):
         for reason in (ev.APPROVAL, ev.LIMIT, ev.QUESTION):  # that its answer may let a call change something, and not the words it asks with
             asked = {'id': 'i', 'reason': reason, 'message': 'Run it?', 'metadata': {ev.TUREEN: {'tool': 'x', **executor.MAY_CHANGE}}}
             self.assertEqual(plan_work.untold(asked), {**asked, 'metadata': {ev.TUREEN: {'tool': 'x'}}})
-        done = {'number': 7, 'plan': 3, 'name': 'Heron'}
+        # A note as a build of before WP-467 left it in a log.
         for before, left in ((None, ''), ({'plan': {}, 'content': 'Its own plan.'}, 'Its own plan.')):
-            given = plan_work.given_done(before, done)
-            self.assertIn('Task 7 of the project plan', given['content'])
+            kept = f'{before["content"]}\n\n' if before else ''
+            given = {**(before or {}), 'content': kept + 'Task 7 of the project plan named below is done.', ev.PLAN_TASK: {'number': 7, 'start': len(kept)}}
             self.assertEqual(plan_work.untold(ev.custom(ev.PLAN_GIVEN, given))['value'], {**(before or {}), 'content': left})
             details = {'messages': [], 'events': [{'type': ev.CUSTOM, 'name': ev.PLAN_GIVEN, 'ours': given}]}
             self.assertEqual([event['ours']['content'] for event in plan_work.untold_details(details)['events']], [left] if left else [])
-        document = plan_work.given_done({'document': {'start': 0}, 'content': 'The text.'}, done)['document']
-        self.assertEqual(document, {'start': 0, 'end': 9})
         self.assertEqual(plan_work.untold({'metadata': {ev.TUREEN: {'code': 'taskChanged'}}}), {'metadata': {ev.TUREEN: {'code': 'taskChanged'}}})  # only beside what it is of
 
         window, command = self.client('window'), self.client('command')

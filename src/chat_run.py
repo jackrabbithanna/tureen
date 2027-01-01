@@ -104,6 +104,8 @@ NOTE = 'tureen:note'
 # The origin `context_of` gives the note of the session's plan a run of an agent was given (`agent.plan.given`,
 # WP-282), followed by the run's id: no message row holds it, and `agent.summary` reads its sequence from its event.
 GIVEN = 'tureen:planGiven:'
+# The origin it gives the note of the project's plan a run works on (`events.PROJECT_NOTE`, WP-467), followed by the run's id.
+PROJECT_NOTE = 'tureen:projectNote:'
 # The origin it gives a note of skills Tureen loaded for a run (`events.SKILLS_GIVEN`, WP-300), followed by the run's id,
 # a colon and the event's sequence.
 SKILLS_GIVEN = 'tureen:skillsGiven:'
@@ -805,6 +807,10 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None, gave=
     last message from the user before the event, and after the plan's note where both follow one message; one whose words are empty
     is none.
 
+    The note of the project's plan the run works on (`events.PROJECT_NOTE`, step 25, WP-467) is such a note too, after the
+    session's plan and before the skills, in the requests of the run `run_id` alone: another run's is never sent. Its origin is
+    `PROJECT_NOTE` and the run's id.
+
     The person's answer to a plan's question (`events.PLAN_ANSWERED`, `agent.plan_first`, WP-285) follows the reply
     that ended planning, as what the model was told after it (`notes`) is, after any such words: approved, or sent
     back without words. Sent back with words, those are the person's message, and no note is written.
@@ -826,6 +832,7 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None, gave=
     calls, results, thinking, unspoken, last, moved = {}, {}, {}, {}, {}, set()
     parts, ends, summary, planned, approvals = {}, {}, None, {}, {}
     looks, planned_looks = {}, {}  # what a message says of a project's plans, by its id; and a run's note, by the run
+    noted: Optional[dict] = None  # the note of the project's plan this run was given
     trimmed: dict = {}  # each call whose result is sent in short: the words
     skilled = []  # the notes of skills Tureen loaded: (the run's id, the event's sequence, the words)
     asked, thought = {}, {}  # each run's model as its log last said it (WP-289), and each reply's where it said one
@@ -847,6 +854,10 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None, gave=
             if isinstance(event.get('ours'), dict) and isinstance(event['ours'].get('content'), str):
                 planned.setdefault(event['run_id'], event['ours']['content'])
                 planned_looks.setdefault(event['run_id'], event['ours'].get(PLAN_GIVEN))
+        elif kind == ev.CUSTOM and event.get('name') == ev.PROJECT_NOTE:
+            # Sent in the run it was made for and in no other.
+            if event['run_id'] == run_id and isinstance(event.get('ours'), dict) and isinstance(event['ours'].get('content'), str):
+                noted = noted or event['ours']
         elif kind == ev.CUSTOM and event.get('name') == ev.SKILLS_GIVEN:
             if isinstance(event.get('ours'), dict) and isinstance(event['ours'].get('content'), str) \
                     and event['ours']['content']:  # empty where Tureen loaded none and says so to the person alone
@@ -1022,6 +1033,15 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None, gave=
                 given = planned_looks[row['run_id']]
                 looks[id(note)] = (None, given if row['run_id'] == run_id else {**given, EARLIER: True})
             order.append(GIVEN + row['run_id'])
+        if role == 'user' and noted is not None and row['run_id'] == run_id:
+            # The note of the project's plan it works on, after that, once.
+            note = {'role': 'user', 'content': noted['content'], NOTE: True}
+            made[PROJECT_NOTE + row['run_id']] = note
+            origin[id(note)] = PROJECT_NOTE + row['run_id']
+            if noted.get(PLAN_GIVEN) is not None:
+                looks[id(note)] = (None, noted[PLAN_GIVEN])
+            order.append(PROJECT_NOTE + row['run_id'])
+            noted = None
         for sequence, words in loads.get(uid, ()):
             note = {'role': 'user', 'content': words, NOTE: True}
             made[f'{SKILLS_GIVEN}{row["run_id"]}:{sequence}'] = note

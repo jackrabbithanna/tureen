@@ -12208,6 +12208,18 @@ msgid "Clients using the current token stop working until they are given the new
 msgstr "Les clients qui utilisent le jeton actuel cessent de fonctionner jusqu’à ce qu’ils reçoivent le nouveau."
 
 #: src/agent/loop.py
+msgid "The run’s first request was not sent: the model’s context has no room for what the agent has to be told of the project’s plan."
+msgstr "La première requête de l’exécution n’a pas été envoyée : le contexte du modèle n’a pas de place pour ce qui doit être dit à l’agent du plan du projet."
+
+#: src/agent/loop.py
+msgid "Context: {0} tokens. Instructions: about {1}. Tools: about {2}. Earlier conversation: about {3}. Your message with what is attached: about {4}. Kept for the reply: {5}. Kept for a tool’s result: {6}. Needed for the project’s plan: at least {7}."
+msgstr "Contexte : {0} jetons. Instructions : environ {1}. Outils : environ {2}. Conversation antérieure : environ {3}. Votre message avec ses pièces jointes : environ {4}. Réservés à la réponse : {5}. Réservés au résultat d’un outil : {6}. Nécessaires au plan du projet : au moins {7}."
+
+#: src/agent/loop.py
+msgid "What would help: fewer tools, the agent Small Model, or a model with a larger context."
+msgstr "Ce qui aiderait : moins d’outils, l’agent « Petit modèle » ou un modèle au contexte plus grand."
+
+#: src/agent/loop.py
 #, python-brace-format
 msgid "The next request was not sent: with {0} tokens kept for the reply it would need about {1} tokens, and the model’s context holds {2}."
 msgstr "La requête suivante n’a pas été envoyée : avec {0} jetons réservés à la réponse, elle demanderait environ {1} jetons, et le contexte du modèle en contient {2}."
@@ -17708,6 +17720,10 @@ msgstr "Il y avait trop peu de travail précédent à compacter."
 #: src/agent/summary.py
 msgid "The run went on without the compact."
 msgstr "L’exécution a continué sans le compactage."
+
+#: src/agent/summary.py
+msgid "Autocompact does nothing here: the system prompt, the tools, what the agent is told of the project’s plan and the room kept for a reply alone take {0}% of the model’s context."
+msgstr "Le compactage automatique ne fait rien ici : l’invite système, les outils, ce qui est dit à l’agent du plan du projet et la place gardée pour une réponse occupent à eux seuls {0} % du contexte du modèle."
 
 #: src/agent/summary.py
 msgid "Autocompact does nothing here: the system prompt, the tools and the room kept for a reply alone take {0}% of the model’s context."

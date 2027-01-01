@@ -12194,6 +12194,18 @@ msgid "Clients using the current token stop working until they are given the new
 msgstr "Клієнти, які користуються поточним токеном, перестануть працювати, доки не отримають новий."
 
 #: src/agent/loop.py
+msgid "The run’s first request was not sent: the model’s context has no room for what the agent has to be told of the project’s plan."
+msgstr "Перший запит запуску не надіслано: у контексті моделі немає місця для того, що треба сказати агентові про план проєкту."
+
+#: src/agent/loop.py
+msgid "Context: {0} tokens. Instructions: about {1}. Tools: about {2}. Earlier conversation: about {3}. Your message with what is attached: about {4}. Kept for the reply: {5}. Kept for a tool’s result: {6}. Needed for the project’s plan: at least {7}."
+msgstr "Контекст: {0} токенів. Інструкції: близько {1}. Інструменти: близько {2}. Попередня розмова: близько {3}. Ваше повідомлення з вкладеннями: близько {4}. Залишено для відповіді: {5}. Залишено для результату інструмента: {6}. Потрібно для плану проєкту: щонайменше {7}."
+
+#: src/agent/loop.py
+msgid "What would help: fewer tools, the agent Small Model, or a model with a larger context."
+msgstr "Що допомогло б: менше інструментів, агент «Мала модель» або модель із більшим контекстом."
+
+#: src/agent/loop.py
 #, python-brace-format
 msgid "The next request was not sent: with {0} tokens kept for the reply it would need about {1} tokens, and the model’s context holds {2}."
 msgstr "Наступний запит не надіслано: з {0} токенами для відповіді він потребував би близько {1} токенів, а контекст моделі вміщує {2}."
@@ -17730,6 +17742,10 @@ msgstr "Попередньої роботи було замало для сти�
 #: src/agent/summary.py
 msgid "The run went on without the compact."
 msgstr "Запуск продовжився без стиснення."
+
+#: src/agent/summary.py
+msgid "Autocompact does nothing here: the system prompt, the tools, what the agent is told of the project’s plan and the room kept for a reply alone take {0}% of the model’s context."
+msgstr "Автоматичне стиснення тут нічого не робить: системна підказка, інструменти, те, що агентові кажуть про план проєкту, та місце, залишене для відповіді, самі займають {0}% контексту моделі."
 
 #: src/agent/summary.py
 msgid "Autocompact does nothing here: the system prompt, the tools and the room kept for a reply alone take {0}% of the model’s context."

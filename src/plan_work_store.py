@@ -33,9 +33,9 @@ import json
 import time
 from typing import Any, Iterable, Iterator, List, NamedTuple, Optional
 
-from .engine.events import TOOL_CALL_RESULT, TUREEN
+from .engine.events import CUSTOM, TOOL_CALL_RESULT, TUREEN
 from .engine.records import OPEN
-from .project_store import DO_TASK, ON_PLAN, REVIEW, ProjectError, Work, reviewed, work_of
+from .project_store import AUTOMATIC, DO_TASK, ON_PLAN, REVIEW, SECTIONS, WHOLE, ProjectError, Work, reviewed, work_of
 from .project_task_store import AGENT, DONE, IN_PROGRESS, TaskDone, TaskOut, TaskRefused, Who, change, follow, hold, hold_again, one
 from .store_common import Repository
 from .tools.types import PLAN_GIVEN
@@ -70,6 +70,8 @@ BEGAN_MIGRATION = 'ALTER TABLE run_plan_tasks ADD COLUMN began INTEGER NOT NULL 
 # Version 69: whether the person lets a review change files (May Change Files), which nothing there is was asked about. It says something of a review alone (`project_store.Work`).
 MAY_CHANGE_MIGRATION = '\n'.join(f'ALTER TABLE {table} ADD COLUMN plan_may_change INTEGER NOT NULL DEFAULT 0 CHECK(plan_may_change IN (0, 1));'
                                  for table in ('sessions', 'drafts', 'runs'))
+# Version 70: how the plan a run works on is sent to its agent (**Is Sent**), as its session had it when the run was stored; of the runs there are, as when nobody chose.
+SENT_MIGRATION = f"ALTER TABLE runs ADD COLUMN plan_sent TEXT NOT NULL DEFAULT '{AUTOMATIC}' CHECK(plan_sent IN ('{AUTOMATIC}', '{WHOLE}', '{SECTIONS}'));"
 # Of the run ?1: each task it holds, and the one it reviews, as it is now and as the run goes by it.
 _BOTH = f'''SELECT k.plan_id, k.number, k.revision AS was_revision, k.text AS was_text, k.section AS was_section, k.done AS was_done,
         k.told_revision, k.told_done,
@@ -80,10 +82,13 @@ _BOTH = f'''SELECT k.plan_id, k.number, k.revision AS was_revision, k.text AS wa
 # What a result of the tool that reads plans says it gave (`tools.project_plans`), in the log. The text is looked at before it is taken apart, so that
 # a run's many other results cost no more than their reading.
 _GIVEN = f'$.metadata."{TUREEN}".facts.{PLAN_GIVEN}'
-_IN_USE = f'''SELECT DISTINCT json_extract(e.event, '{_GIVEN}.version')
+# What the note of a plan says it gave, which its run was given as it began (`events.PROJECT_NOTE`).
+_NOTED = f'$.value.{PLAN_GIVEN}'
+_IN_USE = '\n    UNION '.join(f'''SELECT DISTINCT json_extract(e.event, '{given}.version')
     FROM runs r JOIN run_events e ON e.session_id=r.session_id AND e.ordinal=r.ordinal
-    WHERE r.state IN {OPEN} AND r.project_id=(SELECT project_id FROM project_plans WHERE id=?1) AND e.type='{TOOL_CALL_RESULT}'
-        AND instr(e.event, '"{PLAN_GIVEN}"') AND json_extract(e.event, '{_GIVEN}.plan')=?1 AND json_extract(e.event, '{_GIVEN}.version') IS NOT NULL'''
+    WHERE r.state IN {OPEN} AND r.project_id=(SELECT project_id FROM project_plans WHERE id=?1) AND e.type='{kind}'
+        AND instr(e.event, '"{PLAN_GIVEN}"') AND json_extract(e.event, '{given}.plan')=?1 AND json_extract(e.event, '{given}.version') IS NOT NULL'''
+                         for kind, given in ((TOOL_CALL_RESULT, _GIVEN), (CUSTOM, _NOTED)))
 # What becomes of a run as it begins: it begins, it asks first, or it ends, its task being done, taken out or of a finished plan.
 BEGINS, ASKS, ENDED_DONE, ENDED_OUT, ENDED_FINISHED = 'begins', 'asks', 'done', 'out', 'finished'
 
@@ -286,11 +291,12 @@ class PlanWorkDatabase(Repository):
             conn.commit()
 
     def of_run(self, run_id: str) -> Optional[dict]:
-        """The plan a run works on (`plan_id`) with its `project_id`, and what it is for (`purpose`, `task`, `may_change`); None for a run on none."""
+        """The plan a run works on (`plan_id`) with its `project_id`, and what it is for (`purpose`, `task`, `may_change`), and how it
+        is sent to its agent (`sent`), all by its own row as it was stored; None for a run on none."""
         with self._get_conn() as conn:
-            row = conn.execute('''SELECT r.plan_id, r.plan_purpose, r.plan_task, r.plan_may_change, p.project_id FROM runs r JOIN project_plans p ON p.id=r.plan_id
+            row = conn.execute('''SELECT r.plan_id, r.plan_purpose, r.plan_task, r.plan_may_change, r.plan_sent, p.project_id FROM runs r JOIN project_plans p ON p.id=r.plan_id
                 WHERE r.id=?''', (run_id,)).fetchone()
-        return None if row is None else {'plan_id': row['plan_id'], 'project_id': row['project_id'], **work_of(row)._asdict()}
+        return None if row is None else {'plan_id': row['plan_id'], 'project_id': row['project_id'], 'sent': row['plan_sent'], **work_of(row)._asdict()}
 
     def review(self, run_id: str) -> Optional[Work]:
         """What a run reviews, by its own row as it was stored, whatever its session says by now; None for a run that reviews no task."""
@@ -299,7 +305,7 @@ class PlanWorkDatabase(Repository):
         return None if row is None else reviewed(row)
 
     def in_use(self, plan_id: str) -> Iterator[int]:
-        """The versions of a plan's document that runs which are not finished have read of it, one that waits for the person among them: what whoever writes
+        """The versions of a plan's document that runs which are not finished have read of it or were given as they began, one that waits for the person among them: what whoever writes
         a version names as `keep` (`project_plan_store.write`). Read from those runs' logs as it is gone through, so in the write's own transaction, and
         only where the write would remove a version."""
         with self._get_conn() as conn:
@@ -313,5 +319,5 @@ class PlanWorkDatabase(Repository):
                 WHERE t.run_id=?''', (run_id,))]
 
 
-__all__ = ['ASKS', 'BEGAN_MIGRATION', 'BEGINS', 'Begun', 'ENDED_DONE', 'ENDED_FINISHED', 'ENDED_OUT', 'MAY_CHANGE_MIGRATION', 'MIGRATION', 'PlanWorkDatabase', 'TaskNews', 'agree', 'news', 'seen',
+__all__ = ['ASKS', 'BEGAN_MIGRATION', 'BEGINS', 'Begun', 'ENDED_DONE', 'ENDED_FINISHED', 'ENDED_OUT', 'MAY_CHANGE_MIGRATION', 'MIGRATION', 'PlanWorkDatabase', 'SENT_MIGRATION', 'TaskNews', 'agree', 'news', 'seen',
            'start', 'words_at']

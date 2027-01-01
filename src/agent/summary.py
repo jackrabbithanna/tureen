@@ -106,7 +106,7 @@ from typing import Any, Callable, Optional
 
 from .. import called
 from ..context import estimate_tokens
-from ..chat_run import (GIVEN, NOTE, SKILLS_GIVEN, asking, context_of, message_order, reply_cost, stream_model,
+from ..chat_run import (GIVEN, NOTE, PROJECT_NOTE, SKILLS_GIVEN, asking, context_of, message_order, reply_cost, stream_model,
                         summary_holds, usage_of)
 from ..engine import events as ev
 from ..providers import RequestCancelled, too_long
@@ -275,7 +275,7 @@ def sequences(details, owner=None) -> dict:
     that start (`given`); a reply's or a message sent to the working run, its start; a result, its event; of the
     agent `owner`'s events. A row with none follows the row before it in its run, the run's first its first event.
     The note of the session's plan a run was given (`chat_run.GIVEN` and the run's id), its event's, and so a note of
-    skills Tureen loaded (`chat_run.SKILLS_GIVEN`)."""
+    skills Tureen loaded (`chat_run.SKILLS_GIVEN`). The note of a project's plan has none here: no summary takes it in (`sent`)."""
     found: dict = dict(details.get('given') or {})
     for event in details['events']:
         if (event['type'] in (ev.TEXT_MESSAGE_START, ev.TOOL_CALL_RESULT) and event.get('message_id')
@@ -391,7 +391,7 @@ def least_worth(output: int, limit: Optional[int]) -> int:
 
 
 def fixed_alone(size: contexts.Fullness, fixed: int) -> bool:
-    """Whether what every request holds (`fixed`: the system prompt and the tools) and the reply's room alone reach the
+    """Whether what every request holds (`fixed`: the system prompt, the tools and the note of a project's plan) and the reply's room alone reach the
     share of the context at which a request of `size` is nearly full: no summary brings one below it."""
     return replace(size, used=fixed).near
 
@@ -422,11 +422,14 @@ def standing(found: Optional[Summary], cleared: Callable[[], bool]) -> Optional[
     return replace(found, value={key: value for key, value in found.value.items() if key != 'document'})
 
 
-def not_made(state: str, error: Optional[str] = None, auto: bool = False, percent: Optional[int] = None) -> dict:
+def not_made(state: str, error: Optional[str] = None, auto: bool = False, percent: Optional[int] = None, noted: bool = False) -> dict:
     """The event that says a compact asked for, or Autocompact's (`auto`), wrote no summary (`events.COMPACT`): too little
     to win (`COMPACT_NOTHING`); it could not be made (`COMPACT_FAILED`, `error` why); or none is made early
-    (`COMPACT_FIXED`), what every request holds taking `percent` of the context (`fixed_alone`)."""
-    words = (_('Autocompact does nothing here: the system prompt, the tools and the room kept for a reply alone take '
+    (`COMPACT_FIXED`), what every request holds taking `percent` of the context (`fixed_alone`), the note of the plan
+    the run works on among it where `noted`."""
+    words = (_('Autocompact does nothing here: the system prompt, the tools, what the agent is told of the project’s plan and the room kept '
+               'for a reply alone take {0}% of the model’s context.').format(percent) if state == ev.COMPACT_FIXED and noted else
+             _('Autocompact does nothing here: the system prompt, the tools and the room kept for a reply alone take '
                '{0}% of the model’s context.').format(percent) if state == ev.COMPACT_FIXED else
              _('There was too little earlier work to compact.') if state == ev.COMPACT_NOTHING else
              _('The run went on without the compact.') + (f'\n{error}' if error else ''))
@@ -435,7 +438,7 @@ def not_made(state: str, error: Optional[str] = None, auto: bool = False, percen
 
 def keep(limit: int, output: int, fixed: int, share: int = DEFAULT_SUMMARY_KEPT) -> int:
     """The tokens the part kept word for word may fill: `share` percent (`kept_share`) of the context `limit` less the
-    reply's cap (`output`) and the system prompt and the tools (`fixed`)."""
+    reply's cap (`output`) and what every request holds (`fixed`)."""
     return max(0, (limit - output - fixed) * share // 100)
 
 
@@ -443,7 +446,9 @@ def sent(details, task_id: Optional[str], notes=None, given=None, owner=None) ->
     """The messages a request of the agent `owner` in the run `task_id` (None, a run after them all) sends of `details`, as `Sent`, in order;
     `notes`, what the model was told after its replies (`chat_run.context_of`), among them; `given`, what the
     request's host is given of what the replies carried (`providers.carried_for`, one message for each), so that each
-    is measured as it is sent."""
+    is measured as it is sent. Not among them is the note of a project's plan the run was given (`chat_run.PROJECT_NOTE`, WP-467): it stays with
+    the run's first message whatever is summarised, no model that writes a summary reads it, and it is counted with what every request holds
+    (`agent.loop`)."""
     origins: list = []
     messages = context_of(details, task_id, origins, notes, owner=owner)[0]
     if given is not None:
@@ -454,7 +459,8 @@ def sent(details, task_id: Optional[str], notes=None, given=None, owner=None) ->
     def noted(uid):
         return uid[len(GIVEN):] if uid.startswith(GIVEN) else uid[len(SKILLS_GIVEN):].rpartition(':')[0]
     return [Sent(message, rows[uid]['run_id'], rows[uid]['role'], known[uid], uid) if uid in rows else
-            Sent(message, noted(uid), 'user', known[uid]) for message, uid in zip(messages, origins)]
+            Sent(message, noted(uid), 'user', known[uid]) for message, uid in zip(messages, origins)
+            if not uid.startswith(PROJECT_NOTE)]
 
 
 def _size(message: dict, scale: float, page_tokens: int = 0) -> int:
@@ -720,8 +726,8 @@ class Writer:
 
 @dataclass(frozen=True)
 class Whole:
-    """The request a summary shortens: its `size` (`agent.context.Fullness`); `fixed`, the tokens of its system prompt
-    and its tools; `output`, the tokens kept for its reply; `limit`, the context it is to fit; and what its messages were
+    """The request a summary shortens: its `size` (`agent.context.Fullness`); `fixed`, the tokens of its system prompt,
+    its tools and the note of a project's plan; `output`, the tokens kept for its reply; `limit`, the context it is to fit; and what its messages were
     built and measured with (`sent`, `cut`): `notes`, `given` and `pages`, a PDF page's tokens. `turns`: the cut falls
     between runs alone (a chat's). `trimmed`: the tokens trimming took out of the older part just before
     (`agent.trimming`), which count toward what makes it worth summarising: a request that still does not fit is

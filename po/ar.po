@@ -12234,6 +12234,18 @@ msgid "Clients using the current token stop working until they are given the new
 msgstr "يتوقف العملاء الذين يستخدمون الرمز المميز الحالي عن العمل حتى يُعطوا الرمز الجديد."
 
 #: src/agent/loop.py
+msgid "The run’s first request was not sent: the model’s context has no room for what the agent has to be told of the project’s plan."
+msgstr "لم يُرسل الطلب الأول لهذا التشغيل: لا يتسع سياق النموذج لما يجب إخبار الوكيل به عن خطة المشروع."
+
+#: src/agent/loop.py
+msgid "Context: {0} tokens. Instructions: about {1}. Tools: about {2}. Earlier conversation: about {3}. Your message with what is attached: about {4}. Kept for the reply: {5}. Kept for a tool’s result: {6}. Needed for the project’s plan: at least {7}."
+msgstr "السياق: {0} رمزًا. التعليمات: نحو {1}. الأدوات: نحو {2}. المحادثة السابقة: نحو {3}. رسالتك مع ما أُرفق بها: نحو {4}. المحجوز للرد: {5}. المحجوز لنتيجة أداة: {6}. اللازم لخطة المشروع: {7} على الأقل."
+
+#: src/agent/loop.py
+msgid "What would help: fewer tools, the agent Small Model, or a model with a larger context."
+msgstr "ما قد يساعد: أدوات أقل، أو الوكيل «نموذج صغير»، أو نموذج ذو سياق أكبر."
+
+#: src/agent/loop.py
 #, python-brace-format
 msgid "The next request was not sent: with {0} tokens kept for the reply it would need about {1} tokens, and the model’s context holds {2}."
 msgstr "لم يُرسل الطلب التالي: مع حجز {0} رمزًا للرد سيحتاج إلى نحو {1} رمزًا، وسياق النموذج يتسع لـ {2}."
@@ -17891,6 +17903,10 @@ msgstr "كان العمل السابق أقل من أن يستحق الضغط."
 #: src/agent/summary.py
 msgid "The run went on without the compact."
 msgstr "تابعت عملية التشغيل من دون الضغط."
+
+#: src/agent/summary.py
+msgid "Autocompact does nothing here: the system prompt, the tools, what the agent is told of the project’s plan and the room kept for a reply alone take {0}% of the model’s context."
+msgstr "الضغط التلقائي لا يفعل شيئًا هنا: موجّه النظام والأدوات وما يُخبَر به الوكيل عن خطة المشروع والمساحة المحجوزة للرد تشغل وحدها {0}% من سياق النموذج."
 
 #: src/agent/summary.py
 msgid "Autocompact does nothing here: the system prompt, the tools and the room kept for a reply alone take {0}% of the model’s context."
