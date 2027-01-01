@@ -197,7 +197,9 @@ class LimitTests(LongCase):
             own = gave[:]
             gave.clear()
             self.finished(self.go_on(see(), END, context_id=context, project_id=None))
-        self.assertEqual([[bool(facts.get(EARLIER)) for facts in each] for each in (own[1], gave[1])], [[False], [True, False]])  # as the first request went out, built again with the note: its own note; and a later run's, the result of the run before, whose note it is not sent, and its own
+        # As each run's first request went out, built again with its note: the notes of the runs before, which stand, and what the last of them read; then its own note.
+        self.assertEqual([[bool(facts.get(EARLIER)) for facts in each] for each in (own[1], gave[1])], [[True, False], [True, True, True, False]])
+        self.assertEqual([facts.get('tasks', [{}])[0].get('number') for facts in own[1]], [1, None])  # the task of the run before, whole; that it is done is no look at it
 
     def test_with_neither_known_it_goes_by_what_was_seen_alone(self):
         self.unknown()

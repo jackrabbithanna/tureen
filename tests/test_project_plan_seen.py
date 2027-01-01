@@ -685,11 +685,24 @@ class LeftTests(SummaryCase, SeenCase):
         self.fresh()
         context = self.go_on(tasks({'text': 'Other'}), END)['contextId']
         self.engine.update_session({'contextId': context, 'planId': self.one, 'planWork': {'for': 'task', 'task': 1}})
-        self.finished(self.go_on(END, context_id=context, project_id=None))
+        self.finished(self.go_on(END, context_id=context, project_id=None, tools=['kit_read']))  # told of no plan, so no note of this run has the words
         self.change(self.one, 1, status='done')
         said = self.last(tasks({'task': 1, 'text': 'Mine'}), context_id=context, project_id=None)
         self.assertIn('is marked done. This run works on the plan', json.dumps(self.calls[-1]['messages']))
         self.assertIn('you have not been given task 1 as it is now', said)
+
+    def test_the_words_of_a_done_task_in_the_note_of_an_earlier_run_are_a_look_while_they_are_as_they_were(self):
+        for reworded in (False, True):
+            with self.subTest(reworded=reworded):
+                self.fresh()
+                context = self.go_on(tasks({'text': 'Other'}), END)['contextId']
+                self.engine.update_session({'contextId': context, 'planId': self.one, 'planWork': {'for': 'task', 'task': 1}})
+                self.finished(self.go_on(END, context_id=context, project_id=None))
+                self.change(self.one, 1, status='done', **({'text': 'Not as it was'} if reworded else {}))
+                self.engine.update_session({'contextId': context, 'planWork': None})
+                said = self.last(tasks({'task': 1, 'text': 'Mine'}), context_id=context, project_id=None)
+                self.assertEqual(json.dumps(self.calls[-1]['messages']).count('Task 1, which this run does'), 1)  # the note of the run before
+                self.assertIn('you have not been given task 1 as it is now' if reworded else 'task 1 is reworded', said)
 
 
 class AskedTests(SeenCase):
