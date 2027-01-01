@@ -38,12 +38,12 @@ line (`run_words.plan_title`).
 run plans and past a limit, and a deny rule refuses it.
 
 **Given to a later run** (WP-334): the session's document, approved or not, follows the checklist in the run's
-`events.PLAN_GIVEN` (`noted`, `given`), or stands there alone, its text whole or by a handle (`agent.loop.AgentKind._give_plan`);
-one whose checklist is completed is named in one line (`finished`). The event's `document` is `{version, title, start}`,
-`start` where the document's words begin in `content`, and `finished` where they are that line; and `end` where they end, where
+`events.PLAN_GIVEN` (`noted`), or stands there alone: its text once, where that stands in the conversation no more, else a line that it does (WP-477, `agent.own_note`,
+`agent.loop.AgentKind._give_plan`); one whose checklist is completed is named in one line (`finished`). The event's `document` is `{version, title, start}`,
+`start` where the document's words begin in `content`, `sent` where they are not its whole text, and `finished` where they are that line; and `end` where they end, where
 the session's named diagrams follow them (`agent.draw_diagram.noted`). A sub-agent started with
-`plan_document` has it so after its task and its own first plan (`started`). A summary's record keeps
-`{version, title, content}` (`kept`), whose words follow its note."""
+`plan_document` has it so after its task and its own first plan, or one section of it (`plan_section`). A summary's record keeps
+`{version, title, content}` (`kept`), with `sent` as a note, whose words follow its own."""
 from typing import Any, Callable, Optional
 
 from ..engine import events as ev
@@ -89,19 +89,25 @@ MISSING = ('old_text was not found in the plan document. Copy it exactly from th
            'break included, with more of the lines around it, or give the whole document as content.')
 TWICE = ('old_text appears {0} times in the plan document (at lines {1}), and it must appear exactly once. Add more of the '
          'lines around the place to old_text, and the same lines to new_text.')
-# What a later run is told of the document (WP-334), before its text or the words that name its handle; which version the
+# What a later run is told of the document (WP-334), before its text, and `NAMED` where it is not given whole (`agent.own_note`); which version the
 # person approved, in its place there; the line for one whose checklist is completed; and what ends the note: what to do
 # by whether the task is part of the plan, adds to it, or changes it (WP-417), the default of a setting (WP-430).
-GIVEN = 'The session\'s plan document, version {0}, written in an earlier run{1}:'
+NAMED = 'The session\'s plan document, version {0}, written in an earlier run{1}'
+GIVEN = NAMED + ':'
 APPROVED = ', approved by the person'
 APPROVED_OTHER = ' (the person approved version {0}, not this one)'
-FINISHED = ('The session\'s plan document, version {0}, written in an earlier run{1}, is "{2}"; the steps of its checklist are '
-            'all completed. {3}')
+FINISHED = NAMED + ', is "{2}"; the steps of its checklist are all completed. {3}'
 NOT_THIS = DEFAULT_LATER_TASK
 # The same in the note of a summary, and to a sub-agent.
-SUMMARISED = 'The session\'s plan document, version {0}, as it stood before this summary{1}:'
+SUMMARISED_NAMED = 'The session\'s plan document, version {0}, as it stood before this summary{1}'
+SUMMARISED = SUMMARISED_NAMED + ':'
 STARTED = ('The session\'s plan document, version {0}, follows. It is the plan of the agent that started you: you cannot change '
            'it.')
+STARTED_NAMED = 'The session\'s plan document, version {0}, which is the plan of the agent that started you and which you cannot change'
+# The same where the spawn named one section of it (WP-477).
+SECTION = ('The section {1} of the session\'s plan document, version {0}, follows. The document is the plan of the agent that started you: you cannot '
+           'change it.')
+SECTION_NAMED = 'The section {1} of the session\'s plan document, version {0}, the plan of the agent that started you'
 
 
 def placeholder() -> str:
@@ -251,36 +257,26 @@ def approval_words(version: int, approval: Optional[dict]) -> str:
     return APPROVED if approved == version else APPROVED_OTHER.format(approved)
 
 
-def noted(value: Optional[dict], document: dict, words: str, finished: bool = False, whole: bool = False) -> dict:
+def noted(value: Optional[dict], document: dict, given: Any, last: str = '') -> dict:
     """An `events.PLAN_GIVEN`'s value with the document `document` (a row of the store) after what it gives already
-    (`value`, the checklist's; None for none): `words` at the end of its `content`. `whole`: they hold all of its text (`agent.own_plan`)."""
+    (`value`, the checklist's; None for none): what the note has of it (`given`, an `own_note.Given`), and `last` after that, at the end of its `content`. Beside the document's
+    version, title and place there, how it is given (`sent`), where it is not whole, and what a line rests on (`restsOn`); and among what the note gives, what that gives."""
     before = f'{value["content"]}\n\n' if value is not None else ''
     facts: dict = {'version': document['version'], 'title': title_of(document['text']), 'start': len(before)}
-    if finished:
-        facts['finished'] = True
-    gave = [*(value or {}).get(PLAN_GIVEN, ()), *([own_plan.whole(own_plan.SESSION, document['version'], document['text'])] if whole else [])]
-    return {**(value or {}), 'document': facts, **({PLAN_GIVEN: gave} if gave else {}), 'content': before + words}
+    if given.sent is not None:
+        facts['sent'] = given.sent
+    if given.rests:
+        facts['restsOn'] = list(given.rests)
+    gave = [*(value or {}).get(PLAN_GIVEN, ()), *([given.facts] if given.facts is not None else [])]
+    return {**(value or {}), 'document': facts, **({PLAN_GIVEN: gave} if gave else {}), 'content': before + given.words + (f'\n\n{last}' if last else '')}
 
 
-def given(value: Optional[dict], document: dict, text: str, approval: Optional[dict], finished: bool,
-          writes: bool, last: str = NOT_THIS) -> dict:
-    """The value of a later run's `events.PLAN_GIVEN` with the session's document after its checklist's (`value`): under
-    `GIVEN`, `text`, the document's or the words that name its handle; where its checklist is completed (`finished`), the
-    line `FINISHED` with those words; and `last`, the run's words of the setting `agent.later_task_instructions`
-    (WP-430), where it may call `write_plan` (`writes`)."""
-    version = document['version']
-    approved = approval_words(version, approval)
-    if finished:
-        words = FINISHED.format(version, approved, title_of(document['text']), text) + (f' {last}' if writes else '')
-    else:
-        words = f'{GIVEN.format(version, approved)}\n{text}' + (f'\n\n{last}' if writes else '')
-    return noted(value, document, words, finished, not finished and text == document['text'])
-
-
-def started(value: Optional[dict], document: dict, text: str) -> dict:
-    """The value of a sub-agent's `events.PLAN_GIVEN` with the document its parent handed it, after its own first plan's
-    (`value`; None for none): under `STARTED`, `text`, the document's or the words that name its handle."""
-    return noted(value, document, f'{STARTED.format(document["version"])}\n{text}', whole=text == document['text'])
+def finished(value: Optional[dict], document: dict, held: str, approval: Optional[dict], last: str) -> dict:
+    """The same for a document whose checklist is completed: one line with its title and `held`, the words that name its handle; and `last`."""
+    before = f'{value["content"]}\n\n' if value is not None else ''
+    version, title = document['version'], title_of(document['text'])
+    words = FINISHED.format(version, approval_words(version, approval), title, held) + (f' {last}' if last else '')
+    return {**(value or {}), 'document': {'version': version, 'title': title, 'start': len(before), 'finished': True}, 'content': before + words}
 
 
 def words_in(value: dict) -> Optional[dict]:
@@ -292,11 +288,10 @@ def words_in(value: dict) -> Optional[dict]:
     return {'version': facts['version'], 'title': facts['title'], 'content': value['content'][facts['start']:facts.get('end')]}
 
 
-def kept(document: dict, text: str, approval: Optional[dict]) -> dict:
-    """The document `document` as a summary's record keeps it (`agent.summary`): its words `SUMMARISED` and `text`, the
-    document's or those that name its handle."""
-    said = SUMMARISED.format(document['version'], approval_words(document['version'], approval))
-    return {'version': document['version'], 'title': title_of(document['text']), 'content': f'{said}\n{text}'}
+def kept(document: dict, words: str, sent: Optional[str] = None) -> dict:
+    """The document `document` as a summary's record keeps it (`agent.summary`), with its `words`, which begin with `SUMMARISED` or `SUMMARISED_NAMED`, and how they give it where that is not
+    whole (`sent`, as in a note's)."""
+    return {'version': document['version'], 'title': title_of(document['text']), 'content': words, **({'sent': sent} if sent is not None else {})}
 
 
 def newest(history, through: int) -> Optional[dict]:
@@ -313,6 +308,6 @@ def document_tools() -> list:
 
 
 __all__ = ['ANSWER', 'APPROVED', 'APPROVED_OTHER', 'CLEARED', 'DESCRIPTION', 'EMPTY', 'FINISHED', 'FORMS', 'GIVEN', 'INPUT',
-           'KEPT', 'MEND', 'MISSING', 'NAME', 'NONE_TO_CLEAR', 'NONE_YET', 'NOT_THIS', 'PARENTS', 'STARTED', 'SUMMARISED', 'TITLE_CHARS',
-           'TWICE', 'TYPE', 'WritePlan', 'answer_gave', 'approval_words', 'changed', 'document_tools', 'given', 'keep_answer', 'kept', 'newest',
-           'noted', 'placeholder', 'started', 'title_of', 'words_in']
+           'KEPT', 'MEND', 'MISSING', 'NAME', 'NAMED', 'NONE_TO_CLEAR', 'NONE_YET', 'NOT_THIS', 'PARENTS', 'SECTION', 'SECTION_NAMED', 'STARTED', 'STARTED_NAMED', 'SUMMARISED',
+           'SUMMARISED_NAMED', 'TITLE_CHARS', 'TWICE', 'TYPE', 'WritePlan', 'answer_gave', 'approval_words', 'changed', 'document_tools', 'finished', 'keep_answer', 'kept',
+           'newest', 'noted', 'placeholder', 'title_of', 'words_in']

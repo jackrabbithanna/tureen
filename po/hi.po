@@ -17281,6 +17281,21 @@ msgstr "इससे संस्करण {0} हट गया, जिसे �
 msgid "A new plan took the place of version {0}, which the agent had not read whole."
 msgstr "एक नई योजना ने संस्करण {0} की जगह ली, जिसे एजेंट ने पूरा नहीं पढ़ा था।"
 
+#. Translators: a line in an agent's run, as it begins or is compacted; the plan is the session's plan document.
+#: src/run_words.py
+msgid "The plan is too long to be given to this model whole. The agent was given a part of it."
+msgstr "योजना इतनी लंबी है कि इस मॉडल को पूरी नहीं दी जा सकती। एजेंट को उसका एक हिस्सा दिया गया।"
+
+#. Translators: a line in an agent's run, as it begins or is compacted; the plan is the session's plan document.
+#: src/run_words.py
+msgid "The plan did not fit this model’s context. The agent was given none of it."
+msgstr "योजना इस मॉडल के संदर्भ में नहीं समाई। एजेंट को उसका कुछ भी नहीं दिया गया।"
+
+#. Translators: a line in an agent's run, as it begins or is compacted; the steps are those of the agent's plan.
+#: src/run_words.py
+msgid "The steps of the plan did not fit this model’s context. The agent was given none of them."
+msgstr "योजना के चरण इस मॉडल के संदर्भ में नहीं समाए। एजेंट को उनमें से कोई नहीं दिया गया।"
+
 #. Translators: a line in an agent's run whose answer was kept as the plan document; {0} is the version's number,
 #. {1} the document's title.
 #: src/run_words.py

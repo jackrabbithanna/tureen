@@ -444,7 +444,7 @@ To compact is to replace the older part of a session, in what the model is sent,
 #### What is kept and what is lost
 
 - **Kept word for word:** the most recent work, and in a run at work its task. A tool call is never parted from its result: both are kept, or both are in the summary.
-- **Given again after the summary:** the [plan](planning.md#the-plan) as the agent last wrote it, and [the plan document](planning.md#the-plan-document), whole or, where it is too long for that, as a stored result the agent can read. So are the [skills](skills.md) the agent had loaded, as many as there is room for; the others are named, and the agent can load them again.
+- **Given again after the summary:** the [plan](planning.md#the-plan) as the agent last wrote it, and [the plan document](planning.md#the-plan-document) where its text was in what was summarised: whole or, where it is too long for that, its beginning and a list of its sections, which the agent can read. So are the [skills](skills.md) the agent had loaded, as many as there is room for; the others are named, and the agent can load them again.
 - **Lost to the model** is whatever the summary leaves out of the rest. By default, the model that writes is told to copy names, numbers and paths exactly, but it may drop one. What it is told of an agent's session is the setting `agent.summary_instructions`, which you can change (see [Four more instructions](#four-more-instructions)). Say under **What to keep (optional)** what must not be.
 
 #### What a compact costs
@@ -566,7 +566,7 @@ A *sub-agent* is another agent of the same run, which the orchestrator starts it
 | **Close a Sub-agent** | `close_agent` | Stops a sub-agent and ends it for good: nothing more is sent to it |
 | **List Sub-agents** | `list_agents` | Lists the run's sub-agents with each one's state and turns |
 
-- **What it begins with.** A sub-agent sees nothing of the run but its task. Its tools are the orchestrator's that are switched on, or fewer that the call names. It works in the same folders, under the same approval settings, rules, folder trust levels and sandbox. The orchestrator may give it its first steps with its task (`plan`), and the session's plan document to read (`plan_document`), which it cannot change (see [Sub-agents' plans](planning.md#sub-agents-plans)).
+- **What it begins with.** A sub-agent sees nothing of the run but its task. Its tools are the orchestrator's that are switched on, or fewer that the call names. It works in the same folders, under the same approval settings, rules, folder trust levels and sandbox. The orchestrator may give it its first steps with its task (`plan`), and the session's plan document to read (`plan_document`), or one section of it (`plan_section`), which it cannot change (see [Sub-agents' plans](planning.md#sub-agents-plans)).
 - **The orchestrator chooses its model,** as it starts it. The call may name a role, whose bound model the sub-agent then has, or a model, by its host and its name, among those the run may use (see [A model the agent names](#a-model-the-agent-names)). Where it names neither, the sub-agent has the orchestrator's own model.
 - **It chooses how much the sub-agent thinks** too (`thinking`): `default`, `off`, `on`, `low`, `medium`, `high` or `max`, as under [Thinking](#thinking).
   - A level the sub-agent's model does not take is refused, in words that tell the orchestrator which it takes. Nothing is asked of you and nothing is started. Where Tureen cannot learn what the model takes, any level but `default` is refused.

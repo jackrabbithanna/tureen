@@ -11,11 +11,10 @@ import json
 from dataclasses import replace
 import re
 import unittest
-from types import SimpleNamespace
 from unittest.mock import patch
 
 import test_engine
-from src.agent import loop, plan_first, presets
+from src.agent import loop, own_note, own_plan, plan_first, presets
 from src.agent.loop import HELD
 from src.agent import plan as plans
 from src.agent import plan_document as documents
@@ -171,9 +170,8 @@ class PlanningTests(PlanFirstCase):
         self.assertEqual(self.kit['kit_write'].calls, [{'key': 'k', 'lines': ['y']}])
         given, = given_of(self, second['id'])
         self.assertEqual(given['content'], '\n\n'.join((
-            plans.note_words(given['plan']),
-            f'The session\'s plan document, version 1, written in an earlier run, approved by the person:\n{ANSWER}',
-            documents.NOT_THIS)))
+            plans.note_words(given['plan']), 'The plan document, version 1, approved by the person, stands above as you wrote it.', documents.NOT_THIS)))
+        self.assertEqual([times(request['messages'], ANSWER) for request in sent], [1, 1])
         for request in sent:
             self.assertNotIn(plan_first.DOCUMENT_INSTRUCTIONS, self.system(request))
         # Plan Again: the mark is gone, and the next run plans first.
@@ -368,12 +366,15 @@ LONG = 'Read the notes, then write the answer, and change nothing else. ' * 60
 
 
 class LongTextTests(PlanFirstCase):
-    def test_an_approved_text_too_long_for_one_result_is_given_by_its_handle_and_read_with_read_result(self):
+    def test_an_approved_text_too_long_for_one_result_is_given_by_its_beginning_and_read_with_read_result(self):
         self.db.settings.set(MAX_RESULT, 256)
         task = self.run_agent([piece('Planning.', calls=[planning(*FIRST)]), done()], [piece(LONG), done()])
         self.script.append(answering(piece('Stopping.'), done()))
         self.respond(task['id'], plan_first.APPROVE)
         self.assertEqual(self.db.runs.get_session(task['contextId'])['plan_approval']['text'], LONG)
+        # Restored by the person it is another version, which stands nowhere.
+        self.engine.clear_plan_document({'contextId': task['contextId']})
+        self.assertEqual(self.engine.restore_plan_document({'contextId': task['contextId'], 'version': 1}), {'version': 3})
         tools = ['kit_read', 'kit_write', READ_RESULT, plans.NAME]
         given_text = self._later_reading(task['contextId'], tools)
         self.assertIn(LONG[:40], given_text)
@@ -383,12 +384,12 @@ class LongTextTests(PlanFirstCase):
         holder = {}
 
         def reading(_kwargs):
-            head = documents.GIVEN.format(1, documents.APPROVED)
+            head = documents.NAMED.format(3, documents.APPROVED_OTHER.format(1))
             note = next(message['content'] for message in _kwargs['messages'] if head in message['content'])
-            self.assertIn('It is too long to give here, and is kept as text#', note)
+            self.assertIn(' tokens long, so you are given its beginning', note)
             self.assertNotIn(LONG, note)
-            handle = re.search(r'kept as (text#\d+)\.', note).group(1)
-            self.assertIn(f'{READ_RESULT} {{"result": {{"ref": "{handle}"}}}}', note)
+            handle = re.search(r'"ref": "(text#\d+)"', note).group(1)
+            self.assertIn(f'{READ_RESULT} {{"result": {{"ref": "{handle}"}}', note)
             holder['handle'] = handle
             return iter([piece(calls=[{'function': {'name': READ_RESULT, 'arguments': {'result': {'ref': handle}}}}]),
                          done()])
@@ -396,7 +397,8 @@ class LongTextTests(PlanFirstCase):
         task = self.run_agent(prompt='Again.', tools=tools, context_id=context_id)
         self.assertEqual(task['status']['state'], rec.COMPLETED)
         given, = given_of(self, task['id'])
-        self.assertTrue(given['content'].endswith(f'{documents.APPROVED}:\n{given[HELD]["words"]}\n\n{documents.NOT_THIS}'))
+        self.assertEqual((given['document']['sent'], given[HELD]['handle']), (own_note.PART, holder['handle']))
+        self.assertTrue(given['content'].endswith(f'\n\n{documents.NOT_THIS}'))
         starts = {event['toolCallId']: event['toolCallName'] for event in self.stored_of(task['id'],
                                                                                          ev.TOOL_CALL_START)}
         read, = [event['content'] for event in self.stored_of(task['id'], ev.TOOL_CALL_RESULT)
@@ -715,9 +717,9 @@ class SmallerOrchestratorTests(SummaryCase):
 
 
 class HeldTextTests(unittest.TestCase):
-    """The approved text a note or a summary gives, held to what the model reads of one result (WP-285)."""
+    """The handle a note or a summary names for the text of the plan, where it does not give that (WP-285)."""
 
-    def parts(self, context_tokens):
+    def test_one_handle_for_the_same_text(self):
         stored = []
         events = []
 
@@ -731,33 +733,15 @@ class HeldTextTests(unittest.TestCase):
                 stored.append(data)
                 return {'name': f'text#{len(stored)}'}
 
-        class Tools:
-            def names(self):
-                return [READ_RESULT]
-
-            def is_off(self, _name):
-                return False
-        stretch = SimpleNamespace(caller=SimpleNamespace(context=context_tokens), tools=Tools())
-        return Context(), stretch, stored, events
-
-    def test_whole_where_it_fits_else_one_handle_for_the_same_text(self):
-        context, stretch, stored, events = self.parts(200_000)
-        self.assertEqual(loop.AgentKind._held_text(context, stretch, ANSWER), (ANSWER, None))
-        context, stretch, stored, events = self.parts(2_048)
         long = 'x' * 100_000
-        words, held = loop.AgentKind._held_text(context, stretch, long)
+        held = own_plan.held(Context(), own_plan.SESSION, 1, long, True)
         self.assertEqual(len(stored), 1)
-        self.assertTrue(words.startswith('It is too long to give here, and is kept as text#1. '))
-        self.assertIn(f'{READ_RESULT} {{"result": {{"ref": "text#1"}}}}', words)
-        self.assertEqual(held['words'], words)
-        # A later note of the run, a summary's, names the same handle and stores nothing more.
-        events.append({'type': ev.CUSTOM, 'name': ev.SUMMARY, 'value': {HELD: held}})
-        self.assertEqual(loop.AgentKind._held_text(context, stretch, long), (words, held))
+        self.assertTrue(held['words'].startswith(f'It is kept as text#1. {READ_RESULT} {{"result": {{"ref": "text#1"}}}}'))
+        # A later note of the run, a summary's, names the same handle and stores nothing more, and so where the steps were kept beside it.
+        for value in ({HELD: held}, {HELD: {**held, 'digest': 'other'}, own_plan.STEPS_HELD: held}):
+            events[:] = [{'type': ev.CUSTOM, 'name': ev.SUMMARY, 'value': value}]
+            self.assertEqual(own_plan.held(Context(), own_plan.SESSION, 1, long, True), held)
         self.assertEqual(len(stored), 1)
-        # The summary's note keeps those words, never the text.
-        kept = documents.kept({'version': 1, 'text': long}, words, None)
-        note = summaries.note('Earlier.', document=kept)
-        self.assertLess(len(note['content']), 1_000)
 
 
 class NotesTests(unittest.TestCase):

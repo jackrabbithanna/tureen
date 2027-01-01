@@ -63,14 +63,14 @@ DELEGATING_INSTRUCTIONS = 'agent.delegating_instructions'
 DEFAULT_DELEGATING = (
     'Delegate sparingly: start a sub-agent only for a part of the work that stands by itself and that its task describes '
     'whole, since it sees nothing of this conversation. Do the rest yourself.')
-# - what to do with the session's plan document in a later run, by its task, at the end of the note that gives it
-#   (`agent.plan_document.given`): whether the task is part of the plan, adds to it, or changes it (WP-417);
+# - what to do with the session's plan document in a later run, by its task, at the end of the note on it
+#   (`agent.plan_document.noted`, `finished`): whether the task is part of the plan, adds to it, or changes it (WP-417);
 LATER_TASK_INSTRUCTIONS = 'agent.later_task_instructions'
 DEFAULT_LATER_TASK = (
     'If the task you are given now is part of this plan, carry on with it. If it adds to what the plan describes, do '
     'the work, keeping a checklist with update_plan where it has three or more steps, and once it is done add a short '
     'section on it to the document with write_plan, giving old_text and new_text and not the whole again (read it '
-    'first where you have only its handle). If it changes what the plan decided, or is large work of another kind, '
+    'first where you were not given all of it). If it changes what the plan decided, or is large work of another kind, '
     'write a new document with write_plan. Do not clear the document unless the user asks for that.')
 # - what the model that summarises an agent's run is told (`agent.summary`; a chat's words are fixed). What must not be
 #   lost comes first, for a summary cut off at its length.

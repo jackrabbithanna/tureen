@@ -56,6 +56,7 @@ agent's does, and its model by its recipe's roles (`recipeLayer`); its messages 
 from dataclasses import dataclass, replace
 from decimal import Decimal
 from gettext import gettext as _
+import sys
 import threading
 from types import SimpleNamespace
 from typing import Any, Optional
@@ -80,7 +81,6 @@ from ..tools import policy
 from ..tools.types import Caller
 from . import context as contexts
 from . import owner as owners
-from . import plan as plans
 from . import presets
 from . import summary as summaries
 from . import trimming
@@ -443,8 +443,7 @@ class CompactKind(RunKind):
         def size(details, found) -> int:
             messages = [item.message for item in summaries.sent(summaries.without(details, found), None, notes, given)]
             if found is not None:
-                messages.insert(0, summaries.note(found.text, found.truncated, plan=found.plan, plan_text=found.plan_text,
-                                                  skills=found.skills, document=found.document, diagrams=found.diagrams))
+                messages.insert(0, found.note())
             return contexts.estimate(messages, page_tokens=pages)
         now = size(details, found)
         fixed, scale, output, limit = 0, 1.0, 0, None
@@ -532,14 +531,10 @@ class CompactKind(RunKind):
         target = look.target or {'hostId': None, 'model': None}
         reads = SimpleNamespace(tools=agent.tool_set(last.request),
                                 caller=Caller(target['hostId'], target['model'], None, look.limit))
-        plan = agent._kept_plan(run, look.details, cut, look.found)
-        document, more = agent._kept_document(run, reads, cut)
-        if document is not None and run.plan_document(document['version']) is None:
-            document, more = None, {}  # the line of a finished plan, given from the log alone
-        diagrams = agent._kept_diagrams(run, reads, cut)
-        skills = agent._kept_skills(last, reads, look.details, cut, look.found,
-                                    lambda skills: fits(summaries.Beside(plan, document, skills, diagrams=diagrams)))
-        return summaries.Beside(plan, document, skills, plans.kept_gave(plan, more), diagrams)
+        plan, most = agent._kept_plan(run, look.details, cut, look.found), look.limit or sys.maxsize
+        kept = agent._kept_own(run, reads, look.details, cut, plan, lambda kept: fits(kept, most), None)
+        kept = replace(kept, diagrams=agent._kept_diagrams(run, reads, cut))
+        return replace(kept, skills=agent._kept_skills(last, reads, look.details, cut, look.found, lambda skills: fits(replace(kept, skills=skills))))
 
 
 def _chat_measured(rows: list, runs: Any) -> Optional[tuple]:

@@ -21,7 +21,7 @@ What holds for both:
 
 The orchestrator writes the document in Markdown with **Write a Plan** (`write_plan`): the goal, what it found, the approach and why, what will change, how it will be checked and what is still open. It is told to write one when you ask for a plan, or before large work that needs one, and none for a small task. With [Plan first](#plan-first) on, it is told to write one for every task it plans.
 
-- **One for each session, every version kept.** The orchestrator gives the whole document, or changes one passage of it, and each time a new version is kept, numbered from 1. It cannot replace or clear a document it has not read whole, such as a long one it was given by a handle, unless it says that it begins a new plan: it is told to read it first. How many, and how long one may be, is under [What is kept](#what-is-kept).
+- **One for each session, every version kept.** The orchestrator gives the whole document, or changes one passage of it, and each time a new version is kept, numbered from 1. It cannot replace or clear a document it has not read whole, such as a long one of which it was given the beginning, unless it says that it begins a new plan: it is told to read it first. How many, and how long one may be, is under [What is kept](#what-is-kept).
 - **Diagrams** in the document, written as Mermaid text, are drawn. When a version is kept, the orchestrator is told which of its new or changed diagrams are faulty, with the line and what is wrong, so that it can mend them in the next version: see [Diagrams in a plan](diagrams.md#diagrams-in-a-plan).
 - **Named diagrams.** The document can also show a diagram the agent keeps under a name, with a block whose language is `diagram` and whose one line is the name. It is drawn at its newest version, and in the version of the plan you approved, as it was when you approved it: see [A named diagram in a plan](diagrams.md#a-named-diagram-in-a-plan).
 - **In the timeline** it is one line, with the version's number and the document's title, such as **Plan written, version 2: Tidy the notes**, and **Open**, which opens [the plan window](#the-plan-window) at that version. Where a new plan took the place of one that the orchestrator had not read whole, a second line says so: **A new plan took the place of version 1, which the agent had not read whole.** You can [restore that version](#versions).
@@ -213,8 +213,9 @@ Where Plan first is on and this session's plan was approved, the **Plan** panel 
 The plan is the session's, not one run's: **Run** again in the same tab carries it on. A run whose orchestrator has the plan on is given it once, as it begins, in a note sent with your message:
 
 - **The steps,** where some are not completed: as they last stood, word for word, and how many are left.
-- **The document,** its newest version, approved or not and with steps or without: whole where it fits what the model reads of one result (see [Limits](agents.md#limits)), else by a handle it can read it with.
-- **One line,** with the document's title and its handle, where the steps are all completed, since the work it planned is then done. A document written in a run after the one that completed them is given in full.
+- **The document,** its newest version, approved or not and with steps or without. Its text is sent once: where it still stands in the conversation, as the orchestrator wrote it or was given it, one line says so. It is given in full where it does not, as after **Restore This Version**, and once more after six changed passages.
+- **A long document,** of more than the model reads of one result (see [Limits](agents.md#limits)), is given by its beginning and a list of its sections, each of which the orchestrator can read by its heading. That is sent once too.
+- **One line,** with the document's title and its handle, where the steps are all completed, since the work it planned is then done. A document written in a run after the one that completed them is given as any other.
 - **What to do with the document,** by your task. The words are the default of the setting `agent.later_task_instructions`, which you can change (see [Four more instructions](agents.md#four-more-instructions)). By default it is told to clear the document only where you ask for that, and:
   - **Part of the plan:** carry on with it.
   - **An addition to what the plan describes:** do the work, keeping steps where it has three or more, and once it is done add a short section on it to the document. The **Plan** panel then shows a new version, under **Changed since you approved it** where you had approved one.
@@ -222,9 +223,11 @@ The plan is the session's, not one run's: **Run** again in the same tab carries 
 
 A model may leave some of this undone. Ask for it in your next message, such as to add the work to the plan.
 
+**Where not all of it is given.** A document may be longer than the model reads of one result, or its context may have no room for the whole. A line in the timeline then says so: **The plan is too long to be given to this model whole. The agent was given a part of it.** Where the context has no room for even a part, or none for the steps, the line says that the agent was given none of them. The orchestrator is told the same, and how to read what it was not given, and it replaces none of that before it has read it. `tureen run` prints the line too.
+
 The note stays the same for the whole run, so a host that caches reads it from the cache. Steps that are all completed, or were cleared, are not given, but are still shown in the panel until others are written. Until the later run writes its own, the panel shows the earlier steps under **From an earlier run.**
 
-**A compact keeps the plan.** When earlier work is [compacted](agents.md#compact), the newest steps are kept word for word after the summary, and the newest document whole or by its handle, whichever run wrote them. A document cleared since, by the orchestrator or by you, is no longer sent with the summary.
+**A compact keeps the plan.** When earlier work is [compacted](agents.md#compact), the newest steps are kept word for word after the summary, and so is the newest document, whichever run wrote them, where the compact takes its text out of the conversation. One that is too long is kept as a later run is given it, and the line of the compact says what had no room. A document cleared since, by the orchestrator or by you, is no longer sent with the summary.
 
 A sub-agent's steps are its run's: a sub-agent does not outlive the run that started it. A [saved agent](agents.md#saved-agents) holds no plan, so a new session begins with none.
 
@@ -232,9 +235,9 @@ A sub-agent's steps are its run's: a sub-agent does not outlive the run that sta
 
 A [sub-agent](agents.md#sub-agents) keeps steps of its own, with **Keep a Plan**, whenever the run has the plan on. They are shown inside its group in the timeline, after its task, and in the **Plan** panel under its name. It never writes the document: a change it wants, it says in its answer. It can draw [named diagrams](diagrams.md#named-diagrams), which are the session's.
 
-- **The session's document.** The orchestrator may hand a sub-agent [the plan document](#the-plan-document) as **Start a Sub-agent** (`spawn_agent`) starts it (`plan_document`). The sub-agent reads it with its task, as it stood then, and cannot change it.
+- **The session's document.** The orchestrator may hand a sub-agent [the plan document](#the-plan-document) as **Start a Sub-agent** (`spawn_agent`) starts it (`plan_document`). The sub-agent reads it with its task, as it stood then, and cannot change it. With a heading (`plan_section`) it is handed that section and the list of the others, in place of the whole.
 - **Steps given as it starts.** The same call may give it its first steps: `plan`, their texts in order, every one pending, held to the same bounds as **Keep a Plan**. From then on they are the sub-agent's: it marks them and changes them as its work needs. The orchestrator is told to give them where a sub-agent's work has several steps.
-- **What is refused.** Steps that do not fit, a document where the session has none, and either of them with a recipe or in a run with the plan switched off are the call's error, and no sub-agent is started.
+- **What is refused.** Steps that do not fit, a document where the session has none, a section the document does not have, and either of them with a recipe or in a run with the plan switched off are the call's error, and no sub-agent is started.
 - **What the orchestrator reads of it.** **List Sub-agents** (`list_agents`) and **Wait for Sub-agents** (`wait_agent`) give, for each sub-agent with steps, how many are done of how many and the one in progress. Where a sub-agent ends with steps not completed, the orchestrator is given them all: in what **Wait for Sub-agents** gives, or in the note that tells it of the ending. One that finished its steps gives none.
 - **Nobody approves a sub-agent's plan,** and a sub-agent has no planner of its own: see [Not built yet](#not-built-yet).
 

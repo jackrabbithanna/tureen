@@ -17,6 +17,8 @@ Every request of an agent's run carries Tureen's instructions, the definition of
 
 A quarter of the context is kept for the reply as well. So with a context of 8,192 tokens, the first request of the agent a new tab starts with is not sent: it does not fit. It fits from 16,384.
 
+A [plan](planning.md#a-plan-across-a-sessions-runs) that does not fit is not lost: the agent is told how long it is and how to read it, or that it cannot, a line in the timeline tells you, and the plan stays as it was.
+
 Tools cost more than room. With all 21 on, the same model called them worse whatever its context was: of four runs that asked a question in two parts about the folder, none was answered rightly, at 16,384 and at 32,768 tokens.
 
 ## Setting the context, by server
@@ -119,7 +121,7 @@ What each definition added to a request, measured as said at the top of this pag
 | `list_models` | 258 | `fetch_url` | 184 | `close_agent` | 84 |
 | `read_result` | 248 | `send_input` | 177 | `list_agents` | 43 |
 
-The five tools of sub-agents are switched together, and cost 1,156 tokens together. The plan's switch turns on `write_plan` (see [The plan document](planning.md#the-plan-document)) and `draw_diagram` too, which came after these measurements and are not in them. `spawn_agent` has grown by 380 characters since it was measured, about 95 tokens, and `read` by about 200 characters, for the pages of a PDF, about 50 tokens; `search_collection` by about 120 characters, about 30 tokens; `update_plan` by about 370, about 90 tokens; and `read_result` by about 170, about 45 tokens.
+The five tools of sub-agents are switched together, and cost 1,156 tokens together. The plan's switch turns on `write_plan` (see [The plan document](planning.md#the-plan-document)) and `draw_diagram` too, which came after these measurements and are not in them. `spawn_agent` has grown by 500 characters since it was measured, about 125 tokens, and `read` by about 200 characters, for the pages of a PDF, about 50 tokens; `search_collection` by about 120 characters, about 30 tokens; `update_plan` by about 370, about 90 tokens; and `read_result` by about 170, about 45 tokens.
 
 Tools that came after these measurements are not in the table. What follows is reckoned from the length of each definition, at four bytes a token, as Tureen reckons a request before it is sent; a model's own count may differ.
 

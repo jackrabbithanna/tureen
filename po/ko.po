@@ -17030,6 +17030,21 @@ msgstr "이로써 버전 {0}이(가) 제거되었습니다. 에이전트는 그 
 msgid "A new plan took the place of version {0}, which the agent had not read whole."
 msgstr "새 계획이 버전 {0}을(를) 대신했습니다. 에이전트는 그 버전을 전부 읽지 않았습니다."
 
+#. Translators: a line in an agent's run, as it begins or is compacted; the plan is the session's plan document.
+#: src/run_words.py
+msgid "The plan is too long to be given to this model whole. The agent was given a part of it."
+msgstr "계획이 너무 길어 이 모델에 전체를 줄 수 없습니다. 에이전트에게 계획의 일부가 주어졌습니다."
+
+#. Translators: a line in an agent's run, as it begins or is compacted; the plan is the session's plan document.
+#: src/run_words.py
+msgid "The plan did not fit this model’s context. The agent was given none of it."
+msgstr "계획이 이 모델의 컨텍스트에 들어가지 않았습니다. 에이전트에게 계획의 내용이 전혀 주어지지 않았습니다."
+
+#. Translators: a line in an agent's run, as it begins or is compacted; the steps are those of the agent's plan.
+#: src/run_words.py
+msgid "The steps of the plan did not fit this model’s context. The agent was given none of them."
+msgstr "계획의 단계가 이 모델의 컨텍스트에 들어가지 않았습니다. 에이전트에게 단계가 하나도 주어지지 않았습니다."
+
 #. Translators: a line in an agent's run whose answer was kept as the plan document; {0} is the version's number,
 #. {1} the document's title.
 #: src/run_words.py

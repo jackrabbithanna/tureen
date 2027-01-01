@@ -9,7 +9,7 @@ import uuid
 from unittest.mock import patch
 
 from src import run_words
-from src.agent import loop, own_plan, plan_first
+from src.agent import loop, own_note, own_plan, plan_first
 from src.agent import plan as plans
 from src.agent import plan_document as documents
 from src.cli import runner
@@ -253,12 +253,14 @@ class DocumentTests(Seen, SessionCase, DocumentCase):
     def test_a_log_of_an_older_build_is_refused_once_and_raises_nothing(self):
         with patch.object(own_plan, 'wrote', lambda *_given: {}), patch.object(own_plan, 'has', lambda *_given: True):
             session = self.does([writing(LONG), planning(*FIRST)], [writing(WHOLE)], [writing(LONG)], tools=TOOLS)['contextId']
-        real = own_plan.held
+        emit = loop.AgentKind._emit_given
 
-        def older(*given, **named):
-            return {key: value for key, value in real(*given, **named).items() if key in ('digest', 'words')}
-        with patch.object(own_plan, 'held', older), patch.object(own_plan, 'whole', lambda *_given: {}):
-            task = self.does(context_id=session)  # its note, as an older build wrote one
+        def older(context, value, held):  # the note, as an older build wrote one
+            words = f'It is too long to give here, and is {held[own_plan.HELD]["words"][6:]}'
+            return emit(context, {'document': {key: value['document'][key] for key in ('version', 'title', 'start')}, 'content': f'{documents.GIVEN.format(3, "")}\n{words}'},
+                        {own_plan.HELD: {'digest': held[own_plan.HELD]['digest'], 'words': words}})
+        with patch.object(loop.AgentKind, '_emit_given', staticmethod(older)):
+            task = self.does(context_id=session)
         self.assertEqual(set(self.given(task)[own_plan.HELD]), {'digest', 'words'})
         task = self.does([writing(NEW)], Pages('text#2'), [writing(NEW)], context_id=session)
         self.assertRefused(self.said(task)[0], 3, 'text#2')
@@ -349,7 +351,7 @@ class SmallTests(Seen, SummaryCase, DocumentCase):
         self.assertEqual(len(self.summaries(task['id'])), 1)
         return task
 
-    def test_after_a_summary_what_it_keeps_whole_is_seen_and_a_handle_is_not(self):
+    def test_after_a_summary_what_it_keeps_whole_is_seen_and_a_beginning_is_not(self):
         task = self.summarised(WHOLE, [planning(('Other work', 'pending'))], [writing(NEW)])
         self.assertEqual((self.said(task), self.said(task, plans.NAME)), ([documents.KEPT.format(1), documents.KEPT.format(2)], [plans.UPDATED] * 2))
         gave = self.summaries(task['id'])[0][PLAN_GIVEN]
@@ -360,6 +362,7 @@ class SmallTests(Seen, SummaryCase, DocumentCase):
         first, refused, kept = self.said(task)
         self.assertRefused(refused)
         self.assertEqual((first, kept), (documents.KEPT.format(1), documents.KEPT.format(2)))
+        self.assertNotIn('planLeft', self.summaries(task['id'])[0])  # the room for its reply is not counted in what was refused
 
     def test_after_a_compact_the_person_asked_for(self):
         self.kept(20000)
@@ -371,7 +374,7 @@ class SmallTests(Seen, SummaryCase, DocumentCase):
                 self.script += [answering(*summary())]
                 made = self.reach(self.engine.compact(session, {'hostId': 'a41d', 'model': 'small'}, share=0)['task']['id'], *rec.TERMINAL)
                 value, = self.summaries(made['id'])
-                self.assertEqual([each['plan'] for each in value[PLAN_GIVEN]], [STEPS, SESSION] if taken else [STEPS])
+                self.assertEqual([(each['plan'], own_note.LISTED in each) for each in value[PLAN_GIVEN]], [(STEPS, False), (SESSION, not taken)])
                 # The next run is given the document by its note beside that.
                 task = self.run_on([planning(('Other work', 'pending'))], [writing(NEW)], session=session)
                 self.assertEqual(self.said(task, plans.NAME), [plans.UPDATED])
@@ -427,11 +430,11 @@ class TooLongTests(NoteCase):
 class ChildTests(Seen, SubagentCase, DocumentCase):
     def test_a_child_reads_what_it_was_handed_writes_none_of_it_and_changes_its_own_steps(self):
         self.db.settings.set(MAX_RESULT, 512)
-        first = f'Task A.\n\n{plans.STARTED}\n{plans.compact({"plan": steps(("Look", "pending"))})}\n\n{documents.STARTED.format(1)}\n'
         mine = [answering(piece(calls=[reads('text#2', section='Part 1')]), done()), answering(piece(calls=[writing(NEW), marks((1, 'completed'))]), done()),
                 answering(piece(calls=[planning(('Look again', 'pending'))]), done()), answering(piece('It says.'), done())]
         session = self.kept_by_the_store(LONG, tools=[*ON_PLAN, READ_RESULT])
-        words_first = first + own_words('text#2')
+        begun = own_note.document(own_note.Document(1, LONG, '', '', documents.STARTED_NAMED.format(1), lambda: {'handle': 'text#2'}), own_note.Room(2048, lambda _text: True)).words
+        words_first = f'Task A.\n\n{plans.STARTED}\n{plans.compact({"plan": steps(("Look", "pending"))})}\n\n{begun}'
         self.child(words_first, *mine)
         self.script += [answering(piece(calls=[spawn('Task A.', name='a', plan=['Look'], plan_document=True)]), done()), answering(piece(calls=[wait('a', seconds=30)]), done()),
                         answering(piece('Done.'), done())]
@@ -444,13 +447,8 @@ class ChildTests(Seen, SubagentCase, DocumentCase):
         self.assertNotIn(documents.NAME, self.offered(self.asked[words_first][0]))
 
 
-def own_words(ref):
-    return (f'It is too long to give here, and is kept as {ref}. read_result {{"result": {{"ref": "{ref}"}}}} reads it a page at a time, and {{{{{ref}}}}} puts it into a later '
-            'call\'s text.')
-
-
 class PlanFirstTests(Seen, ApprovalCase):
-    """Plan first that ends with an answer, over a document its agent was given by a handle."""
+    """Plan first that ends with an answer, over a document its agent was given the beginning of."""
 
     def setUp(self):
         super().setUp()

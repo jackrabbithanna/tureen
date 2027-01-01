@@ -803,8 +803,9 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None, gave=
 
     The session's plan a run was given as it began (`events.PLAN_GIVEN`, `agent.plan.given`, WP-282) follows that run's
     first message from the user, its words as the event keeps them, as the user's words marked `NOTE`, joined to the
-    message before it: the same bytes in every request that sends the run, its own and a later run's, the earlier
-    runs' messages before it as they were. Its origin is `GIVEN` and the run's id. The skills Tureen loaded for a run
+    message before it: here the same bytes in every request that sends the run, its own and a later run's, the earlier
+    runs' messages before it as they were. The loop then takes out what such a note says of a plan document that stands in the request
+    no more, as after a summary (`AgentKind._own_notes`, WP-477). Its origin is `GIVEN` and the run's id. The skills Tureen loaded for a run
     (`events.SKILLS_GIVEN`, `agent.skill_tools.give`, WP-300) are such a note too, one for each event, after the run's
     last message from the user before the event, and after the plan's note where both follow one message; one whose words are empty
     is none.

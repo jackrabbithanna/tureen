@@ -44,14 +44,14 @@ ROW_OF = {rd.REASONING: tl.REASONING, rd.TOOL_CALL: tl.TOOL, rd.STEP: tl.STEP, r
 def expected_rows(tree):
     """The rows a reader's tree should make, said again here from the rule: each item a row, a step or a subagent
     a heading before its items, a stretch that stopped, failed or was cut off a row after its items, a run the
-    reader gave up on a row after everything."""
+    reader gave up on a row after everything. The note of the session's plan is one only where it had not the whole."""
     rows = []
 
     def walk(item):
         kind, fields = item['kind'], item['fields']
         if kind == rd.MESSAGE:
             rows.append((item['id'], tl.USER if fields['role'] == 'user' else tl.ASSISTANT))
-        elif kind in ROW_OF:
+        elif kind in ROW_OF and (fields.get('name') != ev.PLAN_GIVEN or fields['value']['document'].get('sent') in ('part', 'none')):
             rows.append((item['id'], ROW_OF[kind]))
         for child in item['children']:
             walk(child)
@@ -705,6 +705,21 @@ class LiveAndReplayedTests(EngineCase):
         _task_id, live = self.play([[write, finishing]])
         written = [row for row in live.store if row.fields.get('activityType') == 'planDocument']
         self.assertEqual([(row.kind, row.fields['content']['version']) for row in written], [(tl.NOTE, 2)])
+
+    def test_a_plan_that_did_not_fit_has_a_row_and_one_that_did_has_none(self):
+        """WP-477: of the session's plan a run was given, a person is told what the agent was not."""
+        def given(context):
+            for sent in ({}, {'sent': 'line'}, {'sent': 'part'}, {'sent': 'none'}):
+                context.emit(ev.custom(ev.PLAN_GIVEN, {'document': {'version': 1, 'title': 'T', 'start': 0, **sent}, 'content': '<b>Words</b>'}))
+        _task_id, live = self.play([[given, finishing]])
+        rows = [row for row in live.store if row.fields.get('name') == ev.PLAN_GIVEN]
+        self.assertEqual([row.fields['value']['document']['sent'] for row in rows], ['part', 'none'])
+        timeline = tl.Timeline()  # held: the row keeps it weakly
+        for row, said in zip(rows, (_('The plan is too long to be given to this model whole. The agent was given a part of it.'),
+                                    _('The plan did not fit this model’s context. The agent was given none of it.'))):
+            note = tl.NoteRow(timeline)
+            note.bind(row)
+            self.assertEqual((note.title.get_text(), note.content.get_text(), note.expander.get_visible()), (_('Plan'), said, False))
 
     def test_a_run_cut_off_shows_the_same_live_and_replayed(self):
         writer = self.runtime.context.storage.writer

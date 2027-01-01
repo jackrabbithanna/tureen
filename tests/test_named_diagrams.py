@@ -11,6 +11,7 @@ from types import SimpleNamespace
 import engine_modes
 from src import diagram_store, named_diagrams, run_words
 from src.agent import diagram_faults as faults
+from src.agent import own_note
 from src.agent import draw_diagram as drawing
 from src.agent import plan as plans
 from src.agent import plan_document as documents
@@ -32,7 +33,7 @@ from test_chat_run import LoopCase, answering, done, piece
 from test_compact_run import CompactCase
 from test_compact_run import TOOLS as COMPACT_TOOLS
 from test_plan_document import DocumentCase, writing
-from test_plan_given import given_document, last_words
+from test_plan_given import last_words
 from test_tool_policy import call as policy_call, rule, settings
 
 FLOW = 'flowchart LR\n  A --> B'
@@ -258,7 +259,7 @@ class WordsTests(unittest.TestCase):
         rows = [{'name': 'flow', 'title': 'The flow', 'version': 2}]
         self.assertIsNone(drawing.noted(None, []))
         self.assertIsNone(drawing.kept([]))
-        value = documents.noted(None, {'version': 1, 'text': 'Plan'}, 'The document.')
+        value = documents.noted(None, {'version': 1, 'text': 'Plan'}, own_note.Given('The document.'))
         made = drawing.noted(value, rows)
         self.assertEqual(made['content'], f'The document.\n\n{NAMED}\n- flow, version 2: The flow')
         self.assertEqual(made['diagrams'], rows)
@@ -458,7 +459,7 @@ class LaterRunTests(DiagramCase):
     def test_after_the_plan_document_s_words(self):
         task = self.run_agent([piece(calls=[writing('# Plan'), new()]), done()], [piece('Planned.'), done()])
         self.assertEqual(self.later(task['contextId']),
-                         f'Again.\n\n{given_document(1, "# Plan")}\n\n{NAMED}\n- flow, version 1: The flow')
+                         f'Again.\n\nThe plan document, version 1, stands above as you wrote it.\n\n{documents.NOT_THIS}\n\n{NAMED}\n- flow, version 1: The flow')
 
 
 class CompactTests(CompactCase):

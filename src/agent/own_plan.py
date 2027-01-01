@@ -6,7 +6,7 @@ answered. The document is there under the name `SESSION`, by the number of its v
 `STEPS`, as its JSON (`steps_text`), by a number made from that, since a list has none. Such facts are on:
 
 - a result of `write_plan` and of `update_plan`, with what it was made from (`wrote`), by which what was seen of the version before is carried over;
-- the note of the session's plan (`events.PLAN_GIVEN`), a list of them, where it gives the text and not a handle;
+- the note of the session's plan (`events.PLAN_GIVEN`), a list of them, for what it gives of the texts (`agent.own_note`): none for a line that they stand above;
 - a page of `read_result` of a handle that holds the plan (`HELD`, `holds`);
 - a summary's record, beside what it keeps of the plan (`agent.summary.Summary.gave`);
 - the answer to a plan's question (`events.PLAN_ANSWERED`), for an answer of the agent's that became the document.
@@ -30,6 +30,8 @@ from . import owner as owners
 # Beside what names the handle a text of the plan is kept under, in an `events.PLAN_GIVEN` or `events.SUMMARY` event, and in the facts of a result: `{digest, words, handle, plan, version}`, the
 # text's SHA-256, the words that name it, the handle, and what it holds, so that a later note names the same one for the same text. A log of an older build has the first two alone.
 HELD = 'planTextHeld'
+# The same of the list of steps in such an event, where it was left out for want of room (`agent.own_note`).
+STEPS_HELD = 'planStepsHeld'
 # What the calls of a reply share of what the agent wrote in them (`ToolContext.shared`).
 WRITTEN = 'ownPlan'
 UNSEEN_DOCUMENT = ('Nothing was written: version {0} of the plan document is ~{1:,} tokens long, and you have not been given all of it. Before you write, read all of it: {2}. '
@@ -98,31 +100,31 @@ def has(looks: PlanLooks, plan: str, version: int, text: str) -> bool:
     return not text.strip() or looks.part(plan, version, text, 0, len(text)) == ALL
 
 
-def _held(where: Any) -> Optional[dict]:
-    held = where.get(HELD) if isinstance(where, dict) else None
-    return held if isinstance(held, dict) and isinstance(held.get('words'), str) else None
+def _held(where: Any) -> List[dict]:
+    found = [where.get(key) for key in (HELD, STEPS_HELD)] if isinstance(where, dict) else []
+    return [held for held in found if isinstance(held, dict) and isinstance(held.get('words'), str)]
 
 
-def _of_event(event: dict) -> Optional[dict]:
-    """What an event of a run's log says of the handle of a text of the plan."""
+def _of_event(event: dict) -> List[dict]:
+    """What an event of a run's log says of the handles of texts of the plan."""
     if event.get('type') == ev.CUSTOM and event.get('name') in (ev.PLAN_GIVEN, ev.SUMMARY):
         return _held(event.get('value'))
     if event.get('type') == ev.TOOL_CALL_RESULT:
         return _held(((event.get('metadata') or {}).get(ev.TUREEN) or {}).get('facts'))
-    return None
+    return []
 
 
-def held(context: Any, plan: str, version: Optional[int], text: str, reads: bool, named: bool = False, old: bool = True) -> dict:
+def held(context: Any, plan: str, version: Optional[int], text: str, reads: bool, old: bool = True) -> dict:
     """The handle that `text` is kept under, as `HELD` says it: the one the run's log names for the same text, else the text is stored now, once, as a text of the run. `reads` says whether the
-    run has `read_result`; `named`, that the text is not given for another reason than its length; `old`, that one an older build named will do, which says its handle in its words alone."""
+    run has `read_result`; `old`, that one an older build named will do, which says its handle in its words alone."""
     data = text.encode('utf-8')
     digest, owner = hashlib.sha256(data).hexdigest(), owners.of(context)
     for _sequence, event in reversed(context.history()):
-        found = _of_event(event) if owners.mine(event, owner) else None
-        if found is not None and found.get('digest') == digest and (old or found.get('handle') is not None):
+        found = next((each for each in _of_event(event) if each.get('digest') == digest and (old or each.get('handle') is not None)), None) if owners.mine(event, owner) else None
+        if found is not None:
             return {**found, 'plan': plan, 'version': version} if found.get('handle') is not None and version is not None else found
     name = context.store_artifact(data, 'text/plain', 'text')['name']
-    words = f'It is {"" if named else "too long to give here, and is "}kept as {name}. ' + how_to_read(name, ToolContext(reads_results=reads))
+    words = f'It is kept as {name}. ' + how_to_read(name, ToolContext(reads_results=reads))
     return {'digest': digest, 'words': words, 'handle': name, 'plan': plan, 'version': version}
 
 
@@ -134,11 +136,12 @@ def holds(details: dict, owner: Optional[str]) -> Dict[str, dict]:
             continue
         ours = event.get('ours')
         if event['type'] == ev.TOOL_CALL_RESULT:
-            kept = _held((ours or {}).get('facts'))
+            every = _held((ours or {}).get('facts'))
         else:
-            kept = _held(ours) if event['type'] == ev.CUSTOM and event.get('name') in (ev.PLAN_GIVEN, ev.SUMMARY) else None
-        if kept is not None and isinstance(kept.get('handle'), str) and type(kept.get('version')) is int:
-            found[kept['handle']] = {'plan': kept.get('plan'), 'version': kept['version']}
+            every = _held(ours) if event['type'] == ev.CUSTOM and event.get('name') in (ev.PLAN_GIVEN, ev.SUMMARY) else []
+        for kept in every:
+            if isinstance(kept.get('handle'), str) and type(kept.get('version')) is int:
+                found[kept['handle']] = {'plan': kept.get('plan'), 'version': kept['version']}
     return found
 
 
@@ -153,7 +156,7 @@ def document_unseen(context: Any, ctx: ToolContext, unseen: Unseen) -> tuple:
         return LONG_DOCUMENT.format(unseen.version, tokens), {}
     if not ctx.reads_results:
         return UNREADABLE_DOCUMENT.format(unseen.version, tokens), {}
-    kept = held(context, SESSION, unseen.version, unseen.text, True, named=True, old=False)
+    kept = held(context, SESSION, unseen.version, unseen.text, True, old=False)
     return UNSEEN_DOCUMENT.format(unseen.version, tokens, _reading(kept)), {HELD: kept}
 
 
@@ -162,9 +165,9 @@ def steps_unseen(context: Any, ctx: ToolContext, steps: List[dict]) -> tuple:
     if not ctx.reads_results:
         return UNREADABLE_STEPS.format(len(steps)), {}
     text = steps_text(steps)
-    kept = held(context, STEPS, steps_version(text), text, True, named=True, old=False)
+    kept = held(context, STEPS, steps_version(text), text, True, old=False)
     return UNSEEN_STEPS.format(len(steps), _reading(kept)), {HELD: kept}
 
 
-__all__ = ['HELD', 'SESSION', 'STEPS', 'Unseen', 'document_unseen', 'has', 'held', 'holds', 'keep', 'seen_by', 'steps_text', 'steps_unseen', 'steps_version', 'whole', 'whole_steps',
+__all__ = ['HELD', 'SESSION', 'STEPS', 'STEPS_HELD', 'Unseen', 'document_unseen', 'has', 'held', 'holds', 'keep', 'seen_by', 'steps_text', 'steps_unseen', 'steps_version', 'whole', 'whole_steps',
            'wrote']

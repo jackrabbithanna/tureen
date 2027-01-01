@@ -448,7 +448,7 @@ def ran_words(name, arguments, facts, titled: Optional[Callable[[str], Optional[
 def note_text(event: dict) -> Optional[str]:
     """The words of a note a run gives a person (`NOTES`: uncommitted changes where it started, the other edit
     format, the project's instructions file read, the skills offered and those Tureen loaded, what came of a compact
-    asked for that wrote no summary, the old tool results trimmed (WP-341); and where the
+    asked for that wrote no summary, the old tool results trimmed (WP-341), that an agent was not given all of the session's plan (WP-477); and where the
     orchestrator's model takes over at a plan's approval, `run_words.took_over_words`, WP-289), or None for any other
     event."""
     if event.get('type') == ev.CUSTOM and event.get('name') == ev.STRETCH_MODEL:
@@ -457,6 +457,9 @@ def note_text(event: dict) -> Optional[str]:
     if event.get('type') == ev.CUSTOM and event.get('name') == ev.TRIMMED:
         from ..run_words import trimmed_words
         return trimmed_words(event)
+    if event.get('type') == ev.CUSTOM and event.get('name') == ev.PLAN_GIVEN:
+        from ..run_words import plan_short_words
+        return plan_short_words(event)
     if event.get('type') != ev.CUSTOM or event.get('name') not in NOTES:
         return None
     value = event.get('value')
@@ -591,6 +594,8 @@ the step under way, and the call under way in
         elif kind == ev.ACTIVITY_SNAPSHOT and event.get('activityType') == NAMED_DIAGRAM:
             from ..run_words import diagram_written_words
             self._agent_say(name, cell_text(diagram_written_words(event) or ''))
+        elif kind == ev.CUSTOM and event.get('name') == ev.PLAN_GIVEN and note_text(event) is not None:
+            self._agent_say(name, note_text(event) or '')
         elif kind in (ev.SUBAGENT_FINISHED, ev.SUBAGENT_ERROR):
             state = agent_state({'state': 'failed' if kind == ev.SUBAGENT_ERROR else
                                  'suspended' if (event.get('outcome') or {}).get('type') == 'suspended' else 'finished',

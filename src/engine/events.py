@@ -109,12 +109,13 @@ SKILLS = TUREEN + ':skills'
 # not given, each with why (`left`), and how many more were not (`more`), and the words a person reads (`text`). A view
 # shows its words alone.
 SKILLS_GIVEN = TUREEN + ':skillsGiven'
-# The name of the `CUSTOM` event by which an agent's run keeps, once, before its first request, the session's plan of
+# The name of the `CUSTOM` event by which an agent's run keeps, once, before its first request is sent, the session's plan of
 # an earlier run it is given (`agent.plan.given`, step 12, WP-282): its `value` holds the plan as written (`plan`), the
 # run it was written in (`taskId`), how many steps are completed of how many (`done`, `count`) and the words every
 # request of the run sends after the person's message (`content`), and what they give of the steps and of the document, a list of what `tools.types.PLAN_GIVEN` says of each
-# (`agent.own_plan`, WP-477; a log of before has none). In a log of before WP-467 those words may end with, or be, that the task
-# of a project's plan its session is for is done, which `PLAN_TASK` in the value says too. No view shows it.
+# (`agent.own_plan`, WP-477; a log of before has none). Its `document` says how it gives that where it is not whole (`sent`, `agent.own_note`) and what a line that it stands above rests on
+# (`restsOn`); `stepsSent`, that the steps had no room. A person reads a line only where not all was given (`run_words.plan_short_words`). In a log of before WP-467 those words may end with, or be, that the task
+# of a project's plan its session is for is done, which `PLAN_TASK` in the value says too.
 PLAN_GIVEN = TUREEN + ':planGiven'
 # The name of the `CUSTOM` event by which an agent's run keeps, once, before its first request, the note of the project's plan it
 # works on (`agent.project_note`, `agent.loop.AgentKind._give_note`, step 25, WP-467), and a second one after a summary of its work: its `value` holds the exact

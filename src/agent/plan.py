@@ -63,6 +63,7 @@ from typing import Any, Optional
 
 from ..cli.output import MARK, clean
 from ..engine import events as ev
+from ..run_words import PLAN_LEFT_OUT
 from ..tools.types import PLAN, PLAN_GIVEN, READ, Tool, ToolContext, ToolError, ToolResult
 from . import own_plan
 from . import owner as owners
@@ -93,6 +94,9 @@ CLEARED = 'Plan cleared.'
 # Words a model reads, in English.
 GIVEN = 'Your plan as you last wrote it with update_plan, in an earlier run of this session:'
 LEFT = 'Steps not completed: {0} of {1}.'
+# What the steps are called in the one sentence that stands in their place where they have no room (WP-477, `agent.own_note.no_room`), in that note and in a summary's.
+NAMED = 'Your plan as you last wrote it with update_plan in an earlier run of this session, with {0} steps'
+SUMMARISED_NAMED = 'Your plan as you last wrote it with update_plan before this summary, with {0} steps'
 # Before an approved plan's text, in a note of a summary made before the plan document was given in its place (WP-334).
 APPROVED = 'The plan as the person approved it:'
 # What a sub-agent reads with the plan the agent that started it gave it (WP-284, point 39), the plan as compact JSON
@@ -285,10 +289,10 @@ def is_plan(event: dict, owner: Optional[str] = None) -> bool:
             and owners.mine(event, owner))
 
 
-def kept_gave(plan: Optional[dict], more: dict) -> dict:
-    """What a summary's record keeps beside the plan `plan`, as written (None for none), that no model is sent: `more`, with the plan's steps, which its note always gives whole, among
-    what it gives (`agent.own_plan`)."""
-    if plan is None:
+def kept_gave(plan: Optional[dict], more: dict, left: Optional[str] = None) -> dict:
+    """What a summary's record keeps beside the plan `plan`, as written (None for none), that no model is sent: `more`, with the plan's steps among what its note gives
+    (`agent.own_plan`), but where that has one sentence in their place (`left`)."""
+    if plan is None or left is not None:
         return more
     return {**more, PLAN_GIVEN: [own_plan.whole_steps(plan['plan']), *more.get(PLAN_GIVEN, ())]}
 
@@ -375,6 +379,12 @@ def given(found: SessionPlan, task_id: str) -> Optional[dict]:
             PLAN_GIVEN: [own_plan.whole_steps(found.plan['plan'])], 'content': note_words(found.plan)}
 
 
+def left_out(value: dict, words: str) -> dict:
+    """That value where the steps have no room in the run's first request (WP-477): `words`, one sentence, in their place, and nothing that was given of them. It keeps the plan whole, which is the
+    agent's as before."""
+    return {**{key: item for key, item in value.items() if key != PLAN_GIVEN}, 'stepsSent': PLAN_LEFT_OUT, 'content': words}
+
+
 def from_texts(texts: Any) -> Optional[dict]:
     """The activity's content, but its `callId`, of the plan `spawn_agent` gives a sub-agent (WP-284, point 38):
     `texts`, a list of steps' texts, each step pending, held to the bounds of `checked`; None for none or an empty
@@ -450,7 +460,7 @@ def given_in(history, owner: Optional[str] = None) -> Optional[tuple]:
 
 
 __all__ = ['APPROVED', 'CLEARED', 'COMPLETED', 'DESCRIPTION', 'EXPLANATION_CHARS', 'GIVEN', 'INPUT', 'IN_PROGRESS', 'LEFT',
-           'MOST_STEPS', 'NAME', 'NAMED_PLACES', 'NO_LIST', 'NO_STEP', 'ONE_OF', 'PENDING', 'STARTED', 'STATUSES', 'STEP_CHARS', 'SessionPlan', 'TYPE', 'UPDATED',
+           'MOST_STEPS', 'NAME', 'NAMED', 'NAMED_PLACES', 'NO_LIST', 'NO_STEP', 'ONE_OF', 'PENDING', 'STARTED', 'STATUSES', 'STEP_CHARS', 'SUMMARISED_NAMED', 'SessionPlan', 'TYPE', 'UPDATED',
            'UpdatePlan', 'activity_id', 'answer', 'checked', 'cleaned', 'cleared', 'compact', 'counted', 'finished',
-           'from_texts', 'given', 'given_in', 'is_given', 'is_plan', 'kept_gave', 'last', 'marked', 'newest', 'note_words', 'placeholder', 'plan_tools', 'progress',
+           'from_texts', 'given', 'given_in', 'is_given', 'is_plan', 'kept_gave', 'last', 'left_out', 'marked', 'newest', 'note_words', 'placeholder', 'plan_tools', 'progress',
            'replaced', 'session_plan', 'standing', 'started', 'written']

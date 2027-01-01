@@ -57,6 +57,10 @@ NAMED_DIAGRAM = 'namedDiagram'
 PROJECT_PLAN, PROJECT_TASKS = 'projectPlanDocument', 'projectPlanTasks'
 # What such a version says it is `from` where Tureen kept a planning run's answer as one (WP-331).
 PLAN_FROM_ANSWER = 'answer'
+# How a note gives a plan that is not given whole, as too long for one result or for the model's context (`agent.own_note`, WP-477): its beginning and the list of its sections, or a line that these stand above (`PLAN_PARTS`), or
+# none of it.
+PLAN_PART, PLAN_PART_LINE, PLAN_LEFT_OUT = 'part', 'partLine', 'none'
+PLAN_PARTS = (PLAN_PART, PLAN_PART_LINE)
 # The kind of a compact between runs (`engine.records.COMPACT`), and the reason of a summary the person asked for
 # (`agent.summary.ASKED`), WP-337, and of one Autocompact made (`agent.summary.AUTO`), WP-339.
 COMPACT, ASKED, AUTO = 'compact', 'asked', 'auto'
@@ -264,7 +268,8 @@ def rebuilt_words(value: dict) -> list:
 def summary_words(value: Any) -> str:
     """What a summary of an agent's earlier work (a custom event named `events.SUMMARY`) says of itself: how much was
     compacted, by estimate, with the next request's size before and after for one the person asked for or Autocompact
-    made, whether it was rebuilt (`rebuilt_words`), who wrote it (`writer_words`), and whether the summary was cut off at its length."""
+    made, whether it was rebuilt (`rebuilt_words`), who wrote it (`writer_words`), whether the summary was cut off at its length, and what of the agent's plan had no room beside it
+    (WP-477)."""
     tokens = value.get('tokens') if isinstance(value, dict) else None
     tokens = tokens if isinstance(tokens, dict) else {}
     taken, made, before, after = (found if type(found) is int else None for found in (
@@ -284,6 +289,8 @@ def summary_words(value: Any) -> str:
         said += ''.join('\n' + line for line in (*rebuilt_words(value), *writer_words(value)))
     if isinstance(value, dict) and value.get('truncated') is True:
         said += '\n' + _('The summary was cut off at its length limit.')
+    if isinstance(value, dict):
+        said += ''.join('\n' + line for line in _short_plan(value.get('document'), value.get('planLeft') is not None))
     return said
 
 
@@ -701,6 +708,32 @@ def plan_unread_words(fields: dict) -> str:
         return ''
     # Translators: under the line of a version of the plan document written in an agent's run; {0} is an older version's number.
     return _('A new plan took the place of version {0}, which the agent had not read whole.').format(version)
+
+
+def plan_short_words(fields: dict) -> Optional[str]:
+    """What a person reads where the note of the session's plan that an agent was given (`events.PLAN_GIVEN`) had not the whole of it, as too long for one result or for the model's context (WP-477), from the item's or the event's
+    fields: of the plan document, and of the steps; None for any other, and for a note that had."""
+    from .engine import events as ev
+    value = fields.get('value')
+    if fields.get('name') != ev.PLAN_GIVEN or not isinstance(value, dict):
+        return None
+    return ' '.join(_short_plan(value.get('document'), value.get('stepsSent') == PLAN_LEFT_OUT)) or None
+
+
+def _short_plan(document: Any, no_steps: bool) -> list:
+    """The same of a plan document as a note or a summary's record has it, and of the steps, where these were left out (`no_steps`)."""
+    sent = document.get('sent') if isinstance(document, dict) else None
+    said = []
+    if sent in PLAN_PARTS:
+        # Translators: a line in an agent's run, as it begins or is compacted; the plan is the session's plan document.
+        said.append(_('The plan is too long to be given to this model whole. The agent was given a part of it.'))
+    elif sent == PLAN_LEFT_OUT:
+        # Translators: a line in an agent's run, as it begins or is compacted; the plan is the session's plan document.
+        said.append(_('The plan did not fit this model’s context. The agent was given none of it.'))
+    if no_steps:
+        # Translators: a line in an agent's run, as it begins or is compacted; the steps are those of the agent's plan.
+        said.append(_('The steps of the plan did not fit this model’s context. The agent was given none of them.'))
+    return said
 
 
 def plan_replaces_words(version: Any) -> str:

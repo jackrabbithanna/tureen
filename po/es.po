@@ -17356,6 +17356,21 @@ msgstr "Con ello se retiró la versión {0}, que el agente no había leído ente
 msgid "A new plan took the place of version {0}, which the agent had not read whole."
 msgstr "Un plan nuevo ocupó el lugar de la versión {0}, que el agente no había leído entera."
 
+#. Translators: a line in an agent's run, as it begins or is compacted; the plan is the session's plan document.
+#: src/run_words.py
+msgid "The plan is too long to be given to this model whole. The agent was given a part of it."
+msgstr "El plan es demasiado largo para dárselo entero a este modelo. El agente recibió una parte de él."
+
+#. Translators: a line in an agent's run, as it begins or is compacted; the plan is the session's plan document.
+#: src/run_words.py
+msgid "The plan did not fit this model’s context. The agent was given none of it."
+msgstr "El plan no cupo en el contexto de este modelo. El agente no recibió nada de él."
+
+#. Translators: a line in an agent's run, as it begins or is compacted; the steps are those of the agent's plan.
+#: src/run_words.py
+msgid "The steps of the plan did not fit this model’s context. The agent was given none of them."
+msgstr "Los pasos del plan no cupieron en el contexto de este modelo. El agente no recibió ninguno."
+
 #. Translators: a line in an agent's run whose answer was kept as the plan document; {0} is the version's number,
 #. {1} the document's title.
 #: src/run_words.py
