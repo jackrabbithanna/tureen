@@ -17,6 +17,8 @@ nothing of it raises."""
 from functools import cached_property
 from typing import Dict, Iterable, List, NamedTuple, Optional, Set, Tuple
 
+from .types import EARLIER
+
 # How much of a text was seen: `project_task_store`'s `ALL`, `PART` and `NONE`, written out, since the window loads this module and no store. A test holds them together.
 ALL, PART, NONE = 'all', 'part', 'none'
 
@@ -86,6 +88,22 @@ class PlanLooks:
     def __init__(self, gave: Iterable[dict] = ()):
         self._gave = list(gave)
 
+    @cached_property
+    def read_here(self) -> 'PlanLooks':
+        """What the reading of this run gave: without the results of the session's earlier runs, and without what the agent wrote, which no result gave."""
+        return PlanLooks(facts for facts in self._gave if not facts.get(EARLIER) and facts.get('wrote') is None)
+
+    def told(self, plan: str, text: str) -> bool:
+        """Whether the last that was said of a section whose text has the hash `text` is that the agent has it already (`again`), and not the text."""
+        for facts in reversed(self._gave):
+            if facts.get('plan') != plan:
+                continue
+            if facts.get('again') == text:
+                return True
+            if any(each.get('text') == text for each in facts.get('sections') or ()):
+                return False
+        return False
+
     @property
     def any(self) -> bool:
         """Whether anything of a plan was given: known without taking it apart."""
@@ -109,7 +127,7 @@ class PlanLooks:
             if wrote is not None:  # the version before is not looked at any more: all that was seen of it and stands is here
                 spans += _carried(of.pop(wrote.get('before'), ()), wrote['place']) if wrote.get('place') is not None else []
             spans += _piece(facts.get('document'), 0)
-            # Where a line that a section was given before is answered in its place, such a line gives the same `sections` here, as long as the text it speaks of is in the request.
+            # A line that a section was given before (`again`) needs nothing here: it counts as the text it speaks of while that is in the request, whose own facts say it then.
             for each in facts.get('sections') or ():
                 spans += _piece(each, each.get('at'))
             if spans:
@@ -140,9 +158,13 @@ class PlanLooks:
         """The versions of a plan's document of which something was given, the newest first."""
         return sorted(self._found[0].get(plan, ()), reverse=True)
 
+    def pieces(self, plan: str, version: int, start: int, end: int) -> List[Span]:
+        """The pieces that were given of what stands from `start` to `end` in a version."""
+        return [(max(begins, start), min(ends, end)) for begins, ends in self._found[0].get(plan, {}).get(version, ()) if begins < end and ends > start]
+
     def part(self, plan: str, version: int, text: str, start: int, end: int) -> str:
         """How much was given of what stands from `start` to `end` in the `text` of a version: `ALL`, but for blank lines between two pieces, `PART` or `NONE`."""
-        within = [(max(begins, start), min(ends, end)) for begins, ends in self._found[0].get(plan, {}).get(version, ()) if begins < end and ends > start]
+        within = self.pieces(plan, version, start, end)
         if not any(text[begins:ends].strip() for begins, ends in within):
             return NONE
         gaps = zip([start, *(ends for _begins, ends in within)], [*(begins for begins, _ends in within), end])

@@ -163,9 +163,9 @@ CONTENT = events.CONTENT
 RUN_COLUMNS = ('id, session_id, ordinal, kind, state, status_message, generation, last_sequence, request, usage, '
                'created_at, updated_at, finished_at')
 # What `context_details` reads of a message's end, under Tureen's key: whether it failed, and what a reply asked of
-# the next request (`agent.loop`'s `again`, `callsAsText` and the stuck-loop warning's `warned`), which the notes sent
+# the next request (`agent.loop`'s `again`, `callsAsText`, `cutPlan` and the stuck-loop warning's `warned`), which the notes sent
 # with later requests are made from (`chat_run.context_of`). Never the whole metadata: it may hold log probabilities.
-END_KEYS = ('status', 'again', 'callsAsText', 'warned')
+END_KEYS = ('status', 'again', 'callsAsText', 'cutPlan', 'warned')
 ENDS = ', '.join(f"'{key}', json_extract(e.event, '$.metadata.\"{events.TUREEN}\".{key}')" for key in END_KEYS)
 # Of a table `runs`: a compact made between runs that completed, whose summary is read.
 COMPACTED = f"(kind='{records.COMPACT}' AND state='{records.COMPLETED}')"

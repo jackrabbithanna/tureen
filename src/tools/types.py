@@ -262,6 +262,10 @@ CREATE_SKILL = 'create_skill'
 # says what each gave (the form is that module's).
 PROJECT_PLANS = 'project_plans'
 PLAN_GIVEN = 'projectPlan'
+# Beside it, how what a result of `project_plans` gave is read again: `{number, what, call}`, for the line that stands for an old one (`agent.trimming`).
+PLAN_READ = 'planRead'
+# The mark `chat_run.context_of` puts on what a result of an earlier run of the session gave of a plan, whose text the request holds too.
+EARLIER = 'earlier'
 # The two that write them (`tools.project_plan_changes`, WP-466), an agent's own run's alone.
 PLAN_CHANGES = WRITE_PROJECT_PLAN, UPDATE_PROJECT_TASKS = 'write_project_plan', 'update_project_tasks'
 # Tureen's own tools that no outside MCP client's run has, an agent's that one started among them, whatever its record names.
@@ -484,6 +488,8 @@ class Caller:
     sees_images: Optional[bool] = None
     context: Optional[int] = None
     plan_search: bool = False  # the host's search permit needs the plan's terms
+    # the most tokens of a project's plan it can rewrite whole (`tools.plan_rewrite`); None where not known, and where the run changes none
+    rewrites: Optional[int] = None
 
 
 # Whether a chat may use an outside server's tool, and why (`chat_use`): its server marks it read-only; its server says
@@ -590,6 +596,10 @@ class ToolContext:
     WP-466): what was in the request its reply answered, so nothing of another call of that reply. Given to every part of a call,
     `risk` too, and worked out once for a reply; None where the call is no such agent's.
 
+    `rewrites` is the most tokens of a plan's document, or of a section, that the calling model can rewrite whole, as its request was sent
+    (`tools.plan_rewrite`, WP-466): its caller's, or in a round that waited the figure it asked with; None where neither its context nor its
+    reply's cap is known, and where the run changes no plan.
+
     `commands` are the run's commands kept running past their call, as the agent whose call this is reaches them
     (`tools.running.Commands`, step 10, WP-266), where the run's tools have `command` on; None in any other call, and in a
     recipe's check, whose command is ended at its time limit (`tools.os_shell`).
@@ -639,6 +649,7 @@ class ToolContext:
     answered: Optional[dict] = None
     seen: Optional[Callable[[str], Optional['Look']]] = None  # what this agent last saw of a file, handed to `run`
     plan_looks: Optional[Callable[[], Any]] = None  # what this agent has seen of its project's plans
+    rewrites: Optional[int] = None  # the most tokens of a plan the calling model can rewrite whole
     commands: Any = None  # the run's kept commands as this agent reaches them (`tools.running.Commands`)
     reads_results: bool = False  # the run has `read_result` on
     reads_resources: bool = False  # the run has `read_resource` on

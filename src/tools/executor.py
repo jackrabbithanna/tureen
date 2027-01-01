@@ -560,6 +560,8 @@ ASKER = 'executor'
 # `ToolContext.context_known`, WP-279): an interrupt without it is taken as a context not known.
 RESULT_KEY = 'resultBytes'
 CONTEXT_KEY = 'contextKnown'
+# And how many tokens of a project's plan the calling model can rewrite whole (`ToolContext.rewrites`), written only where that is known (WP-466).
+REWRITES_KEY = 'rewriteTokens'
 # What a sub-agent's question names it by under Tureen's key: `{id, name}` (WP-259).
 AGENT = 'agent'
 # How long an agent waits on another's permit of the host's search being taken up (`permit`), in seconds.
@@ -748,12 +750,12 @@ def _ours(event: dict) -> dict:
     return (event.get('metadata') or {}).get(ev.TUREEN) or {}
 
 
-def _measured(item: dict, figure: int, known: bool = False) -> dict:
-    """An interrupt with the bytes its round's results were measured by kept under Tureen's key (`RESULT_KEY`), and
-    whether the context they follow is known (`CONTEXT_KEY`), written only where it is."""
+def _measured(item: dict, figure: int, known: bool = False, rewrites: Optional[int] = None) -> dict:
+    """An interrupt with the bytes its round's results were measured by kept under Tureen's key (`RESULT_KEY`),
+    whether the context they follow is known (`CONTEXT_KEY`), written only where it is, and how much of a plan the model can rewrite (`REWRITES_KEY`), where that is."""
     metadata = dict(item.get('metadata') or {})
     metadata[ev.TUREEN] = {**(metadata.get(ev.TUREEN) or {}), RESULT_KEY: figure,
-                           **({CONTEXT_KEY: True} if known else {})}
+                           **({CONTEXT_KEY: True} if known else {}), **({REWRITES_KEY: rewrites} if rewrites is not None else {})}
     return {**item, 'metadata': metadata}
 
 
@@ -1944,10 +1946,13 @@ class Executor:
         limit_items: list = []
         kept: Optional[int] = None  # the bytes the round's results were measured by when it asked (`RESULT_KEY`)
         known = False  # and whether they follow a context known (`CONTEXT_KEY`)
+        rewrites: Optional[int] = None  # and how much of a plan the model that asked can rewrite (`REWRITES_KEY`)
         for item in context.asked():
             figure = _ours(item).get(RESULT_KEY)
             if kept is None and type(figure) is int and figure > 0 and owners.mine(item, owner):
                 kept, known = figure, _ours(item).get(CONTEXT_KEY) is True
+                tokens = _ours(item).get(REWRITES_KEY)
+                rewrites = tokens if type(tokens) is int and tokens >= 0 else None
             if _elicitation_of(item):
                 elicited[item['toolCallId']] = (item, entries.get(item['id']))
             elif _call_question_of(item):
@@ -2005,7 +2010,7 @@ class Executor:
                     call.settled = self._over(call, finished[call_id])
             calls.append(call)
         return self._settle(context, tools, calls, found, finishing, caller, answerer, kept, known, documents,
-                            _task_news(context.resume), looks)
+                            _task_news(context.resume), looks, rewrites)
 
     def close_waiting(self, context, owner: Optional[str]) -> int:
         """At a run's end that the agent `owner` (a sub-agent, `agent.owner`) was not started again to reach: each of
@@ -2040,12 +2045,13 @@ class Executor:
                 caller: Optional[Caller] = None, answerer: Optional[Callable] = None,
                 kept: Optional[int] = None, known: bool = False,
                 documents: Optional[Callable[[], bool]] = None, news: Optional[str] = None,
-                looks: Optional[Callable[[Optional[str]], Any]] = None) -> Round:
+                looks: Optional[Callable[[Optional[str]], Any]] = None, rewrites: Optional[int] = None) -> Round:
         """Decide each call not yet settled, in order, before any tool starts; then run the allowed ones, write each
         result in order, and ask. `finishing` is a limit already answered "finish": a call that reaches a limit now
         is refused with it. The round's results are measured by `kept`, the figure the round asked with, where
         `resume` read one, with whether it followed a context known (`known`); else by the caller's (`_result_bytes`),
-        known where the caller's context is; each interrupt asked keeps the figure (`RESULT_KEY`, `CONTEXT_KEY`).
+        known where the caller's context is; each interrupt asked keeps the figure (`RESULT_KEY`, `CONTEXT_KEY`). So it is with how much of a plan the
+        model can rewrite: `rewrites` where `resume` read the round's (`REWRITES_KEY`), else the caller's (`Caller.rewrites`).
 
         `looks` is `run_calls`', asked with the round's mark.
 
@@ -2078,6 +2084,7 @@ class Executor:
                                    planning=found.planning,
                                    result_bytes=kept if kept is not None else self._result_bytes(context, caller),
                                    context_known=known if kept is not None else _known(caller),
+                                   rewrites=rewrites if kept is not None or caller is None else caller.rewrites,
                                    # The one call of a `tool` run was typed: no model reads what is wrong with a diagram.
                                    check_diagram=getattr(context, 'check_diagram', None) if context.kind != 'tool' else None,
                                    draw_diagram=getattr(context, 'draw_diagram', None),
@@ -2257,7 +2264,7 @@ class Executor:
             on_it = [call for call in waiting if call.waits == _LIMIT]
             interrupts.append(self._limit(context, reached, on_it, may_change(on_it)))
         if tool_context.result_bytes is not None:
-            interrupts = [_measured(item, tool_context.result_bytes, tool_context.context_known)
+            interrupts = [_measured(item, tool_context.result_bytes, tool_context.context_known, tool_context.rewrites)
                           for item in interrupts]
         return Round([call.settled for call in calls if call.settled is not None],
                      [call.written for call in waiting], context.ask(interrupts) if interrupts else None, limit,

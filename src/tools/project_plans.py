@@ -37,7 +37,17 @@ document has a line break of another kind in it.
 - `tasks`: of each, its `number`, `revision` and `state`, and `whole`, whether all of its words stood there; of a task in pages `words` too, `{from, to, of}`;
   and of one the agent changed without giving its words, `as`, the revision with the same words that it was changed from.
 
-Headings, lengths, the plans and the lines found are no look at a text, and are not in it. What a request held of it all is `tools.plan_looks`'.
+- `again`, of a result that is the line below: the hash of the section's text. It is no look by itself.
+
+Headings, lengths, the plans and the lines found are no look at a text, and are not in it. What a request held of it all is `tools.plan_looks`'. Beside it stands `types.PLAN_READ`,
+by which an old result is sent in short (`agent.trimming`): the plan's `number`, `what` was read, in words, and the `call` that reads it again. A list of the plans has none.
+
+**What the agent has already** is asked of `ToolContext.plan_looks`, which an agent's calls have and a chat's have not: a chat is told nothing of it.
+
+- **In the list of sections** of the newest version each line says whether the agent has that section as it is, or in which version it changed since it was given it (`Sight.news`).
+- **A long section it has** is answered with a line in place of its text, once: `Answer.already` alone decides that. Asked again, it is given. A page, the whole document and the opening are always given.
+
+**A document too long to rewrite** (`tools.plan_rewrite`) says so before the list of its sections, or the document where it is given in place of that, and on the first page of the whole, to an agent that may change plans. What it asks for is given all the same.
 
 Words a model reads are English and not translated. Nothing here writes, and nothing imports the engine."""
 import base64
@@ -52,12 +62,15 @@ from gettext import gettext as _
 from typing import Any, Callable, Dict, List, NamedTuple, NoReturn, Optional, Tuple
 
 from ..hidden_text import visible, visible_line
-from ..plan_sections import Section, Sections, drawn
+from ..plan_sections import Section, drawn
 from ..project_store import PlanGone, VersionGone
 from ..project_task_store import DONE, IN_PROGRESS
 from ..skills.fence import squeezed
+from .plan_looks import ALL, PlanLooks
+from .plan_rewrite import TOO_LONG, too_long
+from .plan_sight import Sight, opening_of
 from .tureen import page_cut
-from .types import PLAN_GIVEN, PROJECT_PLANS, READ, Risk, Tool, ToolContext, ToolError, ToolResult, result_bytes
+from .types import PLAN_GIVEN, PLAN_READ, PROJECT_PLANS, READ, Risk, Tool, ToolContext, ToolError, ToolResult, result_bytes
 
 # The kinds of run that may call it.
 KINDS = ('agent', 'chat')
@@ -72,6 +85,10 @@ FACTS_MOST = 12 * 1024
 OF = '\x00'
 # The tasks of one section that its line in the list names.
 TASKS_NAMED = 12
+# How many sections of one answer are held against what the agent was given: a list of tens of thousands of headings is counted to its last page.
+NEWS_MOST = 1000
+# The least that is left for a list beside the words that a document is too long to rewrite; with less they are left out, and the refusal says them.
+LIST_LEAST = 700
 # How many runs of kept versions a refusal names each of.
 RUNS_NAMED = 6
 # The greatest whole number the store can be asked for.
@@ -122,17 +139,6 @@ def _safe(text: str) -> str:
 def shown_words(text: str) -> str:
     """A task's words, or a result, as they are shown: nothing in them hidden."""
     return _safe(visible(text))
-
-
-def opening_of(sections: Sections) -> Tuple[int, int]:
-    """Where the opening of a document begins and ends (`Answer.opening`)."""
-    found = sections.all
-    if not found:
-        return 0, 0
-    title = 0 if found[0].level else 1
-    if title < len(found) and found[title].end == found[-1].end:
-        return found[0].start, found[title].own_end
-    return found[0].start, found[0].own_end if title else found[0].start
 
 
 def _figure(number: Any) -> str:
@@ -190,8 +196,9 @@ class _Pages(NamedTuple):
     of: int
 
 
-def _paged(text: str, starts: List[int], at: int, end: int, page: int, room: int) -> _Pages:
-    to = _cut(text, starts, at, end, room)
+def _paged(text: str, starts: List[int], at: int, end: int, page: int, room: int, first: int) -> _Pages:
+    """The page from `at` on, of at most `first` bytes, those after it of `room`."""
+    to = _cut(text, starts, at, end, first)
     of, place = page, to
     while place < end:
         place = _cut(text, starts, place, end, room)
@@ -291,6 +298,8 @@ class Answer:
         self.plan: dict = {}
         self.version: Optional[int] = None  # as it was asked for
         self.given: dict = {}
+        self.read: Optional[dict] = None  # `types.PLAN_READ`
+        self._news: Dict[int, str] = {}
 
     # The plans.
 
@@ -302,7 +311,19 @@ class Answer:
             said = self.go_on(*_read_cursor(args['cursor']))
         else:
             said = self.asked(args)
-        return ToolResult(summary=said, facts={PLAN_GIVEN: self.given} if self.given else None)
+        return ToolResult(summary=said, facts={PLAN_GIVEN: self.given, **({PLAN_READ: self.read} if self.read is not None else {})} if self.given else None)
+
+    def reads(self, what: str, **arguments: Any) -> None:
+        """Note what is read, in words, and the call that reads it again: the newest version, unless the call named another."""
+        older = {'version': self.reading.version} if self.version is not None and not self.newest else {}
+        self.read = {'number': self.number, 'what': what, 'call': {'plan': self.number, **older, **arguments}}
+
+    def reads_section(self, index: Optional[int]) -> None:
+        ref = '#' if index is None or not self.all[index].level else self.ref(index)
+        self.reads('its opening' if ref == '#' else f'section {quoted(ref, 80)[0]}', section=ref)
+
+    def reads_words(self, words: str) -> None:
+        self.reads(f'the lines with {quoted(words, 80)[0]}', find=words)
 
     def asked(self, args: dict) -> str:
         parts = [name for name in ('section', 'whole', 'find', 'task') if name in args]
@@ -314,12 +335,44 @@ class Answer:
             raise Refused(f'Give one of {" and ".join(parts)} in a call, not {_count(len(parts), "thing")}.')
         self.take(*self.which(args['plan']), args.get('version'))
         if 'task' in args:
+            self.reads(f'task {_figure(args["task"])}', task=args['task'])
             return self.task(args['task'])
         if 'section' in args:
-            return self.section(self.found(args['section']))
+            index = self.found(args['section'])
+            had = self.already(index)
+            if had is not None and index is not None:
+                return self.again(index, had)
+            self.reads_section(index)
+            return self.section(index)
         if 'find' in args:
-            return self.lines(self.words(args['find']))
-        return self.text('w') if 'whole' in args else self.overview()
+            words = self.words(args['find'])
+            self.reads_words(words)
+            return self.lines(words)
+        if 'whole' in args:
+            self.reads('the whole document', whole=True)
+            return self.text('w')
+        self.reads('its sections and tasks')
+        return self.overview()
+
+    def already(self, index: Optional[int]) -> Optional[int]:
+        """The version from which the agent has a section that is answered with a line in place of its text; None for one that is given. **The one place that decides it:** a section that
+        takes more than half of what the model reads of one result, that `project_plans` gave in this run, all of it, that stands unchanged and is in the request still; but not where the
+        last that was said of it there is this line: then it was asked for again."""
+        looks: Optional[PlanLooks] = self.ctx.plan_looks() if self.ctx.plan_looks is not None else None
+        if looks is None or index is None or not self.all[index].level:
+            return None
+        sections, section = self.reading.sections, self.all[index]
+        if size(sections.whole(section)) <= self.most // 2 or looks.read_here.told(self.plan['id'], sections.fingerprint(section)):
+            return None
+        part, version = Sight(self, looks.read_here).given(index)
+        return version if part == ALL else None
+
+    def again(self, index: int, version: int) -> str:
+        """The line that the agent has a section, from that `version`, with the call that gives it once more."""
+        older = {'version': self.reading.version} if self.version is not None else {}
+        call = reading_call(plan=self.number, **older, section=self.ref(index))
+        self.note(version=self.reading.version, again=self.reading.sections.fingerprint(self.all[index]))
+        return f'{self.head(self.extent("o", index)[2])}\nYou have this section, unchanged, from version {version}. Ask again to have it once more: {call}'
 
     def which(self, given: Any) -> Tuple[Optional[int], Optional[str]]:
         """The number and the name a model names a plan by: a number, also written as one, before a name of digits."""
@@ -350,6 +403,15 @@ class Answer:
     @property
     def number(self) -> int:
         return self.plan['number']
+
+    @property
+    def newest(self) -> bool:
+        """Whether the version that is read is the newest."""
+        return self.plan['newest'] is None or self.reading.version is not None and self.reading.version >= self.plan['newest']['version']
+
+    def is_too_long(self) -> bool:
+        """Whether the plan's document is too long for the agent to rewrite whole, by what it may (`tools.plan_rewrite`)."""
+        return self.newest and too_long(self.reading.sections.text, self.ctx.rewrites, plan=self.number)
 
     def name(self) -> str:
         return f'Plan {self.number} {quoted(self.plan["name"], max(60, min(420, self.most // 10)))[0]}'
@@ -385,17 +447,28 @@ class Answer:
             _no_cursor(again)
         what, place, page = cursor.what, cursor.place, cursor.page
         if what == 't':
+            self.reads('its sections and tasks')
             return self.more_tasks(place, page)
         if what == 'k':
+            self.reads(f'task {cursor.which or 0}', task=cursor.which or 0)
             return self.task(cursor.which or 0, place, page)
         if not place.isdigit() or (cursor.which or 0) >= max(1, len(self.all)):
             _no_cursor(again)
         if what == 'f':
+            self.reads_words(cursor.words)
             return self.lines(cursor.words, int(place), page)
         if what == 'h':
+            if cursor.which is None:
+                self.reads('its sections and tasks')
+            else:
+                self.reads_section(cursor.which)
             return self.more_headings(cursor.which, int(place), page)
         if what not in 'wbo':
             _no_cursor(again)
+        if what == 'w':
+            self.reads('the whole document', whole=True)
+        else:
+            self.reads_section(cursor.which)
         return self.text(what, cursor.which, int(place), page)
 
     def plans(self, finished: bool, cursor: Optional[_Cursor] = None) -> str:
@@ -470,6 +543,23 @@ class Answer:
     @cached_property
     def twins(self) -> Counter:
         return Counter(section.words for section in self.all if section.level)
+
+    @cached_property
+    def alike(self) -> Counter:
+        """How many sections have the same words under the same headings, by both."""
+        return Counter((section.words, section.above) for section in self.all)
+
+    @cached_property
+    def sight(self) -> Optional[Sight]:
+        """What the agent has seen of the plan, for the list of its sections; None where nothing is known, or an older version is read."""
+        looks = self.ctx.plan_looks() if self.newest and self.ctx.plan_looks is not None else None
+        return Sight(self, looks) if looks is not None and looks.versions(self.plan['id']) else None
+
+    def news(self, index: int) -> List[str]:
+        """What a section's line says of what the agent has of it, in a list of one or none."""
+        if index not in self._news and self.sight is not None and len(self._news) < NEWS_MOST:
+            self._news[index] = self.sight.news(index)
+        return [said for said in (self._news.get(index),) if said]
 
     @cached_property
     def tasks_in(self) -> Dict[int, List[int]]:
@@ -598,14 +688,16 @@ class Answer:
         then = f'\nFor {those}: {self.cursor("h", index, 0, 1)}' if smaller else ''
         head = self.head(f'{title}{OF}')
         around = size(head) + size(fenced('', self.number)) + 2
-        every = f'{_numbered(head, 1, 1)}\n{fenced(_safe(text[at:end]), self.number)}' if end - at <= self.most and page == 1 else ''
+        warned = f'\n{TOO_LONG}' if what == 'w' and page == 1 and self.is_too_long() else ''
+        every = f'{_numbered(head, 1, 1)}{warned}\n{fenced(_safe(text[at:end]), self.number)}' if end - at <= self.most and page == 1 else ''
         if every and size(every) + size(then) <= self.most:
             to, said = end, every
         else:
             foot = f'\n~{end:,} tokens of it are left. For the next page: {self.cursor(what, index, end, 9999)}'
-            found = _paged(text, self.reading.sections.starts, at, end, page, max(16, self.most - around - 22 - max(size(foot), size(then))))
+            room = max(16, self.most - around - 22 - max(size(foot), size(then)))
+            found = _paged(text, self.reading.sections.starts, at, end, page, room, max(16, room - size(warned)))
             to = found.to
-            said = f'{_numbered(head, page, found.of)}\n{fenced(_safe(text[at:to]), self.number)}'
+            said = f'{_numbered(head, page, found.of)}{warned}\n{fenced(_safe(text[at:to]), self.number)}'
             if to < end:
                 left = (size(text[to:end]) + 3) // 4
                 said += f'\n~{left:,} tokens of it are left. For the next page: {self.cursor(what, index, to - start, page + 1)}'
@@ -656,7 +748,7 @@ class Answer:
         inside = self.inside(index)
         tasks = [number for each, numbers in self.tasks_in.items() if index <= each < (inside if hides else index + 1) for number in numbers]
         said = [f'~{self.all[index].tokens:,} tokens', *([_some(sorted(tasks))] if tasks else []),
-                *([f'{inside - index - 1:,} smaller in it'] if hides and inside - index > 1 else [])]
+                *([f'{inside - index - 1:,} smaller in it'] if hides and inside - index > 1 else []), *self.news(index)]
         return f'{"  " * min(depth, 6)}- {self.label(index, most)}: {"; ".join(said)}'
 
     def headings(self, parent: Optional[int], room: int, at: int = 0, page: int = 1) -> str:
@@ -727,6 +819,7 @@ class Answer:
         """The plan: its document where that is short, else its sections; then its tasks, or a page of them."""
         head = self.head()
         room = self.most - size(head) - 1
+        warned = f'{TOO_LONG}\n' if self.is_too_long() else ''
         tasks = self.reading.tasks
         apart = bool(tasks) and room < 1000  # no room for both: its sections, and the call for its tasks
         ask = f'Its tasks, {sum(task["status"] == DONE for task in tasks)} of {len(tasks)} done: {self.cursor("t", None, self._task_place(0), 1)}'
@@ -739,12 +832,18 @@ class Answer:
         elif self.reading.version is not None:
             context = self.ctx.caller.context if self.ctx.caller is not None else None
             if size(text) <= (context * 4 // 16 if context else self.most // 2):
-                document = fenced(_safe(text), self.number)
+                document = warned + fenced(_safe(text), self.number)
                 if size(document) > beside:
                     document = ''
                 else:
                     self.gave(0, len(text), 0, len(text), None, own=False)
-            document = document or self.headings(None, room - need if apart else max(room - need, room // 2))
+            if not document:
+                warned = warned if room - size(warned) >= LIST_LEAST else ''
+                room -= size(warned)
+                apart = bool(tasks) and room < 1000
+                need = size(ask) + 1 if apart else need
+                document = warned + self.headings(None, room - need if apart else max(room - need, room // 2))
+                room += size(warned)
         return f'{head}\n{document}\n{ask if apart else self.tasks(room - size(document) - 1)}'
 
     # Its tasks.

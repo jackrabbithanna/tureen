@@ -226,6 +226,7 @@ from ..tools import contain, finding, memory, paths, starting, switched_off
 from ..tools import git as git_tool
 from ..tools import target as targets
 from ..tools.plan_looks import PlanLooks
+from ..tools.plan_rewrite import most_rewritten
 from ..tools.project_plan_changes import plan_changing_tools
 from ..tools.executor import can_ask, outside_off, released, spent_by
 from ..tools.policy import EDIT_TOOL
@@ -273,6 +274,10 @@ AGAIN, REASONED, EMPTY, CUT, CUT_REASONED = 'again', 'reasoned', 'empty', 'cut',
 # What a model reads after a reply cut off at the output cap while it wrote a call.
 CUT_OFF = ('Your last reply was cut off at its length limit while you wrote a tool call, so no call of it was run. '
            'Make the call again, shorter, or answer.')
+# Added to it where one of those calls was to write a document of a project's plan (WP-466), which a reply's end marks (`CUT_PLAN`).
+CUT_PLAN_NOTE = ('Write a long document of a plan in parts: one section in each call of write_project_plan, or one passage with old_text and '
+                 'new_text.')
+CUT_PLAN = 'cutPlan'
 # What a model reads after a reply cut off at the output cap while it was still reasoning (`chat_run.cut_reasoning`).
 CUT_REASONING = ('Your last reply was cut off at its length limit while you were still reasoning, so it gave no answer '
                  'and no tool call. Reason briefly, then answer or call a tool. Tool calls go in the tool-call channel, '
@@ -556,7 +561,7 @@ def state(context, owner=None) -> tuple:
 
 def told(warn: Optional[str] = None):
     """What the model was told after its replies, for `chat_run.context_of`'s `notes`: after a reply whose end asks
-    the next request to nudge (`EMPTY`), to say that its calls were cut off (`CUT`) or that it was cut off as it
+    the next request to nudge (`EMPTY`), to say that its calls were cut off (`CUT`, with `CUT_PLAN_NOTE` where its end marks one that wrote a plan) or that it was cut off as it
     reasoned (`CUT_REASONED`, with `CALLS_AS_TEXT_NOTE` where its end marks calls written as text), those words;
     after the reply that made a call a stuck loop's warning was sent for (`stuck.WARNED` on a later reply's end, or
     `warn`, the call the request being built sends it for), `stuck.WARNING`. So a note sent once is sent again in
@@ -570,7 +575,7 @@ def told(warn: Optional[str] = None):
             if again == EMPTY:
                 found.setdefault(message_id, []).append(NUDGE)
             elif again == CUT:
-                found.setdefault(message_id, []).append(CUT_OFF)
+                found.setdefault(message_id, []).append(CUT_OFF + (' ' + CUT_PLAN_NOTE if ours.get(CUT_PLAN) else ''))
             elif again == CUT_REASONED:
                 found.setdefault(message_id, []).append(
                     CUT_REASONING + (' ' + CALLS_AS_TEXT_NOTE if ours.get(CALLS_AS_TEXT) else ''))
@@ -580,6 +585,12 @@ def told(warn: Optional[str] = None):
                 found.setdefault(parents[call_id], []).append(stuck_loops.WARNING)
         return found
     return notes
+
+
+def _names(call) -> Any:
+    """The name of the tool a call of a reply is of, as the model wrote it; None for none."""
+    function = call.get('function') if isinstance(call, dict) else None
+    return function.get('name') if isinstance(function, dict) else None
 
 
 def reasoning_cut_off(cap: int, marked: bool) -> str:
@@ -1013,8 +1024,10 @@ class _Stretch:
 
     @property
     def caller(self) -> Caller:
-        """The model whose calls these are, with the context it has now: what its results are measured by."""
-        return Caller(self.target['hostId'], self.model, self.sees, self.window.limit)
+        """The model whose calls these are, with the context it has now: what its results are measured by; and, where it may change a project's plans, how much of one it can rewrite
+        in the request as it is sent (`tools.plan_rewrite`)."""
+        rewrites = most_rewritten(self.window.limit, _fixed(self), self.output) if WRITE_PROJECT_PLAN in self.tools.names() else None
+        return Caller(self.target['hostId'], self.model, self.sees, self.window.limit, rewrites=rewrites)
 
 
 @dataclass(frozen=True)
@@ -2585,22 +2598,33 @@ class AgentKind(RunKind):
     def _trim(self, context, stretch, cancel, request, reason, limit):
         """The large old results of the part a summary of `request` made for `reason`, for a context of `limit` tokens, would
         take in, trimmed (`agent.trimming`): the request built and measured again (`_request`, or what that ended with)
-        once the record is written; None, and nothing written, where there is none to trim or the run cannot read a stored
-        result again."""
-        if READ_RESULT not in stretch.tools.names() or stretch.tools.is_off(READ_RESULT) \
-                or outside_off(context, READ_RESULT):
+        once the record is written; None, and nothing written, where there is none to trim or the run can read none of them
+        again: a stored result with `read_result`, what was read of a project's plan with `project_plans`."""
+        stored = READ_RESULT in stretch.tools.names() and not outside_off(context, READ_RESULT)
+        plans_read = self._plans_read(context, stretch)
+        if not stored and plans_read is None:
             return None
         owner = owners.of(context)
         details, found = self._details(context, state(context, owner=owner)[2])
         results = trimming.find(context, details, found, context.task_id, self._whole(
             stretch, request, limit if reason not in summaries.EARLY else summaries.early_limit(request.size)),
-            summaries.share_kept(reason, context.settings), owner=owner)
+            summaries.share_kept(reason, context.settings), owner=owner, stored=stored, plans=plans_read)
         if not results:
             return None
         context.check()
         with context.holding():
             context.emit(ev.custom(ev.TRIMMED, trimming.value(reason, results, request.size.used)))
         return self._request(context, stretch, request.warn, cancel)
+
+    def _plans_read(self, context, stretch) -> Optional[trimming.PlansRead]:
+        """What of a project's plans may be trimmed: what was read of those of the project the run began in, which is what its `project_plans` reads again; None where it has not that tool."""
+        if PROJECT_PLANS not in stretch.tools.names() or outside_off(context, PROJECT_PLANS):
+            return None
+        db = self.app.storage.db
+        project = db.projects.of_run(context.task_id, begins_in(context))
+        if project is None:
+            return None
+        return trimming.PlansRead(project['id'], trimming.least_read(self.result_bytes(context, stretch)))
 
     def _compact_asked(self, context, stretch, cancel, request, words):
         """The compact the person asked for, with their `words` on what to keep: None once it is written, and as much
@@ -2822,6 +2846,7 @@ class AgentKind(RunKind):
             cutting = cut_reasoning(reply, done)
             # Calls of a reply cut off at its length are never run: the last may be half written.
             cut = len(reply.calls) if reply.calls and done.get('done_reason') == 'length' else 0
+            cut_plan = bool(cut) and any(_names(each) == WRITE_PROJECT_PLAN for each in reply.calls)
             if cut:
                 reply.calls = []
                 if again == CUT:
@@ -2833,7 +2858,7 @@ class AgentKind(RunKind):
                     else EMPTY if nudge else None)
             reply.end(FAILED if failure else COMPLETE, error=failure, metrics=metrics or None,
                       doneReason=done.get('done_reason'), cost=ev.cost(cost) if cost is not None else None,
-                      cutCalls=cut or None, **{AGAIN: mark, CALLS_AS_TEXT: True if cutting else None,
+                      cutCalls=cut or None, **{AGAIN: mark, CALLS_AS_TEXT: True if cutting else None, CUT_PLAN: True if cut_plan else None,
                                                stuck_loops.WARNED: warn}, **found_on_end(done),
                       **cited_on_end(context, reply, done, request.citable))
             # Each search the host made is a call of the run's, written after the fact and counted.
@@ -2942,7 +2967,7 @@ class AgentKind(RunKind):
         return newest['version'] if newest is not None else plan_document.keep_answer(context, answer)
 
 
-__all__ = ['AgentKind', 'CALLS_AS_TEXT', 'CALLS_AS_TEXT_NOTE', 'CONTEXT', 'CONTEXT_FULL', 'CUT_OFF', 'CUT_REASONED',
-           'CUT_REASONING', 'KIND', 'NEAR_FULL', 'NUDGE', 'RULES', 'TURN', 'abandoned', 'fullness', 'reasoning_cut_off',
+__all__ = ['AgentKind', 'CALLS_AS_TEXT', 'CALLS_AS_TEXT_NOTE', 'CONTEXT', 'CONTEXT_FULL', 'CUT_OFF', 'CUT_PLAN', 'CUT_PLAN_NOTE',
+           'CUT_REASONED', 'CUT_REASONING', 'KIND', 'NEAR_FULL', 'NUDGE', 'RULES', 'TURN', 'abandoned', 'fullness', 'reasoning_cut_off',
            'replies', 'request_message', 'request_record', 'send_params', 'sent_thinking', 'snapshot', 'state',
            'summarised', 'system_prompt', 'told', 'too_large', 'turn_of', 'turns']

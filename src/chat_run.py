@@ -71,7 +71,7 @@ from .tools import host_search
 from .tools.executor import released
 from .tools.registry import HOST, PLANS
 from .tools.tureen import GENERATE_TEXT, search
-from .tools.types import IMAGE_SHOWN, PLAN_CHANGES, PLAN_GIVEN, READ_DOCUMENT, READ_RESOURCE, UNACCEPTED, UNMARKED, Caller, chat_may_choose
+from .tools.types import EARLIER, IMAGE_SHOWN, PLAN_CHANGES, PLAN_GIVEN, READ_DOCUMENT, READ_RESOURCE, UNACCEPTED, UNMARKED, Caller, chat_may_choose
 
 log = logging.getLogger(__name__)
 
@@ -814,7 +814,8 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None, gave=
 
     Where `gave` is a list, it is given what the messages say of a project's plans, in their order (`tools.plan_looks`): for
     each result sent whole, and each note of what a run was given, whose facts have a `types.PLAN_GIVEN`, (the mark of the
-    reply that made the call, None for a note, that). So nothing a summary took in, or that is sent in short, is among them.
+    reply that made the call, None for a note, that), that of an earlier run marked so (`types.EARLIER`). So nothing a summary
+    took in, or that is sent in short, is among them.
 
     The context is one agent's (`agent.owner`): `owner`'s, None for the run's first. Only its events are read, and
     only its message rows are sent, each row's owner that of the event that made it (`_makers`): a sub-agent's
@@ -985,7 +986,7 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None, gave=
                 message = _tool_message(trimmed.get(call_id, content), started['name'], sent_ids[call_id])
                 given = (result.get('facts') or {}).get(PLAN_GIVEN)
                 if given is not None and call_id not in trimmed:
-                    looks[id(message)] = (ours.get('round'), given)
+                    looks[id(message)] = (ours.get('round'), given if row['run_id'] == run_id else {**given, EARLIER: True})
                 image = _viewed(started, result)
                 if image is not None:
                     added.append({'role': 'user', 'content': f'The image {result.get("artifact")}, from {started["name"]}.',
@@ -1018,7 +1019,8 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None, gave=
             made[GIVEN + row['run_id']] = note
             origin[id(note)] = GIVEN + row['run_id']
             if planned_looks.get(row['run_id']) is not None:
-                looks[id(note)] = (None, planned_looks[row['run_id']])
+                given = planned_looks[row['run_id']]
+                looks[id(note)] = (None, given if row['run_id'] == run_id else {**given, EARLIER: True})
             order.append(GIVEN + row['run_id'])
         for sequence, words in loads.get(uid, ()):
             note = {'role': 'user', 'content': words, NOTE: True}

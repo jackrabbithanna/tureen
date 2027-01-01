@@ -21,6 +21,7 @@ from src.tools import project_plan_changes as changing
 from src.tools import project_plans as reading
 from src.tools.executor import NO_RISK
 from src.tools.plan_looks import ALL, NONE, PART, PlanLooks, place
+from src.tools.plan_sight import VERSIONS_LOOKED
 from src.tools.types import PLAN_GIVEN, PROJECT_PLANS, UPDATE_PROJECT_TASKS, WRITE_PROJECT_PLAN
 from test_agent_subagents import spawn, wait
 from test_agent_summary import SummaryCase, summary
@@ -543,7 +544,7 @@ class DoneTests(SeenCase):
 
     def test_the_version_that_changed_a_section_is_looked_for_in_a_few(self):
         mark = tasks({'task': 1, 'status': 'done'})
-        for versions, words in ((changing.VERSIONS_LOOKED, 'changed in version 2, after'), (changing.VERSIONS_LOOKED + 1, 'changed in version 3 or one before it, after')):
+        for versions, words in ((VERSIONS_LOOKED, 'changed in version 2, after'), (VERSIONS_LOOKED + 1, 'changed in version 3 or one before it, after')):
             self.fresh()
 
             def change(count=versions):
