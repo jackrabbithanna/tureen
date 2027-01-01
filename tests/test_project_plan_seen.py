@@ -174,7 +174,7 @@ class DocumentTests(SeenCase):
             """The next page, by the call the last one wrote out; after the last the change, and then the end."""
             said = next(message['content'] for message in reversed(kwargs['messages']) if message['role'] == 'tool')
             given = written(said)
-            return iter(ask(**given[-1]) if given else END if 'version 2.' in said else whole)
+            return iter(ask(**given[-1]) if given else END if 'kept as version 2' in said else whole)
         self.db.settings.set('agent.max_result_tokens', 2000)
         first, whole = ask(plan=1, whole=True), write(plan=1, content='# A\n')
         self.fresh(text)
