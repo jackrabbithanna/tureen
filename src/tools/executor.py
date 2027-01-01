@@ -2087,6 +2087,7 @@ class Executor:
                                    result_bytes=kept if kept is not None else self._result_bytes(context, caller),
                                    context_known=known if kept is not None else _known(caller),
                                    rewrites=rewrites if kept is not None or caller is None else caller.rewrites,
+                                   rewrites_own=None if caller is None else caller.rewrites_own,
                                    # The one call of a `tool` run was typed: no model reads what is wrong with a diagram.
                                    check_diagram=getattr(context, 'check_diagram', None) if context.kind != 'tool' else None,
                                    draw_diagram=getattr(context, 'draw_diagram', None),

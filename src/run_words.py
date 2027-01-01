@@ -686,6 +686,15 @@ def plan_written_words(fields: dict) -> Optional[str]:
     return words.format(content.get('version'), content.get('title') or '')
 
 
+def plan_replaces_words(version: Any) -> str:
+    """What a person reads with the plan's question where the answer it asks about takes the place of a version of the plan document that the agent had not been given whole (WP-477); '' for
+    none."""
+    if type(version) is not int:
+        return ''
+    # Translators: under "Approve the plan?"; the plan asked about is new, and {0} is the number of the version there is now.
+    return _('This takes the place of version {0}, of which the agent saw a part.').format(version)
+
+
 def diagram_written_words(fields: dict) -> Optional[str]:
     """What a person reads of a version of a named diagram drawn in a run (WP-401), from the activity's fields; None for any
     other."""

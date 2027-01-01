@@ -17326,6 +17326,12 @@ msgstr "liliidhinishwa {0}"
 msgid "(version {0} was approved on {1})"
 msgstr "(toleo la {0} liliidhinishwa {1})"
 
+#. Translators: under "Approve the plan?"; the plan asked about is new, and {0} is the number of the version there is now.
+#: src/run_words.py
+#, python-brace-format
+msgid "This takes the place of version {0}, of which the agent saw a part."
+msgstr "Hii inachukua nafasi ya toleo la {0}, ambalo wakala aliona sehemu yake."
+
 #. Translators: a line in an agent's run whose answer was kept as the plan document; {0} is the version's number,
 #. {1} the document's title.
 #: src/run_words.py

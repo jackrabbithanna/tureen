@@ -828,11 +828,12 @@ def question_lines(interrupt, call: Optional[dict], number: int = 1, total: int 
 def plan_question_lines(interrupt, number: int = 1, total: int = 1, width: int = WIDTH,
                         documents: Optional[dict] = None) -> list:
     """The lines of the plan's question (WP-285): the question, where the model bound to the role planner planned and
-    another does the work both named as the window's card names them (WP-289), the version of the plan
+    another does the work both named as the window's card names them (WP-289), which version the answer would take the place of where the agent saw only a part
+    of that (WP-477), the version of the plan
     document it asks about under its number (WP-331, its text in `documents`), else the answer that ended planning under
     its heading, each of its lines kept and cleaned, the checklist where there is one as `tureen run` prints one, a line a
     step, then the keys."""
-    from ..run_words import plan_lines, planned_by_words
+    from ..run_words import plan_lines, plan_replaces_words, planned_by_words
     found = _facts(interrupt)[PLAN_KEY]
     message = one_line(interrupt.get('message') or '', MESSAGE_WIDTH)
     lead = _('Question {0} of {1}: {2}').format(number, total, message) if total > 1 else message
@@ -840,6 +841,9 @@ def plan_question_lines(interrupt, number: int = 1, total: int = 1, width: int =
     models = planned_by_words(found.get('models'))
     if models:
         items.append((INDENT, visible_line(models)))
+    replaces = plan_replaces_words(found.get('replaces'))
+    if replaces:
+        items.append((INDENT, replaces))
     version = found.get('version')
     text = (documents or {}).get(version)
     if text is not None:

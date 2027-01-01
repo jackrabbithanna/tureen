@@ -112,7 +112,8 @@ SKILLS_GIVEN = TUREEN + ':skillsGiven'
 # The name of the `CUSTOM` event by which an agent's run keeps, once, before its first request, the session's plan of
 # an earlier run it is given (`agent.plan.given`, step 12, WP-282): its `value` holds the plan as written (`plan`), the
 # run it was written in (`taskId`), how many steps are completed of how many (`done`, `count`) and the words every
-# request of the run sends after the person's message (`content`). In a log of before WP-467 those words may end with, or be, that the task
+# request of the run sends after the person's message (`content`), and what they give of the steps and of the document, a list of what `tools.types.PLAN_GIVEN` says of each
+# (`agent.own_plan`, WP-477; a log of before has none). In a log of before WP-467 those words may end with, or be, that the task
 # of a project's plan its session is for is done, which `PLAN_TASK` in the value says too. No view shows it.
 PLAN_GIVEN = TUREEN + ':planGiven'
 # The name of the `CUSTOM` event by which an agent's run keeps, once, before its first request, the note of the project's plan it
@@ -136,7 +137,8 @@ PROJECT_NEWS = TUREEN + ':projectNews'
 # The name of the `CUSTOM` event by which an agent's run keeps the person's answer to its plan's question (`agent.plan_first`,
 # step 12, WP-285): its `value` names the answer that ended planning (`messageId`), what was answered (`choice`:
 # `approved` or `sentBack`) and the words every later request sends after that answer (`content`; none where the
-# person's own words were sent as their message). No view shows it.
+# person's own words were sent as their message); and, where that answer was kept as the plan document, what it gives of it, as `tools.types.PLAN_GIVEN` says it
+# (`agent.own_plan`, WP-477). No view shows it.
 PLAN_ANSWERED = TUREEN + ':planAnswered'
 # A run that plans first (`agent.plan_first`, step 12, WP-285): written once by the agent's loop before the run's first
 # request where the run begins by planning, and nowhere else; from then on the run plans until its log holds the

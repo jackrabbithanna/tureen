@@ -823,8 +823,9 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None, gave=
     An old tool result a run trimmed to make room (`events.TRIMMED`, `agent.trimming`, WP-341) is sent as the words that
     event keeps, in every later request, whichever run of the session makes it: the first event that names a call holds.
 
-    Where `gave` is a list, it is given what the messages say of a project's plans, in their order (`tools.plan_looks`): for
-    each result sent whole, and each note of what a run was given, whose facts have a `types.PLAN_GIVEN`, (the mark of the
+    Where `gave` is a list, it is given what the messages say of a project's plans and of the agent's own, in their order (`tools.plan_looks`): for
+    each result sent whole, each note of what a run was given (the session's plan's has a list of them), and each reply kept as the plan document
+    (`events.PLAN_ANSWERED`), whose facts have a `types.PLAN_GIVEN`, (the mark of the
     reply that made the call, None for a note, that, what it came from: the call's id, or the note's origin), that of an earlier run
     marked so (`types.EARLIER`). So nothing a summary took in, or that is sent in short, is among them.
 
@@ -836,7 +837,8 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None, gave=
     comparison's columns do, in sessions of their own that no request reads this way)."""
     calls, results, thinking, unspoken, last, moved = {}, {}, {}, {}, {}, set()
     parts, ends, summary, planned, approvals = {}, {}, None, {}, {}
-    looks, planned_looks = {}, {}  # what a message says of a project's plans, by its id; and a run's note, by the run
+    looks: dict = {}  # what a message says of plans, by its id: its mark, all it gave, and what it came from
+    planned_looks, answer_looks = {}, {}  # and a run's note of its session's, by the run; and a reply that became the document, by the message
     noted: dict = {}  # the note of the project's plan a run was given, by the run
     news: list = []  # and the news of it the run was told after that: (the run's id, the event's sequence, its value)
     trimmed: dict = {}  # each call whose result is sent in short: the words
@@ -873,6 +875,8 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None, gave=
                 skilled.append((event['run_id'], event['sequence'], event['ours']['content']))
         elif kind == ev.CUSTOM and event.get('name') == ev.PLAN_ANSWERED:
             ours = event.get('ours') if isinstance(event.get('ours'), dict) else {}
+            if isinstance(ours.get('messageId'), str) and isinstance(ours.get(PLAN_GIVEN), dict):
+                answer_looks[ours['messageId']] = [ours[PLAN_GIVEN]]
             if isinstance(ours.get('messageId'), str) and isinstance(ours.get('content'), str) and ours['content']:
                 approvals.setdefault(ours['messageId'], []).append(ours['content'])
         elif kind == ev.CUSTOM and event.get('name') == ev.TRIMMED:
@@ -920,6 +924,10 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None, gave=
     for message_id, words in approvals.items():  # what the person's answer to the plan said, after that answer
         told = {**told, message_id: [*told.get(message_id, ()), *words]}
     maker = _makers(details)
+
+    def look(message, mark, given, source, run):
+        """Keep what a message gave of plans, that of an earlier run marked so."""
+        looks[id(message)] = mark, [each if run == run_id else {**each, EARLIER: True} for each in given], source
     loads = _after_users(details, [row for row in ordered if owners.mine(maker(row), owner)], skilled) if skilled else {}
     for row in ordered:
         if row['run_id'] in dropped or (before is not None and first[row['run_id']] > before):
@@ -1008,7 +1016,7 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None, gave=
                 message = _tool_message(trimmed.get(call_id, content), started['name'], sent_ids[call_id])
                 given = (result.get('facts') or {}).get(PLAN_GIVEN)
                 if given is not None and call_id not in trimmed:
-                    looks[id(message)] = (ours.get('round'), given if row['run_id'] == run_id else {**given, EARLIER: True}, call_id)
+                    look(message, ours.get('round'), [given], call_id, row['run_id'])
                 image = _viewed(started, result)
                 if image is not None:
                     added.append({'role': 'user', 'content': f'The image {result.get("artifact")}, from {started["name"]}.',
@@ -1030,6 +1038,8 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None, gave=
             continue
         made[uid] = message
         origin[id(message)] = uid
+        if uid in answer_looks and role == 'assistant':
+            look(message, None, answer_looks[uid], uid, row['run_id'])
         order.append(uid)
         for number, extra in enumerate(added):
             origin[id(extra)] = uid
@@ -1040,9 +1050,8 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None, gave=
             note = {'role': 'user', 'content': planned.pop(row['run_id']), NOTE: True}
             made[GIVEN + row['run_id']] = note
             origin[id(note)] = GIVEN + row['run_id']
-            if planned_looks.get(row['run_id']) is not None:
-                given = planned_looks[row['run_id']]
-                looks[id(note)] = (None, given if row['run_id'] == run_id else {**given, EARLIER: True}, GIVEN + row['run_id'])
+            if planned_looks.get(row['run_id']):
+                look(note, None, planned_looks[row['run_id']], GIVEN + row['run_id'], row['run_id'])
             order.append(GIVEN + row['run_id'])
         if role == 'user' and row['run_id'] in noted:
             # The note of the project's plan it works on, after that, once.
@@ -1051,7 +1060,7 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None, gave=
             made[source] = note
             origin[id(note)] = source
             if value.get(PLAN_GIVEN) is not None:
-                looks[id(note)] = (None, value[PLAN_GIVEN] if row['run_id'] == run_id else {**value[PLAN_GIVEN], EARLIER: True}, source)
+                look(note, None, [value[PLAN_GIVEN]], source, row['run_id'])
             order.append(source)
         for sequence, words in loads.get(uid, ()):
             note = {'role': 'user', 'content': words, NOTE: True}
@@ -1075,7 +1084,7 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None, gave=
             after.setdefault(follows, []).append(note)
             origin[id(note)] = source
             if value.get(PLAN_GIVEN) is not None:
-                looks[id(note)] = (None, value[PLAN_GIVEN] if task_id == run_id else {**value[PLAN_GIVEN], EARLIER: True}, source)
+                look(note, None, [value[PLAN_GIVEN]], source, task_id)
     messages = []
     for uid in order:
         messages.append(made[uid])
@@ -1090,7 +1099,8 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None, gave=
     if origins is not None:
         origins.extend(origin[id(message)] for message in messages)
     if gave is not None:
-        gave.extend(looks[id(message)] for message in messages if id(message) in looks)
+        for mark, given, source in (looks[id(message)] for message in messages if id(message) in looks):
+            gave.extend((mark, each, source) for each in given)
     return messages, retrieval
 
 

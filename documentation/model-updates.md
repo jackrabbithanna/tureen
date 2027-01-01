@@ -513,13 +513,13 @@ Before release, recheck the linked terms, disclosures and supported requests. Sc
 - **A decision:** the words and the figures.
 - **Held by:** `tests/test_project_note.py`, `tests/test_project_note_sent.py`, `tests/test_project_note_later.py`, `tests/test_project_news.py`; the user's page [Projects](projects.md#instructions-notes-and-collections).
 
-**`plan-words`: what a model is told of the plan.** `src/settings_registry.py`: `DEFAULT_PLANNING`, `DEFAULT_LATER_TASK`; `src/agent/plan_first.py`: `INSTRUCTIONS`, `DOCUMENT_INSTRUCTIONS`, `CHILD`; `src/agent/plan_document.py`: `DESCRIPTION`, `GIVEN`, `NOT_THIS`; `src/tools/policy.py`: `PLANNING_WORDS`, `PLANNING_DOCUMENT_WORDS`
-- **Holds:** the instructions of a run that plans first, what a call refused while it plans is answered, the words of `write_plan`, and those of the note that gives a later run the session's plan document. The two in `settings_registry.py` are the defaults of `agent.planning_instructions` and `agent.later_task_instructions`: a text a person set is sent in their place.
-- **When stale:** a new model writes a thin plan or no document, stops to ask where it should plan, clears a plan nobody asked it to clear, or adds nothing to the plan for work done since.
+**`plan-words`: what a model is told of the plan.** `src/settings_registry.py`: `DEFAULT_PLANNING`, `DEFAULT_LATER_TASK`; `src/agent/plan_first.py`: `INSTRUCTIONS`, `DOCUMENT_INSTRUCTIONS`, `CHILD`; `src/agent/plan_document.py`: `DESCRIPTION`, `GIVEN`, `NOT_THIS`; `src/agent/plan.py`: `DESCRIPTION`, `ONE_OF`, `NO_LIST`, `NO_STEP`; `src/agent/own_plan.py`: `UNSEEN_DOCUMENT`, `UNREADABLE_DOCUMENT`, `LONG_DOCUMENT`, `UNSEEN_STEPS`, `UNREADABLE_STEPS`; `src/tools/policy.py`: `PLANNING_WORDS`, `PLANNING_DOCUMENT_WORDS`
+- **Holds:** the instructions of a run that plans first, what a call refused while it plans is answered, the words of `write_plan` and `update_plan`, what a call of either is answered that would replace a plan the model was not given whole, and the words of the note that gives a later run the session's plan document. The two in `settings_registry.py` are the defaults of `agent.planning_instructions` and `agent.later_task_instructions`: a text a person set is sent in their place.
+- **When stale:** a new model writes a thin plan or no document, stops to ask where it should plan, clears a plan nobody asked it to clear, adds nothing to the plan for work done since, or says `new` of a plan it only changes, so as not to read it.
 - **Truth:** only a run shows it: a planning run on a larger model and on a small one, read by a person.
 - **Check:** one short planning run a model. Paid on a paid host.
 - **A decision:** the instructions' words.
-- **Held by:** `tests/test_plan_first.py`, `tests/test_plan_approval.py`, `tests/test_plan_document.py`, `tests/test_plan_given.py`.
+- **Held by:** `tests/test_plan_first.py`, `tests/test_plan_approval.py`, `tests/test_plan_document.py`, `tests/test_plan_given.py`, `tests/test_own_plan_seen.py`.
 
 ## Knowledge and decisions
 

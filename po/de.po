@@ -17379,6 +17379,12 @@ msgstr "genehmigt am {0}"
 msgid "(version {0} was approved on {1})"
 msgstr "(Version {0} wurde am {1} genehmigt)"
 
+#. Translators: under "Approve the plan?"; the plan asked about is new, and {0} is the number of the version there is now.
+#: src/run_words.py
+#, python-brace-format
+msgid "This takes the place of version {0}, of which the agent saw a part."
+msgstr "Dies tritt an die Stelle von Version {0}, von der der Agent einen Teil gesehen hat."
+
 #. Translators: a line in an agent's run whose answer was kept as the plan document; {0} is the version's number,
 #. {1} the document's title.
 #: src/run_words.py

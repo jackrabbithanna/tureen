@@ -9,11 +9,17 @@ stretch of a run that has it on (`ToolSet.putting`, `agent.loop`), for the run's
 which has it whenever the run has it on. A recipe's run, alone or as a sub-agent, never has it: a recipe names its
 tools, and this is not one it may name.
 
-**Each call gives the whole plan:** `plan`, a list of at most `MOST_STEPS` steps, each `{step, status}`, its text 1 to
+**A call gives the whole plan:** `plan`, a list of at most `MOST_STEPS` steps, each `{step, status}`, its text 1 to
 `STEP_CHARS` characters once stripped and its status one of `STATUSES`; and `explanation`, at most `EXPLANATION_CHARS`
 characters. A plan that does not fit is the call's error, in words that say which bound, and nothing is written.
 Nothing is held about how many steps are in progress. A call with no steps clears the plan (WP-282, point 26): its
 activity is written with none, and the model reads `CLEARED`.
+
+**Or it marks steps** (WP-477): `marks`, each the number of a step of the plan as it stands (`standing`) and its new status. Nothing else of the plan changes (`marked`), so no model
+writes a long list again to mark one step of it.
+
+**No plan is replaced or cleared that the agent was not given whole** (WP-477, `agent.own_plan`): such a call is the call's error, in words that say how to read it, and `new`, true, is the word that
+begins a new one all the same. Its activity says then how many steps the one it took the place of had (`replaces`). Marks change no step's words, and are always taken.
 
 **Written as an activity** of the type `plan` (`events.ACTIVITY_SNAPSHOT`), one for each call that fits, by the live
 tool through its agent's context, marked with its owner (`agent.owner`), with one id for every plan of one agent
@@ -57,7 +63,8 @@ from typing import Any, Optional
 
 from ..cli.output import MARK, clean
 from ..engine import events as ev
-from ..tools.types import PLAN, READ, Tool, ToolContext, ToolError, ToolResult
+from ..tools.types import PLAN, PLAN_GIVEN, READ, Tool, ToolContext, ToolError, ToolResult
+from . import own_plan
 from . import owner as owners
 
 NAME = 'update_plan'
@@ -73,10 +80,13 @@ EXPLANATION_CHARS = 1000
 # How many of the places a passage is found at are named (`replaced`).
 NAMED_PLACES = 5
 # Words a model reads, in English: proposed by the lead (WP-265), for the user to read at the stop.
-DESCRIPTION = ('Keep a short plan of this task: call it with the whole list of steps each time, each step pending, '
-               'in_progress or completed. Use it for work of several steps, update it as steps are finished or the '
+DESCRIPTION = ('Keep a short plan of this task: give the whole list of steps, each pending, in_progress or completed, '
+               'or marks alone to change their status. Use it for work of several steps, update it as steps are finished or the '
                'plan changes, and keep at most one step in_progress. The person sees the plan as it stands. Skip it '
                'for a task of one or two steps. Call it with an empty list to clear a plan that no longer applies.')
+ONE_OF = 'Give either plan, the whole list, or marks, the status of steps by their number.'
+NO_LIST = 'There is no plan whose steps could be marked: give the whole list with plan.'
+NO_STEP = 'There is no step {0}, so nothing was marked: the plan has {1}, numbered from 1.'
 UPDATED = 'Plan updated.'
 CLEARED = 'Plan cleared.'
 # The note a later run of the session is given (WP-282, point 36): the plan as compact JSON between the two lines.
@@ -97,8 +107,12 @@ INPUT = {
                            'properties': {'step': {'type': 'string', 'description': 'What the step does, briefly.'},
                                           'status': {'type': 'string', 'enum': list(STATUSES)}},
                            'required': ['step', 'status'], 'additionalProperties': False}},
+        'marks': {'type': 'array', 'description': 'In place of plan: the status of steps by number, from 1.',
+                  'items': {'type': 'object',
+                            'properties': {'step': {'type': 'integer'}, 'status': {'type': 'string', 'enum': list(STATUSES)}},
+                            'required': ['step', 'status']}},
+        'new': {'type': 'boolean', 'description': 'Replace a plan you were not given whole.'},
         'explanation': {'type': 'string', 'description': 'Why the plan changed, briefly; optional.'}},
-    'required': ['plan'],
     'additionalProperties': False,
 }
 
@@ -170,6 +184,39 @@ def checked(args: dict) -> dict:
     return content
 
 
+def last(history, owner: Optional[str] = None) -> Optional[dict]:
+    """The plan of the agent `owner` as it stands by its run's log (`history`), as written: the newest it wrote in the run, else the one it was given
+    (`events.PLAN_GIVEN`); None where there is none, and one cleared where that is the newest (`cleared`)."""
+    plan = newest(history, owner)
+    if plan is None:
+        found = given_in(history, owner)
+        plan = found[1].get('plan') if found is not None and isinstance(found[1].get('plan'), dict) else None
+    return plan
+
+
+def standing(context: Any) -> Optional[dict]:
+    """The plan of the agent whose `context` it is as it stands, as written: `last`'s, else, of the run's first agent, the session's; None where there is none
+    or it was cleared."""
+    owner = owners.of(context)
+    plan = last(context.history(), owner)
+    if plan is None and owner is None:
+        plan = session_plan(context.newest_activity(TYPE)).plan
+    return None if plan is None or cleared(plan) else plan
+
+
+def marked(args: dict, plan: Optional[dict]) -> dict:
+    """The activity's content, but its `callId`, where a call marks the steps of the plan `plan`, as written, by their numbers (WP-477): that plan with the new statuses, and nothing else
+    of it changed but the explanation where one is given. ToolError, in words a model reads, for marks that do not fit it."""
+    if plan is None:
+        raise ToolError(NO_LIST)
+    made = [dict(step) for step in plan['plan']]
+    for mark in args['marks']:
+        if not 1 <= mark['step'] <= len(made):
+            raise ToolError(NO_STEP.format(mark['step'], f'{len(made)} step{"" if len(made) == 1 else "s"}'))
+        made[int(mark['step']) - 1]['status'] = mark['status']
+    return {**checked({'explanation': plan.get('explanation'), **args, 'plan': []}), 'steps': made}
+
+
 class UpdatePlan(Tool):
     """`update_plan`: the placeholder with no context, the live tool with the context of the agent whose it is (the
     loop's, a `RunContext` or an `agent.owner.Owned`)."""
@@ -194,12 +241,26 @@ class UpdatePlan(Tool):
         if self.context is None:
             return ToolResult(error=placeholder(), facts=facts)
         try:
-            content = checked(args)
+            if bool(args.get('marks')) == ('plan' in args):
+                raise ToolError(ONE_OF)
+            content = checked(args) if 'plan' in args else {}
+            plan = standing(self.context)
+            content = content or marked(args, plan)
         except ToolError as exc:
             return ToolResult(error=str(exc), facts=facts)
+        steps = plan['plan'] if plan is not None else []
+        was, now = own_plan.steps_text(steps), own_plan.steps_text(content['steps'])
+        before = own_plan.steps_version(was) if steps else None
+        if 'plan' in args and was != now and before is not None and not own_plan.has(own_plan.seen_by(ctx), own_plan.STEPS, before, was):
+            if args.get('new') is not True:
+                words, held = own_plan.steps_unseen(self.context, ctx, steps)
+                return ToolResult(error=words, facts={**facts, **held})
+            content['replaces'] = len(steps)
+        gave = own_plan.wrote(own_plan.STEPS, own_plan.steps_version(now), now, before, was, 'plan' in args)
+        own_plan.keep(ctx, gave)
         content['callId'] = ctx.call_id
         self.context.emit(ev.activity_snapshot(activity_id(owners.of(self.context)), TYPE, content))
-        return ToolResult(summary=UPDATED if content['steps'] else CLEARED, facts=facts)
+        return ToolResult(summary=UPDATED if content['steps'] else CLEARED, facts={**facts, PLAN_GIVEN: gave})
 
 
 def plan_tools() -> list:
@@ -222,6 +283,14 @@ def is_plan(event: dict, owner: Optional[str] = None) -> bool:
     """Whether a log event is a plan of the agent `owner`."""
     return (event.get('type') == ev.ACTIVITY_SNAPSHOT and event.get('activityType') == TYPE
             and owners.mine(event, owner))
+
+
+def kept_gave(plan: Optional[dict], more: dict) -> dict:
+    """What a summary's record keeps beside the plan `plan`, as written (None for none), that no model is sent: `more`, with the plan's steps, which its note always gives whole, among
+    what it gives (`agent.own_plan`)."""
+    if plan is None:
+        return more
+    return {**more, PLAN_GIVEN: [own_plan.whole_steps(plan['plan']), *more.get(PLAN_GIVEN, ())]}
 
 
 def cleared(plan: Optional[dict]) -> bool:
@@ -303,7 +372,7 @@ def given(found: SessionPlan, task_id: str) -> Optional[dict]:
     if done >= count:
         return None
     return {'plan': found.plan, 'taskId': found.task_id, 'done': done, 'count': count,
-            'content': note_words(found.plan)}
+            PLAN_GIVEN: [own_plan.whole_steps(found.plan['plan'])], 'content': note_words(found.plan)}
 
 
 def from_texts(texts: Any) -> Optional[dict]:
@@ -322,7 +391,8 @@ def started(plan: dict) -> dict:
     how many steps are completed of how many, and the words every request of the sub-agent sends after its task
     (`content`): `STARTED` and the plan as compact JSON."""
     done, count = counted(plan)
-    return {'plan': plan, 'done': done, 'count': count, 'content': f'{STARTED}\n{compact(plan)}'}
+    return {'plan': plan, 'done': done, 'count': count, PLAN_GIVEN: [own_plan.whole_steps(plan['plan'])],
+            'content': f'{STARTED}\n{compact(plan)}'}
 
 
 def progress(plan: Optional[dict]) -> Optional[dict]:
@@ -380,7 +450,7 @@ def given_in(history, owner: Optional[str] = None) -> Optional[tuple]:
 
 
 __all__ = ['APPROVED', 'CLEARED', 'COMPLETED', 'DESCRIPTION', 'EXPLANATION_CHARS', 'GIVEN', 'INPUT', 'IN_PROGRESS', 'LEFT',
-           'MOST_STEPS', 'NAME', 'NAMED_PLACES', 'PENDING', 'STARTED', 'STATUSES', 'STEP_CHARS', 'SessionPlan', 'TYPE', 'UPDATED',
+           'MOST_STEPS', 'NAME', 'NAMED_PLACES', 'NO_LIST', 'NO_STEP', 'ONE_OF', 'PENDING', 'STARTED', 'STATUSES', 'STEP_CHARS', 'SessionPlan', 'TYPE', 'UPDATED',
            'UpdatePlan', 'activity_id', 'answer', 'checked', 'cleaned', 'cleared', 'compact', 'counted', 'finished',
-           'from_texts', 'given', 'given_in', 'is_given', 'is_plan', 'newest', 'note_words', 'placeholder', 'plan_tools', 'progress',
-           'replaced', 'session_plan', 'started', 'written']
+           'from_texts', 'given', 'given_in', 'is_given', 'is_plan', 'kept_gave', 'last', 'marked', 'newest', 'note_words', 'placeholder', 'plan_tools', 'progress',
+           'replaced', 'session_plan', 'standing', 'started', 'written']

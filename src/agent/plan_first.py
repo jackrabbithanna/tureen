@@ -22,13 +22,14 @@ the system prompt within a run.
 **The question** (`question`) is a `tureen:question` with Tureen's member `planApproval` (`KEY`): the version of the plan
 document it asks about (`version`, WP-331), whose text it does not carry: the card and the terminal read it by its number
 (`sessions/planDocument`); the steps as they stand, the beginning of the answer that ended planning (`answer`, at most
-`ANSWER_CHARS`, what is shown where the document cannot be read) and that answer's message id, and where a model bound to
+`ANSWER_CHARS`, what is shown where the document cannot be read; all of it where it is itself the plan that is approved, `replaces` below) and that answer's message id, and where a model bound to
 the role planner planned and another does the work, both (`models`, WP-289); options `APPROVE`, `REVISE` (its answer may
 carry `message`, the person's words) and `STOP`. An answer names the version it answers (`version`); one that names an
 older is refused in words (`outdated`). The loop asks it when its first agent answers while planning and there is a plan
 to approve (`asks_on`): the agent wrote the document in this planning and did not clear it since (`wrote`), the checklist has a step not completed,
 or the answer reads as a plan (`reads_as_plan`). Where the agent wrote none, the answer is kept as the document's next
-version (`plan_document.keep_answer`). With none of the three the run ends with its answer, still planning, and says so
+version (`plan_document.keep_answer`), but not in the place of one the agent had not been given whole (`agent.own_plan`, WP-477): the question names no version
+then but the one the answer would take the place of (`replaces`), it is kept as the person approves it, and however else it is answered it stays an answer and the document stays. With none of the three the run ends with its answer, still planning, and says so
 (`still_planning_words`). The question's answer (`answered`) is taken up by the next stretch. Approved, the session is
 marked with the version and its text, and the model is told in a note (`APPROVED_NOTE`) kept as a `CUSTOM` event `events.PLAN_ANSWERED`
 (`{messageId, choice, content}`), which every later request sends after the answer it follows (`chat_run.context_of`);
@@ -70,6 +71,8 @@ _FENCE = re.compile(r' {0,3}(`{3,}|~{3,})')
 # `approval.wait_seconds` (the engine's expiry), or the asker gave up without an answer (a terminal's end of input, or
 # three answers it did not understand).
 NOT_APPROVED = 'planNotApproved'
+# Beside it, of a plan that is in the answer alone, since it would have taken the place of a version of the document its agent had not been given whole: that version (WP-477).
+REPLACES = 'planReplaces'
 NOBODY, LATE, UNANSWERED = 'nobody', 'late', 'unanswered'
 # What the `events.PLAN_ANSWERED` event says was answered: approved, or sent back.
 APPROVED, SENT_BACK = 'approved', 'sentBack'
@@ -154,13 +157,9 @@ def planning(events: Iterable[dict]) -> bool:
 
 
 def plan_of(history) -> Optional[dict]:
-    """The plan of the run's first agent as it stands, as written (`agent.plan.written`): the newest it wrote in the run
-    (`history`, (sequence, event)), else the session's plan the run was given (`events.PLAN_GIVEN`); None where there
+    """The plan of the run's first agent as it stands by the run's log (`history`, (sequence, event); `agent.plan.last`), as written; None where there
     is none, or the newest was cleared."""
-    plan = plans.newest(history)
-    if plan is None:
-        given = plans.given_in(history)
-        plan = given[1].get('plan') if given is not None and isinstance(given[1].get('plan'), dict) else None
+    plan = plans.last(history)
     return None if plan is None or plans.cleared(plan) else plan
 
 
@@ -225,10 +224,11 @@ def asks_on(plan: Optional[dict], written: bool, answer: str) -> bool:
 
 
 def question(context: Any, plan: Optional[dict], answer: str, message_id: Optional[str], models: Optional[dict] = None,
-             version: Optional[int] = None):
+             version: Optional[int] = None, replaces: Optional[int] = None):
     """The stretch's end that asks the person to approve the plan document's version `version` (None where there is no
-    document, for steps answered with nothing) with the checklist `plan` (None for none), after the answer `answer` (its
-    message `message_id`), of which it carries the beginning; `models`, where the model that planned is not the one
+    document, for steps answered with nothing, and where the answer is not kept as one before it is approved: it takes the place of the version
+    `replaces` then, of which the agent saw a part) with the checklist `plan` (None for none), after the answer `answer` (its
+    message `message_id`), of which it carries the beginning, and all where it `replaces`: nothing else shows the plan that is approved then; `models`, where the model that planned is not the one
     that does the work once it is approved (WP-289),
     names both (`{planner, orchestrator}`, each `{hostId, model}`), which the card and the terminal say."""
     options = [ev.permission_option(APPROVE, _('Approve'), ev.ALLOW_ONCE),
@@ -237,11 +237,13 @@ def question(context: Any, plan: Optional[dict], answer: str, message_id: Option
     shown: dict = {'steps': list(plan['plan']) if plan is not None else []}
     if plan is not None and isinstance(plan.get('explanation'), str):
         shown['explanation'] = plan['explanation']
-    if len(answer) > ANSWER_CHARS:
+    if replaces is None and len(answer) > ANSWER_CHARS:
         answer = answer[:ANSWER_CHARS - 1] + '…'
     facts: dict = {'plan': shown, 'answer': answer, 'messageId': message_id}
     if version is not None:
         facts['version'] = version
+    if replaces is not None:
+        facts['replaces'] = replaces
     if models is not None:
         facts['models'] = models
     return context.ask([context.interrupt(ev.QUESTION, _('Approve the plan?'), response_schema=RESPONSE_SCHEMA,
@@ -253,7 +255,7 @@ def _ours(item: dict) -> dict:
 
 
 def asked(item: dict) -> Optional[dict]:
-    """The plan's question's facts on an interrupt (`{plan, answer, messageId, version?, models?}`), or None for another."""
+    """The plan's question's facts on an interrupt (`{plan, answer, messageId, version?, replaces?, models?}`), or None for another."""
     found = _ours(item).get(KEY)
     return found if isinstance(found, dict) else None
 
@@ -338,7 +340,7 @@ def unapproved_words(missing: str) -> str:
 __all__ = ['ANSWER_CHARS', 'APPROVE', 'APPROVED', 'APPROVED_NOTE', 'ASKING', 'CHILD', 'DOCUMENT_INSTRUCTIONS',
            'INSTRUCTIONS', 'KEY', 'LATE', 'NOBODY', 'NOT_APPROVED',
            'OPTIONS', 'PLAN_CHARS', 'PLAN_FIRST', 'PLAN_TOOL',
-           'RESPONSE_SCHEMA',
+           'REPLACES', 'RESPONSE_SCHEMA',
            'REVISE', 'SENT_BACK', 'SENT_BACK_NOTE', 'STOP', 'UNANSWERED', 'again', 'answered', 'approved_in', 'asked', 'asks_on',
            'began', 'begun', 'by_the_agent', 'instructions', 'is_answered', 'missing', 'outdated', 'outdated_words',
            'plan_of', 'planning', 'question',

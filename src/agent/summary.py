@@ -53,7 +53,8 @@ its own (`STEP`, no turn). Its `value`:
 - `document`, where the session has a plan document (step 14, WP-334, `agent.loop.AgentKind._kept_document`), with a
   checklist or without: `{version, title, content}`, `content` the words sent after the plan: which version, and its text
   whole where it fits what the model reads of one result, else the words that name its stored handle and how to read it,
-  with `planTextHeld` beside the member (`agent.loop.HELD`). A record of before has the approved plan's text in its place,
+  with `planTextHeld` beside the member (`agent.own_plan.HELD`). What the note so gives of the agent's own plan, its steps and the document, stands
+  beside them too, for what the agent has seen (`types.PLAN_GIVEN`, a list; `Summary.gave`, WP-477). A record of before has the approved plan's text in its place,
   `planText`, with `plan`, and is sent as it was;
 - `diagrams`, where the session has named diagrams and the agent may draw them (step 20, WP-401,
   `agent.loop.AgentKind._kept_diagrams`): `{diagrams, content}`, each one's name, title and version, and the words sent after
@@ -111,6 +112,7 @@ from ..chat_run import (GIVEN, NOTE, PROJECT_NEWS, PROJECT_NOTE, SKILLS_GIVEN, a
 from ..engine import events as ev
 from ..providers import RequestCancelled, too_long
 from ..settings_registry import DEFAULT_SUMMARY, DEFAULT_SUMMARY_KEPT, SUMMARY_KEPT, SUMMARY_MODEL, figure
+from ..tools.types import PLAN_GIVEN
 from . import context as contexts
 from . import owner as owners
 from . import plan as plans
@@ -212,6 +214,12 @@ class Summary:
         """The plan document as the summary keeps it (`document`, WP-334), or None."""
         found = self.value.get('document')
         return found if isinstance(found, dict) and isinstance(found.get('content'), str) else None
+
+    @property
+    def gave(self) -> list:
+        """What the summary's note gives of the agent's own plan, each as `types.PLAN_GIVEN` says it (`agent.own_plan`, WP-477); none in a record of before."""
+        found = self.value.get(PLAN_GIVEN)
+        return [facts for facts in found if isinstance(facts, dict)] if isinstance(found, list) else []
 
     @property
     def diagrams(self) -> Optional[dict]:

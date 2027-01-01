@@ -422,9 +422,10 @@ class RunContext:
 
     def tasks_given(self, looks: Any) -> None:
         """Have the run go by each of its tasks that the request its first agent just answered gave as it is now (`looks`, `tools.plan_looks.PlanLooks`), so
-        that nobody is asked about news the agent knew as it made its calls, nor is the session's next message refused for it (`PlanWorkDatabase.given`)."""
+        that nobody is asked about news the agent knew as it made its calls, nor is the session's next message refused for it (`PlanWorkDatabase.given`). A run
+        that keeps none asks no more than that: most requests give something of a session's own plan."""
         engine = self._run.engine
-        if looks.any and engine.plan_work_store.behind(self.task_id, looks):
+        if looks.any and self.keeps_tasks() and engine.plan_work_store.behind(self.task_id, looks):
             engine.write(lambda: engine.plan_work_store.given(self.task_id, looks))
 
     def context_messages(self) -> list:

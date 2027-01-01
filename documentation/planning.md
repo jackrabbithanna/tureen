@@ -21,7 +21,7 @@ What holds for both:
 
 The orchestrator writes the document in Markdown with **Write a Plan** (`write_plan`): the goal, what it found, the approach and why, what will change, how it will be checked and what is still open. It is told to write one when you ask for a plan, or before large work that needs one, and none for a small task. With [Plan first](#plan-first) on, it is told to write one for every task it plans.
 
-- **One for each session, every version kept.** The orchestrator gives the whole document, or changes one passage of it, and each time a new version is kept, numbered from 1. How many, and how long one may be, is under [What is kept](#what-is-kept).
+- **One for each session, every version kept.** The orchestrator gives the whole document, or changes one passage of it, and each time a new version is kept, numbered from 1. It cannot replace or clear a document it has not read whole, such as a long one it was given by a handle, unless it says that it begins a new plan: it is told to read it first. How many, and how long one may be, is under [What is kept](#what-is-kept).
 - **Diagrams** in the document, written as Mermaid text, are drawn. When a version is kept, the orchestrator is told which of its new or changed diagrams are faulty, with the line and what is wrong, so that it can mend them in the next version: see [Diagrams in a plan](diagrams.md#diagrams-in-a-plan).
 - **Named diagrams.** The document can also show a diagram the agent keeps under a name, with a block whose language is `diagram` and whose one line is the name. It is drawn at its newest version, and in the version of the plan you approved, as it was when you approved it: see [A named diagram in a plan](diagrams.md#a-named-diagram-in-a-plan).
 - **In the timeline** it is one line, with the version's number and the document's title, such as **Plan written, version 2: Tidy the notes**, and **Open**, which opens [the plan window](#the-plan-window) at that version.
@@ -32,7 +32,7 @@ The orchestrator writes the document in Markdown with **Write a Plan** (`write_p
 
 ### The steps
 
-The orchestrator keeps its steps with **Keep a Plan** (`update_plan`). Each call gives the whole list, every step with its text and its status, pending, in progress or completed, and an explanation if the model likes. A plan has at most 50 steps of 500 characters each, and an explanation of at most 1,000. One that does not fit is refused, in words the model reads, and the steps stay as they were.
+The orchestrator keeps its steps with **Keep a Plan** (`update_plan`). A call gives the whole list, every step with its text and its status, pending, in progress or completed, and an explanation if the model likes; or it marks steps of the list there is by their numbers. A plan has at most 50 steps of 500 characters each, and an explanation of at most 1,000. One that does not fit is refused, in words the model reads, and the steps stay as they were.
 
 The agent is told to keep them for work of several steps, to mark them as it goes and to skip them for a task of one or two. It writes new steps when the task is new, in place of the old ones, and a call with no steps clears them.
 
@@ -162,7 +162,7 @@ When the orchestrator answers while the run plans, and every sub-agent has ended
 - or its steps are not all completed;
 - or its answer reads as a plan: it has at least 600 characters, a heading or a list.
 
-Where it wrote no document, its answer is kept as the document's next version, and the timeline says so: **Plan kept from the answer, version 1: Tidy the notes**.
+Where it wrote no document, its answer is kept as the document's next version, and the timeline says so: **Plan kept from the answer, version 1: Tidy the notes**. Where the session has a document that the orchestrator has not read whole, the answer takes its place only once you approve it: until then, and whatever else you answer, the document stays.
 
 **A short answer that is no plan,** such as a question back to you, brings no card: the run ends with that answer and says **Plan first is on and no plan is approved yet: nothing was changed.** The session still plans first, and its next run plans again.
 
@@ -182,7 +182,7 @@ The question waits for **Approval wait (seconds)** (`approval.wait_seconds`), as
 
 ### When the plan is not approved
 
-Where the plan cannot be approved, the run ends, completed, with the orchestrator's last answer, and says why, under its last reply in the timeline and on the command line. The plan is in the document, which stays the session's. `tureen run` prints it before the answer and ends with status 3.
+Where the plan cannot be approved, the run ends, completed, with the orchestrator's last answer, and says why, under its last reply in the timeline and on the command line. The plan is in the document, which stays the session's, or, where the session has an older document that the orchestrator had not read whole, in the answer alone. `tureen run` prints the document before the answer, but not such an older one, and ends with status 3.
 
 | Why | What the run says |
 | --- | --- |
@@ -283,7 +283,7 @@ It counts the plan the run wrote, or the session's plan it was given and did not
 ## On the command line
 
 - **`tureen run`** says a version of the document as it is written, **Plan written, version 1: Tidy the notes**, and prints the steps under **Plan:** as they change, a step a line with its mark, `[x]` done, `[>]` in progress and `[ ]` pending; a sub-agent's under its name. A named diagram is one line, **Diagram drawn, version 1: How a report is made**.
-- **`tureen run --plan-first`** switches Plan first on for the run. The terminal asks **Approve the plan?** with the document and the steps: `y` approves it, `e` sends it back, with a line of words read next (**What to change:**), and `n` stops the run. Enter alone is asked again, so that a stray key neither approves nor stops; the end of input, or three answers not understood, leave it unanswered.
+- **`tureen run --plan-first`** switches Plan first on for the run. The terminal asks **Approve the plan?** with the document and the steps, or, for an answer that would take the place of a document the orchestrator had not read whole, with the answer and that version's number: `y` approves it, `e` sends it back, with a line of words read next (**What to change:**), and `n` stops the run. Enter alone is asked again, so that a stray key neither approves nor stops; the end of input, or three answers not understood, leave it unanswered.
 - **With no terminal** and without `--ask-window`, such a run plans and ends with status 3. It prints the document on standard output, under **Plan document, version 1**, and then its answer, and says: **--plan-first needs someone to approve the plan: run it on a terminal, or give --ask-window with Tureen open to approve it in the window.** A run whose plan was not answered, or not in time, prints the same.
 - **`tureen history plan`** prints the plan of an agent's session: the document, under its version and when it was approved, then the steps, then each sub-agent's of the newest run. `--versions` lists the versions kept, and `--version 2` prints that one in the document's place.
 - **`tureen history show`** prints each agent's steps as they last stood, why a plan was not approved, the note where the orchestrator's model took over, and where a run ended with steps left.

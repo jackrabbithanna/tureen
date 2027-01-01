@@ -9,7 +9,7 @@ project that is: a plan of another one is answered as one there is not.
 where it is short (at most a sixteenth of the model's context); one section; the whole document; the lines that hold some words; one task with its
 result. A result of a task stands nowhere but there, as an agent's word. A section is named by its heading's words, by those with the headings above it
 (`A > B`), by its link's name (`#the-store`), the opening by `#`; one that can be named by none of these in a few bytes by its place in that version, with a
-hash of its heading (`@12-k7fq`), so that such a name never leads to another section.
+hash of its heading (`@12-k7fq`), so that such a name never leads to another section: `tools.section_names`, which every tool that names sections has.
 
 **Pages.** No answer is longer than the call may read (`types.result_bytes`), so a page's size goes by the call that asks. A text is cut
 between two of its blocks (`Sections.starts`), and within one only where that alone is longer than a page (`page_cut`); a list between its lines. Each page has the call for the
@@ -50,25 +50,23 @@ by which an old result is sent in short (`agent.trimming`): the plan's `number`,
 **A document too long to rewrite** (`tools.plan_rewrite`) says so before the list of its sections, or the document where it is given in place of that, and on the first page of the whole, to an agent that may change plans. What it asks for is given all the same.
 
 Words a model reads are English and not translated. Nothing here writes, and nothing imports the engine."""
-import base64
-import hashlib
 import json
 import re
 import unicodedata
 from bisect import bisect_left, bisect_right
-from collections import Counter
 from functools import cached_property
 from gettext import gettext as _
-from typing import Any, Callable, Dict, List, NamedTuple, NoReturn, Optional, Set, Tuple
+from typing import Any, Callable, Dict, Iterable, List, NamedTuple, NoReturn, Optional, Set, Tuple
 
-from ..hidden_text import quoted, visible, visible_line
-from ..plan_sections import Section, drawn
+from ..hidden_text import quoted, visible
+from ..plan_sections import Sections
 from ..project_store import PlanGone, VersionGone
 from ..project_task_store import DONE, IN_PROGRESS
 from ..skills.fence import squeezed
 from .plan_looks import ALL, PlanLooks
 from .plan_rewrite import TOO_LONG, too_long
-from .plan_sight import Sight, opening_of
+from .plan_sight import Sight
+from .section_names import Outline, Refused, filled, hashed, size
 from .tureen import page_cut
 from .types import PLAN_GIVEN, PLAN_READ, PROJECT_PLANS, READ, Risk, Tool, ToolContext, ToolError, ToolResult, result_bytes
 
@@ -95,26 +93,7 @@ RUNS_NAMED = 6
 MOST_NUMBER = 2 ** 63 - 1
 _FENCE = re.compile(r'-----(?:endof(?:the)?)?textofplan.*-----')
 _CURSOR = re.compile(r'(\d{1,9})\.(\d{1,9})\.([a-z])(\d{0,6})\.([0-9a-z-]{1,40})\.(\d{1,6})\.([a-z2-7]{4})(?:\.(.{1,60}))?', re.S | re.A)
-_PLACED = re.compile(r'@(\d{1,6})-([a-z2-7]{4})', re.A)
 _STATUS = {IN_PROGRESS: 'in progress', DONE: 'done'}
-
-
-class Refused(Exception):
-    """A call that is not answered, in words a model reads; `facts`, what these gave of a plan, as a result's (`types.PLAN_GIVEN`)."""
-
-    def __init__(self, words: str, facts: Optional[dict] = None):
-        super().__init__(words)
-        self.facts = None if facts is None else {PLAN_GIVEN: facts}
-
-
-def size(text: str) -> int:
-    return len(text.encode('utf-8', 'replace'))
-
-
-def _hash(*parts: Any) -> str:
-    """Four characters that stand for the parts."""
-    said = json.dumps(parts, ensure_ascii=False).encode('utf-8', 'surrogatepass')
-    return base64.b32encode(hashlib.sha256(said).digest())[:4].decode().lower()
 
 
 def _safe(text: str) -> str:
@@ -225,7 +204,7 @@ class _Cursor(NamedTuple):
 
     def written(self, scope: str) -> str:
         head = f'{self.plan}.{self.version}.{self.what}{"" if self.which is None else self.which}.{self.place}.{self.page}'
-        return f'{head}.{_hash(scope, head, self.words)}{"." + self.words if self.words else ""}'
+        return f'{head}.{hashed(scope, head, self.words)}{"." + self.words if self.words else ""}'
 
 
 def _read_cursor(given: str) -> Tuple[_Cursor, str]:
@@ -249,35 +228,23 @@ class _List(NamedTuple):
     of: int
 
 
-def _filled(count: int, row: Callable[[int], str], at: int, room: int) -> Tuple[List[str], int]:
-    lines: List[str] = []
-    while at < count:
-        line = row(at)
-        room -= size(line) + 1
-        if room < 0:
-            break
-        lines.append(line)
-        at += 1
-    return lines, at
-
-
 def _listed(count: int, row: Callable[[int], str], at: int, page: int, room: int, foot: int, later: int) -> _List:
     """The lines from `at` on that fit `room` bytes, with room for `foot` bytes more where the list goes on; the pages after have `later` bytes. Each has
     a line at least."""
-    lines, to = _filled(count, row, at, room)
+    lines, to = filled(count, row, at, room)
     if to < count:
-        lines, to = _filled(count, row, at, room - foot)
+        lines, to = filled(count, row, at, room - foot)
         if to == at:
             lines, to = [row(at)], at + 1
     of, place = page, to
     while place < count:
-        _lines, after = _filled(count, row, place, later - foot)
+        _lines, after = filled(count, row, place, later - foot)
         place = max(after, place + 1)
         of += 1
     return _List(lines, to, of)
 
 
-class Answer:
+class Answer(Outline):
     """The answer to one call: what it reads is read once, and what it gives is noted for the facts. The tools that change a plan find it, and its sections, by one too
     (`tools.project_plan_changes`)."""
 
@@ -477,7 +444,7 @@ class Answer:
             try:
                 return self.found(value) == cursor.which
             except Refused:  # of several with these words it is that one
-                return cursor.which in self._by_words(' '.join(value.split()))
+                return cursor.which in self.by_words(' '.join(value.split()))
         if name == 'find' and cursor.what == 'f':
             return ' '.join(value.split()) == cursor.words
         return name == 'task' and cursor.what == 'k' and value == cursor.which or name == 'whole' and cursor.what == 'w'
@@ -511,7 +478,7 @@ class Answer:
             return f'- {plan["number"]} {quoted(plan["name"], max(60, min(420, self.most // 8)))[0]}: {done}; {version}'
 
         def go_on(to: int, number: int) -> str:
-            place = f'{numbers[to - 1]}-{_hash(numbers[:to])}-{_hash(numbers[to:])}'
+            place = f'{numbers[to - 1]}-{hashed(numbers[:to])}-{hashed(numbers[to:])}'
             made = _Cursor(0, 0, 'e' if finished else 'p', None, place, number, '')
             return reading_call(cursor=made.written(self.project['id']))
         head = f'The {kind} of this project{OF}. To read one: {reading_call(plan=numbers[0] if numbers else 1)}\n{OUTSIDE}'
@@ -538,27 +505,26 @@ class Answer:
     def _changed(kind: str, numbers: List[int], at: int, before: str, after: str) -> str:
         """Where a list changed since the page before, in words; '' for nowhere."""
         where = [said for said, was, now in (('among those already given', before, numbers[:at]), ('among those that follow', after, numbers[at:]))
-                 if _hash(now) != was]
+                 if hashed(now) != was]
         return f'Since the page before, {kind} were added, moved or taken out {" and ".join(where)}.' if where else ''
 
     # The document.
 
-    @cached_property
-    def all(self) -> List[Section]:
-        return self.reading.sections.all
+    @property
+    def sections(self) -> Sections:
+        return self.reading.sections
 
-    @cached_property
-    def begins(self) -> List[int]:
-        return [section.start for section in self.all]
+    @property
+    def subject(self) -> str:
+        return f'Plan {self.number}'
 
-    @cached_property
-    def twins(self) -> Counter:
-        return Counter(section.words for section in self.all if section.level)
+    @property
+    def listing(self) -> str:
+        return reading_call(plan=self.number)
 
-    @cached_property
-    def alike(self) -> Counter:
-        """How many sections have the same words under the same headings, by both."""
-        return Counter((section.words, section.above) for section in self.all)
+    @property
+    def within(self) -> str:
+        return f' in version {self.reading.version}'
 
     @cached_property
     def sight(self) -> Optional[Sight]:
@@ -589,86 +555,11 @@ class Answer:
         found = [self.reading.sections.find(kept)[1] for kept in self.plan['marked']]
         return {bisect_left(self.begins, section.start) for section in found if section is not None}
 
-    def inside(self, index: int) -> int:
-        """Where the sections in this one end, in the list."""
-        return max(index + 1, bisect_left(self.begins, self.all[index].end))
-
-    def ref(self, index: int, most: int = 60) -> str:
-        """How a call names a section that its words do not name by themselves, in some `most` bytes."""
-        section = self.all[index]
-        if size(section.name) <= min(60, most) and visible_line(section.name) == section.name:
-            return f'#{section.name}'
-        return f'@{index}-{_hash(section.words, section.above)}'
-
-    def label(self, index: int, most: int, above: bool = False) -> str:
-        """A section by its words, with the headings above it where asked for, and by its name where a call with the words as they stand here would not
-        find it: they are cut, another has the same, or a character of them is shown as its code point."""
-        section = self.all[index]
-        if not section.level:
-            return 'the text before the first heading, section "#"'
-        words = ' > '.join([*section.above, section.words]) if above else section.words
-        said, whole = quoted(words, most)
-        named = not whole or self.twins[section.words] > 1 or not section.words or section.words[:1] in '#@' or visible_line(section.words) != section.words
-        return f'{said} {self.ref(index, most)}' if named else said
-
-    @cached_property
-    def opening(self) -> Tuple[int, int]:
-        """Where the opening begins and ends: the text under the title, where the first heading holds all the others, with what stands before it; else
-        the text before the first heading."""
-        return opening_of(self.reading.sections)
-
     def found(self, given: str) -> Optional[int]:
-        """The place of the section a call names, None for the opening. `Refused` for none, and for one of several."""
-        said = ' '.join(given.split())
-        if not said:
-            raise Refused(f'Say which section. {reading_call(plan=self.number)} lists them.')
-        if said == '#':
-            if self.opening[0] == self.opening[1]:
-                raise Refused(f'Plan {self.number} has no text before its first heading. {reading_call(plan=self.number)} lists its sections.')
-            return None
-        placed = _PLACED.fullmatch(said)
-        if placed is not None and int(placed[1]) < len(self.all) and self.all[int(placed[1])].level \
-                and _hash(self.all[int(placed[1])].words, self.all[int(placed[1])].above) == placed[2]:
-            return int(placed[1])
-        if said[0] == '#':
-            section = self.reading.sections.named(said[1:])
-            if section is not None:
-                return bisect_left(self.begins, section.start)
-            said = said.lstrip('#').strip() if re.match(r'#{1,6} ', said) else said
-        found = self._by_words(said)
-        if not found:
-            section = self.reading.sections.named(said)
-            found = [bisect_left(self.begins, section.start)] if section is not None else []
-        if len(found) == 1:
-            return found[0]
-        words = quoted(given, 160)[0]
-        if not found:
-            raise Refused(f'Plan {self.number} has no section {words} in version {self.reading.version}. {reading_call(plan=self.number)} lists its sections.'
-                           if self.reading.version is not None else f'Plan {self.number} has no document yet, so it has no section {words}.')
-        head = f'Plan {self.number} has {len(found)} sections {words}. Name one of them by what stands after its headings:'
-        text = self.reading.sections.text
-
-        def row(index: int) -> str:
-            section = self.all[found[index]]
-            line = text.count('\n', 0, section.start) + 1
-            return f'- line {line}: {quoted(" > ".join([*section.above, section.words]), 200)[0]} {self.ref(found[index])}'
-        lines, to = _filled(len(found), row, 0, self.most - size(head) - 120)
-        more = [f'And {len(found) - to} more: {reading_call(plan=self.number)} lists the sections.'] if to < len(found) else []
-        raise Refused('\n'.join([head, *lines, *more]))
-
-    def _by_words(self, said: str) -> List[int]:
-        """The sections with these words, as written, else case aside; with ` > ` in them those under the headings before it."""
-        plain = drawn(said)
-        for alike in (lambda words: words in (said, plain), lambda words: words.casefold() in (said.casefold(), plain.casefold())):
-            found = [index for index, section in enumerate(self.all) if section.level and alike(section.words)]
-            if found:
-                return found
-        path = said.casefold()
-        if ' > ' not in path:
-            return []
-        return [index for index, section in enumerate(self.all) if section.level and section.above
-                and path.endswith(f' > {section.words.casefold()}')
-                and f' > {" > ".join([*section.above, section.words]).casefold()}'.endswith(f' > {path}')]
+        words = ' '.join(given.split())
+        if self.reading.version is None and words not in ('', '#'):
+            raise Refused(f'Plan {self.number} has no document yet, so it has no section {quoted(given, 160)[0]}.')
+        return super().found(given)
 
     def extent(self, what: str, index: Optional[int]) -> Tuple[int, int, str]:
         """Where a text that is read in pages begins and ends, and what it is."""
@@ -743,30 +634,11 @@ class Answer:
 
     # The list of its sections.
 
-    def rows(self, parent: Optional[int]) -> List[Tuple[int, int]]:
-        """The largest sections in one, or in the document: each its place in the list and how far it is set in. Where there is but one
-        with smaller ones in it, as a title, those too."""
-        made: List[Tuple[int, int]] = []
-        depth = 0
-        if parent is not None:
-            under = list(self.all[parent].below)
-        else:
-            under = [index for index, section in enumerate(self.all) if not section.above]
-            if under and not self.all[0].level:
-                made.append((under.pop(0), 0))
-        while len(under) == 1:
-            made.append((under[0], depth))
-            under = list(self.all[under[0]].below)
-            depth += 1
-        return made + [(index, depth) for index in under]
-
-    def row(self, index: int, depth: int, most: int, hides: bool) -> str:
-        """A section's line; `hides` says that the smaller ones in it are not listed."""
+    def told(self, index: int, hides: bool) -> Iterable[str]:
         inside = self.inside(index)
         tasks = [number for each, numbers in self.tasks_in.items() if index <= each < (inside if hides else index + 1) for number in numbers]
-        said = [f'~{self.all[index].tokens:,} tokens', *([_some(sorted(tasks))] if tasks else []),
-                *([f'{inside - index - 1:,} smaller in it'] if hides and inside - index > 1 else []), *(['for every agent'] if index in self.every else []), *self.news(index)]
-        return f'{"  " * min(depth, 6)}- {self.label(index, most)}: {"; ".join(said)}'
+        tokens, *smaller = super().told(index, hides)
+        return tokens, *([_some(sorted(tasks))] if tasks else []), *smaller, *(['for every agent'] if index in self.every else []), *self.news(index)
 
     def headings(self, parent: Optional[int], room: int, at: int = 0, page: int = 1) -> str:
         """The sections in one, or in the document, in at most `room` bytes: as many sizes of them as fit, the largest first, and where these alone are too many a page of
@@ -780,49 +652,17 @@ class Answer:
         most = max(40, min(300, room // 4))
         left = room - size(head) - 20
         if not at:
-            deepest = self._deep(parent, base, most, left)
+            deepest = self.deep(parent, base, most, left)
             if deepest is not None:
                 return '\n'.join([_numbered(head, 1, 1), *deepest])
 
-        def row(index: int) -> str:
-            section, depth = base[index]
-            return self.row(section, depth, most, index + 1 == len(base) or base[index + 1][1] <= depth)
-
         def foot(count: int, to: int, number: int) -> str:
             return f'{count:,} more follow. For the next page: {self.cursor("h", parent, to, number)}'
-        found = _listed(len(base), row, at, page, left, size(foot(len(base), len(base), 9999)) + 1, self.most - size(self.head()) - size(head) - 21)
+        found = _listed(len(base), self.rows_of(base, most), at, page, left, size(foot(len(base), len(base), 9999)) + 1, self.most - size(self.head()) - size(head) - 21)
         lines = [_numbered(head, page, found.of), *found.lines]
         if found.to < len(base):
             lines.append(foot(len(base) - found.to, found.to, page + 1))
         return '\n'.join(lines)
-
-    def _deep(self, parent: Optional[int], base: List[Tuple[int, int]], most: int, room: int) -> Optional[List[str]]:
-        """The lines of the sections with as many sizes of smaller ones as fit; None where the largest alone do not."""
-        if not base:
-            return []
-        first, last = base[0][0], self.inside(parent) if parent is not None else len(self.all)
-        shallow = base[-1][1]
-        least = self.all[base[-1][0]].above
-        found = None
-        for more in range(0, 6):
-            lines: List[str] = []
-            left, deepest, index = room, True, first
-            while index < last:
-                section = self.all[index]
-                depth = len(section.above) - len(least) + shallow if section.level else 0
-                under = self.inside(index)
-                hides = depth >= shallow + more and under - index > 1
-                deepest = deepest and not hides
-                line = self.row(index, depth, most, hides)
-                left -= size(line) + 1
-                if left < 0:
-                    return found
-                lines.append(line)
-                index = under if hides else index + 1
-            found = lines
-            if deepest:
-                break
-        return found
 
     def more_headings(self, parent: Optional[int], at: int, page: int) -> str:
         if self.reading.version is None or at >= len(self.rows(parent)):
@@ -909,7 +749,7 @@ class Answer:
 
     def _task_place(self, to: int) -> str:
         numbers = self.numbers
-        return f'{numbers[to - 2] if to > 1 else 0}-{numbers[to - 1] if to else 0}-{_hash(numbers[:to])}-{_hash(numbers[to:])}'
+        return f'{numbers[to - 2] if to > 1 else 0}-{numbers[to - 1] if to else 0}-{hashed(numbers[:to])}-{hashed(numbers[to:])}'
 
     def more_tasks(self, place: str, page: int) -> str:
         """The tasks after the last one given. Where the last two no longer stand one after the other, those after the first of them, so that
@@ -935,7 +775,7 @@ class Answer:
         if task is None:
             raise Refused(f'Plan {self.number} has no task {_figure(number)}. {reading_call(plan=self.number)} gives its tasks.')
         words, result = task['text'], (task['result'] or {}).get('text') or ''
-        stamp, changed, at = _hash(task['revision'], task['state'], result), '', 0
+        stamp, changed, at = hashed(task['revision'], task['state'], result), '', 0
         if page > 1:
             given, was = self._places(place, 1, 1)
             if was != stamp:
@@ -1112,5 +952,5 @@ def plan_reading_tools(app: Any) -> list:
     return [ReadProjectPlans(app)]
 
 
-__all__ = ['AGAIN', 'Answer', 'FACTS_MOST', 'MOST_LINES', 'MOST_WORDS', 'OUTSIDE', 'ReadProjectPlans', 'Refused', 'fenced', 'opening_of', 'plan_reading_tools', 'project_of',
+__all__ = ['AGAIN', 'Answer', 'FACTS_MOST', 'MOST_LINES', 'MOST_WORDS', 'OUTSIDE', 'ReadProjectPlans', 'Refused', 'fenced', 'plan_reading_tools', 'project_of',
            'quoted', 'reading_call', 'shown_words', 'size']

@@ -8,6 +8,8 @@ holds; where neither is, nothing is too long, and a rewrite goes by what was see
 
 **How they reach a tool:** the agent's loop works the figure out for the request a reply answered (`agent.loop._Stretch.caller`, in `Caller.rewrites`), where the run may change plans at all, and the executor
 hands it to each call (`ToolContext.rewrites`), as it is checked and as it runs. It is kept on each question the round asks (`executor.REWRITES_KEY`), so that a call answered after a restart goes by the same.
+For the session's own plan document it goes in a member of its own (`rewrites_own`, WP-477), which `agent.own_plan` alone reads: an agent that may write that one and change no plan of its
+project, as a review or a sub-agent, is told of none of those that it is too long.
 
 **A text is counted as the call would hold it,** with the marks and escapes of its JSON (`held`), by the estimate every request is measured by.
 

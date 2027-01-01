@@ -9,7 +9,7 @@ import json
 import re
 import unittest
 
-from src.agent import loop
+from src.agent import loop, own_plan
 from src.agent import plan as plans
 from src.agent import plan_document as documents
 from src.agent import plan_first, subagents
@@ -17,7 +17,7 @@ from src.agent import summary as summaries
 from src.engine import events as ev
 from src.engine import records as rec
 from src.settings_registry import MAX_OUTPUT, MAX_RESULT
-from src.tools.types import READ_RESULT
+from src.tools.types import PLAN_GIVEN, READ_RESULT
 from test_agent_plan import FIRST, SECOND, THIRD, given_of, given_words, planning, times
 from test_agent_subagents import ON_PLAN, SubagentCase, pending, spawn, spawn_recipe, wait
 from test_agent_summary import SAID, TOO_LONG, SummaryCase, reading, summary
@@ -60,7 +60,7 @@ class LaterRunTests(DocumentCase):
             'Your plan as you last wrote it with update_plan, in an earlier run of this session:\n'
             '{"plan":[{"step":"Read the notes","status":"in_progress"},{"step":"' + FIRST[1][0] + '","status":"pending"}]}\n'
             'Steps not completed: 2 of 2.'))
-        self.assertEqual(set(given_of(self, task['id'])[0]), {'plan', 'taskId', 'done', 'count', 'content'})
+        self.assertEqual(set(given_of(self, task['id'])[0]), {'plan', 'taskId', 'done', 'count', 'content', PLAN_GIVEN})
         first = self.first(call('kit_read', key='a'))
         task, (request,) = self.later(first['contextId'])
         self.assertEqual((last_words(request), given_of(self, task['id'])), ('Again.', []))
@@ -77,7 +77,7 @@ class LaterRunTests(DocumentCase):
             self.assertEqual(other['messages'][:len(one['messages'])], one['messages'])
         value, = given_of(self, task['id'])
         self.assertEqual(value, {'document': {'version': 1, 'title': 'Tidy the notes', 'start': 0},
-                                 'content': given_document(1, WHOLE)})
+                                 PLAN_GIVEN: [own_plan.whole(own_plan.SESSION, 1, WHOLE)], 'content': given_document(1, WHOLE)})
         self.assertEqual(self.document(first['contextId'])['document']['text'], CHANGED)
         # The run after it is given what it left.
         _task, (request,) = self.later(first['contextId'], prompt='Once more.')
@@ -345,7 +345,7 @@ class ChildTests(SubagentCase):
         child = self.child_id(task['id'], 'a')
         value, = [event['value'] for _s, event in self.stored(task['id']) if plans.is_given(event, child)]
         self.assertEqual(value, {'document': {'version': 1, 'title': 'Tidy the notes', 'start': 0},
-                                 'content': self.HEAD + WHOLE})
+                                 PLAN_GIVEN: [own_plan.whole(own_plan.SESSION, 1, WHOLE)], 'content': self.HEAD + WHOLE})
         self.assertEqual([event for _s, event in self.stored(task['id']) if plans.is_given(event)], [])
         self.assertWellFormed(task['id'])
 

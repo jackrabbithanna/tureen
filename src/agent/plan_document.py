@@ -26,6 +26,10 @@ new in the version or changed in it (`diagram_faults`, WP-398), checked once the
 are. The same text written again in one run makes no version,
 and reads the same, so that a loop of it is seen (`agent.stuck`).
 
+**Nothing is replaced or cleared that the agent was not given whole** (WP-477, `agent.own_plan`): a whole text, or an empty one, in place of such a version is the call's error, in words that say how
+to read it, and `new`, true, is the word that begins a new plan all the same. One passage is changed as ever. The model is told nothing more of it; the activity says which version was taken the place of
+so (`replaces`), and the person can restore that.
+
 **Written as an activity** of the type `planDocument`, one id for the session's document, so that each stands in place of
 the one before: `{version, size, title, callId}`, never the text. `title` is the document's first heading, or its first
 line (`run_words.plan_title`).
@@ -46,8 +50,8 @@ from ..engine import events as ev
 from ..run_store import MOST_DOCUMENT_BYTES, DocumentTooLarge, fitted_document
 from ..run_words import PLAN_FROM_ANSWER, TITLE_CHARS, plan_title as title_of, write_plan_title
 from ..settings_registry import DEFAULT_LATER_TASK
-from ..tools.types import PLAN, READ, Tool, ToolContext, ToolError, ToolResult
-from . import diagram_faults, owner as owners
+from ..tools.types import PLAN, PLAN_GIVEN, READ, Tool, ToolContext, ToolError, ToolResult
+from . import diagram_faults, own_plan, owner as owners
 from .plan import cleaned, replaced
 from .presets import WRITE_PLAN
 
@@ -68,7 +72,8 @@ INPUT = {
     'properties': {
         'content': {'type': 'string', 'description': 'The whole document; empty clears it.'},
         'old_text': {'type': 'string', 'description': 'One exact passage of the newest version, found in it once.'},
-        'new_text': {'type': 'string', 'description': 'What takes its place.'}},
+        'new_text': {'type': 'string', 'description': 'What takes its place.'},
+        'new': {'type': 'boolean', 'description': 'Replace a plan you were not given whole.'}},
     'additionalProperties': False,
 }
 KEPT = 'The plan document is kept as version {0}.'
@@ -76,7 +81,7 @@ CLEARED = 'The plan document is cleared.'
 MEND = 'Mend each with old_text and new_text.'
 PARENTS = ('The plan document is written by the agent that started you, and you cannot change it. Say in your answer what '
            'it should say.')
-FORMS = ('Give either content, the whole document, or old_text and new_text, one passage to replace, and not both.')
+FORMS = ('Give either content, the whole document, or old_text and new_text, one passage to replace, and not both; new goes with content.')
 EMPTY = 'The plan document would be empty, so nothing was written. To clear it, give empty content.'
 NONE_TO_CLEAR = 'There is no plan document to clear, so nothing was written.'
 NONE_YET = 'There is no plan document yet: write the whole of it first, with content.'
@@ -104,11 +109,12 @@ def placeholder() -> str:
     return f'{NAME} is a tool of an agent\'s run alone; it cannot be called here.'
 
 
-def changed(args: dict) -> Callable[[Optional[dict]], str]:
+def changed(args: dict, seen: Callable[[dict], bool] = lambda _newest: True) -> Callable[[Optional[dict]], str]:
     """What makes the next version's text of the newest one (`RunStore.write_plan_document`'s `make`) by a call's
-    arguments. ToolError, in words a model reads, from it or from what it gives, for a call that does not fit."""
-    whole, passage = 'content' in args, 'old_text' in args or 'new_text' in args
-    if whole == passage or passage and not ('old_text' in args and 'new_text' in args):
+    arguments. ToolError, in words a model reads, from it or from what it gives, for a call that does not fit; and `own_plan.Unseen` from what it gives where the
+    call would take the place of a version the agent was not given whole (`seen`) and does not say that it begins a new plan (`new`)."""
+    whole, passage, new_plan = 'content' in args, 'old_text' in args or 'new_text' in args, args.get('new') is True
+    if whole == passage or passage and (new_plan or not ('old_text' in args and 'new_text' in args)):
         raise ToolError(FORMS)
     content, old, new = (cleaned(args.get(name, '')) for name in ('content', 'old_text', 'new_text'))
     if passage and not old:
@@ -120,6 +126,8 @@ def changed(args: dict) -> Callable[[Optional[dict]], str]:
         if passage and newest is None:
             raise ToolError(NONE_YET)
         text = replaced(newest['text'], old, new, MISSING, TWICE) if newest is not None and passage else content
+        if newest is not None and not passage and not new_plan and text != newest['text'] and not seen(newest):
+            raise own_plan.Unseen(newest['version'], newest['text'])
         if text.strip():
             return text
         if passage:
@@ -156,51 +164,82 @@ class WritePlan(Tool):
         return READ
 
     def run(self, args, ctx: ToolContext, cancel) -> ToolResult:
-        facts = {PLAN: True}
+        facts: dict = {PLAN: True}
         refusal = self._refusal()
         if refusal is not None:
             return ToolResult(error=refusal, facts=facts)
+        looks = own_plan.seen_by(ctx)
         texts: list = []
-        before = ''
+        was: Optional[dict] = None
+
+        def seen(newest: dict) -> bool:
+            return own_plan.has(looks, own_plan.SESSION, newest['version'], newest['text'])
         try:
-            make = changed(args)
+            make = changed(args, seen)
 
             def kept(newest: Optional[dict]) -> str:
-                nonlocal before
-                before = newest['text'] if newest is not None else ''
+                nonlocal was
+                was = newest
                 texts.append(make(newest))
                 return texts[-1]
             row, written = self.context.write_plan_document(kept)
         except ToolError as exc:
             return ToolResult(error=str(exc), facts=facts)
+        except own_plan.Unseen as exc:
+            words, held = own_plan.document_unseen(self.context, ctx, exc)
+            return ToolResult(error=words, facts={**facts, **held})
         except DocumentTooLarge as exc:
             return ToolResult(error=f'The plan document would be {exc.size} bytes long; it may have at most '
                                     f'{MOST_DOCUMENT_BYTES}. Nothing was written: make it shorter.', facts=facts)
+        before, text = was['text'] if was is not None else '', texts[-1]
+        gave = own_plan.wrote(own_plan.SESSION, row['version'], text, was['version'] if was is not None else None, before, 'content' in args)
+        own_plan.keep(ctx, gave)
+        facts[PLAN_GIVEN] = gave
         if written:
+            unread = was is not None and 'content' in args and text != before and not seen(was)
             self.context.emit(ev.activity_snapshot(TYPE, TYPE, {
-                'version': row['version'], 'size': row['size'], 'title': title_of(texts[-1]), 'callId': ctx.call_id}))
+                'version': row['version'], 'size': row['size'], 'title': title_of(text), 'callId': ctx.call_id,
+                **({'replaces': was['version']} if was is not None and unread else {})}))
         if not row['size']:
             return ToolResult(summary=CLEARED, facts=facts)
         check = getattr(self.context, 'check_diagram', None)
         named = getattr(self.context, 'named_diagrams', None)
         faults = diagram_faults.words(
-            texts[-1], before, check, MEND, cancel,
+            text, before, check, MEND, cancel,
             named=(lambda: [row['name'] for row in named()]) if named is not None else None) if check is not None else ''
         return ToolResult(summary='\n\n'.join(part for part in (KEPT.format(row['version']), faults) if part), facts=facts)
 
 
-def keep_answer(context: Any, text: str) -> Optional[int]:
+def keep_answer(context: Any, text: str, unread: bool = False) -> Optional[int]:
     """A planning run's answer kept as the next version of the session's plan document, where its model wrote none
     (WP-331, `agent.plan_first`): its number, or None for an answer that says nothing. Cut to the bound, never refused.
-    Its activity has no call and says where it is from (`from`: `ANSWER`), so that nobody reads that the model wrote it."""
+    Its activity has no call and says where it is from (`from`: `ANSWER`), so that nobody reads that the model wrote it; and, where the agent had not been given all of
+    the document it takes the place of (`unread`), which version that is (`replaces`)."""
     text = fitted_document(text)
     if not text.strip():
         return None
-    row, written = context.write_plan_document(lambda _newest: text)
+    was: list = []
+
+    def made(newest: Optional[dict]) -> str:
+        was[:] = [newest['version']] if newest is not None else []
+        return text
+    row, written = context.write_plan_document(made)
     if written:
         context.emit(ev.activity_snapshot(TYPE, TYPE, {'version': row['version'], 'size': row['size'],
-                                                       'title': title_of(text), 'callId': None, 'from': ANSWER}))
+                                                       'title': title_of(text), 'callId': None, 'from': ANSWER,
+                                                       **({'replaces': was[0]} if unread and was else {})}))
     return row['version']
+
+
+def answer_gave(history, document: Optional[dict]) -> Optional[dict]:
+    """What the answer a plan's question is asked about gave of the document `document`, the version of it that was approved or sent back (`own_plan.whole`): all of it where that
+    was kept from the answer (`keep_answer`), by the run's log `history`; else None, since then a call wrote it, whose result says so."""
+    if document is None:
+        return None
+    wrote = next((event['content'] for _sequence, event in reversed(history)
+                  if event.get('type') == ev.ACTIVITY_SNAPSHOT and event.get('activityType') == TYPE and owners.mine(event)
+                  and isinstance(event.get('content'), dict) and event['content'].get('version') == document['version']), None)
+    return own_plan.whole(own_plan.SESSION, document['version'], document['text']) if (wrote or {}).get('from') == ANSWER else None
 
 
 def approval_words(version: int, approval: Optional[dict]) -> str:
@@ -212,14 +251,15 @@ def approval_words(version: int, approval: Optional[dict]) -> str:
     return APPROVED if approved == version else APPROVED_OTHER.format(approved)
 
 
-def noted(value: Optional[dict], document: dict, words: str, finished: bool = False) -> dict:
+def noted(value: Optional[dict], document: dict, words: str, finished: bool = False, whole: bool = False) -> dict:
     """An `events.PLAN_GIVEN`'s value with the document `document` (a row of the store) after what it gives already
-    (`value`, the checklist's; None for none): `words` at the end of its `content`."""
+    (`value`, the checklist's; None for none): `words` at the end of its `content`. `whole`: they hold all of its text (`agent.own_plan`)."""
     before = f'{value["content"]}\n\n' if value is not None else ''
     facts: dict = {'version': document['version'], 'title': title_of(document['text']), 'start': len(before)}
     if finished:
         facts['finished'] = True
-    return {**(value or {}), 'document': facts, 'content': before + words}
+    gave = [*(value or {}).get(PLAN_GIVEN, ()), *([own_plan.whole(own_plan.SESSION, document['version'], document['text'])] if whole else [])]
+    return {**(value or {}), 'document': facts, **({PLAN_GIVEN: gave} if gave else {}), 'content': before + words}
 
 
 def given(value: Optional[dict], document: dict, text: str, approval: Optional[dict], finished: bool,
@@ -234,13 +274,13 @@ def given(value: Optional[dict], document: dict, text: str, approval: Optional[d
         words = FINISHED.format(version, approved, title_of(document['text']), text) + (f' {last}' if writes else '')
     else:
         words = f'{GIVEN.format(version, approved)}\n{text}' + (f'\n\n{last}' if writes else '')
-    return noted(value, document, words, finished)
+    return noted(value, document, words, finished, not finished and text == document['text'])
 
 
 def started(value: Optional[dict], document: dict, text: str) -> dict:
     """The value of a sub-agent's `events.PLAN_GIVEN` with the document its parent handed it, after its own first plan's
     (`value`; None for none): under `STARTED`, `text`, the document's or the words that name its handle."""
-    return noted(value, document, f'{STARTED.format(document["version"])}\n{text}')
+    return noted(value, document, f'{STARTED.format(document["version"])}\n{text}', whole=text == document['text'])
 
 
 def words_in(value: dict) -> Optional[dict]:
@@ -274,5 +314,5 @@ def document_tools() -> list:
 
 __all__ = ['ANSWER', 'APPROVED', 'APPROVED_OTHER', 'CLEARED', 'DESCRIPTION', 'EMPTY', 'FINISHED', 'FORMS', 'GIVEN', 'INPUT',
            'KEPT', 'MEND', 'MISSING', 'NAME', 'NONE_TO_CLEAR', 'NONE_YET', 'NOT_THIS', 'PARENTS', 'STARTED', 'SUMMARISED', 'TITLE_CHARS',
-           'TWICE', 'TYPE', 'WritePlan', 'approval_words', 'changed', 'document_tools', 'given', 'keep_answer', 'kept', 'newest',
+           'TWICE', 'TYPE', 'WritePlan', 'answer_gave', 'approval_words', 'changed', 'document_tools', 'given', 'keep_answer', 'kept', 'newest',
            'noted', 'placeholder', 'started', 'title_of', 'words_in']

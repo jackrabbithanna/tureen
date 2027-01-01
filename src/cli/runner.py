@@ -474,8 +474,10 @@ def new_output(before: str, after: str) -> str:
 
 
 def unapproved(event: Optional[dict]) -> bool:
-    """Whether a closing says its run ended with its plan not approved (`agent.plan_first.NOT_APPROVED`)."""
-    return bool((((event or {}).get('metadata') or {}).get(ev.TUREEN) or {}).get('planNotApproved'))
+    """Whether a closing says its run ended with its plan not approved (`agent.plan_first.NOT_APPROVED`), and that plan is the session's document: not where it is in the answer
+    alone, and the document is an older plan it would have taken the place of (`agent.plan_first.REPLACES`)."""
+    ours = ((event or {}).get('metadata') or {}).get(ev.TUREEN) or {}
+    return bool(ours.get('planNotApproved')) and ours.get('planReplaces') is None
 
 
 class Steps:

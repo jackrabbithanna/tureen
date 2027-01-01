@@ -259,7 +259,7 @@ REMEMBER, RECALL, FORGET = 'remember', 'recall', 'forget'
 # The one that writes a skill into the library (`agent.create_skill`, WP-312; `agent.presets.CREATE_SKILL`).
 CREATE_SKILL = 'create_skill'
 # The one that reads the plans of the project a run began in (`tools.project_plans`, WP-466), and the member of its results' `facts` that
-# says what each gave (the form is that module's).
+# says what each gave (the form is that module's); those of the tools of an agent's own plan say the same of that (`agent.own_plan`, WP-477).
 PROJECT_PLANS = 'project_plans'
 PLAN_GIVEN = 'projectPlan'
 # Beside it, how what a result of `project_plans` gave is read again: `{number, what, call}`, for the line that stands for an old one (`agent.trimming`).
@@ -490,6 +490,7 @@ class Caller:
     plan_search: bool = False  # the host's search permit needs the plan's terms
     # the most tokens of a project's plan it can rewrite whole (`tools.plan_rewrite`); None where not known, and where the run changes none
     rewrites: Optional[int] = None
+    rewrites_own: Optional[int] = None  # the same of its session's plan document, None where it is not offered the tool that writes it
 
 
 # Whether a chat may use an outside server's tool, and why (`chat_use`): its server marks it read-only; its server says
@@ -592,13 +593,14 @@ class ToolContext:
     session's earlier runs; None where it never looked. `write` refuses to replace a file that changed since
     (`tools.os_write`).
 
-    `plan_looks()` says what the agent whose call this is has seen of its project's plans (`tools.plan_looks.PlanLooks`; step 25,
-    WP-466): what was in the request its reply answered, so nothing of another call of that reply. Given to every part of a call,
+    `plan_looks()` says what the agent whose call this is has seen of its project's plans, and of its own (`tools.plan_looks.PlanLooks`; step 25,
+    WP-466, WP-477): what was in the request its reply answered, so nothing of another call of that reply. Given to every part of a call,
     `risk` too, and worked out once for a reply; None where the call is no such agent's.
 
     `rewrites` is the most tokens of a plan's document, or of a section, that the calling model can rewrite whole, as its request was sent
     (`tools.plan_rewrite`, WP-466): its caller's, or in a round that waited the figure it asked with; None where neither its context nor its
-    reply's cap is known, and where the run changes no plan.
+    reply's cap is known, and where the run changes no plan of a project. `rewrites_own` is the same of the session's own plan document
+    (WP-477), which `agent.own_plan` alone reads: the caller's, and None in a round that waited, since the tool that writes it asks nobody.
 
     `commands` are the run's commands kept running past their call, as the agent whose call this is reaches them
     (`tools.running.Commands`, step 10, WP-266), where the run's tools have `command` on; None in any other call, and in a
@@ -649,7 +651,8 @@ class ToolContext:
     answered: Optional[dict] = None
     seen: Optional[Callable[[str], Optional['Look']]] = None  # what this agent last saw of a file, handed to `run`
     plan_looks: Optional[Callable[[], Any]] = None  # what this agent has seen of its project's plans
-    rewrites: Optional[int] = None  # the most tokens of a plan the calling model can rewrite whole
+    rewrites: Optional[int] = None  # the most tokens of a project's plan the calling model can rewrite whole
+    rewrites_own: Optional[int] = None  # and of its session's plan document
     commands: Any = None  # the run's kept commands as this agent reaches them (`tools.running.Commands`)
     reads_results: bool = False  # the run has `read_result` on
     reads_resources: bool = False  # the run has `read_resource` on

@@ -80,11 +80,12 @@ from ..tools import policy
 from ..tools.types import Caller
 from . import context as contexts
 from . import owner as owners
+from . import plan as plans
 from . import presets
 from . import summary as summaries
 from . import trimming
 from .summary import KEEP
-from .loop import CONTEXT, HELD, KIND, AgentKind, kept_caller, other_writer, ready_writer, told
+from .loop import CONTEXT, KIND, AgentKind, kept_caller, other_writer, ready_writer, told
 
 # The kind of a chat's turns, and how many of its newest runs are read for a compact that failed.
 CHAT, LOOKED = 'chat', 50
@@ -532,13 +533,13 @@ class CompactKind(RunKind):
         reads = SimpleNamespace(tools=agent.tool_set(last.request),
                                 caller=Caller(target['hostId'], target['model'], None, look.limit))
         plan = agent._kept_plan(run, look.details, cut, look.found)
-        document, held = agent._kept_document(run, reads, cut)
+        document, more = agent._kept_document(run, reads, cut)
         if document is not None and run.plan_document(document['version']) is None:
-            document = held = None  # the line of a finished plan, given from the log alone
+            document, more = None, {}  # the line of a finished plan, given from the log alone
         diagrams = agent._kept_diagrams(run, reads, cut)
         skills = agent._kept_skills(last, reads, look.details, cut, look.found,
                                     lambda skills: fits(summaries.Beside(plan, document, skills, diagrams=diagrams)))
-        return summaries.Beside(plan, document, skills, {HELD: held} if held is not None else {}, diagrams)
+        return summaries.Beside(plan, document, skills, plans.kept_gave(plan, more), diagrams)
 
 
 def _chat_measured(rows: list, runs: Any) -> Optional[tuple]:

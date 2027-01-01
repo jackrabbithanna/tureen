@@ -17008,6 +17008,12 @@ msgstr "{0} に承認"
 msgid "(version {0} was approved on {1})"
 msgstr "(バージョン {0} は {1} に承認されました)"
 
+#. Translators: under "Approve the plan?"; the plan asked about is new, and {0} is the number of the version there is now.
+#: src/run_words.py
+#, python-brace-format
+msgid "This takes the place of version {0}, of which the agent saw a part."
+msgstr "これはバージョン {0} に置き換わります。エージェントが見たのはその一部です。"
+
 #. Translators: a line in an agent's run whose answer was kept as the plan document; {0} is the version's number,
 #. {1} the document's title.
 #: src/run_words.py

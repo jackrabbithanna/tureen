@@ -1,4 +1,4 @@
-"""What an agent has seen of its project's plans (step 25, WP-466): what was in the request that its reply answered, and nothing that came after it. Pure: no store.
+"""What an agent has seen of its project's plans (step 25, WP-466), and of its own: what was in the request that its reply answered, and nothing that came after it. Pure: no store.
 
 **What a request held** is said by the facts of what is really in it, `types.PLAN_GIVEN` (the form is `tools.project_plans`'): of the results of the tools that read and change
 plans, a refusal's among them, and of a note a run is given, where its event has such a member. `chat_run.context_of` gives them (`gave`) as it builds the request, in their
@@ -12,6 +12,8 @@ wrote, and what it had seen of the version that was made from, the place it chan
 **Of a task** it is the revisions whose words were given whole, in one result or in pages that are all there, and the newest state. Where the agent changed a task without its words, those
 are the words of the revision before (`as`), and seen only where they were.
 
+**An agent's own plan** is here too, by the same facts (step 25, WP-477): `SESSION`, the session's document, and `STEPS`, its list of steps. `agent.own_plan` says what gives them.
+
 **A log an older build wrote** may lack `at` of a section, `place` of a write and `as` of a task: the first two parts of WP-466 wrote none. What lacks what it needs is no look, and
 nothing of it raises."""
 import sys
@@ -23,6 +25,9 @@ from .types import EARLIER
 
 # How much of a text was seen: `project_task_store`'s `ALL`, `PART` and `NONE`, written out, since the window loads this module and no store. A test holds them together.
 ALL, PART, NONE = 'all', 'part', 'none'
+
+# The names an agent's own plan goes by here in place of a plan's id (`agent.own_plan`): the session's document, and the agent's list of steps.
+SESSION, STEPS = 'session', 'steps'
 
 Span = Tuple[int, int]
 
@@ -89,6 +94,10 @@ class PlanLooks:
 
     def __init__(self, gave: Iterable[dict] = ()):
         self._gave = list(gave)
+
+    def more(self, facts: Iterable[dict]) -> 'PlanLooks':
+        """These, and what came after them."""
+        return PlanLooks([*self._gave, *facts])
 
     @cached_property
     def read_here(self) -> 'PlanLooks':
@@ -181,4 +190,4 @@ class PlanLooks:
         return PART if any(text[begins:ends].strip() for begins, ends in gaps) else ALL
 
 
-__all__ = ['ALL', 'NONE', 'PART', 'PlanLooks', 'place']
+__all__ = ['ALL', 'NONE', 'PART', 'PlanLooks', 'SESSION', 'STEPS', 'place']
