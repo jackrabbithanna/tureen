@@ -3,6 +3,10 @@ or changes the document of one, and `update_project_tasks`, which changes its ta
 (`tools.project_plans`, whose ways to name a plan and a section they share), and an agent's own run's alone: no chat's, no recipe's, no sub-agent's, and none of an
 outside client's (`types.NEVER_OUTSIDE`). A run that reviews a task has the second alone, and only to add tasks.
 
+**A passage may come with its section** (`old_text` and `new_text` with `section`): it is then looked for in that section alone, and must be there once (`WriteProjectPlan._within`). The plan
+has four forms and this is none of them; it was added after the measurement with two small models, where one gave the two together seven times of nine and went on doing so when it
+was refused and told in words to leave the section out. With `after` a passage is refused.
+
 **Decided on what the call would do.** `risk` works the change out from the plan as it is (`Written`, `Changes`) and says what kind it is (`types.PlanChange`): a status
 marked, a result given, or anything else, by which the policy asks (`policy._plan`). What a call names that is so already is left out first, so a
 call that changes nothing asks nothing and writes nothing. `asks`, a hash of what it would do and of what it would take away, is kept with a question: a call
@@ -43,7 +47,7 @@ from typing import Any, Callable, Dict, List, NamedTuple, Optional, Tuple
 
 from .. import line_diff
 from ..agent import diagram_faults
-from ..agent.plan import cleaned, replaced
+from ..agent.plan import NAMED_PLACES, cleaned, replaced
 from ..engine import events as ev
 from ..hidden_text import hidden_character, visible, visible_line
 from ..markdown_syntax import diagrams
@@ -84,10 +88,23 @@ DELETED = f'{NOTHING}: plan {{0}} was deleted. {{1}}'
 TOO_LARGE = (f'{NOTHING}: the document would be {{0:,}} bytes long, and it may have {MOST_DOCUMENT_BYTES:,}. Write some of its sections as a plan of their '
             'own, linked from this one.')
 FORMS = (f'{NOTHING}. Give one form of change: content alone for the whole document; section and content; after and content; or old_text and new_text.')
+# A passage given with `section` is looked for in that section alone: a small model that is told to change "one passage of" a section gives both, and went on giving
+# both where it was refused and told in words to leave the section out (measured with two small models, WP-466). With `after` it is refused.
+PASSAGE_ALONE = (f'{NOTHING}. Leave after out: give plan, old_text and new_text. old_text must be there once, in the document or in the section you name with section.')
+MISSING_THERE = (f'{NOTHING}: old_text is not in section {{0}} of the newest version. Copy it exactly as project_plans gives it, every space and line break '
+                 'included, or leave section out to look in the whole document.')
+TWICE_THERE = (f'{NOTHING}: old_text is in section {{0}} {{1}} times (at lines {{2}}), and it must be there once. Add more of the lines around the place to both '
+               'texts.')
+BOTH_PLANS = (f'{NOTHING}. Give plan or new_plan, not both: plan alone to change a plan there is, new_plan alone to make one.')
 MISSING = (f'{NOTHING}: old_text is not in the newest version of the document. Copy it exactly as project_plans gives it, every space and line break '
            'included.')
 TWICE = f'{NOTHING}: old_text is in the document {{0}} times (at lines {{1}}), and it must be there once. Add more of the lines around the place to both texts.'
-NO_HEADING = f'{NOTHING}: content must begin with the heading of the section, as in "## Tests", since the heading is replaced or added with it.'
+NO_HEADING = f'{NOTHING}: content must begin with the heading of the section, as in {{0}}, since the heading is replaced or added with it.'
+# What a write's answer ends with. A small model took "It is not approved by the user" alone for a refusal and wrote the change again and again (measured, WP-466).
+KEPT = ' kept as version {0}, which the user has not approved yet.'
+ONCE = ' Do not send this change again.'
+# Said in place of `ONCE` where a section was written with a heading of another level, which a small model does by a slip: it moves the section, and what follows it, in the order of headings.
+LEVEL = 'But the heading of the section was of level {0} and is of level {1} now: {2}. If that was not meant, write the section once more with {3} as its first line.'
 OPEN_BLOCK = f'{NOTHING}: content leaves a block of code open, which would take in the sections after it. Close it and send the section again.'
 EMPTY = (f'{NOTHING}: content alone is the whole document, and it is empty. Give the whole text in content; or, to take a section out, give section with '
          'empty content.')
@@ -299,7 +316,9 @@ class WriteProjectPlan(_Changing):
         if self._reviews(ctx):
             raise ToolError(REVIEWS)
         args = _given(args, ('plan', 'new_plan', 'section', 'after', 'old_text'))
-        if ('plan' in args) == ('new_plan' in args):
+        if 'plan' in args and 'new_plan' in args:
+            raise ToolError(BOTH_PLANS)
+        if 'plan' not in args and 'new_plan' not in args:
             raise ToolError(f'{NOTHING}. Give plan, the number or the name of a plan there is, or new_plan, the name of one to make. {AGAIN}')
         form = self._form(args)
         if form == NEW:
@@ -322,6 +341,11 @@ class WriteProjectPlan(_Changing):
         passage = 'old_text' in args or bool(args.get('new_text'))
         places = [name for name in ('section', 'after') if name in args]
         if passage and not args.get('content'):
+            if 'old_text' in args and 'new_text' in args and 'new_plan' not in args:
+                if places == [SECTION]:
+                    return PASSAGE
+                if places:
+                    raise ToolError(PASSAGE_ALONE)
             if 'old_text' not in args or 'new_text' not in args or places or 'new_plan' in args:
                 raise ToolError(FORMS)
             return PASSAGE
@@ -372,8 +396,8 @@ class WriteProjectPlan(_Changing):
             old, new = args['old_text'].replace('\r\n', '\n'), cleaned(args['new_text'])
             if old == new:
                 raise ToolError(f'{NOTHING}: old_text and new_text are the same.')
-            made = replaced(text, old, new, MISSING, TWICE)
-            return Written(form, text, made if made.strip() else '', _hash(form, old, new))
+            made = self._within(answer, text, old, new, args[SECTION]) if SECTION in args else replaced(text, old, new, MISSING, TWICE)
+            return Written(form, text, made if made.strip() else '', _hash(form, old, new, *([args[SECTION]] if SECTION in args else [])))
         index = answer.found(args[form])
         if index is None:
             start, end = answer.opening
@@ -386,7 +410,8 @@ class WriteProjectPlan(_Changing):
         if said and rest.strip() and Sections(f'{said}\n\n# {_SENTINEL}').all[-1].words != _SENTINEL:
             raise ToolError(OPEN_BLOCK)
         if said and (index is not None or form == AFTER) and not self._heads(said):
-            raise ToolError(NO_HEADING)
+            there = answer.all[index] if index is not None else None
+            raise ToolError(NO_HEADING.format(quoted(f'{"#" * there.level} {there.words}', 160)[0] if there is not None and form == SECTION else '"## Tests"'))
         head = text[:start] if form == SECTION else text[:end].rstrip('\n') + '\n\n'
         if not said:
             made = head + rest.lstrip('\n') if rest.strip() else head.rstrip('\n') + ('\n' if head.strip() else '')
@@ -523,8 +548,9 @@ class WriteProjectPlan(_Changing):
             return f'{name[:1].upper()}{name[1:]} is made, with no document yet. Write its beginning with content.'
         if not row['size']:
             return f'The document of {name} is cleared, in version {row["version"]}.'
-        parts = [(f'{name[:1].upper()}{name[1:]} is made, its document' if asked.answer is None else f'The document of {name} is') + (
-            f' kept as version {row["version"]}. It is not approved by the user.')]
+        level = self._after(lambda: self._level(asked, change), [])
+        parts = [(f'Done: {name} is made. Its document is' if asked.answer is None else f'Done: the document of {name} is changed. It is') + KEPT.format(row['version']) + (
+            '' if level else ONCE), *level]
         room = result_bytes(ctx) - 1200
         for line in [*self._after(lambda: self._tasks_left(left, plan['number']), []),
                      *self._after(lambda: self._links(change, plan['number'], asked.project['id']), [])]:
@@ -537,6 +563,36 @@ class WriteProjectPlan(_Changing):
             if faults:
                 parts.append(faults)
         return '\n\n'.join(parts)
+
+    @staticmethod
+    def _within(answer: Answer, text: str, old: str, new: str, given: str) -> str:
+        """`text` with the one place `old` is at in the section a call names replaced by `new`, as `agent.plan.replaced` does it for the whole; the lines are the document's."""
+        index = answer.found(given)
+        start, end = answer.opening if index is None else (answer.all[index].start, answer.all[index].end)
+        label = '"#"' if index is None else answer.label(index, 160, above=True)
+        places: List[int] = []
+        at = text.find(old, start, end)
+        while at != -1:
+            places.append(at)
+            at = text.find(old, at + 1, end)
+        if not places:
+            raise ToolError(MISSING_THERE.format(label))
+        if len(places) > 1:
+            lines = [str(text.count('\n', 0, place) + 1) for place in places[:NAMED_PLACES]]
+            raise ToolError(TWICE_THERE.format(label, len(places), ', '.join(lines) + (', …' if len(places) > NAMED_PLACES else '')))
+        return text[:places[0]] + new + text[places[0] + len(old):]
+
+    @staticmethod
+    def _level(asked: Asked, change: Written) -> List[str]:
+        """Said where a section was written with a heading of another level than it had, which moves it, and what follows, in the document's order of headings."""
+        if asked.answer is None or change.form != SECTION:
+            return []
+        index = asked.answer.found(asked.args[SECTION])
+        written = Sections(asked.args.get('content', '').strip('\n')).all
+        if index is None or not written or not written[0].level or written[0].level == asked.answer.all[index].level:
+            return []
+        was, now = asked.answer.all[index].level, written[0].level
+        return [LEVEL.format(was, now, quoted(f'{"#" * now} {written[0].words}', 160)[0], quoted(f'{"#" * was} {written[0].words}', 160)[0])]
 
     @staticmethod
     def _tasks_left(left: List[dict], number: int) -> List[str]:

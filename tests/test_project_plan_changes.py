@@ -149,7 +149,7 @@ class FormTests(Case):
 
     def test_the_whole_a_section_a_new_one_a_passage_and_one_taken_out(self):
         self.assertEqual(self.wrote(plan=1, section='Store', content='## Store\n\nOne table.\n'),
-                         'The document of plan 1 "One" is kept as version 2. It is not approved by the user.')
+                         'Done: the document of plan 1 "One" is changed. It is kept as version 2, which the user has not approved yet. Do not send this change again.')
         self.assertEqual(self.text_of(self.one), '# Release\n\nWhat it is for.\n\n## Store\n\nOne table.\n\n## Calls\n\nCalls of the engine.\n\n### Tests\n\nOf the calls.\n')
         self.assertEqual((self.facts['version'], self.facts['wrote']), (2, {'form': 'section', 'before': 1, 'place': changed_place(TEXT, self.text_of(self.one))}))
         given, = self.facts['sections']
@@ -168,13 +168,46 @@ class FormTests(Case):
         self.assertTrue(self.text_of(self.one).endswith('Calls of the engine.\n\n## Last\n\nEnd.\n'))
         self.wrote(plan=1, section='#', content='# Release 2\n\nWhy.')
         self.assertTrue(self.text_of(self.one).startswith('# Release 2\n\nWhy.\n\n## Store\n'), self.text_of(self.one))
-        self.assertEqual(self.wrote(plan=1, content='# All\n'), 'The document of plan 1 "One" is kept as version 9. It is not approved by the user.')
+        self.assertEqual(self.wrote(plan=1, content='# All\n'), 'Done: the document of plan 1 "One" is changed. It is kept as version 9, which the user has not approved yet. Do not send this change again.')
         self.assertEqual(self.facts['document'], {'from': 0, 'to': 6, 'of': 6})
         self.assertIn('says that already', self.wrote(plan=1, content='# All\n'))
         self.assertEqual(self.risk.risk_class, 'read')
         self.assertEqual(self.wrote(plan=1, section='All', content=''), 'The document of plan 1 "One" is cleared, in version 10.')
         row = self.db.project_plans.get(self.one)['versions'][0]
         self.assertEqual((row['author'], row['run_id'], row['seen']), ('agent', self.run_id, False))
+
+    def test_what_a_small_model_tripped_on_is_said_in_words_that_lead_on(self):
+        """Measured with two small models (WP-466): one gave a passage with its section seven times and was told the four forms each time, took the answer of a write
+        for a refusal, and gave plan and new_plan together; the other wrote a section with a heading of another level."""
+        for place in ({'after': 'Calls'}, {'section': 'Store', 'after': 'Calls'}):
+            said = self.refused(WRITE_PROJECT_PLAN, 'Leave after out: give plan, old_text and new_text.', plan=1, **place, old_text='Tables.', new_text='One table.')
+            self.assertNotIn('Give one form of change', said)
+        # A passage with its section is looked for there alone: what is twice in the document and once in the section is changed.
+        self.refused(WRITE_PROJECT_PLAN, '2 times (at lines 9, 17)', plan=1, old_text='### Tests', new_text='### Checks')
+        said = self.refused(WRITE_PROJECT_PLAN, 'old_text is in section "Release" 2 times (at lines 9, 17), and it must be there once.', plan=1, section='Release',
+                            old_text='### Tests', new_text='### Checks')
+        self.refused(WRITE_PROJECT_PLAN, 'old_text is not in section "Release > Calls" of the newest version.', plan=1, section='Calls', old_text='Tables.', new_text='x')
+        self.refused(WRITE_PROJECT_PLAN, 'has no section "Nowhere"', plan=1, section='Nowhere', old_text='Tables.', new_text='x')
+        self.refused(WRITE_PROJECT_PLAN, 'are the same', plan=1, section='Store', old_text='Tables.', new_text='Tables.')
+        before = self.text_of(self.one)
+        self.assertIn('kept as version 2', self.wrote(plan=1, section='Calls', old_text='### Tests', new_text='### Checks'))
+        self.assertEqual(self.text_of(self.one), before.replace('Calls of the engine.\n\n### Tests', 'Calls of the engine.\n\n### Checks'))
+        self.assertEqual(self.text_of(self.one).count('### Tests'), 1)
+        self.assertIn('kept as version 3', self.wrote(plan=1, section='', old_text='Tables.', new_text='One table.'))  # an empty section says nothing
+        self.db.project_plans.write(self.one, lambda _newest: before, 'person')
+        said = self.refused(WRITE_PROJECT_PLAN, 'Give plan or new_plan, not both', plan=1, new_plan='Two', content='# Two\n')
+        self.assertIn('new_plan alone to make one', said)
+        self.assertIn('as in "## Store"', self.refused(WRITE_PROJECT_PLAN, 'must begin with the heading', plan=1, section='Store', content='No heading.'))
+        self.assertIn('as in "## Tests"', self.refused(WRITE_PROJECT_PLAN, 'must begin with the heading', plan=1, after='Store', content='No heading.'))
+        said = self.wrote(plan=1, section='Store', content='# Store\n\nOne table.\n')
+        self.assertTrue(said.startswith('Done: the document of plan 1 "One" is changed. It is kept as version 5, which the user has not approved yet.'), said)
+        self.assertTrue(said.endswith('\n\nBut the heading of the section was of level 2 and is of level 1 now: "# Store". If that was not meant, write the section once more '
+                                      'with "## Store" as its first line.'), said)
+        self.assertNotIn('Do not send this change again', said)
+        said = self.wrote(plan=1, section='Store', content='# Store\n\nTwo tables.\n')
+        self.assertNotIn('level', said)
+        self.assertTrue(said.endswith('Do not send this change again.'), said)
+        self.assertTrue(self.wrote(new_plan='Two', content='# Two\n').startswith('Done: plan 2 "Two" is made. Its document is kept as version 1, which the user has not approved yet.'))
 
     def test_what_a_document_s_call_is_refused_for(self):
         said = self.refused(WRITE_PROJECT_PLAN, 'has 2 sections "Tests"', plan=1, section='Tests', content='### Tests\n')
@@ -350,7 +383,7 @@ class FormTests(Case):
                 self.addCleanup(patcher.stop)
         with self.assertLogs('src.tools.project_plan_changes', 'WARNING'), patch.object(changing.diagram_faults, 'words', fails):
             said = self.wrote(plan=1, section='Store', content='## Store\n\n```mermaid\nflowchart\n```')
-            self.assertEqual(said, 'The document of plan 1 "One" is kept as version 2. It is not approved by the user.')
+            self.assertEqual(said, 'Done: the document of plan 1 "One" is changed. It is kept as version 2, which the user has not approved yet. Do not send this change again.')
             self.assertEqual((self.facts['version'], self.did({'text': 'New'})), (2, 'Plan 1 "One", tasks: the changes are made.'))
         self.assertEqual((self.tasks_of(self.one), self.facts['tasks'][0]['number']), ([(1, 'New', 'pending')], 1))
 

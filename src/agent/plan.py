@@ -380,7 +380,7 @@ def given_in(history, owner: Optional[str] = None) -> Optional[tuple]:
 
 
 __all__ = ['APPROVED', 'CLEARED', 'COMPLETED', 'DESCRIPTION', 'EXPLANATION_CHARS', 'GIVEN', 'INPUT', 'IN_PROGRESS', 'LEFT',
-           'MOST_STEPS', 'NAME', 'PENDING', 'STARTED', 'STATUSES', 'STEP_CHARS', 'SessionPlan', 'TYPE', 'UPDATED',
+           'MOST_STEPS', 'NAME', 'NAMED_PLACES', 'PENDING', 'STARTED', 'STATUSES', 'STEP_CHARS', 'SessionPlan', 'TYPE', 'UPDATED',
            'UpdatePlan', 'activity_id', 'answer', 'checked', 'cleaned', 'cleared', 'compact', 'counted', 'finished',
            'from_texts', 'given', 'given_in', 'is_given', 'is_plan', 'newest', 'note_words', 'placeholder', 'plan_tools', 'progress',
            'replaced', 'session_plan', 'started', 'written']
