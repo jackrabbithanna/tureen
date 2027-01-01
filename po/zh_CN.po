@@ -17593,16 +17593,16 @@ msgstr "上一处更改"
 msgid "Next Change"
 msgstr "下一处更改"
 
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "Send Back"
 msgstr "退回"
 
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "Send Back With Words…"
 msgstr "附言退回…"
 
 #. Translators: the title of the window with a session's plan document; {title} is the session's.
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 #, python-brace-format
 msgid "Plan · {title}"
 msgstr "计划 · {title}"
@@ -17613,7 +17613,7 @@ msgid "The plan could not be read: {0}"
 msgstr "无法读取计划：{0}"
 
 #. Translators: a version of a plan document with which the agent took the document away.
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "cleared"
 msgstr "已清除"
 
@@ -17626,7 +17626,7 @@ msgstr "最新"
 msgid "approved"
 msgstr "已批准"
 
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "from the answer"
 msgstr "来自答复"
 
@@ -17659,12 +17659,253 @@ msgstr "此版本已不再保留。"
 msgid "The plan was cleared here."
 msgstr "计划已在此清除。"
 
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "{n} task added"
+msgid_plural "{n} tasks added"
+msgstr[0] "添加了 {n} 个任务"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "{n} task taken out"
+msgid_plural "{n} tasks taken out"
+msgstr[0] "移出了 {n} 个任务"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "{n} taken out"
+msgid_plural "{n} taken out"
+msgstr[0] "移出了 {n} 个"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "{n} task reworded"
+msgid_plural "{n} tasks reworded"
+msgstr[0] "改写了 {n} 个任务"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "{n} reworded"
+msgid_plural "{n} reworded"
+msgstr[0] "改写了 {n} 个"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "{n} task given another section"
+msgid_plural "{n} tasks given another section"
+msgstr[0] "{n} 个任务改到其他章节"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "{n} given another section"
+msgid_plural "{n} given another section"
+msgstr[0] "{n} 个改到其他章节"
+
+#. Translators: what changed in a plan's tasks since the person approved it; {changes} is like "2 tasks added, 1 reworded".
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Since then: {changes}."
+msgstr "此后：{changes}。"
+
+#: src/widgets/project_plan_window.py
+msgid "by an agent"
+msgstr "由智能体编写"
+
+#: src/widgets/project_plan_window.py
+msgid "by you"
+msgstr "由您编写"
+
+#: src/widgets/project_plan_window.py
+msgid "from a session’s plan"
+msgstr "来自会话的计划"
+
+#: src/widgets/project_plan_window.py
+msgid "Written by you."
+msgstr "由您编写。"
+
+#: src/widgets/project_plan_window.py
+msgid "From a session’s plan."
+msgstr "来自会话的计划。"
+
+#. Translators: who wrote a version of a plan; {session} is the title of an agent's session.
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Written by an agent in “{session}”."
+msgstr "由“{session}”中的智能体编写。"
+
+#: src/widgets/project_plan_window.py
+msgid "Written by an agent, in a session that was deleted."
+msgstr "由已删除会话中的智能体编写。"
+
+#: src/widgets/project_plan_window.py
+msgid "This plan was deleted."
+msgstr "此计划已删除。"
+
+#. Translators: in the window of a project's plan: the plans its document leads to, and those whose document leads to it.
+#: src/widgets/project_plan_window.py
+msgid "Linked Plans"
+msgstr "链接的计划"
+
+#: src/widgets/project_plan_window.py
+msgid "This plan links to"
+msgstr "此计划链接到"
+
+#: src/widgets/project_plan_window.py
+msgid "Plans that link here"
+msgstr "链接到此处的计划"
+
+#. Translators: a button: the person says that this version of a plan's document is right. It lets no agent do anything.
+#: src/widgets/project_plan_window.py
+msgid "Approve Document Version"
+msgstr "批准文档版本"
+
+#. Translators: a button: no version of this plan's document is approved any more.
+#: src/widgets/project_plan_window.py
+msgid "Take Approval Back"
+msgstr "撤回批准"
+
+#: src/widgets/project_plan_window.py
+msgid "Reopen"
+msgstr "重新打开"
+
+#: src/widgets/project_plan_window.py
+msgid "This plan is marked as finished."
+msgstr "此计划已标记为已完成。"
+
+#. Translators: in the window of a project's plan that is a list of tasks alone.
+#: src/widgets/project_plan_window.py
+msgid "This plan has no document. An agent that works on it can write one."
+msgstr "此计划没有文档。处理它的智能体可以编写一份。"
+
+#: src/widgets/project_plan_window.py
+msgid "It has no tasks yet."
+msgstr "还没有任务。"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "It has {n} task."
+msgid_plural "It has {n} tasks."
+msgstr[0] "有 {n} 个任务。"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Version {n}, the newest, is not approved."
+msgstr "最新的版本 {n} 未获批准。"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Version {n} is not approved. The newest is version {newest}."
+msgstr "版本 {n} 未获批准。最新的是版本 {newest}。"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "The plan was cleared in version {n}, the newest."
+msgstr "计划在最新的版本 {n} 中被清除。"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "The newest is version {n}, which is not approved."
+msgstr "最新的是版本 {n}，未获批准。"
+
+#: src/widgets/project_plan_window.py
+msgid "No version is approved."
+msgstr "没有已批准的版本。"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Version {n}, the newest, is approved."
+msgstr "最新的版本 {n} 已获批准。"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Version {n} is approved."
+msgstr "版本 {n} 已获批准。"
+
+#. Translators: always in view over the document of a project's plan: the number of the version shown, and of the newest.
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Version {shown} shown · newest: {newest} · none approved"
+msgstr "显示版本 {shown} · 最新：{newest} · 无已批准版本"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Version {shown} shown · newest: {newest} · approved: {approved}"
+msgstr "显示版本 {shown} · 最新：{newest} · 已批准：{approved}"
+
+#. Translators: of a version of a plan that an agent wrote with no question to the person first.
+#: src/widgets/project_plan_window.py
+msgid "This version was not shown to you before it was kept."
+msgstr "此版本在保存前未向您显示。"
+
+#. Translators: put after the words of a link in a plan, which leads to a plan that was deleted.
+#: src/widgets/project_plan_window.py
+msgid "(deleted plan)"
+msgstr "（已删除的计划）"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "This document has no heading “{name}”."
+msgstr "此文档没有标题“{name}”。"
+
+#: src/widgets/project_plan_window.py
+msgid "Rename Plan"
+msgstr "重命名计划"
+
+#: src/widgets/project_plan_window.py
+msgid "No agent takes another task of it, adds one or writes a version until you choose Reopen."
+msgstr "在您选择“重新打开”之前，没有智能体会再接手它的任务、添加任务或编写版本。"
+
+#: src/widgets/project_plan_window.py
+msgid "At work, and they may still mark the tasks they hold:"
+msgstr "正在工作，仍可标记其持有的任务："
+
+#: src/widgets/project_plan_window.py
+msgid "In the queue, and they will not begin:"
+msgstr "在队列中，不会开始："
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "“{session}”, task {number}"
+msgstr "“{session}”，任务 {number}"
+
+#. Translators: in the menu of a project's plan: no agent takes a task of it from then on; and of one that is marked as finished: it is worked on again.
+#: src/widgets/project_plan_window.py
+msgid "Mark as Finished"
+msgstr "标记为已完成"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Mark “{plan}” as Finished?"
+msgstr "将“{plan}”标记为已完成？"
+
+#: src/widgets/project_plan_window.py
+msgid "Its document with every version, its tasks and their results are deleted. This cannot be undone."
+msgstr "其包含所有版本的文档、任务及其结果都将被删除。此操作无法撤销。"
+
+#: src/widgets/project_plan_window.py
+msgid "These plans link to it. Their links stay as words:"
+msgstr "这些计划链接到它。其链接将保留为文字："
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Delete “{plan}”?"
+msgstr "删除“{plan}”？"
+
+#: src/widgets/project_plan_window.py
+msgid "Plan Not Deleted"
+msgstr "计划未删除"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "“{plan}” cannot be deleted while a run that works on it or holds a task of it is not finished."
+msgstr "只要处理它或持有其任务的运行尚未结束，就无法删除“{plan}”。"
+
 #. Translators: a button that makes the older version of a plan document that is shown the newest one again.
 #: src/widgets/plan_window.py
 msgid "Restore This Version"
 msgstr "恢复此版本"
 
-#: src/engine/sessions.py src/widgets/plan_window.py
+#: src/engine/sessions.py src/widgets/session_plan_window.py
 msgid "A run of this session is at work or waits for an answer. Stop it or answer it first, then restore the version."
 msgstr "此会话有一个运行正在工作或等待回答。请先停止它或作出回答，然后再恢复该版本。"
 
@@ -17744,6 +17985,10 @@ msgstr "图表已在此移除。"
 msgid "The diagram could not be read: {0}"
 msgstr "无法读取图表：{0}"
 
+#: src/widgets/diagram_versions.py
+msgid "This diagram was deleted."
+msgstr "此图表已删除。"
+
 #. Translators: over the lines of a diagram's Mermaid text that are not the same in two versions of it.
 #: src/widgets/diagram_window.py
 msgid "Changes in the Source"
@@ -17754,6 +17999,16 @@ msgstr "源代码中的更改"
 #, python-brace-format
 msgid "This session has no diagram named {0}."
 msgstr "此会话没有名为 {0} 的图表。"
+
+#. Translators: under a block of a project's plan that names a diagram the project has not; {0} is the name.
+#: src/diagram_block.py
+#, python-brace-format
+msgid "This project has no diagram named {0}."
+msgstr "此项目没有名为 {0} 的图表。"
+
+#: src/diagram_block.py
+msgid "To approve the plan with the newer one, take the approval back first."
+msgstr "要以较新的版本批准计划，请先撤回批准。"
 
 #. Translators: under a diagram in the approved text of a plan; {0} is the number of the version shown, {1} of the diagram's newest.
 #: src/diagram_block.py
@@ -17769,18 +18024,18 @@ msgid "Change {n} of {count}: {mark}"
 msgstr "第 {n} 处更改，共 {count} 处：{mark}"
 
 #. Translators: in the window of a plan document, at another version than the one to approve.
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 #, python-brace-format
 msgid "The question is about version {n}."
 msgstr "该问题针对版本 {n}。"
 
 #. Translators: in the window of a plan document: the plan to approve is the agent's answer, which is no version yet.
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "The question is about the answer."
 msgstr "该问题针对答复。"
 
 #. Translators: in the lists of a plan document's versions: the agent's answer that waits for approval and is no version yet.
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "The answer"
 msgstr "答复"
 
@@ -17820,19 +18075,19 @@ msgid "Comments ({n})"
 msgid_plural "Comments ({n})"
 msgstr[0] "评论（{n}）"
 
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "Send Back With Comments"
 msgstr "附评论退回"
 
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "Send Comments"
 msgstr "发送评论"
 
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "Put Comments in the Next Message"
 msgstr "将评论放入下一条消息"
 
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "They can be sent once the run goes on or has ended."
 msgstr "运行继续或结束后即可发送。"
 

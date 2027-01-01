@@ -10,6 +10,7 @@ from unittest import mock
 
 from gi.repository import Adw, Gdk, Gtk
 from src import math_render
+from src import markdown_view
 from src.markdown_view import SEGMENT_SIZE, MarkdownView, MathBlock, TableBlock, segment_ends, table_data
 from test_ui import pump_until
 
@@ -411,6 +412,37 @@ class StreamingTests(unittest.TestCase):
         self.assertLess(max(len(call.args[1]) for call in parse.call_args_list), SEGMENT_SIZE + 2 * len(PROSE))
         self.assertGreater(len(self.shown(view)), 4)
 
+    def test_a_longer_beginning_at_a_time_is_the_text_at_once_and_what_was_drawn_is_left_alone(self):
+        """As a long plan is drawn (step 25, WP-469): each beginning to the end of a segment, over nothing and over another text."""
+        ends = [*segment_ends(MIXED), len(MIXED)]
+        for before in ('', PROSE * 90, MIXED[:len(MIXED) // 2]):
+            view = MarkdownView(before)
+            with self.subTest(before=len(before)):
+                for at, end in enumerate(ends):
+                    view.update(MIXED[:end], grown=at > 0)
+                    self.assertEqual(self.shown(view), self.shown(MarkdownView(MIXED[:end])))
+                    if not at:
+                        first = view.get_first_child()
+                self.assertIs(view.get_first_child(), first)
+        # Its last line counts, and a fence still open at its end is whole: not so while a text streams.
+        text = '```mermaid\nflowchart TD\n  A --> B'
+        view = MarkdownView('')
+        view.update(text, grown=True)
+        self.assertTrue(view.get_first_child().whole)
+
+    def test_a_text_is_near_another_where_little_of_it_is_made_anew(self):
+        part = '## Part {n}\n\n' + PROSE * 30 + '\n\n```\ncode {n}\n```\n\n'
+        text = ''.join(part.replace('{n}', str(n)) for n in range(40))
+        view = MarkdownView(text)
+        middle = len(part) * 20
+        for said, other, near in (('the same', text, True), ('more at its end', text + PROSE * 20, True), ('a word changed', text.replace('code 20', 'code twenty'), True),
+                                  ('a part less at its end', text[:-len(part)], True), ('nothing', '', True), ('much more at its end', text + PROSE * 900, False),
+                                  ('a block more in the middle', text[:middle] + '\n\n```\nnew\n```\n\n' + text[middle:], False),
+                                  ('another text', text.replace('code', 'text').replace('a', 'e'), False)):
+            with self.subTest(said=said):
+                self.assertEqual(view.near(other), near)
+        self.assertFalse(MarkdownView('').near(text))
+
     def test_text_that_is_not_a_continuation_is_rendered_again(self):
         view = MarkdownView('')
         view.update(PROSE * 40, streaming=True)
@@ -519,3 +551,86 @@ class CitationTests(unittest.TestCase):
                 self.assertEqual(self.drawn(MarkdownView(text)), [])
                 # One after it is a link all the same.
                 self.assertEqual(self.drawn(MarkdownView(f'{text}\n\nSee {cited}.')), ['https://www.python.org/'])
+
+
+@unittest.skipUnless(Gdk.Display.get_default(), 'GTK tests require a display')
+class ToldLinkTests(unittest.TestCase):
+    """The links a view is told it may make beside those to the web (step 25, WP-469), which a view never told draws as words."""
+    TEXT = ('See [the store](#the-store), [the other](plan:2#end), [one gone](plan:9), <plan:2>, [a file](docs/a.md) and [a page](https://example.org/).'
+            '\n\n| To [it](plan:2) |\n| --- |\n| [the other](plan:2) & [one gone](plan:9) |\n')
+
+    def setUp(self):
+        self.opened, self.there = [], {2}
+
+    def links(self):
+        def reads(address):
+            if address.startswith('#'):
+                return ''
+            if not address.startswith('plan:'):
+                return None
+            return '' if int(address[5:].partition('#')[0]) in self.there else ' <gone>'
+        return markdown_view.Links(reads, self.opened.append, frozenset(self.there))
+
+    def cells(self, view):
+        table = next(child for child in iter_children(view) if isinstance(child, TableBlock))
+        return table.store.get_item(0).cells
+
+    def test_those_it_was_told_of_are_links_and_no_other_and_a_cell_has_them_too(self):
+        view = MarkdownView(self.TEXT)
+        line = view.get_first_child()
+        table = next(child for child in iter_children(view) if isinstance(child, TableBlock))
+
+        def title():
+            return table.view.get_columns().get_item(0).get_title()
+        self.assertEqual(Links(line.get_label()).found, ['https://example.org/'])
+        view.set_links(self.links())
+        self.assertIs(view.get_first_child(), line)
+        self.assertEqual(Links(line.get_label()).found, ['#the-store', 'plan:2#end', 'plan:2', 'https://example.org/'])
+        self.assertEqual(line.get_text(), 'See the store, the other, one gone <gone>, plan:2, a file and a page.')
+        self.assertEqual((self.cells(view), title()), (["<a href='plan:2'>the other</a> &amp; one gone &lt;gone&gt;"], 'To it'))
+        # Another is gone since: what has such a link is drawn anew, where it stands.
+        self.there = set()
+        view.set_links(self.links())
+        self.assertEqual(Links(line.get_label()).found, ['#the-store', 'https://example.org/'])
+        self.assertEqual((self.cells(view), title()), (['the other &lt;gone&gt; &amp; one gone &lt;gone&gt;'], 'To it <gone>'))
+        # Told of none any more, and a text given after that: as in every other view.
+        view.set_links(None)
+        self.assertEqual((Links(line.get_label()).found, self.cells(view)), (['https://example.org/'], ['the other &amp; one gone']))
+        self.assertEqual(title(), 'To it')
+        view.update(self.TEXT + 'And [more](plan:2).')
+        self.assertEqual(Links(line.get_label()).found, ['https://example.org/'])
+        self.assertIs(table.get_parent(), view)
+
+    def test_one_pressed_is_the_view_s_to_open_also_in_a_cell_and_one_to_the_web_is_gtk_s(self):
+        view = MarkdownView('')
+        view.set_links(self.links())
+        view.update(self.TEXT)
+        window = Gtk.Window(child=view, default_width=600, default_height=400)
+        self.addCleanup(window.destroy)
+        window.present()
+        label = view.get_first_child()
+        self.assertTrue(label.emit('activate-link', 'plan:2#end'))
+        found = []
+
+        def cell():
+            found[:] = [child for child in descendants(view) if isinstance(child, markdown_view.MathLabel) and 'plan:2' in (child.get_label() or '')
+                        and child is not label]
+            return bool(found)
+        pump_until(cell)
+        self.assertTrue(found[0].emit('activate-link', 'plan:2'))
+        self.assertEqual(self.opened, ['plan:2#end', 'plan:2'])
+        self.assertFalse(label._pressed('https://example.org/'))
+        self.assertFalse(MarkdownView('x').get_first_child()._pressed('plan:2'))
+
+
+def iter_children(widget):
+    child = widget.get_first_child()
+    while child is not None:
+        yield child
+        child = child.get_next_sibling()
+
+
+def descendants(widget):
+    for child in iter_children(widget):
+        yield child
+        yield from descendants(child)

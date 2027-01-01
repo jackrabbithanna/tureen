@@ -45,7 +45,8 @@ QUOTED = (
     'Use the Project’s', 'Use This Model?', 'Cancel', 'Yes', 'Use This from Now On', 'Project Instructions', 'What Is Sent',
     'Project Collections', 'Other Collections', 'Always Allow in This Project', 'Never Allow in This Project', 'Add', 'Holds in',
     'Holds nowhere: none of its folders is a folder of the project now.', 'Queued: 2 runs begin before this one.', 'From a command',
-    'Removed on', 'Keep activity for (days)', 'Record commands')
+    'Removed on', 'Keep activity for (days)', 'Record commands', 'Works On', 'Open', 'Approve Document Version', 'Take Approval Back',
+    'This version was not shown to you before it was kept.', '(deleted plan)', 'Linked Plans', 'Rename…', 'Mark as Finished', 'Reopen')
 MARK = 'QUOLL-DESCRIPTION'
 
 

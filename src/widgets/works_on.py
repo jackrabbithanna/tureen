@@ -2,7 +2,7 @@
 while the tab is in a project (`show_project`).
 
 **Works On** is a choice among the plans that are not finished, the one chosen also where it is, None and New Plan…, which asks for a name. **Is Sent** says
-how the plan is sent. Under Works On stands the task the session works on or reviews, with Take Off, and how many tasks are done. What is chosen is the
+how the plan is sent. Under Works On stands the task the session works on or reviews, with Take Off, and how many tasks are done. Over them **Open** shows the plan in its window (`project_windows`), also while a run is at work. What is chosen is the
 session's (`sessions/update`), written in the queue of the tab's other writes, which **Run** waits for (`holds`); before there is a session it is the draft's
 (`DraftController.plan`). Nothing is changed here while a run is sent, at work or waits (`set_busy`).
 
@@ -20,6 +20,7 @@ from typing import Any, Callable, List, Optional
 
 from gi.repository import Adw, GLib, Gtk, Pango
 
+from . import project_windows
 from .project_parts import describe, holds_focus
 from .search import searchable
 from .timeline import plain, visible_line
@@ -41,22 +42,23 @@ def sent_title(sent: str) -> str:
     return {AUTOMATIC: _('Automatic'), WHOLE: _('Whole'), SECTIONS: _('Sections')}[sent]
 
 
-class NewPlanDialog(Adw.Dialog):
-    """Asks for a plan's name and has it made by `make(name, done)`, `done(words)` telling why it was not, '' where it was: said until the name is changed."""
+class PlanNameDialog(Adw.Dialog):
+    """Asks for a plan's `name` and has it made, or given, by `make(name, done)`, `done(words)` telling why it was not, '' where it was: said until the name is changed. `title` is the
+    dialog's and `act` its button's."""
 
-    def __init__(self, make: Callable[[str, Callable[[str], None]], None]) -> None:
-        super().__init__(title=_('New Plan'), content_width=420)
+    def __init__(self, title: str, act: str, make: Callable[[str, Callable[[str], None]], None], name: str = '') -> None:
+        super().__init__(title=title, content_width=420)
         self._make, self.closed, self.busy = make, False, False
         header = Adw.HeaderBar(show_end_title_buttons=False, show_start_title_buttons=False)
         self.cancel_button = Gtk.Button(label=_('Cancel'))
         self.cancel_button.connect('clicked', lambda *_args: self.close())
-        self.create_button = Gtk.Button(label=_('Create'), css_classes=['suggested-action'], sensitive=False)
+        self.create_button = Gtk.Button(label=act, css_classes=['suggested-action'], sensitive=False)
         self.create_button.connect('clicked', lambda *_args: self.act())
         header.pack_start(self.cancel_button)
         header.pack_end(self.create_button)
-        self.name_row = Adw.EntryRow(title=_('Name'), use_markup=False, activates_default=True)
+        self.name_row = Adw.EntryRow(title=_('Name'), use_markup=False, activates_default=True, text=name)
         self.name_row.connect('changed', lambda *_args: self.update())
-        about = boxed(_('New Plan'))
+        about = boxed(title)
         about.append(self.name_row)
         self.notice = Gtk.Label(xalign=0, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, visible=False, css_classes=['error'])
         body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin_top=12, margin_bottom=12, margin_start=12, margin_end=12)
@@ -92,6 +94,13 @@ class NewPlanDialog(Adw.Dialog):
             elif not self.closed:
                 self.close()
         self._make(name, done)
+
+
+class NewPlanDialog(PlanNameDialog):
+    """The name of a plan that is made."""
+
+    def __init__(self, make: Callable[[str, Callable[[str], None]], None]) -> None:
+        super().__init__(_('New Plan'), _('Create'), make)
 
 
 class WorksOn(Gtk.Box):
@@ -136,10 +145,16 @@ class WorksOn(Gtk.Box):
         self.sent_row.connect('notify::selected', lambda *_args: self._picked_sent())
         for row in (self.plan_row, self.task_row, self.sent_row):
             self.list.append(row)
+        # Over the list and not in it: the plan can be opened while a run is at work, as its choice cannot be changed.
+        self.open = Gtk.Button(label=_('Open'), valign=Gtk.Align.CENTER, visible=False)
+        self.open.connect('clicked', lambda *_args: self._open())
+        head = Gtk.Box(spacing=12)
+        head.append(Gtk.Label(label=_('Project Plan'), xalign=0, hexpand=True, wrap=True, css_classes=['heading']))
+        head.append(self.open)
         self.notes = Gtk.Label(xalign=0, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, visible=False, css_classes=['dim-label'])
         self.notice = Gtk.Label(xalign=0, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, visible=False, css_classes=['error'])
         self._error = self._unread = ''  # why a choice was not made, or went; why the plans could not be read, until they are
-        for child in (self.list, self.notes, self.notice):
+        for child in (head, self.list, self.notes, self.notice):
             self.append(child)
         self.connect('map', lambda *_args: self._mapped())
         directory = tab.context.directory
@@ -259,6 +274,11 @@ class WorksOn(Gtk.Box):
     def _take_off(self) -> None:
         if self.stands() is not None:
             self._put({'planWork': ALL_OF_IT})
+
+    def _open(self) -> None:
+        stands = self.stands()
+        if stands is not None:
+            project_windows.open_plan(stands['planId'])
 
     def _make(self, name: str, done: Callable[[str], None]) -> None:
         """New Plan…, its name given: made in the tab's project, and chosen."""
@@ -483,13 +503,15 @@ class WorksOn(Gtk.Box):
         self._select()
         title, lines, takes = self._task_words(stands) if stands is not None else ('', [], False)
         usable = not self.busy and self.plans is not None
-        for widget, shown in ((self.take_off, takes), (self.task_row, bool(title)), (self.sent_row, stands is not None)):
+        for widget, shown in ((self.take_off, takes), (self.task_row, bool(title)), (self.sent_row, stands is not None), (self.open, stands is not None)):
             if not shown and holds_focus(widget):
                 self.plan_row.grab_focus()
             widget.set_visible(shown)
         self.task_row.set_title(title)
         self.task_row.set_subtitle('\n'.join(lines))
         describe(self.take_off, title)
+        plan = self._plan()
+        describe(self.open, visible_line(plan['name']) if plan is not None else '')
         if not usable and holds_focus(self.list):
             self._hand_on()
         self.list.set_sensitive(usable)
@@ -527,4 +549,4 @@ class WorksOn(Gtk.Box):
         self._disconnect = []
 
 
-__all__ = ['AUTOMATIC', 'NewPlanDialog', 'SECTIONS', 'SENT', 'WHOLE', 'WorksOn', 'sent_title']
+__all__ = ['AUTOMATIC', 'NewPlanDialog', 'PlanNameDialog', 'SECTIONS', 'SENT', 'WHOLE', 'WorksOn', 'sent_title']

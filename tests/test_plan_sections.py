@@ -1,11 +1,12 @@
 """The sections of a text (step 25, WP-465, `plan_sections`): which there are, their words and names as a link has them, their two
 texts and what a changed word changes of each; one kept by its heading and found again, gone, or no longer told apart; the plans a text
-links to; and a long text with thousands of headings, many alike, in bounded time. Pure: no engine and no display."""
+links to, and what one address names; the headings as they are drawn, each with its section; and a long text with thousands of headings, many alike, in bounded
+time. Pure: no engine and no display."""
 import time
 import unittest
 
 from src.context import estimate_tokens
-from src.plan_sections import FOUND, GONE, LOST, Link, Sections, links
+from src.plan_sections import FOUND, GONE, LOST, Link, Sections, links, paired, place
 from src.run_store import MOST_DOCUMENT_BYTES
 
 PLAN = '''Opening words.
@@ -183,6 +184,49 @@ class LinkTests(unittest.TestCase):
         for text in ('- a ` b\n  [x](plan:3) ` c', 'a ` b\n[x](plan:3) ` c', '- a\n- ` [x](plan:3) `'):  # it goes on over a line of one
             with self.subTest(text=text):
                 self.assertEqual(links(text), [])
+
+    def test_an_address_names_a_plan_a_section_of_one_or_a_section_here(self):
+        for address, names in (('plan:3', (3, None)), ('plan:3#the-store', (3, 'the-store')), ('plan:3#', (3, None)), ('#the-store', (None, 'the-store')),
+                               ('#', None), ('plan:', None), ('plan:x', None), ('plan:3 x', None), ('plan:3\n', None), ('Plan:3', None), ('docs/a.md', None),
+                               ('docs/a.md#the-store', None), ('file:///etc/passwd', None), ('javascript:plan:3', None), ('https://a.example/#x', None), ('', None)):
+            with self.subTest(address=address):
+                self.assertEqual(place(address), names)
+
+
+class PairedTests(unittest.TestCase):
+    """The headings as they are drawn, each `(size, words)`, 0 for the two largest levels, 1 for the third, 2 for the rest, with True for one in a quotation or an item."""
+    def names(self, text, *drawn):
+        found = Sections(text).all
+        return [found[index].name if index is not None else None for index in
+                paired([(*each, False)[:3] for each in drawn], [(each.level, each.words) for each in found])]
+
+    def test_each_drawn_is_of_the_section_in_its_place(self):
+        self.assertEqual(self.names(PLAN, (0, 'The plan'), (0, 'The store'), (1, 'Migration'), (0, 'Tests'), (0, 'After')),
+                         ['the-plan', 'the-store', 'migration', 'tests', 'after'])
+        self.assertEqual((self.names(''), self.names('Words.'), self.names('Words.', (0, 'A'))), ([], [], [None]))
+
+    def test_one_in_a_quotation_or_an_item_is_of_none_also_with_the_words_of_one(self):
+        text = '# Plan\n\n> # Tests\n\n- # Item\n\n## Tests\n\nAll.\n\n## Tests\n\nMore.\n\n# End\n'
+        self.assertEqual(self.names(text, (0, 'Plan'), (0, 'Tests', True), (0, 'Item', True), (0, 'Tests'), (0, 'Tests'), (0, 'End')),
+                         ['plan', None, None, 'tests', 'tests-1', 'end'])
+        # One that is a heading to the one reading alone, as `#Tests` is, is told from the one beside it by its size.
+        self.assertEqual(self.names('# Plan\n\n###Tests\n\n## Tests\n', (0, 'Plan'), (1, 'Tests'), (0, 'Tests')), ['plan', None, 'tests'])
+
+    def test_marks_tags_and_signs_in_the_words_are_no_matter_and_a_section_not_drawn_is_left_out(self):
+        self.assertEqual(self.names('# A & B <b>bold</b>\n\n## `code` and *more*\n\n## ???\n\n## Of $x^2$\n\n## 日本 語\n\n#### End',
+                                    (0, 'A & B bold'), (0, 'code and more'), (0, '???'), (0, 'Of'), (0, '日本 語'), (2, 'End')),
+                         ['a--b-bboldb', 'code-and-more', 'section', None, '日本-語', 'end'])
+
+    def test_thousands_are_paired_in_bounded_time(self):
+        for text, drawn in ((''.join(f'## Heading {n}\n\n' for n in range(9000)), [(0, f'Heading {n}', False) for n in range(9000)]),
+                            ('## Tests\n\n' * 20000, [(0, 'Tests', False)] * 20001),
+                            (''.join(f'## {n % 90}\n\n' for n in range(20000)), [(0, str(n * 7 % 90), False) for n in range(20000)])):
+            sections = [(each.level, each.words) for each in Sections(text).all]
+            with self.subTest(begins=text[:20]):
+                began = time.monotonic()
+                found = paired(drawn, sections)
+                self.assertLess(time.monotonic() - began, 5)
+                self.assertEqual(len(found), len(drawn))
 
 
 if __name__ == '__main__':

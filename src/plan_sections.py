@@ -27,12 +27,18 @@ well, `place` and `of` say which of how many it was, and `text` is its whole tex
   was reworded, the heading alone does not say which is which, and a wrong section would be worse than none.
 
 **Links** (`links`): `plan:3` and `plan:3#the-store`, as the target of a link in Markdown, mean the plan of that number in the same
-project. Nothing inside a block of code or a code span is one."""
-import hashlib
-import re
-import unicodedata
-from typing import Callable, Dict, Iterator, List, NamedTuple, Optional, Tuple
+project. Nothing inside a block of code or a code span is one. `place` reads the address of one alone, that of a heading of the same text (`#the-store`) too.
 
+**The headings as they are drawn** (`markdown_view.MarkdownView.headings`) are another reading of the text: one in a quotation or an item of a list is drawn as one
+and is no section, and a formula in one is a picture. `paired` says which section each of those drawn is of, in order and by their words, and none where that is not plain."""
+import hashlib
+import html
+import re
+import time
+import unicodedata
+from typing import Callable, Dict, Iterator, List, NamedTuple, Optional, Sequence, Tuple
+
+from . import line_diff
 from .context import estimate_tokens
 from .markdown_syntax import FENCE_CLOSE, FENCE_OPEN
 from .plan_compare import CODE, HEADING, TABLE, TEXT, blocks
@@ -57,6 +63,12 @@ _PLAN = r'plan:([0-9]{1,9})(?:#([^\s()<>]*))?'
 _LINKS = re.compile(rf'<{_PLAN}>'  # an address between angle brackets, by itself or as a target
                     rf'|(?<!\\)\]\([ \t]*(?:\n[ \t]*)?{_PLAN}(?=[\s)])'
                     rf'|^ {{0,3}}\[(?!\^)[^\]\n]+\]:[ \t]*{_PLAN}(?=\s|$)', re.M)
+_PLACE = re.compile(rf'(?:{_PLAN}|#([^\s()<>]+))')
+# What a heading's words are compared by as they are drawn and as they are listed: without tags, and of the rest the letters and the digits.
+_TAG = re.compile(r'<[^<>]*>')
+_SIGNS = re.compile(r'[\W_]+')
+# How long the headings drawn are compared with the sections, in seconds; past it none is paired.
+PAIRING_SECONDS = 0.5
 # A line that ends the paragraph before it, in a list or a quotation too: a blank one, or one that begins an item.
 _PARTS = re.compile(r'^[ \t>]*(?:$|(?:[-*+]|[0-9]{1,9}[.)])(?:[ \t]|$))')
 
@@ -115,6 +127,35 @@ def _unmarked(found: re.Match) -> str:
     else:
         goes = bool(before or after)
     return '' if goes else found[0]
+
+
+def place(address: str) -> Optional[Tuple[Optional[int], Optional[str]]]:
+    """What the address of a link names: (the number of a plan, None for the one it stands in; the name of a section, None for none); None for any other address."""
+    found = _PLACE.fullmatch(address)
+    if found is None:
+        return None
+    return (int(found[1]), found[2] or None) if found[1] is not None else (None, found[3])
+
+
+def _heard(words: str) -> str:
+    said = html.unescape(_TAG.sub('', words))
+    return _SIGNS.sub('', said) or ''.join(said.split())
+
+
+def paired(headings: Sequence[Tuple[int, str, bool]], sections: Sequence[Tuple[int, str]]) -> List[Optional[int]]:
+    """Which of the `sections` of a text, each its level and its words (the opening at level 0), each of its `headings` as they are drawn is of: its place among them, None for none.
+    A heading drawn is given by its size, 0 for the two largest levels, 1 for the third and 2 for the rest, its words, and whether it stands in a quotation or an item, where it is of none."""
+    found: List[Optional[int]] = [None] * len(headings)
+    listed = [index for index, (level, _words) in enumerate(sections) if level]
+    drawn = ['' if nested else f'{size} {_heard(words)}' for size, words, nested in headings]
+    levels = [f'{max(min(sections[index][0], 4) - 2, 0)} {_heard(sections[index][1])}' for index in listed]
+    try:
+        for kind, start, end, other, _end in line_diff.opcodes(drawn, levels, time.monotonic() + PAIRING_SECONDS):
+            if kind == 'equal':
+                found[start:end] = listed[other:other + end - start]
+    except line_diff.Late:
+        return [None] * len(headings)
+    return found
 
 
 def drawn(text: str) -> str:
@@ -321,4 +362,4 @@ def links(text: str) -> List[Link]:
     return list(found)
 
 
-__all__ = ['FOUND', 'GONE', 'LOST', 'Link', 'Section', 'Sections', 'drawn', 'links']
+__all__ = ['FOUND', 'GONE', 'LOST', 'Link', 'Section', 'Sections', 'drawn', 'links', 'paired', 'place']

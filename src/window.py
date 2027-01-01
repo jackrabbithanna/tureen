@@ -153,6 +153,9 @@ class TureenWindow(Adw.ApplicationWindow):
         self._skill_lane = None  # what its imports are read on, kept over its closing (`skill_import.ImportLane`)
         # The Activity window, while it is open: one at a time.
         self.activity = None
+        # The windows of projects' plans and diagrams that are open (WP-469), one for each.
+        from .widgets.project_windows import ProjectWindows
+        self.project_windows = ProjectWindows(self)
         from .widgets.history_sidebar import HistorySidebar
         self._sidebar_menu = Gio.Menu()
         for section in self.sections.values():
@@ -500,6 +503,7 @@ class TureenWindow(Adw.ApplicationWindow):
         self.imports.close()
         if self.activity is not None:
             self.activity.close()
+        self.project_windows.close()
         # Quick ask goes with the application: it deletes its session as it closes, which the quit waits for.
         quick = self._quick()
         if quick is not None:
@@ -895,6 +899,14 @@ class TureenWindow(Adw.ApplicationWindow):
         if session_id is not None:
             self.activity.open_session(session_id)
         return self.activity
+
+    def show_plan(self, plan_id, version=None, section=None):
+        """Open the window of a project's plan, or present the one open, at a `version` of its document and the heading named `section`. Returns it."""
+        return self.project_windows.show_plan(plan_id, version, section)
+
+    def show_project_diagram(self, where, name, version=None):
+        """The same of a project's diagram: `where` is its `projectId`, or its `id`."""
+        return self.project_windows.show_diagram(where, name, version)
 
     def _forget_preferences(self, dialog):
         if self.preferences is dialog:

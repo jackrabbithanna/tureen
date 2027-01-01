@@ -136,6 +136,7 @@ from .folder_notes import FolderNotes
 from .given_words import OwnWords, ProjectWords, default_line, text_field
 from .what_is_sent import PLAN, WhatIsSent
 from .works_on import WorksOn
+from . import project_windows
 from .agent_list import SaveAgentDialog, refused_words
 from .changes_panel import ChangesPanel
 from .changes_reading import ChangesReading
@@ -632,7 +633,7 @@ class AgentRows:
     given once the timeline is made; until then a question's card is told nothing. The owner calls `runs_changed()`
     as the timeline's runs change.
 
-    The session's plan document at full size is a window of its own (`plan_window.PlanWindow`, WP-332), one at a time,
+    The session's plan document at full size is a window of its own (`session_plan_window.SessionPlanWindow`, WP-332), one at a time,
     opened by the timeline's `open-plan` and `compare-plan` and the tab's Plan panel (`open_plan`); so are the files its runs changed
     (`changes_window.ChangesWindow`, WP-377), opened by a run's line of them (`run_changes`, the timeline's `open-changes`),
     the agent tab's Changes panel and the Activity window's Show Changes (`open_changes`), the panel and the window reading as one
@@ -747,6 +748,9 @@ class AgentRows:
         self.timeline.connect('open-plan', lambda _timeline, version: self.open_plan(version))
         self.timeline.connect('compare-plan', lambda _timeline, version: self.open_plan(None, version))
         self.timeline.connect('open-diagram', lambda _timeline, name, version: self.open_diagram(name, version))
+        self.timeline.connect('open-project-plan', lambda _timeline, plan_id, version: project_windows.open_plan(plan_id, version or None))
+        self.timeline.connect('open-project-diagram', lambda _timeline, diagram_id, name, version: project_windows.open_diagram(
+            {'id': diagram_id}, name, version))
         self.timeline.connect('open-changes', lambda _timeline, run_id: self.open_changes(run_id))
         self.timeline.connect('open-notes', lambda _timeline, fields: self.show_notes(fields))
         self.timeline.connect('open-stored', lambda timeline, name, artifact_id: show_stored(
@@ -767,8 +771,8 @@ class AgentRows:
         if self.timeline is None or self.answers is None or session_id is None:
             return
         if self.plan_window is None:
-            from .plan_window import PlanWindow
-            window = self.plan_window = PlanWindow(self, session_id, version, against)
+            from .session_plan_window import SessionPlanWindow
+            window = self.plan_window = SessionPlanWindow(self, session_id, version, against)
         else:
             window = self.plan_window
             if version is None:
@@ -777,11 +781,17 @@ class AgentRows:
                 window.show_version(version)
         window.present()
 
-    def open_diagram(self, name: str, version: Optional[int] = None) -> None:
+    def open_diagram(self, name: str, version: Optional[int] = None, of_project: bool = False) -> None:
         """The window of one of the session's named diagrams at a version of it, or at its newest: the one open, or a new
-        one."""
+        one; or, `of_project`, of one of the project the session is in."""
         session_id = self._session_id()
         if self.timeline is None or session_id is None:
+            return
+        if of_project:
+            def found(session: Any, _error: Any) -> None:
+                if session is not None and session.get('projectId') is not None:
+                    project_windows.open_diagram({'projectId': session['projectId']}, name, version)
+            self.call(lambda: self.engine.get_session({'contextId': session_id}), found)
             return
         window = self.diagram_windows.get(name)
         if window is None:

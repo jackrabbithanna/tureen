@@ -3,7 +3,7 @@ alone, however large it is. It is seen here and never edited.
 
 **What it is given** is a source and a title, for a diagram that has none of its own; not the block it was opened from. It
 asks the engine for the SVG itself (`diagram_block.drawings`) and keeps it while it is open. It is transient for the window
-it was opened from and closes with it. `open_diagram` is a block's **Open**: the window that shows the same source over the
+it was opened from and closes with it, but for a diagram of a project (WP-469), which is over none. `open_diagram` is a block's **Open**: the window that shows the same source over the
 same window already is presented, so that a block made anew, as a row of a timeline is, finds the one it opened.
 
 **What is drawn** (`DiagramView`). The window opens at Fit, the whole diagram and never past its own size. What is seen is
@@ -17,7 +17,7 @@ always the one wanted now. `Drawer` stands between: a worker holds that alone an
 closed it tells nobody.
 
 **A named diagram** (WP-401) is shown in the same window, given no source but `named`, which makes the versions' controller
-(`diagram_versions.Versions`): it says which version is shown (`show_version`) and which stands beside it (`compare`). Two
+(a side of `diagram_versions.Versions`): it says which version is shown (`show_version`) and which stands beside it (`compare`). Two
 versions are two sides (`Side`), each with its version over it, held together (`DiagramView.join`): **one zoom** for both, Fit
 the lesser of the two; and moving one moves the other to **the same share of its own way**, across and down, so that both are at
 their beginnings together and at their ends together, whatever their sizes. What is drawn is bounded for the two together: each
@@ -623,11 +623,11 @@ class Side(Gtk.Box):
 class DiagramWindow(Adw.Window):
     """See the module. `title` is said where the diagram has none; `opener`, the button that opened it, has the focus again
     once it is closed. `named(window)` makes the controller of a named diagram's versions, which then says what is shown; the
-    source is None until it has."""
+    source is None until it has. One of a project is over no window (`parent` None) and is the `application`'s."""
     __gtype_name__ = 'TureenDiagramWindow'
 
-    def __init__(self, parent: Gtk.Window, source: Optional[str], title: str = '', opener: Optional[Gtk.Widget] = None,
-                 named: Optional[Callable[['DiagramWindow'], Any]] = None) -> None:
+    def __init__(self, parent: Optional[Gtk.Window], source: Optional[str], title: str = '', opener: Optional[Gtk.Widget] = None,
+                 named: Optional[Callable[['DiagramWindow'], Any]] = None, application: Optional[Gtk.Application] = None) -> None:
         super().__init__(transient_for=parent, title=title or _('Diagram'), default_width=960,
                          default_height=720, width_request=LEAST[0], height_request=LEAST[1])
         self.source, self.opener = source, opener
@@ -648,7 +648,10 @@ class DiagramWindow(Adw.Window):
         # A window destroyed is unmapped at once, but `destroy` comes only as the last that holds it lets go.
         self.connect('unmap', lambda _window: self._ended())
         self._over = parent
-        self._over_heard = parent.connect('unmap', lambda _parent: self._parent_closed())
+        if parent is not None:
+            self._over_heard = parent.connect('unmap', lambda _parent: self._parent_closed())
+        else:
+            self.set_application(application)
         self._arrange()
         self.set_focus(self.view)
         if source is not None:
@@ -861,7 +864,8 @@ class DiagramWindow(Adw.Window):
         if not self.closed:
             self.closed = True
             self._style.disconnect(self._styled)
-            self._over.disconnect(self._over_heard)
+            if self._over is not None:
+                self._over.disconnect(self._over_heard)
             for side in (self.other, self.side):
                 if side is not None:
                     side.close()

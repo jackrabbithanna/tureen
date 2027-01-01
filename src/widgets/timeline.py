@@ -1328,7 +1328,7 @@ class NoteRow(OutputRow):
     (WP-341). Under a compact made between runs that was undone (WP-342) a line says so (`said['undone']`), and under one
     that can be, Undo (`said['undo']`). A version of the plan document (WP-330) is one line, its number and its title, with
     Open, which asks the owner for the plan's window at that version (`open-plan`, WP-332), and a dim sentence where it took the place of one the agent had not
-    read whole (WP-477); and so is one of a named diagram (`open-diagram`, WP-401). That the run was sent notes of
+    read whole (WP-477); and so is one of a named diagram (`open-diagram`, WP-401), of a plan of the project (`open-project-plan`) and of a diagram of it (`open-project-diagram`, WP-469). That the run was sent notes of
     earlier sessions (WP-375) is one button that says how many, which asks the owner to show them (`open-notes`)."""
     KIND = NOTE
 
@@ -1342,6 +1342,7 @@ class NoteRow(OutputRow):
         # The row's line, with Open where it says a version of the plan document.
         self.version: Optional[int] = None
         self.diagram: Optional[tuple] = None  # the same of a version of a named diagram: (its name, the version)
+        self.of_project: Optional[tuple] = None  # the same of what is the project's: the signal that opens it, and what that says
         self.open = Gtk.Button(label=_('Open'), valign=Gtk.Align.CENTER, visible=False)
         self.open.connect('clicked', self._open)
         self.title.set_hexpand(True)
@@ -1362,7 +1363,9 @@ class NoteRow(OutputRow):
 
     def _open(self, _button: Gtk.Button) -> None:
         timeline = self.timeline
-        if timeline is not None and self.diagram is not None:
+        if timeline is not None and self.of_project is not None:
+            timeline.emit(*self.of_project)
+        elif timeline is not None and self.diagram is not None:
             timeline.emit('open-diagram', *self.diagram)
         elif timeline is not None and self.version is not None:
             timeline.emit('open-plan', self.version)
@@ -1389,7 +1392,9 @@ class NoteRow(OutputRow):
         self.undo.offer(said.get('undo'))
         self.version = run_words.plan_version_written(fields)
         self.diagram = run_words.diagram_version_written(fields)
-        self.open.set_visible(self.version is not None or self.diagram is not None)
+        plan, drawn = run_words.project_plan_written(fields), run_words.project_diagram_written(fields)
+        self.of_project = ('open-project-plan', plan[0], plan[1] or 0) if plan is not None else ('open-project-diagram', *drawn) if drawn is not None else None
+        self.open.set_visible(any(each is not None for each in (self.version, self.diagram, self.of_project)))
         output = progress_output(fields)
         self._show_output(output)
         if output is not None:
@@ -1751,6 +1756,9 @@ class Timeline(Gtk.Overlay):
         'compare-plan': (GObject.SignalFlags.RUN_LAST, None, (int,)),
         # A named diagram's name and the version to open it at (WP-401).
         'open-diagram': (GObject.SignalFlags.RUN_LAST, None, (str, int)),
+        # A project's plan, by its id, at a version of its document, 0 for one that has none; and a project's diagram: its id, its name and the version (WP-469).
+        'open-project-plan': (GObject.SignalFlags.RUN_LAST, None, (str, int)),
+        'open-project-diagram': (GObject.SignalFlags.RUN_LAST, None, (str, str, int)),
         'open-notes': (GObject.SignalFlags.RUN_LAST, None, (object,)),
         # A stored text a call's or a question's line names: its handle and its artifact's id (WP-451).
         'open-stored': (GObject.SignalFlags.RUN_LAST, None, (str, str)),

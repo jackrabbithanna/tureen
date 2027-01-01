@@ -14,6 +14,7 @@ from .window_context import attached
 from .notifications import ACTION as OPEN_SESSION
 from .cli import names
 from .settings_registry import QUICK_ASK_SHORTCUT
+from .widgets import project_windows
 from . import flatpak, session_links
 
 log = logging.getLogger(__name__)
@@ -81,6 +82,9 @@ class TureenApplication(Adw.Application):
         # Named with a hyphen: a notification's action may hold no underscore (WP-109).
         self._window_action(OPEN_SESSION, GLib.VariantType.new('s'),
                             lambda window, param: window.open_session(param.get_string()))
+        # The windows of a project's plan and diagram, which are over none: the main window stays where it is.
+        for name, given in project_windows.GIVEN.items():
+            self._window_action(name, GLib.VariantType.new(given), lambda window, param, name=name: window.project_windows.asked(name, param), raises=False)
         self.connect('window-removed', self._window_removed)
 
     def _set_text_direction(self, application):
@@ -241,9 +245,9 @@ class TureenApplication(Adw.Application):
     def main_window(self) -> Optional[TureenWindow]:
         return next((window for window in self.get_windows() if isinstance(window, TureenWindow)), None)
 
-    def _window_action(self, name: str, parameter_type: Optional[GLib.VariantType], forward: Callable) -> None:
+    def _window_action(self, name: str, parameter_type: Optional[GLib.VariantType], forward: Callable, raises: bool = True) -> None:
         action = Gio.SimpleAction.new(name, parameter_type)
-        action.connect('activate', lambda action, param: self._in_window(name, param, forward))
+        action.connect('activate', lambda action, param: self._in_window(name, param, forward, raises))
         self.add_action(action)
 
     def do_open(self, files, n_files, hint) -> None:
@@ -268,14 +272,15 @@ class TureenApplication(Adw.Application):
         else:
             self.activate_action(OPEN_SESSION, GLib.Variant('s', session_id))
 
-    def _in_window(self, name, param, forward):
-        """Present the main window and act in it; with none yet, start it and act once it is ready."""
+    def _in_window(self, name, param, forward, raises=True):
+        """Present the main window and act in it, or act without presenting it; with none yet, start it and act once it is ready."""
         window = self.main_window()
         if window is None:
             self._pending.append((name, param, forward))
             self.activate()
         elif not window._shutting_down:
-            window.present()
+            if raises:
+                window.present()
             forward(window, param)
 
     def _window_removed(self, application, window):

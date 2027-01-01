@@ -16,8 +16,8 @@ from src.engine import records as rec
 from src.markdown_view import MarkdownView
 from src.named_diagrams import Shown
 from src.settings_policy import PLAN_FIRST
+from src.widgets import project_windows
 from src.widgets import timeline as tl
-from src.widgets.diagram_window import DiagramWindow
 from test_agent_view import WAIT, answer, calls
 from test_chat_view import find
 from test_diagram_block import DRAWN, pictured
@@ -288,7 +288,7 @@ class PlanTests(NamedCase):
         pump_until(plan.save_menu.get_visible, timeout=DRAWN)  # with images too
 
     def test_a_diagram_of_the_project_is_drawn_where_the_session_has_none_of_the_name_and_again_as_that_is_drawn_again(self):
-        """WP-468: on the page and in the plan's window, as somebody else draws and removes it."""
+        """WP-468, WP-469: on the page and in the plan's window, as somebody else draws and removes it."""
         engine = self.runtime.engine
         window, _first = self.window()
         tab = self.tab(window)
@@ -316,13 +316,20 @@ class PlanTests(NamedCase):
             block = self.block(plan.view, source)
             self.block(tab.plan_page.document_text, source)
             self.assertEqual(says(), [])
-        # Its Open is the picture alone: the window with the versions is that of the session's.
-        self.click(block.open)
-        opened = []
-        pump_until(lambda: opened or opened.extend(each for each in Gtk.Window.list_toplevels() if isinstance(each, DiagramWindow) and not each.closed), timeout=WAIT)
-        self.assertEqual((opened[0].source, opened[0].named, tab.rows.diagram_windows), (TALL, None, {}))
-        self.assertIn('<b>flow</b> & more', opened[0].get_title())
-        opened[0].close()
+        # Its Open is the project's window of it, with the versions and over none (WP-469), from the plan and from the page.
+        kept = window.project_windows
+        self.addCleanup(kept.close)
+        asking = patch.object(project_windows, 'ask', lambda action, *given: kept.asked(action, given))
+        asking.start()
+        self.addCleanup(asking.stop)
+        for opens in (block, self.block(tab.plan_page.document_text, TALL)):
+            self.click(opens.open)
+            pump_until(lambda: len(kept.diagrams) == 1, timeout=WAIT)
+            opened = self.at(kept.diagrams[0], 2)
+            self.assertEqual((opened.source, opened.get_transient_for(), tab.rows.diagram_windows, len(opened.named.choice.listed)), (TALL, None, {}, 2))
+            self.assertIn('<b>flow</b> & more', opened.get_title())
+            self.choose(opened.named.choice, 1)
+            self.at(opened, 1)
         self.assertEqual(plan._standing(), NAMED.replace('```diagram\nflow\n```', f'```mermaid\n{TALL}\n```'))
         self.assertTrue(engine.remove_project_diagram({'id': engine.get_project_diagram({'projectId': project, 'name': 'flow'})['id']})['removed'])
         pump_until(lambda: says() == [none] * 2, timeout=WAIT)

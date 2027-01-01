@@ -987,19 +987,27 @@ class RowTests(unittest.TestCase):
         self.assertTrue(note.title.get_text().startswith(_('Plan written, version {0}: {1}').format(2, 'Go')))
         self.assertNotIn('\u202e', note.title.get_text())
 
-    def test_a_change_of_a_project_s_plan_is_one_line_with_nothing_to_open(self):
-        """WP-466; and of a diagram of it (WP-468)."""
-        timeline = tl.Timeline()  # held: the row keeps it weakly
+    def test_a_change_of_a_project_s_plan_is_one_line_that_opens_its_document(self):
+        """WP-466; and of a diagram of it (WP-468); each with Open, at the version it names, but not where a diagram was removed or tasks changed (WP-469)."""
+        timeline, opened = tl.Timeline(), []  # held: the row keeps it weakly
+        for signal in ('open-project-plan', 'open-project-diagram'):
+            timeline.connect(signal, lambda _timeline, *given: opened.append(given))
         note = tl.NoteRow(timeline)
         name = '<b>A</b> & B\u202e'
-        for kind, content, words in (('projectPlanDocument', {'version': 5, 'size': 9}, _('Project plan “{0}”, version {1}').format('<b>A</b> & B', 5)),
-                                     ('projectPlanTasks', {'done': 5, 'count': 9}, _('Tasks of “{0}”: {1} done').format('<b>A</b> & B', 5)),
-                                     ('projectDiagram', {'version': 2, 'size': 9, 'title': name}, _('Project diagram drawn, version {0}: {1}').format(2, '<b>A</b> & B')),
-                                     ('projectDiagram', {'version': 3, 'size': 0, 'title': name}, _('Project diagram removed: {0}').format('<b>A</b> & B'))):
+        for kind, content, words, opens in (
+                ('projectPlanDocument', {'version': 5, 'size': 9}, _('Project plan “{0}”, version {1}').format('<b>A</b> & B', 5), ('x', 5)),
+                ('projectPlanDocument', {'version': None, 'size': 0}, _('Project plan “{0}” made').format('<b>A</b> & B'), ('x', 0)),
+                ('projectPlanTasks', {'done': 5, 'count': 9}, _('Tasks of “{0}”: {1} done').format('<b>A</b> & B', 5), None),
+                ('projectDiagram', {'version': 2, 'size': 9, 'title': name, 'diagram': 'd'}, _('Project diagram drawn, version {0}: {1}').format(2, '<b>A</b> & B'), ('d', name, 2)),
+                ('projectDiagram', {'version': 3, 'size': 0, 'title': name, 'diagram': 'd'}, _('Project diagram removed: {0}').format('<b>A</b> & B'), None)):
             note.bind(tl.Row(f't/activity:{kind}-1', tl.NOTE, 't', {'activityType': kind, 'content': {'plan': 'x', 'number': 1, 'name': name, **content}}))
             self.assertEqual(note.title.get_text().replace('⟨U+202E⟩', ''), words)
             self.assertIn('⟨U+202E⟩', note.title.get_text())
-            self.assertEqual((note.content.get_visible(), note.expander.get_visible(), note.open.get_visible()), (False, False, False))
+            self.assertEqual((note.content.get_visible(), note.expander.get_visible(), note.open.get_visible()), (False, False, opens is not None))
+            opened.clear()
+            if opens is not None:
+                note.open.emit('clicked')
+                self.assertEqual(opened, [opens])
 
     def test_a_row_above_changing_height_moves_nothing(self):
         """A tool result arrives on a call above the view: following, the view stays at the end; scrolled up,

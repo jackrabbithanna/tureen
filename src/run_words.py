@@ -878,6 +878,24 @@ def project_plan_words(fields: dict) -> Optional[str]:
     return _('Project plan “{0}”, version {1}').format(name, content['version'])
 
 
+def project_plan_written(fields: dict) -> Optional[tuple]:
+    """(The id, the number of the version, None for one with no document yet) of the project's plan whose document an activity's fields say was written or cleared; None for any other."""
+    content = fields.get('content')
+    if fields.get('activityType') != PROJECT_PLAN or not isinstance(content, dict):
+        return None
+    plan, version = content.get('plan'), content.get('version')
+    return (plan, version) if isinstance(plan, str) and (version is None or type(version) is int) else None
+
+
+def project_diagram_written(fields: dict) -> Optional[tuple]:
+    """(The id, the name, the number of the version) of a project's diagram that an activity's fields say was drawn; None for any other, and for one that removed it."""
+    content = fields.get('content')
+    if fields.get('activityType') != PROJECT_DIAGRAM or not isinstance(content, dict) or content.get('size') == 0:
+        return None
+    found = content.get('diagram'), content.get('name'), content.get('version')
+    return found if isinstance(found[0], str) and isinstance(found[1], str) and type(found[2]) is int else None
+
+
 def plan_change_lines(facts: Any) -> list:
     """The lines of a question about the document of a project's plan (`tools.project_plan_changes`, WP-466) that stand before its text or its diff, of its facts
     (`planChange`); none for any other question. The window's card and a terminal both show them."""

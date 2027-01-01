@@ -17957,16 +17957,16 @@ msgstr "Cambio anterior"
 msgid "Next Change"
 msgstr "Cambio siguiente"
 
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "Send Back"
 msgstr "Devolver"
 
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "Send Back With Words…"
 msgstr "Devolver con palabras…"
 
 #. Translators: the title of the window with a session's plan document; {title} is the session's.
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 #, python-brace-format
 msgid "Plan · {title}"
 msgstr "Plan · {title}"
@@ -17977,7 +17977,7 @@ msgid "The plan could not be read: {0}"
 msgstr "No se pudo leer el plan: {0}"
 
 #. Translators: a version of a plan document with which the agent took the document away.
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "cleared"
 msgstr "borrada"
 
@@ -17990,7 +17990,7 @@ msgstr "la más reciente"
 msgid "approved"
 msgstr "aprobada"
 
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "from the answer"
 msgstr "de la respuesta"
 
@@ -18023,12 +18023,261 @@ msgstr "Esta versión ya no se conserva."
 msgid "The plan was cleared here."
 msgstr "El plan se borró aquí."
 
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "{n} task added"
+msgid_plural "{n} tasks added"
+msgstr[0] "{n} tarea añadida"
+msgstr[1] "{n} tareas añadidas"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "{n} task taken out"
+msgid_plural "{n} tasks taken out"
+msgstr[0] "{n} tarea retirada"
+msgstr[1] "{n} tareas retiradas"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "{n} taken out"
+msgid_plural "{n} taken out"
+msgstr[0] "{n} retirada"
+msgstr[1] "{n} retiradas"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "{n} task reworded"
+msgid_plural "{n} tasks reworded"
+msgstr[0] "{n} tarea reformulada"
+msgstr[1] "{n} tareas reformuladas"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "{n} reworded"
+msgid_plural "{n} reworded"
+msgstr[0] "{n} reformulada"
+msgstr[1] "{n} reformuladas"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "{n} task given another section"
+msgid_plural "{n} tasks given another section"
+msgstr[0] "{n} tarea pasada a otra sección"
+msgstr[1] "{n} tareas pasadas a otra sección"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "{n} given another section"
+msgid_plural "{n} given another section"
+msgstr[0] "{n} pasada a otra sección"
+msgstr[1] "{n} pasadas a otra sección"
+
+#. Translators: what changed in a plan's tasks since the person approved it; {changes} is like "2 tasks added, 1 reworded".
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Since then: {changes}."
+msgstr "Desde entonces: {changes}."
+
+#: src/widgets/project_plan_window.py
+msgid "by an agent"
+msgstr "de un agente"
+
+#: src/widgets/project_plan_window.py
+msgid "by you"
+msgstr "de usted"
+
+#: src/widgets/project_plan_window.py
+msgid "from a session’s plan"
+msgstr "del plan de una sesión"
+
+#: src/widgets/project_plan_window.py
+msgid "Written by you."
+msgstr "Escrita por usted."
+
+#: src/widgets/project_plan_window.py
+msgid "From a session’s plan."
+msgstr "Del plan de una sesión."
+
+#. Translators: who wrote a version of a plan; {session} is the title of an agent's session.
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Written by an agent in “{session}”."
+msgstr "Escrita por un agente en «{session}»."
+
+#: src/widgets/project_plan_window.py
+msgid "Written by an agent, in a session that was deleted."
+msgstr "Escrita por un agente, en una sesión eliminada."
+
+#: src/widgets/project_plan_window.py
+msgid "This plan was deleted."
+msgstr "Este plan se eliminó."
+
+#. Translators: in the window of a project's plan: the plans its document leads to, and those whose document leads to it.
+#: src/widgets/project_plan_window.py
+msgid "Linked Plans"
+msgstr "Planes enlazados"
+
+#: src/widgets/project_plan_window.py
+msgid "This plan links to"
+msgstr "Este plan enlaza a"
+
+#: src/widgets/project_plan_window.py
+msgid "Plans that link here"
+msgstr "Planes que enlazan aquí"
+
+#. Translators: a button: the person says that this version of a plan's document is right. It lets no agent do anything.
+#: src/widgets/project_plan_window.py
+msgid "Approve Document Version"
+msgstr "Aprobar versión del documento"
+
+#. Translators: a button: no version of this plan's document is approved any more.
+#: src/widgets/project_plan_window.py
+msgid "Take Approval Back"
+msgstr "Retirar la aprobación"
+
+#: src/widgets/project_plan_window.py
+msgid "Reopen"
+msgstr "Reabrir"
+
+#: src/widgets/project_plan_window.py
+msgid "This plan is marked as finished."
+msgstr "Este plan está marcado como terminado."
+
+#. Translators: in the window of a project's plan that is a list of tasks alone.
+#: src/widgets/project_plan_window.py
+msgid "This plan has no document. An agent that works on it can write one."
+msgstr "Este plan no tiene documento. Un agente que trabaje en él puede escribir uno."
+
+#: src/widgets/project_plan_window.py
+msgid "It has no tasks yet."
+msgstr "Aún no tiene tareas."
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "It has {n} task."
+msgid_plural "It has {n} tasks."
+msgstr[0] "Tiene {n} tarea."
+msgstr[1] "Tiene {n} tareas."
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Version {n}, the newest, is not approved."
+msgstr "La versión {n}, la más reciente, no está aprobada."
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Version {n} is not approved. The newest is version {newest}."
+msgstr "La versión {n} no está aprobada. La más reciente es la versión {newest}."
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "The plan was cleared in version {n}, the newest."
+msgstr "El plan se borró en la versión {n}, la más reciente."
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "The newest is version {n}, which is not approved."
+msgstr "La más reciente es la versión {n}, que no está aprobada."
+
+#: src/widgets/project_plan_window.py
+msgid "No version is approved."
+msgstr "Ninguna versión está aprobada."
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Version {n}, the newest, is approved."
+msgstr "La versión {n}, la más reciente, está aprobada."
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Version {n} is approved."
+msgstr "La versión {n} está aprobada."
+
+#. Translators: always in view over the document of a project's plan: the number of the version shown, and of the newest.
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Version {shown} shown · newest: {newest} · none approved"
+msgstr "Se muestra la versión {shown} · más reciente: {newest} · ninguna aprobada"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Version {shown} shown · newest: {newest} · approved: {approved}"
+msgstr "Se muestra la versión {shown} · más reciente: {newest} · aprobada: {approved}"
+
+#. Translators: of a version of a plan that an agent wrote with no question to the person first.
+#: src/widgets/project_plan_window.py
+msgid "This version was not shown to you before it was kept."
+msgstr "Esta versión no se le mostró antes de guardarse."
+
+#. Translators: put after the words of a link in a plan, which leads to a plan that was deleted.
+#: src/widgets/project_plan_window.py
+msgid "(deleted plan)"
+msgstr "(plan eliminado)"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "This document has no heading “{name}”."
+msgstr "Este documento no tiene ningún encabezado «{name}»."
+
+#: src/widgets/project_plan_window.py
+msgid "Rename Plan"
+msgstr "Renombrar plan"
+
+#: src/widgets/project_plan_window.py
+msgid "No agent takes another task of it, adds one or writes a version until you choose Reopen."
+msgstr "Ningún agente toma otra tarea suya, añade una ni escribe una versión hasta que elija Reabrir."
+
+#: src/widgets/project_plan_window.py
+msgid "At work, and they may still mark the tasks they hold:"
+msgstr "Trabajando; aún pueden marcar las tareas que tienen:"
+
+#: src/widgets/project_plan_window.py
+msgid "In the queue, and they will not begin:"
+msgstr "En la cola; no comenzarán:"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "“{session}”, task {number}"
+msgstr "«{session}», tarea {number}"
+
+#. Translators: in the menu of a project's plan: no agent takes a task of it from then on; and of one that is marked as finished: it is worked on again.
+#: src/widgets/project_plan_window.py
+msgid "Mark as Finished"
+msgstr "Marcar como terminado"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Mark “{plan}” as Finished?"
+msgstr "¿Marcar «{plan}» como terminado?"
+
+#: src/widgets/project_plan_window.py
+msgid "Its document with every version, its tasks and their results are deleted. This cannot be undone."
+msgstr "Se eliminan su documento con todas las versiones, sus tareas y los resultados de estas. No se puede deshacer."
+
+#: src/widgets/project_plan_window.py
+msgid "These plans link to it. Their links stay as words:"
+msgstr "Estos planes enlazan a él. Sus enlaces quedan como texto:"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Delete “{plan}”?"
+msgstr "¿Eliminar «{plan}»?"
+
+#: src/widgets/project_plan_window.py
+msgid "Plan Not Deleted"
+msgstr "Plan no eliminado"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "“{plan}” cannot be deleted while a run that works on it or holds a task of it is not finished."
+msgstr "«{plan}» no se puede eliminar mientras no termine una ejecución que trabaja en él o que tiene una de sus tareas."
+
 #. Translators: a button that makes the older version of a plan document that is shown the newest one again.
 #: src/widgets/plan_window.py
 msgid "Restore This Version"
 msgstr "Restaurar esta versión"
 
-#: src/engine/sessions.py src/widgets/plan_window.py
+#: src/engine/sessions.py src/widgets/session_plan_window.py
 msgid "A run of this session is at work or waits for an answer. Stop it or answer it first, then restore the version."
 msgstr "Una ejecución de esta sesión está trabajando o espera una respuesta. Deténgala o respóndala primero y después restaure la versión."
 
@@ -18108,6 +18357,10 @@ msgstr "El diagrama se eliminó aquí."
 msgid "The diagram could not be read: {0}"
 msgstr "No se pudo leer el diagrama: {0}"
 
+#: src/widgets/diagram_versions.py
+msgid "This diagram was deleted."
+msgstr "Este diagrama se eliminó."
+
 #. Translators: over the lines of a diagram's Mermaid text that are not the same in two versions of it.
 #: src/widgets/diagram_window.py
 msgid "Changes in the Source"
@@ -18118,6 +18371,16 @@ msgstr "Cambios en el código fuente"
 #, python-brace-format
 msgid "This session has no diagram named {0}."
 msgstr "Esta sesión no tiene ningún diagrama llamado {0}."
+
+#. Translators: under a block of a project's plan that names a diagram the project has not; {0} is the name.
+#: src/diagram_block.py
+#, python-brace-format
+msgid "This project has no diagram named {0}."
+msgstr "Este proyecto no tiene ningún diagrama llamado {0}."
+
+#: src/diagram_block.py
+msgid "To approve the plan with the newer one, take the approval back first."
+msgstr "Para aprobar el plan con la más reciente, retire primero la aprobación."
 
 #. Translators: under a diagram in the approved text of a plan; {0} is the number of the version shown, {1} of the diagram's newest.
 #: src/diagram_block.py
@@ -18133,18 +18396,18 @@ msgid "Change {n} of {count}: {mark}"
 msgstr "Cambio {n} de {count}: {mark}"
 
 #. Translators: in the window of a plan document, at another version than the one to approve.
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 #, python-brace-format
 msgid "The question is about version {n}."
 msgstr "La pregunta es sobre la versión {n}."
 
 #. Translators: in the window of a plan document: the plan to approve is the agent's answer, which is no version yet.
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "The question is about the answer."
 msgstr "La pregunta es sobre la respuesta."
 
 #. Translators: in the lists of a plan document's versions: the agent's answer that waits for approval and is no version yet.
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "The answer"
 msgstr "La respuesta"
 
@@ -18185,19 +18448,19 @@ msgid_plural "Comments ({n})"
 msgstr[0] "Comentarios ({n})"
 msgstr[1] "Comentarios ({n})"
 
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "Send Back With Comments"
 msgstr "Devolver con comentarios"
 
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "Send Comments"
 msgstr "Enviar comentarios"
 
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "Put Comments in the Next Message"
 msgstr "Poner los comentarios en el próximo mensaje"
 
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "They can be sent once the run goes on or has ended."
 msgstr "Se podrán enviar cuando la ejecución continúe o haya terminado."
 

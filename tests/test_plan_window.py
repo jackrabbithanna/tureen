@@ -12,7 +12,7 @@ from unittest.mock import patch
 
 from gi.repository import Gdk, Gio, GLib, Graphene, Gtk
 
-from src import plan_compare
+from src import markdown_view, plan_compare
 from src.engine import events as ev
 from src.engine import records as rec
 from src.settings_policy import PLAN_FIRST
@@ -105,6 +105,24 @@ class PlanWindowCase(AgentCase):
         top, adjustment = self.top(plan, what), plan.scrolled.get_vadjustment()
         at_end = adjustment.get_value() >= adjustment.get_upper() - adjustment.get_page_size() - 1
         return top is not None and (abs(top) <= 2 or at_end and 0 <= top < plan.scrolled.get_height())
+
+    def holds_the_rest(self):
+        """From here on a document of more than a thousand characters is long, and its rest is drawn only once the test says so, by what this answers, of the window: `pump_until` would
+        draw it all at once."""
+        rests = pw.PlanWindow._draw_rest
+
+        def waits(window):
+            window._resting = 0
+            return GLib.SOURCE_REMOVE
+
+        def goes_on(window):
+            self.assertFalse(window.whole)
+            window._resting = GLib.idle_add(lambda: rests(window))
+            pump_until(lambda: window.whole, timeout=WAIT)
+        for patching in (patch.object(pw.PlanWindow, '_draw_rest', waits), patch.multiple(pw, AT_ONCE=1000, FIRST=500, STEP=500), patch.object(markdown_view, 'NEAR', 500)):
+            patching.start()
+            self.addCleanup(patching.stop)
+        return goes_on
 
     def planned(self, *after):
         """A run that plans first, waiting for its plan's approval, and the window opened on it; `after`: its replies

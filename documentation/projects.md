@@ -218,6 +218,7 @@ A sub-agent is not given the plan.
 
 An agent's tab in a project has two choices at the top of its [**Plan** panel](planning.md#the-plan-panel). You alone make them, an agent cannot. They can be changed between runs, not while a run is sent, at work or waits for you. Before the first run they are kept with the draft.
 
+- **Open**, over the two, shows the plan in [its window](#the-window-of-a-project-plan), also while a run is at work.
 - **Works On** is the plan: one of those of the project that are not finished, **None**, or **New Plan…**, which asks for a name and makes an empty one; an archived project takes no new one. Under it stands how many of its tasks are done. Where the session is there to do one task, or to review it, that is named with its words, and **Take Off** leaves the session at work on the plan as a whole. A task that is done meanwhile is said to be, and the next run then works on the plan. Where the task was taken out of the plan, the panel says that no run would begin until you take it off.
 - **Is Sent** is how much of it:
 
@@ -230,6 +231,26 @@ An agent's tab in a project has two choices at the top of its [**Plan** panel](p
 Beside **Is Sent** stands about how many tokens the next run would be sent of the plan, by the model chosen and the conversation as it is, for an empty message. Under it the panel says where there is little room and the plan is given in short, or where there is none and no run would begin, each time with what takes the room; where the conversation is compacted first to make room for it, and the tokens are then those of the plan after that; which sections that hold for every agent are given, and which are only named, for the agent to read itself. No host is asked for this, so for a model whose context is not known yet, the panel says that, and that the plan is given in short. With **Project Plans** off it says that this agent is not told of the plan; the choice stays.
 
 A plan that is deleted is no longer worked on, and a tab moved to another project works on none of it. Moved back, it works on none until you choose the plan again under **Works On**.
+
+### The window of a project plan
+
+A plan of a project opens in a window of its own, beside the main window and with no session open. Press **Open** over **Works On** in the **Plan** panel, **Open** on the timeline's line of an agent's change of the plan, or a link to it in another plan. Each plan has one window. It stays when you close the tab you opened it from, and closes when the plan or its project is deleted.
+
+It shows the document as [the plan window](planning.md#the-plan-window) of a session does, with the same **Contents**, **Version**, **Compare with**, **Restore This Version**, **Copy** and **Save as Markdown…**. A version can be restored at any time, also while a run works on the plan and when the plan is finished. The window takes no comments, and its tasks are not shown there yet. A plan with no document says so, and how many tasks it has.
+
+- **At the top** always stands which version is shown, which one is the newest and which is approved.
+- **Who wrote it** stands under that: an agent, with its session and **Show**; you; or a session's plan that became this one. Of an agent's version that was not shown to you on a card first, it says **This version was not shown to you before it was kept.** That happens where you allowed changes without a question.
+- **Approve Document Version** says that the version shown is right. It lets no agent do anything, and no agent waits for it. The line beside it says which version is the newest. A plan has one approved version: approving another takes its place.
+- **Take Approval Back** stands beside the approved version, with what changed in the tasks since, such as **Since then: 2 tasks added, 1 reworded.** Marking a task or giving it a result is no such change.
+- **Diagrams** are approved with the version, each as you see it. Where an agent drew one again just before you pressed the button, nothing is approved: the window shows the new one and says so. To approve the same version with a diagram drawn later, take the approval back first.
+
+**Links.** A link to a heading of the document goes there. One to another plan of the project opens its window, at the heading if the link names one. Where that plan was deleted, the words stay and say **(deleted plan)**. A link to a file stays words: Tureen opens no file because a document says so. In the column, **Linked Plans** lists the plans that the newest version leads to, and those that link here.
+
+**The menu** at the top has:
+
+- **Rename…**.
+- **Mark as Finished**, or **Reopen**. Agents take no more tasks of a finished plan, add none and write no version of it. Where runs hold a task of it, a question names them first: those at work may still mark the tasks they hold, and those in the queue do not begin.
+- **Delete…**, which asks first, and names the plans that link to this one. A plan that a run works on is not deleted: the window names the sessions, with **Show**, and offers **Mark as Finished** in its place.
 
 **Keeping a note for the project.** In a session of a project, an agent can save a note for it with **Save Note** (`remember`), which asks you every time, and find all of them with **Find Notes** (`recall`). With no working folder, a new note is for the project unless the agent says otherwise. You read and change them under **Memory** in the side pane or in Preferences. A project takes 200 notes, and an archived one no new note from you. The rest is under [Memory](agents.md#memory).
 

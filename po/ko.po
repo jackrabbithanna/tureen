@@ -17619,16 +17619,16 @@ msgstr "이전 변경"
 msgid "Next Change"
 msgstr "다음 변경"
 
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "Send Back"
 msgstr "돌려보내기"
 
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "Send Back With Words…"
 msgstr "의견과 함께 돌려보내기…"
 
 #. Translators: the title of the window with a session's plan document; {title} is the session's.
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 #, python-brace-format
 msgid "Plan · {title}"
 msgstr "계획 · {title}"
@@ -17639,7 +17639,7 @@ msgid "The plan could not be read: {0}"
 msgstr "계획을 읽을 수 없습니다: {0}"
 
 #. Translators: a version of a plan document with which the agent took the document away.
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "cleared"
 msgstr "지워짐"
 
@@ -17652,7 +17652,7 @@ msgstr "최신"
 msgid "approved"
 msgstr "승인됨"
 
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "from the answer"
 msgstr "답변에서 보관됨"
 
@@ -17685,12 +17685,253 @@ msgstr "이 버전은 더 이상 보관되지 않습니다."
 msgid "The plan was cleared here."
 msgstr "여기에서 계획이 지워졌습니다."
 
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "{n} task added"
+msgid_plural "{n} tasks added"
+msgstr[0] "작업 {n}개 추가"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "{n} task taken out"
+msgid_plural "{n} tasks taken out"
+msgstr[0] "작업 {n}개 제외"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "{n} taken out"
+msgid_plural "{n} taken out"
+msgstr[0] "{n}개 제외"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "{n} task reworded"
+msgid_plural "{n} tasks reworded"
+msgstr[0] "작업 {n}개 문구 변경"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "{n} reworded"
+msgid_plural "{n} reworded"
+msgstr[0] "{n}개 문구 변경"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "{n} task given another section"
+msgid_plural "{n} tasks given another section"
+msgstr[0] "작업 {n}개의 섹션 변경"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "{n} given another section"
+msgid_plural "{n} given another section"
+msgstr[0] "{n}개의 섹션 변경"
+
+#. Translators: what changed in a plan's tasks since the person approved it; {changes} is like "2 tasks added, 1 reworded".
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Since then: {changes}."
+msgstr "그 이후: {changes}."
+
+#: src/widgets/project_plan_window.py
+msgid "by an agent"
+msgstr "에이전트 작성"
+
+#: src/widgets/project_plan_window.py
+msgid "by you"
+msgstr "사용자 작성"
+
+#: src/widgets/project_plan_window.py
+msgid "from a session’s plan"
+msgstr "세션의 계획에서"
+
+#: src/widgets/project_plan_window.py
+msgid "Written by you."
+msgstr "직접 작성했습니다."
+
+#: src/widgets/project_plan_window.py
+msgid "From a session’s plan."
+msgstr "세션의 계획에서 가져왔습니다."
+
+#. Translators: who wrote a version of a plan; {session} is the title of an agent's session.
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Written by an agent in “{session}”."
+msgstr "“{session}”의 에이전트가 작성했습니다."
+
+#: src/widgets/project_plan_window.py
+msgid "Written by an agent, in a session that was deleted."
+msgstr "삭제된 세션의 에이전트가 작성했습니다."
+
+#: src/widgets/project_plan_window.py
+msgid "This plan was deleted."
+msgstr "이 계획은 삭제되었습니다."
+
+#. Translators: in the window of a project's plan: the plans its document leads to, and those whose document leads to it.
+#: src/widgets/project_plan_window.py
+msgid "Linked Plans"
+msgstr "연결된 계획"
+
+#: src/widgets/project_plan_window.py
+msgid "This plan links to"
+msgstr "이 계획이 링크하는 계획"
+
+#: src/widgets/project_plan_window.py
+msgid "Plans that link here"
+msgstr "여기로 링크하는 계획"
+
+#. Translators: a button: the person says that this version of a plan's document is right. It lets no agent do anything.
+#: src/widgets/project_plan_window.py
+msgid "Approve Document Version"
+msgstr "문서 버전 승인"
+
+#. Translators: a button: no version of this plan's document is approved any more.
+#: src/widgets/project_plan_window.py
+msgid "Take Approval Back"
+msgstr "승인 취소"
+
+#: src/widgets/project_plan_window.py
+msgid "Reopen"
+msgstr "다시 열기"
+
+#: src/widgets/project_plan_window.py
+msgid "This plan is marked as finished."
+msgstr "이 계획은 완료로 표시되었습니다."
+
+#. Translators: in the window of a project's plan that is a list of tasks alone.
+#: src/widgets/project_plan_window.py
+msgid "This plan has no document. An agent that works on it can write one."
+msgstr "이 계획에는 문서가 없습니다. 이 계획으로 작업하는 에이전트가 작성할 수 있습니다."
+
+#: src/widgets/project_plan_window.py
+msgid "It has no tasks yet."
+msgstr "아직 작업이 없습니다."
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "It has {n} task."
+msgid_plural "It has {n} tasks."
+msgstr[0] "작업이 {n}개 있습니다."
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Version {n}, the newest, is not approved."
+msgstr "최신 버전 {n}은(는) 승인되지 않았습니다."
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Version {n} is not approved. The newest is version {newest}."
+msgstr "버전 {n}은(는) 승인되지 않았습니다. 최신은 버전 {newest}입니다."
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "The plan was cleared in version {n}, the newest."
+msgstr "최신 버전 {n}에서 계획이 지워졌습니다."
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "The newest is version {n}, which is not approved."
+msgstr "최신은 버전 {n}이며 승인되지 않았습니다."
+
+#: src/widgets/project_plan_window.py
+msgid "No version is approved."
+msgstr "승인된 버전이 없습니다."
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Version {n}, the newest, is approved."
+msgstr "최신 버전 {n}이(가) 승인되었습니다."
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Version {n} is approved."
+msgstr "버전 {n}이(가) 승인되었습니다."
+
+#. Translators: always in view over the document of a project's plan: the number of the version shown, and of the newest.
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Version {shown} shown · newest: {newest} · none approved"
+msgstr "버전 {shown} 표시 중 · 최신: {newest} · 승인된 버전 없음"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Version {shown} shown · newest: {newest} · approved: {approved}"
+msgstr "버전 {shown} 표시 중 · 최신: {newest} · 승인됨: {approved}"
+
+#. Translators: of a version of a plan that an agent wrote with no question to the person first.
+#: src/widgets/project_plan_window.py
+msgid "This version was not shown to you before it was kept."
+msgstr "이 버전은 보관되기 전에 표시되지 않았습니다."
+
+#. Translators: put after the words of a link in a plan, which leads to a plan that was deleted.
+#: src/widgets/project_plan_window.py
+msgid "(deleted plan)"
+msgstr "(삭제된 계획)"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "This document has no heading “{name}”."
+msgstr "이 문서에는 “{name}” 제목이 없습니다."
+
+#: src/widgets/project_plan_window.py
+msgid "Rename Plan"
+msgstr "계획 이름 바꾸기"
+
+#: src/widgets/project_plan_window.py
+msgid "No agent takes another task of it, adds one or writes a version until you choose Reopen."
+msgstr "다시 열기를 선택할 때까지 어떤 에이전트도 이 계획의 다른 작업을 맡거나 작업을 추가하거나 버전을 작성하지 않습니다."
+
+#: src/widgets/project_plan_window.py
+msgid "At work, and they may still mark the tasks they hold:"
+msgstr "작업 중이며, 맡은 작업은 계속 표시할 수 있습니다:"
+
+#: src/widgets/project_plan_window.py
+msgid "In the queue, and they will not begin:"
+msgstr "대기열에 있으며 시작되지 않습니다:"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "“{session}”, task {number}"
+msgstr "“{session}”, 작업 {number}"
+
+#. Translators: in the menu of a project's plan: no agent takes a task of it from then on; and of one that is marked as finished: it is worked on again.
+#: src/widgets/project_plan_window.py
+msgid "Mark as Finished"
+msgstr "완료로 표시"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Mark “{plan}” as Finished?"
+msgstr "“{plan}”을(를) 완료로 표시할까요?"
+
+#: src/widgets/project_plan_window.py
+msgid "Its document with every version, its tasks and their results are deleted. This cannot be undone."
+msgstr "모든 버전의 문서, 작업과 그 결과가 삭제됩니다. 되돌릴 수 없습니다."
+
+#: src/widgets/project_plan_window.py
+msgid "These plans link to it. Their links stay as words:"
+msgstr "다음 계획이 이 계획에 링크합니다. 링크는 글자로 남습니다:"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Delete “{plan}”?"
+msgstr "“{plan}”을(를) 삭제할까요?"
+
+#: src/widgets/project_plan_window.py
+msgid "Plan Not Deleted"
+msgstr "계획이 삭제되지 않음"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "“{plan}” cannot be deleted while a run that works on it or holds a task of it is not finished."
+msgstr "이 계획으로 작업하거나 그 작업을 맡은 실행이 끝나기 전에는 “{plan}”을(를) 삭제할 수 없습니다."
+
 #. Translators: a button that makes the older version of a plan document that is shown the newest one again.
 #: src/widgets/plan_window.py
 msgid "Restore This Version"
 msgstr "이 버전 복원"
 
-#: src/engine/sessions.py src/widgets/plan_window.py
+#: src/engine/sessions.py src/widgets/session_plan_window.py
 msgid "A run of this session is at work or waits for an answer. Stop it or answer it first, then restore the version."
 msgstr "이 세션의 실행이 작업 중이거나 답변을 기다리고 있습니다. 먼저 중지하거나 답변한 다음 버전을 복원하세요."
 
@@ -17770,6 +18011,10 @@ msgstr "여기에서 다이어그램이 제거되었습니다."
 msgid "The diagram could not be read: {0}"
 msgstr "다이어그램을 읽을 수 없습니다: {0}"
 
+#: src/widgets/diagram_versions.py
+msgid "This diagram was deleted."
+msgstr "이 다이어그램은 삭제되었습니다."
+
 #. Translators: over the lines of a diagram's Mermaid text that are not the same in two versions of it.
 #: src/widgets/diagram_window.py
 msgid "Changes in the Source"
@@ -17780,6 +18025,16 @@ msgstr "소스의 변경 사항"
 #, python-brace-format
 msgid "This session has no diagram named {0}."
 msgstr "이 세션에는 이름이 {0}인 다이어그램이 없습니다."
+
+#. Translators: under a block of a project's plan that names a diagram the project has not; {0} is the name.
+#: src/diagram_block.py
+#, python-brace-format
+msgid "This project has no diagram named {0}."
+msgstr "이 프로젝트에는 이름이 {0}인 다이어그램이 없습니다."
+
+#: src/diagram_block.py
+msgid "To approve the plan with the newer one, take the approval back first."
+msgstr "더 최신 버전으로 계획을 승인하려면 먼저 승인을 취소하세요."
 
 #. Translators: under a diagram in the approved text of a plan; {0} is the number of the version shown, {1} of the diagram's newest.
 #: src/diagram_block.py
@@ -17795,18 +18050,18 @@ msgid "Change {n} of {count}: {mark}"
 msgstr "변경 {count}개 중 {n}번째: {mark}"
 
 #. Translators: in the window of a plan document, at another version than the one to approve.
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 #, python-brace-format
 msgid "The question is about version {n}."
 msgstr "질문은 버전 {n}에 관한 것입니다."
 
 #. Translators: in the window of a plan document: the plan to approve is the agent's answer, which is no version yet.
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "The question is about the answer."
 msgstr "질문은 답변에 관한 것입니다."
 
 #. Translators: in the lists of a plan document's versions: the agent's answer that waits for approval and is no version yet.
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "The answer"
 msgstr "답변"
 
@@ -17846,19 +18101,19 @@ msgid "Comments ({n})"
 msgid_plural "Comments ({n})"
 msgstr[0] "댓글({n})"
 
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "Send Back With Comments"
 msgstr "댓글과 함께 돌려보내기"
 
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "Send Comments"
 msgstr "댓글 보내기"
 
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "Put Comments in the Next Message"
 msgstr "다음 메시지에 댓글 넣기"
 
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "They can be sent once the run goes on or has ended."
 msgstr "실행이 계속되거나 끝나면 보낼 수 있습니다."
 

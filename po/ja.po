@@ -17614,16 +17614,16 @@ msgstr "前の変更"
 msgid "Next Change"
 msgstr "次の変更"
 
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "Send Back"
 msgstr "差し戻す"
 
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "Send Back With Words…"
 msgstr "言葉を添えて差し戻す…"
 
 #. Translators: the title of the window with a session's plan document; {title} is the session's.
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 #, python-brace-format
 msgid "Plan · {title}"
 msgstr "計画 · {title}"
@@ -17634,7 +17634,7 @@ msgid "The plan could not be read: {0}"
 msgstr "計画を読み取れませんでした: {0}"
 
 #. Translators: a version of a plan document with which the agent took the document away.
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "cleared"
 msgstr "消去"
 
@@ -17647,7 +17647,7 @@ msgstr "最新"
 msgid "approved"
 msgstr "承認済み"
 
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "from the answer"
 msgstr "回答から"
 
@@ -17680,12 +17680,253 @@ msgstr "このバージョンはもう保存されていません。"
 msgid "The plan was cleared here."
 msgstr "計画はここで消去されました。"
 
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "{n} task added"
+msgid_plural "{n} tasks added"
+msgstr[0] "タスク {n} 件を追加"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "{n} task taken out"
+msgid_plural "{n} tasks taken out"
+msgstr[0] "タスク {n} 件を取り除き"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "{n} taken out"
+msgid_plural "{n} taken out"
+msgstr[0] "{n} 件を取り除き"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "{n} task reworded"
+msgid_plural "{n} tasks reworded"
+msgstr[0] "タスク {n} 件の文言を変更"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "{n} reworded"
+msgid_plural "{n} reworded"
+msgstr[0] "{n} 件の文言を変更"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "{n} task given another section"
+msgid_plural "{n} tasks given another section"
+msgstr[0] "タスク {n} 件を別のセクションに変更"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "{n} given another section"
+msgid_plural "{n} given another section"
+msgstr[0] "{n} 件を別のセクションに変更"
+
+#. Translators: what changed in a plan's tasks since the person approved it; {changes} is like "2 tasks added, 1 reworded".
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Since then: {changes}."
+msgstr "それ以降: {changes}。"
+
+#: src/widgets/project_plan_window.py
+msgid "by an agent"
+msgstr "エージェントによる"
+
+#: src/widgets/project_plan_window.py
+msgid "by you"
+msgstr "あなたによる"
+
+#: src/widgets/project_plan_window.py
+msgid "from a session’s plan"
+msgstr "セッションの計画から"
+
+#: src/widgets/project_plan_window.py
+msgid "Written by you."
+msgstr "あなたが書きました。"
+
+#: src/widgets/project_plan_window.py
+msgid "From a session’s plan."
+msgstr "セッションの計画からのものです。"
+
+#. Translators: who wrote a version of a plan; {session} is the title of an agent's session.
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Written by an agent in “{session}”."
+msgstr "「{session}」のエージェントが書きました。"
+
+#: src/widgets/project_plan_window.py
+msgid "Written by an agent, in a session that was deleted."
+msgstr "削除されたセッションのエージェントが書きました。"
+
+#: src/widgets/project_plan_window.py
+msgid "This plan was deleted."
+msgstr "この計画は削除されました。"
+
+#. Translators: in the window of a project's plan: the plans its document leads to, and those whose document leads to it.
+#: src/widgets/project_plan_window.py
+msgid "Linked Plans"
+msgstr "リンクされた計画"
+
+#: src/widgets/project_plan_window.py
+msgid "This plan links to"
+msgstr "この計画からのリンク先"
+
+#: src/widgets/project_plan_window.py
+msgid "Plans that link here"
+msgstr "ここへリンクしている計画"
+
+#. Translators: a button: the person says that this version of a plan's document is right. It lets no agent do anything.
+#: src/widgets/project_plan_window.py
+msgid "Approve Document Version"
+msgstr "文書のバージョンを承認"
+
+#. Translators: a button: no version of this plan's document is approved any more.
+#: src/widgets/project_plan_window.py
+msgid "Take Approval Back"
+msgstr "承認を取り消す"
+
+#: src/widgets/project_plan_window.py
+msgid "Reopen"
+msgstr "再開"
+
+#: src/widgets/project_plan_window.py
+msgid "This plan is marked as finished."
+msgstr "この計画は完了になっています。"
+
+#. Translators: in the window of a project's plan that is a list of tasks alone.
+#: src/widgets/project_plan_window.py
+msgid "This plan has no document. An agent that works on it can write one."
+msgstr "この計画には文書がありません。取り組むエージェントが書くことができます。"
+
+#: src/widgets/project_plan_window.py
+msgid "It has no tasks yet."
+msgstr "タスクはまだありません。"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "It has {n} task."
+msgid_plural "It has {n} tasks."
+msgstr[0] "タスクが {n} 件あります。"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Version {n}, the newest, is not approved."
+msgstr "最新のバージョン {n} は承認されていません。"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Version {n} is not approved. The newest is version {newest}."
+msgstr "バージョン {n} は承認されていません。最新はバージョン {newest} です。"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "The plan was cleared in version {n}, the newest."
+msgstr "計画は最新のバージョン {n} で消去されました。"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "The newest is version {n}, which is not approved."
+msgstr "最新はバージョン {n} で、承認されていません。"
+
+#: src/widgets/project_plan_window.py
+msgid "No version is approved."
+msgstr "承認されたバージョンはありません。"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Version {n}, the newest, is approved."
+msgstr "最新のバージョン {n} は承認されています。"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Version {n} is approved."
+msgstr "バージョン {n} は承認されています。"
+
+#. Translators: always in view over the document of a project's plan: the number of the version shown, and of the newest.
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Version {shown} shown · newest: {newest} · none approved"
+msgstr "バージョン {shown} を表示中 · 最新: {newest} · 承認なし"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Version {shown} shown · newest: {newest} · approved: {approved}"
+msgstr "バージョン {shown} を表示中 · 最新: {newest} · 承認済み: {approved}"
+
+#. Translators: of a version of a plan that an agent wrote with no question to the person first.
+#: src/widgets/project_plan_window.py
+msgid "This version was not shown to you before it was kept."
+msgstr "このバージョンは保存される前にあなたに表示されませんでした。"
+
+#. Translators: put after the words of a link in a plan, which leads to a plan that was deleted.
+#: src/widgets/project_plan_window.py
+msgid "(deleted plan)"
+msgstr "（削除された計画）"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "This document has no heading “{name}”."
+msgstr "この文書に見出し「{name}」はありません。"
+
+#: src/widgets/project_plan_window.py
+msgid "Rename Plan"
+msgstr "計画の名前を変更"
+
+#: src/widgets/project_plan_window.py
+msgid "No agent takes another task of it, adds one or writes a version until you choose Reopen."
+msgstr "「再開」を選ぶまで、どのエージェントもこの計画の別のタスクを引き受けず、タスクを追加せず、バージョンを書きません。"
+
+#: src/widgets/project_plan_window.py
+msgid "At work, and they may still mark the tasks they hold:"
+msgstr "作業中で、担当しているタスクには引き続き印を付けられます:"
+
+#: src/widgets/project_plan_window.py
+msgid "In the queue, and they will not begin:"
+msgstr "待機中で、開始されません:"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "“{session}”, task {number}"
+msgstr "「{session}」、タスク {number}"
+
+#. Translators: in the menu of a project's plan: no agent takes a task of it from then on; and of one that is marked as finished: it is worked on again.
+#: src/widgets/project_plan_window.py
+msgid "Mark as Finished"
+msgstr "完了にする"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Mark “{plan}” as Finished?"
+msgstr "「{plan}」を完了にしますか?"
+
+#: src/widgets/project_plan_window.py
+msgid "Its document with every version, its tasks and their results are deleted. This cannot be undone."
+msgstr "すべてのバージョンを含む文書、タスクとその結果が削除されます。この操作は元に戻せません。"
+
+#: src/widgets/project_plan_window.py
+msgid "These plans link to it. Their links stay as words:"
+msgstr "次の計画がこれにリンクしています。リンクは文字として残ります:"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Delete “{plan}”?"
+msgstr "「{plan}」を削除しますか?"
+
+#: src/widgets/project_plan_window.py
+msgid "Plan Not Deleted"
+msgstr "計画は削除されませんでした"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "“{plan}” cannot be deleted while a run that works on it or holds a task of it is not finished."
+msgstr "これに取り組む実行、またはそのタスクを担当する実行が終わるまで、「{plan}」は削除できません。"
+
 #. Translators: a button that makes the older version of a plan document that is shown the newest one again.
 #: src/widgets/plan_window.py
 msgid "Restore This Version"
 msgstr "このバージョンを復元"
 
-#: src/engine/sessions.py src/widgets/plan_window.py
+#: src/engine/sessions.py src/widgets/session_plan_window.py
 msgid "A run of this session is at work or waits for an answer. Stop it or answer it first, then restore the version."
 msgstr "このセッションの実行が作業中か、回答を待っています。先に停止するか回答してから、バージョンを復元してください。"
 
@@ -17765,6 +18006,10 @@ msgstr "図はここで削除されました。"
 msgid "The diagram could not be read: {0}"
 msgstr "図を読み取れませんでした: {0}"
 
+#: src/widgets/diagram_versions.py
+msgid "This diagram was deleted."
+msgstr "この図は削除されました。"
+
 #. Translators: over the lines of a diagram's Mermaid text that are not the same in two versions of it.
 #: src/widgets/diagram_window.py
 msgid "Changes in the Source"
@@ -17775,6 +18020,16 @@ msgstr "ソースの変更点"
 #, python-brace-format
 msgid "This session has no diagram named {0}."
 msgstr "このセッションには {0} という名前の図はありません。"
+
+#. Translators: under a block of a project's plan that names a diagram the project has not; {0} is the name.
+#: src/diagram_block.py
+#, python-brace-format
+msgid "This project has no diagram named {0}."
+msgstr "このプロジェクトには {0} という名前の図はありません。"
+
+#: src/diagram_block.py
+msgid "To approve the plan with the newer one, take the approval back first."
+msgstr "新しい方で計画を承認するには、先に承認を取り消してください。"
 
 #. Translators: under a diagram in the approved text of a plan; {0} is the number of the version shown, {1} of the diagram's newest.
 #: src/diagram_block.py
@@ -17790,18 +18045,18 @@ msgid "Change {n} of {count}: {mark}"
 msgstr "変更 {n}/{count}: {mark}"
 
 #. Translators: in the window of a plan document, at another version than the one to approve.
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 #, python-brace-format
 msgid "The question is about version {n}."
 msgstr "質問はバージョン {n} についてのものです。"
 
 #. Translators: in the window of a plan document: the plan to approve is the agent's answer, which is no version yet.
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "The question is about the answer."
 msgstr "質問は回答についてのものです。"
 
 #. Translators: in the lists of a plan document's versions: the agent's answer that waits for approval and is no version yet.
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "The answer"
 msgstr "回答"
 
@@ -17841,19 +18096,19 @@ msgid "Comments ({n})"
 msgid_plural "Comments ({n})"
 msgstr[0] "コメント ({n})"
 
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "Send Back With Comments"
 msgstr "コメントを添えて差し戻す"
 
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "Send Comments"
 msgstr "コメントを送信"
 
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "Put Comments in the Next Message"
 msgstr "コメントを次のメッセージに入れる"
 
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "They can be sent once the run goes on or has ended."
 msgstr "実行が再開または終了すると送信できます。"
 

@@ -3,7 +3,7 @@ import html
 import math
 import re
 import secrets
-from typing import List, Dict, Any, NamedTuple, Optional, Tuple
+from typing import Any, Callable, Dict, List, NamedTuple, Optional, Tuple
 from html.parser import HTMLParser
 from gi.repository import Gtk, Gdk, Gio, GLib, Graphene, Gsk, Pango, GObject, Adw
 
@@ -31,6 +31,21 @@ try:
 except (ImportError, ValueError):
     Adw = None
 
+# How large each heading is drawn.
+HEADING_SIZES = {'h1': 'xx-large', 'h2': 'xx-large', 'h3': 'x-large', 'h4': 'large', 'h5': 'large', 'h6': 'large'}
+# The addresses that are a link in every view (WP-318).
+WEB = ('https://', 'http://')
+
+
+class Links(NamedTuple):
+    """What a view is told of the links it may make beside those to the web (`MarkdownView.set_links`, WP-469). `reads(address)` says of each other address what becomes of it: '' for a
+    link, None for its words alone, and for any other text its words and then that. `opens(address)` is called for one that is pressed. `known` is what `reads` goes by: told again with another, a
+    view draws what has such an address anew."""
+    reads: Callable[[str], Optional[str]]
+    opens: Callable[[str], None]
+    known: Any = None
+
+
 class PangoMarkupParser(HTMLParser):
     """
     A simple HTML parser that converts a subset of HTML into Pango markup.
@@ -38,8 +53,10 @@ class PangoMarkupParser(HTMLParser):
     """
     LIST_INDENT = "    "
 
-    def __init__(self, collect_tables: bool = False) -> None:
+    def __init__(self, collect_tables: bool = False, links: Optional[Links] = None) -> None:
         super().__init__()
+        self.reads = links.reads if links is not None else None  # what becomes of an address that is not of the web
+        self.others = False  # there was one
         # Keep tables as data in self.tables instead of drawing them as text.
         self.collect_tables = collect_tables
         self.tables: List[Dict[str, Any]] = []
@@ -50,8 +67,9 @@ class PangoMarkupParser(HTMLParser):
         # number for ordered lists.
         self.lists: List[Optional[int]] = []
         self.item_start: bool = False  # Marker written, no item content yet
-        # One entry per open <a>: whether it was written as a link.
-        self.links: List[bool] = []
+        self.quotes = 0  # how many quotations are open
+        # One entry per open <a>: what ends it, '' for one written as its words alone.
+        self.links: List[str] = []
 
         # Table state
         self.in_table: bool = False
@@ -80,12 +98,10 @@ class PangoMarkupParser(HTMLParser):
                     self.table_align.append(1.0 if 'right' in style else 0.5 if 'center' in style else 0.0)
             else:
                 self.output.append(" | ")
-        elif tag in ['h1', 'h2']:
-            self.output.append("\n<span size='xx-large' weight='bold'>")
-        elif tag == 'h3':
-            self.output.append("\n<span size='x-large' weight='bold'>")
-        elif tag in ['h4', 'h5', 'h6']:
-            self.output.append("\n<span size='large' weight='bold'>")
+        elif tag in HEADING_SIZES:
+            # One in a quotation or an item of a list is drawn as any, its markup written the other way round (`HEADING_MARKUP`).
+            size, weight = f"size='{HEADING_SIZES[tag]}'", "weight='bold'"
+            self.output.append('\n<span {} {}>'.format(*((weight, size) if self.quotes or self.lists else (size, weight))))
         elif tag in ['b', 'strong']:
             tag_str = "<b>"
             if self.in_table:
@@ -143,16 +159,18 @@ class PangoMarkupParser(HTMLParser):
             self.item_start = True
         elif tag == 'a':
             # Only an address of the web is a link (WP-318): the text is a model's, and may be what a site wrote. Any
-            # other, a file's, a script's, a data address, mail or a path, is drawn as its words alone.
+            # other, a file's, a script's, a data address, mail or a path, is drawn as its words alone, but for those the view was told of (`Links`).
             href = (dict(attrs).get('href') or '').strip()
-            linked = href.lower().startswith(('https://', 'http://'))
-            self.links.append(linked)
+            linked, after = href.lower().startswith(WEB), ''
+            if not linked:
+                linked, after = self._read(href)
+            self.links.append('</a>' if linked else after)
             if linked:
-                tag_str = f"<a href='{html.escape(href)}'>"
-                if self.in_table:
-                    self.cell_content += tag_str
-                else:
-                    self.output.append(tag_str)
+                self._write(f"<a href='{html.escape(href)}'>")
+        elif self.reads is not None and tag.startswith('plan:'):
+            # `<plan:3>`, an address between angle brackets by itself (`plan_sections.links`).
+            linked, after = self._read(tag)
+            self._write(f"<a href='{html.escape(tag)}'>{html.escape(tag)}</a>" if linked else html.escape(tag) + after)
         elif tag == 'br':
             if self.in_table:
                 self.cell_content += " "
@@ -164,6 +182,7 @@ class PangoMarkupParser(HTMLParser):
             self.output.append("\n  ") 
         elif tag == 'blockquote':
             self.output.append("\n  <i>") # Indent and italicize quote
+            self.quotes += 1
             
     def handle_endtag(self, tag: str) -> None:
         if tag == 'table':
@@ -216,12 +235,7 @@ class PangoMarkupParser(HTMLParser):
             elif not self.in_table:
                 self.output.append("\n")
         elif tag == 'a':
-            if self.links and self.links.pop():
-                tag_str = "</a>"
-                if self.in_table:
-                    self.cell_content += tag_str
-                else:
-                    self.output.append(tag_str)
+            self._write(self.links.pop() if self.links else '')
         elif tag == 'li':
             self._ensure_newline()
             self.item_start = False
@@ -231,8 +245,21 @@ class PangoMarkupParser(HTMLParser):
             self.item_start = False
         elif tag == 'blockquote':
             self.output.append("</i>\n")
+            self.quotes -= 1
         elif tag == 'pre':
             self.output.append("\n")
+
+    def _read(self, address: str) -> Tuple[bool, str]:
+        """Whether an address that is not of the web is a link here, and what stands after its words where it is none."""
+        self.others = True
+        said = self.reads(address) if self.reads is not None and address else None
+        return said == '', html.escape(said or '')
+
+    def _write(self, markup: str) -> None:
+        if self.in_table:
+            self.cell_content += markup
+        elif markup:
+            self.output.append(markup)
 
     def handle_data(self, data: str) -> None:
         if self.in_table and self.in_cell:
@@ -305,6 +332,8 @@ MARKDOWN_EXTENSIONS = ['extra', 'fenced_code', 'sane_lists']
 # Long responses are rendered as separate segments of about this many characters,
 # so that streamed text only re-renders the segment still being written.
 SEGMENT_SIZE = 2000
+# The most characters of a text drawn over another that may be made anew for the two to count as near (`MarkdownView.near`).
+NEAR = 16000
 DISPLAY_OPENER = re.compile(r'\\\[|\$\$|\\begin\{')
 # A line that may belong to the list, quote or indented block before the blank line above it.
 CONTINUATION = re.compile(r'[ \t>:]|[-*+][ \t]|\d+[.)][ \t]')
@@ -349,13 +378,13 @@ def segment_ends(text: str, complete: bool = True) -> List[int]:
     return ends
 
 
-def table_data(text: str) -> Optional[Dict[str, Any]]:
-    """Parses one Markdown table into a header, column alignments and rows of Pango markup."""
+def table_data(text: str, links: Optional[Links] = None) -> Optional[Dict[str, Any]]:
+    """Parses one Markdown table into a header, column alignments and rows of Pango markup; `others` is there where it has an address that is not of the web."""
     if not markdown:
         return None
     try:
         text, spans = math_render.protect(text)
-        parser = PangoMarkupParser(collect_tables=True)
+        parser = PangoMarkupParser(collect_tables=True, links=links)
         parser.feed(markdown.markdown(text, extensions=MARKDOWN_EXTENSIONS))
     except Exception:
         return None
@@ -367,6 +396,8 @@ def table_data(text: str) -> Optional[Dict[str, Any]]:
         table['rows'] = []
     table['header'] = [math_render.restore(cell, spans) for cell in table['header']]
     table['rows'] = [[math_render.restore(cell, spans) for cell in row] for row in table['rows']]
+    if parser.others:
+        table['others'] = True
     return table
 
 
@@ -438,10 +469,12 @@ class MathLabel(Gtk.Label):
         self.connect('activate-link', MathLabel._pressed)
 
     def _pressed(self, uri: str) -> bool:
-        """A citation's mark opens its popover, in the view the label is in; any other link is GTK's to open."""
-        if not uri.startswith(MARK_LINK):
+        """A citation's mark opens its popover, in the view the label is in; a link the view was told of is its own to open, and one to the web GTK's."""
+        if uri.lower().startswith(WEB):
             return False
         view = self.get_ancestor(MarkdownView)
+        if not uri.startswith(MARK_LINK):
+            return view is not None and view.open_link(uri)
         if view is not None:
             view.open_mark(uri, self)
         return True
@@ -541,17 +574,18 @@ class TableBlock(Gtk.Box):
         self.header: List[str] = data['header']
         self.align: List[float] = data['align']
         self.raw = raw
+        self.others: bool = data.get('others', False)
         self._height_source = 0
         self.store = Gio.ListStore.new(TableRow)
         self.view = Gtk.ColumnView(model=Gtk.NoSelection(model=self.store), reorderable=False,
                                    show_row_separators=True, show_column_separators=True)
+        self.columns: List[Gtk.ColumnViewColumn] = []
         for index, title in enumerate(self.header):
             factory = Gtk.SignalListItemFactory()
             factory.connect('setup', self._setup_cell, self.align[index] if index < len(self.align) else 0.0)
             factory.connect('bind', self._bind_cell, index)
-            # Column titles are plain text.
-            plain = html.unescape(re.sub(r'<[^>]+>', '', math_render.to_text(title)))
-            self.view.append_column(Gtk.ColumnViewColumn(title=plain, factory=factory, expand=True))
+            self.columns.append(Gtk.ColumnViewColumn(title=self._title(title), factory=factory, expand=True))
+            self.view.append_column(self.columns[-1])
         self.scrolled = Gtk.ScrolledWindow(child=self.view, propagate_natural_width=True, propagate_natural_height=True)
         self.scrolled.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.NEVER)
         # Rows changing height show up on the vertical adjustment, a new width on the horizontal one.
@@ -573,6 +607,17 @@ class TableBlock(Gtk.Box):
     def _bind_cell(self, factory: Any, item: Any, index: int) -> None:
         cells = item.get_item().cells
         item.get_child().set_markup(cells[index] if index < len(cells) else "")
+
+    @staticmethod
+    def _title(markup: str) -> str:
+        """Column titles are plain text."""
+        return html.unescape(re.sub(r'<[^>]+>', '', math_render.to_text(markup)))
+
+    def set_header(self, header: List[str]) -> None:
+        """Replaces the titles, of as many columns."""
+        self.header = header
+        for column, markup in zip(self.columns, header):
+            column.set_title(self._title(markup))
 
     def set_rows(self, rows: List[List[str]]) -> None:
         """Replaces the rows, leaving unchanged leading rows in place."""
@@ -687,7 +732,7 @@ class MathBlock(Gtk.Box):
 
 
 # A heading in the markup of a text block (`PangoMarkupParser`), which writes a span with a size for nothing else.
-HEADING_MARKUP = re.compile(r"<span size='(xx-large|x-large|large)' weight='bold'>(.*?)</span>", re.S)
+HEADING_MARKUP = re.compile(r"<span (?:size='(xx-large|x-large|large)' weight='bold'|weight='bold' size='(xx-large|x-large|large)')>(.*?)</span>", re.S)
 HEADING_LEVELS = {'xx-large': 0, 'x-large': 1, 'large': 2}
 
 
@@ -697,11 +742,12 @@ def markup_text(markup: str) -> str:
 
 
 class Heading(NamedTuple):
-    """A heading as it is drawn: how deep (0 to 2), its words, and where it is, in the text of which label (in bytes)."""
+    """A heading as it is drawn: how deep (0 to 2), its words, and where it is, in the text of which label (in bytes); `nested`, that it stands in a quotation or an item of a list."""
     level: int
     words: str
     label: Gtk.Label
     at: int
+    nested: bool = False
 
 
 class MarkdownView(Gtk.Box):
@@ -711,8 +757,10 @@ class MarkdownView(Gtk.Box):
     """
     __gtype_name__ = 'MarkdownView'
 
-    def __init__(self, text: str = "", wrap_code=False, **kwargs: Any) -> None:
+    def __init__(self, text: str = "", wrap_code=False, width_chars: int = -1, **kwargs: Any) -> None:
         super().__init__(**kwargs)
+        # The smallest width of a block of text, in characters. Without one GTK lays each out at every possible break to find it, a third of the time a long document takes.
+        self.width_chars = width_chars
         self.set_orientation(Gtk.Orientation.VERTICAL)
         self.set_spacing(12)
         self.set_hexpand(True)
@@ -733,6 +781,8 @@ class MarkdownView(Gtk.Box):
         # What the names of a session's diagrams are, for a view that is told (`set_names`), and what opens one.
         self._names: Optional[Names] = None
         self._opened: Any = None
+        self._of_project = False
+        self._links: Optional[Links] = None  # the links it may make beside those to the web, for a view that is told (`set_links`)
 
         self._theme_handler_id = None
         if Adw:
@@ -777,12 +827,15 @@ class MarkdownView(Gtk.Box):
                         buffer.set_style_scheme(scheme)
             curr_child = curr_child.get_next_sibling()
 
-    def update(self, text: str, streaming: bool = False, marks: Optional[List[citations.Mark]] = None) -> None:
+    def update(self, text: str, streaming: bool = False, marks: Optional[List[citations.Mark]] = None, grown: bool = False) -> None:
         """Updates the view with new markdown text.
 
         With streaming, text that extends what is already shown only renders the
         segments that are new or unfinished. The result is the same either way,
         apart from a last line that streaming does not yet treat as complete.
+
+        With grown the same is done of a text that is whole as far as it goes, as a long one is given a longer beginning
+        at a time, each to the end of a segment.
 
         `marks` are the citations of a finished reply (`citations.marks`), each drawn as a small numbered link that
         opens what it cites.
@@ -793,15 +846,51 @@ class MarkdownView(Gtk.Box):
             self._secret = secrets.token_hex(8)
         self._token = citations.token(self._secret) if self._marks else None
         self._text = citations.drawn(text, self._marks, self._secret) if self._marks else text
-        self.render(streaming)
+        self.render(streaming, grown)
 
-    def set_names(self, names: Optional[Names], opened: Any = None) -> None:
+    def near(self, text: str) -> bool:
+        """Whether `text` can be drawn over what is drawn with little made anew: no more than `NEAR` characters of it are in segments that are not as they were, and where others follow those,
+        they have the same kinds of blocks as the ones they take the place of, so that each widget after them keeps its own."""
+        was, now = ([each[start:end] for start, end in zip([0, *ends], [*ends, len(each)])] for each, ends in ((each, segment_ends(each)) for each in (self._text, text)))
+        begin = next((index for index, (one, two) in enumerate(zip(was, now)) if one != two), min(len(was), len(now)))
+        was, now = was[begin:], now[begin:]
+        same = next((index for index, (one, two) in enumerate(zip(reversed(was), reversed(now))) if one != two), min(len(was), len(now)))
+        was, now = was[:len(was) - same], now[:len(now) - same]
+        kinds = [[block['type'] for segment in segments for block in self._parse_blocks(segment.rstrip())] for segments in (was, now)] if same else []
+        return sum(map(len, now)) <= NEAR and (not same or kinds[0] == kinds[1])
+
+    def set_names(self, names: Optional[Names], opened: Any = None, of_project: bool = False) -> None:
         """Draw a block that names a diagram of a session (step 20, WP-401) as that diagram: `names` says which version each name
-        is (`named_diagrams.read`), and `opened(name, version)` opens it. A view never told draws the block as code."""
+        is (`named_diagrams.read`), and `opened(name, version)` opens it, `opened(name, version, True)` one that is the project's. `of_project`: the text is a plan of a project, which shows the
+        project's diagrams alone. A view never told draws the block as code."""
         if names != self._names:
-            self._names, self._opened = names, opened
+            self._names, self._opened, self._of_project = names, opened, of_project
             if named_blocks(self._text):
                 self.render()
+
+    def set_links(self, links: Optional[Links]) -> None:
+        """Make links of other addresses than the web's (step 25, WP-469), as `links` says. A view never told draws each as its words alone."""
+        if links == self._links:
+            return
+        self._links, self._tables = links, {}
+        child = self.get_first_child()
+        while child is not None:
+            if isinstance(child, MathLabel) and getattr(child, '_others', False):
+                text, child._raw_md = child._raw_md, None
+                self._update_text_block(child, text)
+            elif isinstance(child, TableBlock) and child.others:
+                data = table_data(child.raw, links)
+                if data is not None:
+                    child.set_header(data['header'])
+                    child.set_rows(data['rows'])
+            child = child.get_next_sibling()
+
+    def open_link(self, uri: str) -> bool:
+        """A link that is not to the web pressed: whether the view was told what opens it."""
+        if self._links is None:
+            return False
+        self._links.opens(uri)
+        return True
 
     def open_mark(self, uri: str, label: 'MathLabel') -> None:
         """Show what the mark pressed in `label` cites, in a popover at the mark."""
@@ -850,17 +939,17 @@ class MarkdownView(Gtk.Box):
             if isinstance(child, MathLabel):
                 markup = child.get_label()
                 for heading in HEADING_MARKUP.finditer(markup):
-                    words = ' '.join(markup_text(heading.group(2)).replace(MathLabel.OBJECT, ' ').split())
+                    words = ' '.join(markup_text(heading.group(3)).replace(MathLabel.OBJECT, ' ').split())
                     if words:
-                        found.append(Heading(HEADING_LEVELS[heading.group(1)], words, child,
-                                             len(markup_text(markup[:heading.start()]).encode('utf-8'))))
+                        found.append(Heading(HEADING_LEVELS[heading.group(1) or heading.group(2)], words, child,
+                                             len(markup_text(markup[:heading.start()]).encode('utf-8')), heading.group(1) is None))
             child = child.get_next_sibling()
         return found
 
-    def render(self, streaming: bool = False) -> None:
+    def render(self, streaming: bool = False, grown: bool = False) -> None:
         """Parses and renders the current markdown text."""
         text = self._text
-        if not streaming or not text.startswith(self._settled_text):
+        if not (streaming or grown) or not text.startswith(self._settled_text):
             self._settled_text, self._settled_widget = '', None
         offset = len(self._settled_text)
         rest = text[offset:]
@@ -882,7 +971,7 @@ class MarkdownView(Gtk.Box):
         for block in blocks:
             if block['type'] == 'table':
                 raw = block['content']
-                data = self._tables[raw] if raw in self._tables else table_data(raw)
+                data = self._tables[raw] if raw in self._tables else table_data(raw, self._links)
                 tables[raw] = data
                 if data is None:
                     block['type'] = 'text'  # Not a table after all
@@ -982,7 +1071,7 @@ class MarkdownView(Gtk.Box):
                     match = True
                 elif (block['type'] == 'table' and isinstance(curr_child, TableBlock)
                       and (curr_child.header, curr_child.align) == (block['data']['header'], block['data']['align'])):
-                    curr_child.raw = block['content']
+                    curr_child.raw, curr_child.others = block['content'], block['data'].get('others', False)
                     curr_child.set_rows(block['data']['rows'])
                     match = True
                 elif block['type'] == 'math' and isinstance(curr_child, MathBlock):
@@ -1021,6 +1110,7 @@ class MarkdownView(Gtk.Box):
              label.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
              label.set_xalign(0)
              label.set_selectable(True)
+             label.set_width_chars(self.width_chars)
              self._update_text_block(label, block['content'])
              return label
         elif block['type'] == 'table':
@@ -1037,7 +1127,7 @@ class MarkdownView(Gtk.Box):
 
     def _set_diagram(self, diagram: DiagramBlock, block: Dict[str, Any]) -> None:
         if 'named' in block:
-            diagram.set_named(block['named'], block['content'], self._names or {}, self._opened)
+            diagram.set_named(block['named'], block['content'], self._names or {}, self._opened, self._of_project)
         else:
             diagram.set(block['content'], block['closed'])
 
@@ -1118,6 +1208,7 @@ class MarkdownView(Gtk.Box):
             return
             
         label._raw_md = text
+        label._others = False
         
         if not text.strip():
             label.set_markup("")
@@ -1130,8 +1221,9 @@ class MarkdownView(Gtk.Box):
                 html_text = markdown.markdown(text, extensions=MARKDOWN_EXTENSIONS)
             else:
                 html_text = html.escape(text)
-            parser = PangoMarkupParser()
+            parser = PangoMarkupParser(links=getattr(self, '_links', None))  # none where it is used without a view
             parser.feed(html_text)
+            label._others = parser.others
             markup = math_render.restore(parser.get_markup(), spans)
         except Exception:
             markup = html.escape(label._raw_md)

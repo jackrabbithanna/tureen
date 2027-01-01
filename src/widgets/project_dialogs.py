@@ -447,26 +447,25 @@ def run_state(state: str, paused: bool = False) -> str:
     return {rec.SUBMITTED: _('Queued'), rec.WORKING: _('Working')}.get(state, _('Waiting'))
 
 
-class UnfinishedRuns(Adw.AlertDialog):
-    """A project was not deleted, for these `runs` that began in it are unfinished (`ProjectBusyError`'s): each with its
-    session's title, its state and Open, which closes this. `archive()` for Archive Instead; None where it is archived."""
+class RunsDialog(Adw.AlertDialog):
+    """Something was not deleted, for these `runs` are unfinished: each with its session's title, its state and a button of the words `opens`, which opens the session and closes this.
+    `instead`: the response of what can be done in its place, its words, and what does it; None for nothing."""
 
-    def __init__(self, name: str, runs: List[dict], archive: Optional[Callable[[], None]]) -> None:
-        super().__init__(heading=_('Project Not Deleted'),
-                         body=_('“{name}” cannot be deleted while runs that began in it are unfinished, wherever their '
-                                'sessions are now.').format(name=visible_line(name)))
+    def __init__(self, heading: str, body: str, runs: List[dict], opens: str, instead: Optional[Tuple[str, str, Callable[[], None]]]) -> None:
+        super().__init__(heading=heading, body=body)
         self.add_response('close', _('Close'))
         self.set_default_response('close')
         self.set_close_response('close')
-        if archive is not None:
-            self.add_response('archive', _('Archive Instead'))
-            self.connect('response', lambda _dialog, response: archive() if response == 'archive' else None)
+        if instead is not None:
+            other, words, does = instead
+            self.add_response(other, words)
+            self.connect('response', lambda _dialog, response: does() if response == other else None)
         shown = boxed(_('Unfinished Runs'))
         self.rows: dict = {}  # task id -> (its row, its button)
         for run in runs:
             title = other_sessions.shown_title(run['title'])
             row = Adw.ActionRow(title=title, use_markup=False, subtitle=run_state(run['state'], run.get('paused', False)))
-            button = Gtk.Button(label=_('Open'), valign=Gtk.Align.CENTER)
+            button = Gtk.Button(label=opens, valign=Gtk.Align.CENTER)
             button.update_property([Gtk.AccessibleProperty.DESCRIPTION], [title])
             button.connect('clicked', lambda _button, session=run['contextId']: self._open(session))
             row.add_suffix(button)
@@ -480,5 +479,14 @@ class UnfinishedRuns(Adw.AlertDialog):
         other_sessions.open_session(session_id)
 
 
-__all__ = ['CollectionChoice', 'ProjectDialog', 'UnfinishedRuns', 'ask_home', 'error_label', 'folder_words', 'home_words', 'refusal',
+class UnfinishedRuns(RunsDialog):
+    """A project was not deleted, for these `runs` that began in it are unfinished (`ProjectBusyError`'s). `archive()` for Archive Instead; None where it is archived."""
+
+    def __init__(self, name: str, runs: List[dict], archive: Optional[Callable[[], None]]) -> None:
+        super().__init__(_('Project Not Deleted'), _('“{name}” cannot be deleted while runs that began in it are unfinished, wherever their '
+                                                     'sessions are now.').format(name=visible_line(name)), runs, _('Open'),
+                         ('archive', _('Archive Instead'), archive) if archive is not None else None)
+
+
+__all__ = ['CollectionChoice', 'ProjectDialog', 'RunsDialog', 'UnfinishedRuns', 'ask_home', 'error_label', 'folder_words', 'home_words', 'refusal',
            'run_state', 'taken_words']

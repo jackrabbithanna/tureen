@@ -62,11 +62,12 @@ You approve a plan, or send it back, on [the card in the timeline](#approving-th
 
 ## The plan window
 
-The plan window shows the document at full size, beside the main window, so that you can read it next to the run's timeline. Open it with **Open Plan** in the **Plan** panel or on the card that asks for the plan's approval, with **Compare** on [a card that asks about an answer](#approving-the-plan), or with **Open** on the timeline's line of a version. A tab has one: opened again, the same window comes forward, at the version you opened. It closes with its tab. A session shown in the [Activity window](agents.md#the-activity-window) has a plan window too, which takes no comments.
+The plan window shows the document at full size, beside the main window, so that you can read it next to the run's timeline. Open it with **Open Plan** in the **Plan** panel or on the card that asks for the plan's approval, with **Compare** on [a card that asks about an answer](#approving-the-plan), or with **Open** on the timeline's line of a version. A tab has one: opened again, the same window comes forward, at the version you opened. It closes with its tab. A session shown in the [Activity window](agents.md#the-activity-window) has a plan window too, which takes no comments. A plan of a project has a window of this kind that belongs to no session: see [The window of a project plan](projects.md#the-window-of-a-project-plan).
 
 - **Beside the document** is a column: **Contents**, the document's headings, each of which brings its part into view; **Steps**, the session's checklist; and your [comments](#comments). In a narrow window the column folds away, and **Toggle Sidebar** shows it.
 - **Copy** puts the version shown on the clipboard, in Markdown. **Save as Markdown…** asks where to save it, and writes it exactly as it was written, but for a diagram that the plan shows by its name, which is written in it as Mermaid text. Where the version has a diagram that can be drawn, the button is a menu: **As Written** does that, and **With SVG Images** and **With PNG Images** ask for a folder and write the document there, with each diagram as a picture in a file beside it.
 - **A version written while you read** moves nothing: a banner says **Version 3 has been written.**, and **Show It** goes to it.
+- **A long document** is shown from its beginning at once, and the rest follows in a few seconds. The last headings under **Contents**, your comments, **Previous Change** and **Next Change** are there once all of it is.
 
 ### Versions
 

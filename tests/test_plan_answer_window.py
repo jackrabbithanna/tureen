@@ -347,6 +347,17 @@ class PlanAnswerWindowTests(PlanWindowCase):
         self.shows(tab, 3)
         self.assertEqual((plan.names.get(pw.ANSWER), plan.texts.get(pw.ANSWER)), (None, None))
 
+    def test_approved_while_it_is_compared_and_drawn_its_diagrams_further_down_are_drawn(self):
+        tab, row = self.over_a_part(answer('Done.'), answered=PLANNED + '\n\n```diagram\nflow\n```\n', before=(draw(FLOW),))
+        goes_on = self.holds_the_rest()
+        plan = self.compared(tab, row)
+        self.click(plan.approve)
+        self.settled(tab)
+        self.shows(tab, 4, 3)
+        self.assertEqual(find(plan.changed, DiagramBlock), [])
+        goes_on(plan)
+        self.assertEqual([block.shown and block.shown.source for block in find(plan.changed, DiagramBlock)], [FLOW])
+
     def test_the_activity_window_s_card_opens_it_too_and_takes_no_comments(self):
         tab, row = self.over_a_part(answer('Done.'))
         activity = tab.get_root().show_activity(tab.strategy.chat_id)

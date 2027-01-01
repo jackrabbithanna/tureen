@@ -17907,16 +17907,16 @@ msgstr "Önceki Değişiklik"
 msgid "Next Change"
 msgstr "Sonraki Değişiklik"
 
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "Send Back"
 msgstr "Geri Gönder"
 
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "Send Back With Words…"
 msgstr "Sözlerle Geri Gönder…"
 
 #. Translators: the title of the window with a session's plan document; {title} is the session's.
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 #, python-brace-format
 msgid "Plan · {title}"
 msgstr "Plan · {title}"
@@ -17927,7 +17927,7 @@ msgid "The plan could not be read: {0}"
 msgstr "Plan okunamadı: {0}"
 
 #. Translators: a version of a plan document with which the agent took the document away.
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "cleared"
 msgstr "temizlendi"
 
@@ -17940,7 +17940,7 @@ msgstr "en yeni"
 msgid "approved"
 msgstr "onaylandı"
 
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "from the answer"
 msgstr "yanıttan"
 
@@ -17973,12 +17973,261 @@ msgstr "Bu sürüm artık saklanmıyor."
 msgid "The plan was cleared here."
 msgstr "Plan burada temizlendi."
 
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "{n} task added"
+msgid_plural "{n} tasks added"
+msgstr[0] "{n} görev eklendi"
+msgstr[1] "{n} görev eklendi"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "{n} task taken out"
+msgid_plural "{n} tasks taken out"
+msgstr[0] "{n} görev çıkarıldı"
+msgstr[1] "{n} görev çıkarıldı"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "{n} taken out"
+msgid_plural "{n} taken out"
+msgstr[0] "{n} tanesi çıkarıldı"
+msgstr[1] "{n} tanesi çıkarıldı"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "{n} task reworded"
+msgid_plural "{n} tasks reworded"
+msgstr[0] "{n} görev yeniden yazıldı"
+msgstr[1] "{n} görev yeniden yazıldı"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "{n} reworded"
+msgid_plural "{n} reworded"
+msgstr[0] "{n} tanesi yeniden yazıldı"
+msgstr[1] "{n} tanesi yeniden yazıldı"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "{n} task given another section"
+msgid_plural "{n} tasks given another section"
+msgstr[0] "{n} göreve başka bir bölüm verildi"
+msgstr[1] "{n} göreve başka bir bölüm verildi"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "{n} given another section"
+msgid_plural "{n} given another section"
+msgstr[0] "{n} tanesine başka bir bölüm verildi"
+msgstr[1] "{n} tanesine başka bir bölüm verildi"
+
+#. Translators: what changed in a plan's tasks since the person approved it; {changes} is like "2 tasks added, 1 reworded".
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Since then: {changes}."
+msgstr "O zamandan beri: {changes}."
+
+#: src/widgets/project_plan_window.py
+msgid "by an agent"
+msgstr "bir ajandan"
+
+#: src/widgets/project_plan_window.py
+msgid "by you"
+msgstr "sizden"
+
+#: src/widgets/project_plan_window.py
+msgid "from a session’s plan"
+msgstr "bir oturumun planından"
+
+#: src/widgets/project_plan_window.py
+msgid "Written by you."
+msgstr "Siz yazdınız."
+
+#: src/widgets/project_plan_window.py
+msgid "From a session’s plan."
+msgstr "Bir oturumun planından."
+
+#. Translators: who wrote a version of a plan; {session} is the title of an agent's session.
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Written by an agent in “{session}”."
+msgstr "Bir ajan “{session}” oturumunda yazdı."
+
+#: src/widgets/project_plan_window.py
+msgid "Written by an agent, in a session that was deleted."
+msgstr "Bir ajan, silinmiş bir oturumda yazdı."
+
+#: src/widgets/project_plan_window.py
+msgid "This plan was deleted."
+msgstr "Bu plan silindi."
+
+#. Translators: in the window of a project's plan: the plans its document leads to, and those whose document leads to it.
+#: src/widgets/project_plan_window.py
+msgid "Linked Plans"
+msgstr "Bağlantılı Planlar"
+
+#: src/widgets/project_plan_window.py
+msgid "This plan links to"
+msgstr "Bu planın bağlantı verdikleri"
+
+#: src/widgets/project_plan_window.py
+msgid "Plans that link here"
+msgstr "Buraya bağlantı veren planlar"
+
+#. Translators: a button: the person says that this version of a plan's document is right. It lets no agent do anything.
+#: src/widgets/project_plan_window.py
+msgid "Approve Document Version"
+msgstr "Belge Sürümünü Onayla"
+
+#. Translators: a button: no version of this plan's document is approved any more.
+#: src/widgets/project_plan_window.py
+msgid "Take Approval Back"
+msgstr "Onayı Geri Al"
+
+#: src/widgets/project_plan_window.py
+msgid "Reopen"
+msgstr "Yeniden Aç"
+
+#: src/widgets/project_plan_window.py
+msgid "This plan is marked as finished."
+msgstr "Bu plan bitti olarak işaretlendi."
+
+#. Translators: in the window of a project's plan that is a list of tasks alone.
+#: src/widgets/project_plan_window.py
+msgid "This plan has no document. An agent that works on it can write one."
+msgstr "Bu planın belgesi yok. Üzerinde çalışan bir ajan bir belge yazabilir."
+
+#: src/widgets/project_plan_window.py
+msgid "It has no tasks yet."
+msgstr "Henüz görevi yok."
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "It has {n} task."
+msgid_plural "It has {n} tasks."
+msgstr[0] "{n} görevi var."
+msgstr[1] "{n} görevi var."
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Version {n}, the newest, is not approved."
+msgstr "En yeni sürüm olan {n} onaylı değil."
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Version {n} is not approved. The newest is version {newest}."
+msgstr "Sürüm {n} onaylı değil. En yenisi sürüm {newest}."
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "The plan was cleared in version {n}, the newest."
+msgstr "Plan, en yeni sürüm olan {n} ile temizlendi."
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "The newest is version {n}, which is not approved."
+msgstr "En yenisi sürüm {n} ve onaylı değil."
+
+#: src/widgets/project_plan_window.py
+msgid "No version is approved."
+msgstr "Hiçbir sürüm onaylı değil."
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Version {n}, the newest, is approved."
+msgstr "En yeni sürüm olan {n} onaylı."
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Version {n} is approved."
+msgstr "Sürüm {n} onaylı."
+
+#. Translators: always in view over the document of a project's plan: the number of the version shown, and of the newest.
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Version {shown} shown · newest: {newest} · none approved"
+msgstr "Sürüm {shown} gösteriliyor · en yeni: {newest} · onaylı yok"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Version {shown} shown · newest: {newest} · approved: {approved}"
+msgstr "Sürüm {shown} gösteriliyor · en yeni: {newest} · onaylı: {approved}"
+
+#. Translators: of a version of a plan that an agent wrote with no question to the person first.
+#: src/widgets/project_plan_window.py
+msgid "This version was not shown to you before it was kept."
+msgstr "Bu sürüm saklanmadan önce size gösterilmedi."
+
+#. Translators: put after the words of a link in a plan, which leads to a plan that was deleted.
+#: src/widgets/project_plan_window.py
+msgid "(deleted plan)"
+msgstr "(silinmiş plan)"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "This document has no heading “{name}”."
+msgstr "Bu belgede “{name}” başlığı yok."
+
+#: src/widgets/project_plan_window.py
+msgid "Rename Plan"
+msgstr "Planı Yeniden Adlandır"
+
+#: src/widgets/project_plan_window.py
+msgid "No agent takes another task of it, adds one or writes a version until you choose Reopen."
+msgstr "Siz Yeniden Aç’ı seçene kadar hiçbir ajan bu plandan başka bir görev almaz, görev eklemez ve sürüm yazmaz."
+
+#: src/widgets/project_plan_window.py
+msgid "At work, and they may still mark the tasks they hold:"
+msgstr "Çalışıyorlar ve tuttukları görevleri hâlâ işaretleyebilirler:"
+
+#: src/widgets/project_plan_window.py
+msgid "In the queue, and they will not begin:"
+msgstr "Sıradalar ve başlamayacaklar:"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "“{session}”, task {number}"
+msgstr "“{session}”, görev {number}"
+
+#. Translators: in the menu of a project's plan: no agent takes a task of it from then on; and of one that is marked as finished: it is worked on again.
+#: src/widgets/project_plan_window.py
+msgid "Mark as Finished"
+msgstr "Bitti Olarak İşaretle"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Mark “{plan}” as Finished?"
+msgstr "“{plan}” bitti olarak işaretlensin mi?"
+
+#: src/widgets/project_plan_window.py
+msgid "Its document with every version, its tasks and their results are deleted. This cannot be undone."
+msgstr "Belgesi bütün sürümleriyle, görevleri ve sonuçları silinir. Bu geri alınamaz."
+
+#: src/widgets/project_plan_window.py
+msgid "These plans link to it. Their links stay as words:"
+msgstr "Bu planlar buna bağlantı veriyor. Bağlantıları metin olarak kalır:"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Delete “{plan}”?"
+msgstr "“{plan}” silinsin mi?"
+
+#: src/widgets/project_plan_window.py
+msgid "Plan Not Deleted"
+msgstr "Plan Silinmedi"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "“{plan}” cannot be deleted while a run that works on it or holds a task of it is not finished."
+msgstr "Üzerinde çalışan veya bir görevini tutan bir çalıştırma bitmeden “{plan}” silinemez."
+
 #. Translators: a button that makes the older version of a plan document that is shown the newest one again.
 #: src/widgets/plan_window.py
 msgid "Restore This Version"
 msgstr "Bu Sürümü Geri Yükle"
 
-#: src/engine/sessions.py src/widgets/plan_window.py
+#: src/engine/sessions.py src/widgets/session_plan_window.py
 msgid "A run of this session is at work or waits for an answer. Stop it or answer it first, then restore the version."
 msgstr "Bu oturumun bir çalıştırması çalışıyor veya yanıt bekliyor. Önce onu durdurun veya yanıtlayın, ardından sürümü geri yükleyin."
 
@@ -18058,6 +18307,10 @@ msgstr "Diyagram burada kaldırıldı."
 msgid "The diagram could not be read: {0}"
 msgstr "Diyagram okunamadı: {0}"
 
+#: src/widgets/diagram_versions.py
+msgid "This diagram was deleted."
+msgstr "Bu diyagram silindi."
+
 #. Translators: over the lines of a diagram's Mermaid text that are not the same in two versions of it.
 #: src/widgets/diagram_window.py
 msgid "Changes in the Source"
@@ -18068,6 +18321,16 @@ msgstr "Kaynaktaki değişiklikler"
 #, python-brace-format
 msgid "This session has no diagram named {0}."
 msgstr "Bu oturumda {0} adlı bir diyagram yok."
+
+#. Translators: under a block of a project's plan that names a diagram the project has not; {0} is the name.
+#: src/diagram_block.py
+#, python-brace-format
+msgid "This project has no diagram named {0}."
+msgstr "Bu projede {0} adlı bir diyagram yok."
+
+#: src/diagram_block.py
+msgid "To approve the plan with the newer one, take the approval back first."
+msgstr "Planı daha yeni olanla onaylamak için önce onayı geri alın."
 
 #. Translators: under a diagram in the approved text of a plan; {0} is the number of the version shown, {1} of the diagram's newest.
 #: src/diagram_block.py
@@ -18083,18 +18346,18 @@ msgid "Change {n} of {count}: {mark}"
 msgstr "Değişiklik {n}/{count}: {mark}"
 
 #. Translators: in the window of a plan document, at another version than the one to approve.
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 #, python-brace-format
 msgid "The question is about version {n}."
 msgstr "Soru {n}. sürümle ilgili."
 
 #. Translators: in the window of a plan document: the plan to approve is the agent's answer, which is no version yet.
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "The question is about the answer."
 msgstr "Soru yanıtla ilgili."
 
 #. Translators: in the lists of a plan document's versions: the agent's answer that waits for approval and is no version yet.
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "The answer"
 msgstr "Yanıt"
 
@@ -18135,19 +18398,19 @@ msgid_plural "Comments ({n})"
 msgstr[0] "Yorumlar ({n})"
 msgstr[1] "Yorumlar ({n})"
 
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "Send Back With Comments"
 msgstr "Yorumlarla Geri Gönder"
 
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "Send Comments"
 msgstr "Yorumları Gönder"
 
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "Put Comments in the Next Message"
 msgstr "Yorumları Sonraki İletiye Koy"
 
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "They can be sent once the run goes on or has ended."
 msgstr "Çalıştırma sürdüğünde veya bittiğinde gönderilebilirler."
 
