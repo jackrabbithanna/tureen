@@ -45,6 +45,9 @@ CALL_OPEN, CALL_ENDED, CALL_PENDING, CALL_APPROVAL, CALL_ANSWERED = 'open', 'end
 ACTIVE, DONE, SUSPENDED, UNANNOUNCED = 'active', 'finished', 'suspended', 'unannounced'
 # An interrupt's state: open, or as its resume entry says.
 OPEN = 'open'
+# The type of the activity of a session's plan document (`run_words.PLAN_DOCUMENT`): one item for all the versions a run writes, whose field `replaces` keeps, beside the content of
+# the last, which version one of them took the place of though the agent had not been given it whole (WP-477).
+_PLAN_DOCUMENT = 'planDocument'
 # How many different warnings one reader logs before it says no more.
 WARNINGS = 32
 
@@ -949,11 +952,14 @@ class RunReader:
         key = event['messageId']
         item = self.items.get(self._id(ACTIVITY, key))
         if kind == ev.ACTIVITY_SNAPSHOT:
+            content = event['content']
+            replaces = content.get('replaces') if event['activityType'] == _PLAN_DOCUMENT and isinstance(content, dict) else None
+            more = {'replaces': replaces} if replaces is not None else {}
             if item is None:
                 self._add(self._container(owner), Item(self._id(ACTIVITY, key), ACTIVITY, {
-                    'activityType': event['activityType'], 'content': event['content'], 'owner': owner}))
+                    'activityType': event['activityType'], 'content': content, 'owner': owner, **more}))
             elif event.get('replace', True):
-                self._set(item, activityType=event['activityType'], content=event['content'])
+                self._set(item, activityType=event['activityType'], content=content, **more)
             return
         if item is None:
             self._warn(('activity', key), f'ACTIVITY_DELTA for activity {key}, which was never made; it is skipped')

@@ -494,7 +494,7 @@ the step under way, and the call under way in
     outside server's subagent's are not shown. An agent's plan (WP-265) is said as it changes (`_plan`): the whole, a
     line a step under `Plan:`, the first time or where its steps' texts changed, else the steps whose status changed;
     a sub-agent's marked with its name. A version written of the session's plan document is a line, in the timeline's
-    words (`run_words.plan_written_words`)."""
+    words (`run_words.plan_written_words`), and a second where it took the place of one the agent had not read whole (`plan_unread_words`)."""
 
     def __init__(self, output: Output, titles: dict, in_place: bool,
                  titled: Optional[Callable[[str], Optional[str]]] = None):
@@ -538,8 +538,11 @@ the step under way, and the call under way in
             if self.in_place and self.step is not None:
                 self._place(self.step)
         elif kind == ev.ACTIVITY_SNAPSHOT and event.get('activityType') == PLAN_DOCUMENT:
-            from ..run_words import plan_written_words
+            from ..run_words import plan_unread_words, plan_written_words
             self._say(cell_text(plan_written_words(event) or ''))
+            unread = plan_unread_words(event)
+            if unread:
+                self._say(unread)
             if self.in_place and self.step is not None:
                 self._place(self.step)
         elif kind == ev.ACTIVITY_SNAPSHOT and event.get('activityType') == NAMED_DIAGRAM:

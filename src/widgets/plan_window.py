@@ -32,6 +32,11 @@ every version stays. While a run of the session is at work or waits it is off, a
 the timeline's `answer`, and may be pressed when the card's may. They are offered at the version the question asks about
 alone. What a refused answer says is said here too (`Answering.failure`).
 
+**The answer a question is about** (WP-477), where that would take the place of a version the agent had not read whole, is one more entry of both drop-downs while the question waits (`ANSWER`, a
+number that stands for it in this module alone): with the text the question carries, compared, copied and saved as a version is, and with no number anywhere. The card's **Compare** opens it against that
+version. It takes no comments, whose message names a version by its number. Approved, it is the version it was kept as, in the place it was read at; answered in any other way it is gone, and the newest
+version shown (`_follow_answer`).
+
 **Comments** (WP-333; `plan_comment_list`, whose module says how a passage is read). Words of the version shown are selected
 and commented with **Comment**, by the button, its shortcut (`COMMENT_KEYS`) or the menu of the words; **Comment on the Whole
 Plan** quotes none, and a diagram has a **Comment** of its own in its bar, which quotes its source (WP-398). While two versions are compared the blocks of the version shown take comments, those removed and those of
@@ -61,9 +66,9 @@ from ..named_diagrams import Names
 from . import timeline as tl
 from .answering import compacting, newest, open_questions, waits
 from .feedback import copy_text, toast
-from .plan_comment_list import (NEXT, RUN, CommentForm, CommentList, diagrams, emptied, located, on_diagram, pieces,
+from .plan_comment_list import (NEXT, RUN, CommentForm, CommentList, diagrams, emptied, handed_on, located, on_diagram, pieces,
                                 selectable, selected, shown_at)
-from .plan_question import APPROVE, REVISE, STOP, asked, plan_question
+from .plan_question import APPROVE, REVISE, STOP, answer_text, asked, plan_question, replaced
 from .versions import Choice, newest_of, version_words
 
 log = logging.getLogger(__name__)
@@ -75,6 +80,8 @@ FOLDS = 'max-width: 700sp'
 MOST_HEADINGS = 500
 # How far each level of heading stands in, in pixels.
 INDENT = 12
+# What stands among the versions of this window for the answer the plan's question asks about (WP-477). Versions count from 1; no call and no other module is given this.
+ANSWER = 0
 # The most diagrams of a version looked at for one that can be drawn.
 MOST_CHECKED = 20
 # The shortcut that opens the form for a comment on the words selected, or with none on the whole plan.
@@ -106,12 +113,15 @@ def mark_words(mark: str) -> str:
 
 
 def counted_words(version: int, found: plan_compare.Comparison) -> str:
-    """The line over a document compared with another version."""
+    """The line over a document compared with another version, or with the answer (`ANSWER`)."""
     counts = [ngettext('{n} added', '{n} added', found.added).format(n=found.added) if found.added else '',
               ngettext('{n} removed', '{n} removed', found.removed).format(n=found.removed) if found.removed else '',
               ngettext('{n} changed', '{n} changed', found.changed).format(n=found.changed) if found.changed else '']
     if not any(counts):
         return _('No differences')
+    if version == ANSWER:
+        # Translators: over a version of a plan document compared with an agent's answer that may take its place; {counts} is like "3 added, 1 removed".
+        return _('Compared with the answer: {counts}').format(counts=', '.join(each for each in counts if each))
     # Translators: over a plan document compared with another version of it; {counts} is like "3 added, 1 removed".
     return _('Compared with version {n}: {counts}').format(n=version, counts=', '.join(each for each in counts if each))
 
@@ -156,11 +166,20 @@ class Change(Gtk.Box):
             before.set_names(names_before, self._opens)
 
 
+def about_words(version: int) -> str:
+    """What the plan's question is about, where something else is shown."""
+    if version == ANSWER:
+        # Translators: in the window of a plan document: the plan to approve is the agent's answer, which is no version yet.
+        return _('The question is about the answer.')
+    # Translators: in the window of a plan document, at another version than the one to approve.
+    return _('The question is about version {n}.').format(n=version)
+
+
 class PlanWindow(Adw.Window):
-    """See the module. Made by `rows` (`agent_view.AgentRows`), for its session, at a `version` of its document."""
+    """See the module. Made by `rows` (`agent_view.AgentRows`), for its session, at a `version` of its document, or at the answer its question asks about (None) `against` a version."""
     __gtype_name__ = 'TureenPlanWindow'
 
-    def __init__(self, rows, session_id: str, version: int) -> None:
+    def __init__(self, rows, session_id: str, version: Optional[int], against: Optional[int] = None) -> None:
         root = rows.timeline.get_root()
         super().__init__(application=root.get_application() if isinstance(root, Gtk.Window) else None, title=_('Plan'),
                          default_width=960, default_height=720, width_request=LEAST[0], height_request=LEAST[1])
@@ -169,17 +188,19 @@ class PlanWindow(Adw.Window):
         self.closed = False
         self.versions: List[dict] = []  # as the engine lists them, newest first
         self.texts: Dict[int, Optional[str]] = {}  # each version's as read, None for one no longer kept
-        self.shown: int = version  # the version chosen, and the one it is compared with
-        self.against: Optional[int] = None
+        self.shown: int = ANSWER if version is None else version  # the version chosen, and the one it is compared with
+        self.against = against
+        self._over: Optional[tuple] = None  # the question whose answer is an entry: (its run, its id, the version it would take the place of)
         self.drawn: Optional[tuple] = None  # the two as drawn
         self.approved: Optional[int] = None
+        self._found: Optional[plan_compare.Comparison] = None  # the comparison drawn
         self.changes: List[Change] = []  # the blocks not as they were, in order, and the one gone to
         self.at: Optional[int] = None
         self._told: Optional[int] = None  # the newest version the person knows of
         self._plan: Optional[dict] = None  # the session's checklist as read, and as drawn
         self._steps: Any = None
         self._key: Any = None
-        self._asked = self._drawing = 0
+        self._asked = self._known = self._drawing = 0  # the reads asked for, and the one the versions are of
         self._reading: set = set()  # the versions whose text is being read
         # What the names of diagrams are in each version read (WP-401), and the versions the approval names.
         self.names: Dict[int, Names] = {}
@@ -406,6 +427,7 @@ class PlanWindow(Adw.Window):
             if key != self._key:
                 self._key = key
                 self._read()
+        self._follow_answer()
         self._offer()
         self._draw_steps()
         self._draw_bar()
@@ -430,6 +452,7 @@ class PlanWindow(Adw.Window):
                 self.close()  # the session was removed
                 return
             found, self.versions, plan = result
+            self._known = asked_now
             self._trouble = ''
             self._plan = plan.get('plan')
             self.approved = (plan.get('approval') or {}).get('version')
@@ -440,6 +463,7 @@ class PlanWindow(Adw.Window):
             newest_one = self.newest()
             if self._told is None:
                 self._told = newest_one or 0
+            self._follow_answer()
             self._offer()
             self._draw_banner()
             self._draw_steps()
@@ -456,6 +480,8 @@ class PlanWindow(Adw.Window):
         """Whether a version's text is read; read now where it is not."""
         if version in self.texts:
             return True
+        if version == ANSWER:
+            return False  # its question carries it
         if version not in self._reading:
             self._reading.add(version)
             engine, params = self.engine, {'contextId': self.session_id, 'version': version}
@@ -468,6 +494,7 @@ class PlanWindow(Adw.Window):
                     self._failed(error)
                     return
                 self.texts[version] = (result.get('document') or {}).get('text')
+                self._follow_answer()
                 self._show()
             self.rows.call(lambda: engine.session_plan_document(params), done)
         return False
@@ -558,7 +585,7 @@ class PlanWindow(Adw.Window):
     def _offer(self) -> None:
         """The two drop-downs, the versions chosen kept. One chosen that is no longer kept stays while its text is here."""
         rows = list(self.versions)
-        kept = {row['version'] for row in rows}
+        kept = {ANSWER, *(row['version'] for row in rows)}
         for number in (self.shown, self.against):
             text = self.texts.get(number) if number is not None and number not in kept else None
             if text is not None:
@@ -566,6 +593,9 @@ class PlanWindow(Adw.Window):
         rows.sort(key=lambda row: row['version'], reverse=True)
         newest_one, from_answers = self.newest(), self._from_answers()
         listed = [(row['version'], self.version_words(row, newest_one, from_answers)) for row in rows]
+        if ANSWER in self.texts:
+            # Translators: in the lists of a plan document's versions: the agent's answer that waits for approval and is no version yet.
+            listed.insert(0, (ANSWER, _('The answer')))
         self.choice.offer(listed, self.shown)
         self.compared.offer([(None, _('None'))] + [each for each in listed if each[0] != self.shown], self.against)
 
@@ -600,10 +630,86 @@ class PlanWindow(Adw.Window):
         self.against = version
         self._chosen()
 
+    def show_answer(self, against: Optional[int]) -> None:
+        """Show the answer the plan's question asks about, against the version it would take the place of: the card's Compare."""
+        if self.closed:
+            return
+        self.shown, self.against = ANSWER, against
+        self._follow_answer()
+        self._chosen()
+
     def _chosen(self) -> None:
         self._offer()
         self._draw_banner()
         self._show()
+
+    # The answer the question asks about.
+
+    def _follow_answer(self) -> None:
+        """Have that answer among the entries while its question waits; and once that is answered, what it came to in its place: the version it was kept as, as soon as its text is read, or for one
+        not approved the newest."""
+        found = self._asked_now()
+        over = None
+        if found is not None and found[2] == ANSWER:
+            over = (found[0].task_id, found[1].fields.get('interruptId'), replaced(found[1].fields))
+        if self._over is not None and self._over != over:
+            settled, kept = self._came_to(*self._over)
+            if settled or over is not None:
+                self._answer_gone(kept)
+        if found is not None and over is not None and self._over is None:
+            self._over = over
+            self.texts[ANSWER] = answer_text(found[1].fields)
+            for held in (self.names, self._draws):
+                held.pop(ANSWER, None)  # what was read late of an answer before it
+            self._renew_names()
+        if self._over is None and ANSWER in (self.shown, self.against) and self.newest() is not None:
+            self._answer_gone(None)  # the card's button, pressed as the question was answered
+
+    def _came_to(self, task_id: str, interrupt_id: str, over: int) -> tuple:
+        """Whether it is known what came of an answer whose question waits no more, and the version it was kept as, None for none. Not known: its run is not read so far, or has not kept it yet."""
+        session = self.rows.timeline.session
+        run = session.runs.get(task_id) if session is not None else None
+        item = next((item for item in run_words.walk(run.root) if item.kind == rd.INTERRUPT
+                     and item.fields.get('interruptId') == interrupt_id), None) if run is not None else None
+        if run is None or item is None:
+            return False, None
+        ended = run.root.fields.get('truncated') or run.root.fields.get('state') not in (rd.NEW, rd.WORKING, rd.PENDING, rd.WAITING)
+        state, payload = item.fields.get('state'), item.fields.get('payload')
+        if state == rd.OPEN:
+            return bool(item.fields.get('ended') or ended), None
+        if state != ev.RESOLVED or not isinstance(payload, dict) or payload.get('optionId') != APPROVE:
+            return True, None
+        kept = min((row['version'] for row in self.versions if row['version'] > over and not row.get('superseded')), default=None)
+        if kept is None:
+            return bool(ended and self._known == self._asked), None  # one that ended keeps it no more, once the versions are read after that
+        if ANSWER in (self.shown, self.against):
+            self._told = max(self._told or 0, kept)  # the person has read it: it is not offered
+            return self._need(kept), kept
+        return True, kept
+
+    def _answer_gone(self, kept: Optional[int]) -> None:
+        """The answer is an entry no more. Where it was shown or compared with, `kept`, the version it was kept as, is from here on, in its place as it is drawn; for None the newest is shown."""
+        text, names, draws = self.texts.pop(ANSWER, None), self.names.pop(ANSWER, None), self._draws.pop(ANSWER, None)
+        over, self._over = self._over[2] if self._over is not None else self.against, None
+        if ANSWER in (self.shown, self.against):
+            self.shown = self.shown if self.shown != ANSWER else kept or self.newest() or over or 1
+            self.against = self.against if self.against != ANSWER else kept
+            if self.against == self.shown:
+                self.against = None
+        if self.drawn is not None and ANSWER in self.drawn:
+            if kept is None or self.texts.get(kept) != text:
+                self.drawn = None
+            else:
+                self.drawn = (kept if self.drawn[0] == ANSWER else self.drawn[0], kept if self.drawn[1] == ANSWER else self.drawn[1])
+                self.names[kept] = names or {}
+                if draws is not None:
+                    self._draws[kept] = draws
+                self._offer_comments()
+                self._draw_comments()
+                self._draw_counted()
+                self._offer_pictures()
+        self._renew_names()
+        self._chosen()
 
     # Restoring one.
 
@@ -683,7 +789,8 @@ class PlanWindow(Adw.Window):
 
     def _draw(self, wanted: tuple, text: Optional[str], found: Optional[plan_compare.Comparison], links: str,
               links_before: str) -> None:
-        self.drawn, self._trouble = wanted, ''
+        handed_on(self.page, self.scrolled)
+        self.drawn, self._found, self._trouble = wanted, found, ''
         names = self.names.get(wanted[0]) or {}
         names_before = self.names.get(wanted[1]) or {} if wanted[1] is not None else {}
         opened = self.rows.open_diagram
@@ -713,12 +820,10 @@ class PlanWindow(Adw.Window):
                 views.append(change.view)
         self._views = views
         self._offer_comments()
-        self.comment.set_visible(self.comments is not None and bool(text))
         self._selection_moved()
         self.changed.set_visible(found is not None)
         self.compare_line.set_visible(found is not None)
-        if found is not None and wanted[1] is not None:
-            _said(self.counted, counted_words(wanted[1], found))
+        self._draw_counted()
         for button in (self.previous, self.next):
             button.set_visible(bool(self.changes))
         self._draw_place()
@@ -739,16 +844,29 @@ class PlanWindow(Adw.Window):
         self._draw_failure()
         self._draw_bar()
 
+    def _draw_counted(self) -> None:
+        """What the document drawn is compared with, and how much differs."""
+        if self._found is not None and self.drawn is not None and self.drawn[1] is not None:
+            _said(self.counted, counted_words(self.drawn[1], self._found))
+
     # The comments.
 
+    def _takes_comments(self) -> bool:
+        """Whether what is drawn can be commented on: a version in the tab's window."""
+        return self.comments is not None and self.drawn is not None and self.drawn[0] != ANSWER
+
     def _offer_comments(self) -> None:
-        """The text the comments are looked for in, as it is drawn, and Comment on its words and on its diagrams."""
+        """The text the comments are looked for in, as it is drawn, and Comment, on its words and on its diagrams; taken from them on the answer, which may be drawn in the same widgets."""
         self._drawn_text = '\n'.join(piece.text for piece in pieces(self._views))
-        if self.comments is not None:
-            for widget in selectable(self._views):
-                widget.set_extra_menu(self.menu)
-            for diagram in diagrams(self._views):
+        takes = self._takes_comments()
+        self.comment.set_visible(takes and self.drawn is not None and bool(self.texts.get(self.drawn[0])))
+        for widget in selectable(self._views):
+            widget.set_extra_menu(self.menu if takes else None)
+        for diagram in diagrams(self._views):
+            if takes:
                 diagram.offer(_('Comment'), self._comment_on)
+            else:
+                diagram.withdraw()
 
     def _selection_moved(self) -> None:
         if not self._looking and not self.closed:
@@ -756,7 +874,7 @@ class PlanWindow(Adw.Window):
 
     def _look(self) -> bool:
         self._looking = 0
-        can = self.comments is not None and selected(self._views) is not None
+        can = self._takes_comments() and selected(self._views) is not None
         self.comment.set_sensitive(can)
         self.can_comment.set_enabled(can)
         return False
@@ -773,7 +891,7 @@ class PlanWindow(Adw.Window):
         self._write_comment(*on_diagram(self._views, diagram), diagram=True, named=bool(diagram.name))
 
     def _write_comment(self, quote: str, heading: str, diagram: bool = False, named: bool = False) -> None:
-        if self.drawn is None:
+        if self.drawn is None or not self._takes_comments():
             return
         comments, new = self.comments, plan_comments.comment(quote, heading, self.drawn[0], '', diagram, named)
 
@@ -816,11 +934,12 @@ class PlanWindow(Adw.Window):
             self._scroll_to(widget)
 
     def _draw_comments(self) -> None:
-        """The comments listed, as the version drawn has their quotes or not."""
+        """The comments listed, as the version drawn has their quotes or not; none beside the answer, which is no version."""
         if self.comments is None or self.closed or self.drawn is None:
             return
-        self.listed.draw(self.comments.all, self.drawn[0], self._drawn_text)
-        self.listed.set_visible(self.comment.get_visible() or bool(self.comments.all))
+        if self._takes_comments():
+            self.listed.draw(self.comments.all, self.drawn[0], self._drawn_text)
+        self.listed.set_visible(self._takes_comments() and (self.comment.get_visible() or bool(self.comments.all)))
         self.listed.whole.set_visible(self.comment.get_visible())
         self._draw_side()
         self._draw_failure()
@@ -831,12 +950,12 @@ class PlanWindow(Adw.Window):
         if self.comments is None or self.drawn is None:
             return
         found, ready, note = self._asked_now(), not self.comments.sending, ''
-        if found is not None:
+        if found is not None and found[2] != ANSWER:
             reader, item, version = found
             said = self.rows.answers.labels(SimpleNamespace(task_id=reader.task_id, fields=item.fields), reader)
             here = self.drawn[0] == version
             words, ready = _('Send Back With Comments'), said.get('offer', True) and bool(said.get('ready')) and here
-            note = '' if here else _('The question is about version {n}.').format(n=version)
+            note = '' if here else about_words(version)
         elif self.comments.where() == NEXT:
             words = _('Put Comments in the Next Message')
         else:
@@ -849,11 +968,11 @@ class PlanWindow(Adw.Window):
         """All of them as one message of the person's (`plan_comments.message`), on the version drawn: the words the plan is
         sent back with, a message to the run at work, or put into the next task."""
         comments = self.comments
-        if comments is None or not comments.all or self.drawn is None:
+        if comments is None or not comments.all or self.drawn is None or not self._takes_comments():
             return
         text = plan_comments.message(comments.all, self.drawn[0], self._drawn_text, comments.writes())
         found = self._asked_now()
-        if found is not None:
+        if found is not None and found[2] != ANSWER:
             if found[2] == self.drawn[0]:
                 comments.sent_back(found[1].fields.get('interruptId') or '', text)
                 self._answer(REVISE, text)
@@ -932,13 +1051,17 @@ class PlanWindow(Adw.Window):
     # The question.
 
     def _asked_now(self):
-        """The plan's question that waits, with the version it asks about: (its run's reader, its item, the version), or
+        """The plan's question that waits, with the version it asks about: (its run's reader, its item, the version, or `ANSWER`), or
         None."""
         reader = self._run()
         for item in open_questions(reader) if reader is not None and waits(reader) else ():
-            version = asked(item.fields).get('version') if plan_question(item.fields) else None
+            if not plan_question(item.fields):
+                continue
+            version = asked(item.fields).get('version')
             if type(version) is int:
                 return reader, item, version
+            if replaced(item.fields) is not None:
+                return reader, item, ANSWER
         return None
 
     def _draw_bar(self) -> None:
@@ -960,11 +1083,10 @@ class PlanWindow(Adw.Window):
             self.words_box.set_visible(False)
         said = self.rows.answers.labels(SimpleNamespace(task_id=reader.task_id, fields=item.fields), reader)
         offer, here = said.get('offer', True), self.drawn is not None and self.drawn[0] == version
-        heading = _('Approve the plan, version {n}?').format(n=version)
+        heading = _('Approve the plan, version {n}?').format(n=version) if version != ANSWER else _('Approve the plan?')
         _said(self.asks, heading)
         self.bar.update_property([Gtk.AccessibleProperty.LABEL], [heading])
-        # Translators: in the window of a plan document, at another version than the one to approve.
-        _said(self.other_words, _('The question is about version {n}.').format(n=version))
+        _said(self.other_words, about_words(version))
         self.other.set_visible(offer and not here)
         self.answers.set_visible(offer and here)
         if not (offer and here):
@@ -993,14 +1115,14 @@ class PlanWindow(Adw.Window):
         self.words.grab_focus()
 
     def _answer(self, option: str, words: Optional[str] = None) -> None:
-        """An answer, sent as the card sends its own; it names the version shown, which is the one asked about. `words`:
+        """An answer, sent as the card sends its own; it names the version shown, which is the one asked about, and none where that is the answer. `words`:
         those the plan is sent back with, else the field's."""
         found = self._asked_now()
         if found is None or self.drawn is None or self.drawn[0] != found[2]:
             self._draw_bar()
             return
         reader, item, version = found
-        payload: dict = {'optionId': option, 'version': version}
+        payload: dict = {'optionId': option, **({'version': version} if version != ANSWER else {})}
         words = self.words.get_text().strip() if words is None else words
         if option == REVISE and words:
             payload['message'] = words
@@ -1020,7 +1142,7 @@ class PlanWindow(Adw.Window):
 
     def _offer_pictures(self) -> None:
         """Offer the version shown with its pictures where one of its diagrams can be drawn, once that is known."""
-        version, sources = self.shown, list(dict.fromkeys(diagrams_of(self._standing())))
+        version, text, sources = self.shown, self.text(), list(dict.fromkeys(diagrams_of(self._standing())))
         known, engine = diagram_block.drawings(), self.engine
         if not sources:
             self._draws[version] = False
@@ -1040,7 +1162,7 @@ class PlanWindow(Adw.Window):
             GLib.idle_add(done, found)
 
         def done(found) -> bool:
-            if not self.closed:
+            if not self.closed and self.texts.get(version) == text:  # else an answer that is an entry no more
                 self._draws[version] = found
                 if self.shown == version:
                     self._offer_pictures()

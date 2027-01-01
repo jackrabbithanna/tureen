@@ -1,6 +1,7 @@
 """What an agent has seen of its own plan, and that it replaces nothing of it unknowingly (step 25, WP-477): the session's document and the list of steps, each way they are given or are
 given no more; the refusal, how it is read then, and the word that begins a new plan; steps marked by their number; the sections `read_result` gives of any stored text; an answer under Plan
 first that would take the place of a document its agent saw a part of; and what each of it says in the run's log. Scripted models only. No host and no display."""
+import io
 import json
 import re
 import unittest
@@ -13,6 +14,7 @@ from src.agent import plan as plans
 from src.agent import plan_document as documents
 from src.cli import runner
 from src.cli.approver import plan_question_lines
+from src.cli.output import Output
 from src.engine import events as ev
 from src.engine import records as rec
 from src.settings_policy import PLAN_FIRST
@@ -172,6 +174,24 @@ class DocumentTests(Seen, SessionCase, DocumentCase):
         session = self.kept_by_the_store(LONG)
         task = self.does([call(documents.NAME, content='', new=True)], context_id=session)
         self.assertEqual((self.said(task), self.activities(task)[0]['replaces'], self.text_of(session)), ([documents.CLEARED], 1, None))
+
+    def test_a_person_reads_which_version_a_new_plan_took_the_place_of(self):
+        taken, away = 'A new plan took the place of version 3, which the agent had not read whole.', 'It took away version 3, which the agent had not read whole.'
+        unread = {'version': 4, 'size': 9, 'title': '<b>Tidy</b> & go', 'callId': 'c', 'replaces': 3}
+        later = {'version': 5, 'size': 9, 'title': 'Tidy', 'callId': 'd'}
+        for content, more, said in ((unread, {}, taken), ({**unread, 'callId': None, 'from': documents.ANSWER}, {}, taken), ({**unread, 'size': 0}, {}, away), (later, {}, ''),
+                                    # What the reader keeps of a version before it in its run.
+                                    (later, {'replaces': 3}, taken), ({**later, 'size': 0}, {'replaces': 3}, taken), ({**later, 'replaces': True}, {}, '')):
+            with self.subTest(content=content, more=more):
+                self.assertEqual(run_words.plan_unread_words({'activityType': documents.TYPE, 'content': content, **more}), said)
+        self.assertEqual([run_words.plan_unread_words(fields) for fields in ({'activityType': plans.TYPE, 'content': {'steps': [], 'replaces': 12}, 'replaces': 12}, {})], ['', ''])
+        # A command says it under the line of the version, as it comes.
+        err = io.StringIO()
+        shown = runner.Steps(Output(io.StringIO(), err), {}, False)
+        for content in (unread, later, {**unread, 'size': 0}):
+            shown.take(ev.ACTIVITY_SNAPSHOT, ev.activity_snapshot(documents.TYPE, documents.TYPE, content), {})
+        self.assertEqual(err.getvalue().splitlines(), [f'tureen: {line}' for line in (
+            'Plan written, version 4: <b>Tidy</b> & go', taken, 'Plan written, version 5: Tidy', 'Plan document cleared', away)])
 
     def test_the_same_text_again_takes_nothing_s_place(self):
         session = self.kept_by_the_store(LONG)

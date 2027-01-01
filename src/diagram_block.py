@@ -511,6 +511,12 @@ class DiagramBlock(Gtk.Box):
         self.offered.connect('clicked', lambda _button: does(self))
         self.bar.append(self.offered)
 
+    def withdraw(self) -> None:
+        """Take that button away, where there is one: a block is drawn again with another diagram, and keeps it."""
+        if self.offered is not None:
+            self.bar.remove(self.offered)
+            self.offered = None
+
     # What its buttons do.
 
     def _open(self) -> None:

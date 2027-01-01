@@ -17346,6 +17346,18 @@ msgstr "(la versione {0} è stata approvata il {1})"
 msgid "This takes the place of version {0}, of which the agent saw a part."
 msgstr "Questo prende il posto della versione {0}, di cui l’agente ha visto una parte."
 
+#. Translators: under "Plan document cleared"; {0} is the number of the version that was the plan document until then.
+#: src/run_words.py
+#, python-brace-format
+msgid "It took away version {0}, which the agent had not read whole."
+msgstr "È stata così tolta la versione {0}, che l’agente non aveva letto per intero."
+
+#. Translators: under the line of a version of the plan document written in an agent's run; {0} is an older version's number.
+#: src/run_words.py
+#, python-brace-format
+msgid "A new plan took the place of version {0}, which the agent had not read whole."
+msgstr "Un nuovo piano ha preso il posto della versione {0}, che l’agente non aveva letto per intero."
+
 #. Translators: a line in an agent's run whose answer was kept as the plan document; {0} is the version's number,
 #. {1} the document's title.
 #: src/run_words.py
@@ -17475,6 +17487,11 @@ msgstr "Approvare il piano, versione {n}?"
 #: src/widgets/plan_page.py src/widgets/plan_question.py
 msgid "Open Plan"
 msgstr "Apri piano"
+
+#. Translators: a button on the card that asks for a plan's approval: it opens the plan beside the version it would take the place of.
+#: src/widgets/plan_question.py
+msgid "Compare"
+msgstr "Confronta"
 
 #. Translators: a button that asks, and then takes a session's plan document away from its later runs.
 #: src/widgets/plan_page.py
@@ -17820,6 +17837,12 @@ msgstr "Nessuna differenza"
 msgid "Compared with version {n}: {counts}"
 msgstr "Rispetto alla versione {n}: {counts}"
 
+#. Translators: over a version of a plan document compared with an agent's answer that may take its place; {counts} is like "3 added, 1 removed".
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Compared with the answer: {counts}"
+msgstr "Rispetto alla risposta: {counts}"
+
 #. Translators: under a block of a plan document that was changed: opens to the block as it was.
 #: src/widgets/plan_window.py
 msgid "Before"
@@ -18052,6 +18075,16 @@ msgstr "Modifica {n} di {count}: {mark}"
 #, python-brace-format
 msgid "The question is about version {n}."
 msgstr "La domanda riguarda la versione {n}."
+
+#. Translators: in the window of a plan document: the plan to approve is the agent's answer, which is no version yet.
+#: src/widgets/plan_window.py
+msgid "The question is about the answer."
+msgstr "La domanda riguarda la risposta."
+
+#. Translators: in the lists of a plan document's versions: the agent's answer that waits for approval and is no version yet.
+#: src/widgets/plan_window.py
+msgid "The answer"
+msgstr "La risposta"
 
 #. Translators: a button that opens a form to comment on the words selected in a plan document.
 #: src/widgets/plan_window.py src/widgets/plan_comment_list.py

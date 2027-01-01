@@ -686,6 +686,23 @@ def plan_written_words(fields: dict) -> Optional[str]:
     return words.format(content.get('version'), content.get('title') or '')
 
 
+def plan_unread_words(fields: dict) -> str:
+    """What a person reads under that line (`plan_written_words`) where the version took the place of one the agent had not been given whole, or cleared it (WP-477), from the activity's
+    fields: by its content, or by what the run's reader keeps of a version before it (`replaces`), since a run has one line for all it wrote; '' for none."""
+    content = fields.get('content')
+    if fields.get('activityType') != PLAN_DOCUMENT or not isinstance(content, dict):
+        return ''
+    version = content.get('replaces')
+    if type(version) is int and content.get('size') == 0:
+        # Translators: under "Plan document cleared"; {0} is the number of the version that was the plan document until then.
+        return _('It took away version {0}, which the agent had not read whole.').format(version)
+    version = version if type(version) is int else fields.get('replaces')
+    if type(version) is not int:
+        return ''
+    # Translators: under the line of a version of the plan document written in an agent's run; {0} is an older version's number.
+    return _('A new plan took the place of version {0}, which the agent had not read whole.').format(version)
+
+
 def plan_replaces_words(version: Any) -> str:
     """What a person reads with the plan's question where the answer it asks about takes the place of a version of the plan document that the agent had not been given whole (WP-477); '' for
     none."""

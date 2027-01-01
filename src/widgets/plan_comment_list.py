@@ -305,16 +305,21 @@ class CommentRow(Gtk.ListBoxRow):
         self.update_property([Gtk.AccessibleProperty.LABEL], [said])
 
 
-def emptied(rows: Gtk.ListBox, to: Gtk.Widget) -> None:
-    """Take every row out of `rows`, the keyboard's focus handed to `to` first where it is in one of them (to nothing where
-    `to` cannot take it). A focused row that is removed is left for GTK to move the focus from after the next frame, and
-    GTK 4.22 then reads that row once it is freed where the next widget forward is a label that can be selected or that has
+def handed_on(within: Gtk.Widget, to: Gtk.Widget) -> None:
+    """Before what is in `within` is taken out: the keyboard's focus handed to `to` where it is there (to nothing where `to`
+    cannot take it). A focused widget that is removed is left for GTK to move the focus from after the next frame, and
+    GTK 4.22 then reads that widget once it is freed where the next one forward is a label that can be selected or that has
     links (`gtk_label_grab_focus` keeps the old focus without a reference of its own): it ended test runs at a fault."""
-    root = rows.get_root()
+    root = within.get_root()
     focus = root.get_focus() if isinstance(root, Gtk.Window) else None
-    if focus is not None and (focus is rows or focus.is_ancestor(rows)):
+    if focus is not None and (focus is within or focus.is_ancestor(within)):
         if not (to.get_mapped() and to.grab_focus()):
             root.set_focus(None)
+
+
+def emptied(rows: Gtk.ListBox, to: Gtk.Widget) -> None:
+    """Take every row out of `rows`, the focus handed to `to` first (`handed_on`)."""
+    handed_on(rows, to)
     rows.remove_all()
 
 

@@ -633,7 +633,7 @@ class AgentRows:
     as the timeline's runs change.
 
     The session's plan document at full size is a window of its own (`plan_window.PlanWindow`, WP-332), one at a time,
-    opened by the timeline's `open-plan` and the tab's Plan panel (`open_plan`); so are the files its runs changed
+    opened by the timeline's `open-plan` and `compare-plan` and the tab's Plan panel (`open_plan`); so are the files its runs changed
     (`changes_window.ChangesWindow`, WP-377), opened by a run's line of them (`run_changes`, the timeline's `open-changes`),
     the agent tab's Changes panel and the Activity window's Show Changes (`open_changes`), the panel and the window reading as one
     (`changes_reading`); and each named diagram of the session (`diagram_versions`, WP-401), opened by the
@@ -745,6 +745,7 @@ class AgentRows:
         self.timeline = tl.Timeline(renderers=renderers, labels=self.labels, hide=self.hidden,
                                     row_widgets=ROW_WIDGETS, **kwargs)
         self.timeline.connect('open-plan', lambda _timeline, version: self.open_plan(version))
+        self.timeline.connect('compare-plan', lambda _timeline, version: self.open_plan(None, version))
         self.timeline.connect('open-diagram', lambda _timeline, name, version: self.open_diagram(name, version))
         self.timeline.connect('open-changes', lambda _timeline, run_id: self.open_changes(run_id))
         self.timeline.connect('open-notes', lambda _timeline, fields: self.show_notes(fields))
@@ -760,17 +761,20 @@ class AgentRows:
         self.notes_dialog = NotesRead(fields)
         self.notes_dialog.present(self.timeline)
 
-    def open_plan(self, version: int) -> None:
-        """The plan's window at a version of the session's document: the one open, or a new one."""
+    def open_plan(self, version: Optional[int], against: Optional[int] = None) -> None:
+        """The plan's window at a version of the session's document, or at the answer the plan's question asks about (None) against the version `against`: the one open, or a new one."""
         session_id = self._session_id()
         if self.timeline is None or self.answers is None or session_id is None:
             return
         if self.plan_window is None:
             from .plan_window import PlanWindow
-            window = self.plan_window = PlanWindow(self, session_id, version)
+            window = self.plan_window = PlanWindow(self, session_id, version, against)
         else:
             window = self.plan_window
-            window.show_version(version)
+            if version is None:
+                window.show_answer(against)
+            else:
+                window.show_version(version)
         window.present()
 
     def open_diagram(self, name: str, version: Optional[int] = None) -> None:

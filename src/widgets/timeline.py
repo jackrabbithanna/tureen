@@ -1325,8 +1325,8 @@ class NoteRow(OutputRow):
     (WP-289), what came of a compact asked for that wrote no summary (WP-337), and how many old tool results were trimmed
     (WP-341). Under a compact made between runs that was undone (WP-342) a line says so (`said['undone']`), and under one
     that can be, Undo (`said['undo']`). A version of the plan document (WP-330) is one line, its number and its title, with
-    Open, which asks the owner for the plan's window at that version (`open-plan`, WP-332), and so is one of a named
-    diagram (`open-diagram`, WP-401). That the run was sent notes of
+    Open, which asks the owner for the plan's window at that version (`open-plan`, WP-332), and a dim sentence where it took the place of one the agent had not
+    read whole (WP-477); and so is one of a named diagram (`open-diagram`, WP-401). That the run was sent notes of
     earlier sessions (WP-375) is one button that says how many, which asks the owner to show them (`open-notes`)."""
     KIND = NOTE
 
@@ -1453,7 +1453,9 @@ class NoteRow(OutputRow):
             # its text; or an agent's change of a plan of its project (WP-466).
             self.expander.set_visible(False)
             self.title.set_text(visible(written))
-            self.content.set_visible(False)
+            unread = run_words.plan_unread_words(fields)
+            self.content.set_text(unread)
+            self.content.set_visible(bool(unread))
             return
         if fields.get('name') == ev.EDIT_FORMAT and isinstance(value, dict) and isinstance(value.get('text'), str):
             # The suggestion of the other edit format (step 7, WP-181): its words, already in the user's language.
@@ -1737,6 +1739,8 @@ class Timeline(Gtk.Overlay):
         'stop': (GObject.SignalFlags.RUN_LAST, None, (str,)),
         'stop-subagent': (GObject.SignalFlags.RUN_LAST, None, (str, str)),
         'open-plan': (GObject.SignalFlags.RUN_LAST, None, (int,)),
+        # The answer the plan's question asks about, against the version of the plan document it would take the place of (WP-477).
+        'compare-plan': (GObject.SignalFlags.RUN_LAST, None, (int,)),
         # A named diagram's name and the version to open it at (WP-401).
         'open-diagram': (GObject.SignalFlags.RUN_LAST, None, (str, int)),
         'open-notes': (GObject.SignalFlags.RUN_LAST, None, (object,)),

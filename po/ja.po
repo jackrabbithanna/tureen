@@ -17012,7 +17012,19 @@ msgstr "(バージョン {0} は {1} に承認されました)"
 #: src/run_words.py
 #, python-brace-format
 msgid "This takes the place of version {0}, of which the agent saw a part."
-msgstr "これはバージョン {0} に置き換わります。エージェントが見たのはその一部です。"
+msgstr "これはバージョン {0} に取って代わります。エージェントが見たのはその一部です。"
+
+#. Translators: under "Plan document cleared"; {0} is the number of the version that was the plan document until then.
+#: src/run_words.py
+#, python-brace-format
+msgid "It took away version {0}, which the agent had not read whole."
+msgstr "これによりバージョン {0} が取り除かれました。エージェントはそれを全部は読んでいませんでした。"
+
+#. Translators: under the line of a version of the plan document written in an agent's run; {0} is an older version's number.
+#: src/run_words.py
+#, python-brace-format
+msgid "A new plan took the place of version {0}, which the agent had not read whole."
+msgstr "新しい計画がバージョン {0} に取って代わりました。エージェントはそれを全部は読んでいませんでした。"
 
 #. Translators: a line in an agent's run whose answer was kept as the plan document; {0} is the version's number,
 #. {1} the document's title.
@@ -17142,6 +17154,11 @@ msgstr "計画のバージョン {n} を承認しますか?"
 #: src/widgets/plan_page.py src/widgets/plan_question.py
 msgid "Open Plan"
 msgstr "計画を開く"
+
+#. Translators: a button on the card that asks for a plan's approval: it opens the plan beside the version it would take the place of.
+#: src/widgets/plan_question.py
+msgid "Compare"
+msgstr "比較"
 
 #. Translators: a button that asks, and then takes a session's plan document away from its later runs.
 #: src/widgets/plan_page.py
@@ -17484,6 +17501,12 @@ msgstr "違いはありません"
 msgid "Compared with version {n}: {counts}"
 msgstr "バージョン {n} との比較: {counts}"
 
+#. Translators: over a version of a plan document compared with an agent's answer that may take its place; {counts} is like "3 added, 1 removed".
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Compared with the answer: {counts}"
+msgstr "回答との比較: {counts}"
+
 #. Translators: under a block of a plan document that was changed: opens to the block as it was.
 #: src/widgets/plan_window.py
 msgid "Before"
@@ -17716,6 +17739,16 @@ msgstr "変更 {n}/{count}: {mark}"
 #, python-brace-format
 msgid "The question is about version {n}."
 msgstr "質問はバージョン {n} についてのものです。"
+
+#. Translators: in the window of a plan document: the plan to approve is the agent's answer, which is no version yet.
+#: src/widgets/plan_window.py
+msgid "The question is about the answer."
+msgstr "質問は回答についてのものです。"
+
+#. Translators: in the lists of a plan document's versions: the agent's answer that waits for approval and is no version yet.
+#: src/widgets/plan_window.py
+msgid "The answer"
+msgstr "回答"
 
 #. Translators: a button that opens a form to comment on the words selected in a plan document.
 #: src/widgets/plan_window.py src/widgets/plan_comment_list.py
