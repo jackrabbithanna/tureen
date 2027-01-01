@@ -398,12 +398,12 @@ class PlanWorkDatabase(Repository):
             found = [row[0] for row in conn.execute(_DIAGRAM_IN_USE, (of_diagram(diagram_id), diagram_id))]
         yield from found
 
-    def workers(self, plan_ids: Iterable[str]) -> Dict[str, Tuple[List[dict], int]]:
+    def workers(self, plan_ids: Iterable[str], at_work_alone: bool = False) -> Dict[str, Tuple[List[dict], int]]:
         """Of each of these plans, (the sessions that work on it, and those whose run that is not finished does or holds a task of it, how many more there are). Each its `session_id`,
         `title` and `state` as `session_states` has it; what it is for (`purpose`, `task`) and its `run_id`, by that run, or else by the session, whose run is then None, as where its run is for
         another plan; and the highest `version` of the document that the run was given, read or wrote, None for none. A run on another plan that holds a task of this one is for that task, and a
-        compact, whose row says nothing of a task, for what its session is. Those with such a run first, and then by their last change, the newest first; `MOST_WORKERS` at most, but every one with a run. Of one state, in the caller's transaction or its own; the
-        logs of those runs are gone through once for all the plans, and none where there is no such run."""
+        compact, whose row says nothing of a task, for what its session is. Those with such a run first, and then by their last change, the newest first; `MOST_WORKERS` at most, but every one with a run. With `at_work_alone`
+        no others, and 0 more. Of one state, in the caller's transaction or its own; the logs of those runs are gone through once for all the plans, and none where there is no such run."""
         asked = json.dumps(list(plan_ids))
         with self._get_conn() as conn:
             began = not conn.in_transaction
@@ -412,7 +412,7 @@ class PlanWorkDatabase(Repository):
             busy = {(row['plan_id'], row['session_id']): row for row in conn.execute(_AT_WORK, (asked,))}
             sessions = conn.execute('''SELECT id, title, plan_id, plan_purpose, plan_task, updated_at FROM sessions
                 WHERE plan_id IN (SELECT value FROM json_each(?1)) OR id IN (SELECT value FROM json_each(?2)) ORDER BY updated_at DESC, id''',
-                                    (asked, json.dumps([session_id for _plan_id, session_id in busy]))).fetchall()
+                                    ('[]' if at_work_alone else asked, json.dumps([session_id for _plan_id, session_id in busy]))).fetchall() if busy or not at_work_alone else []
             found: Dict[str, Tuple[List[dict], int]] = {}
             for plan_id in json.loads(asked):
                 at_work, others = [], []
@@ -422,7 +422,7 @@ class PlanWorkDatabase(Repository):
                         says = row if run['kind'] == COMPACT and row['plan_id'] == plan_id else run
                         purpose, task = (says['plan_purpose'], says['plan_task']) if run['own'] else (DO_TASK, run['held'])
                         at_work.append({'session_id': row['id'], 'title': row['title'], 'purpose': purpose, 'task': task, 'run_id': run['run_id']})
-                    elif row['plan_id'] == plan_id:
+                    elif row['plan_id'] == plan_id and not at_work_alone:
                         others.append({'session_id': row['id'], 'title': row['title'], 'purpose': row['plan_purpose'], 'task': row['plan_task'], 'run_id': None})
                 shown = others[:max(0, MOST_WORKERS - len(at_work))]
                 found[plan_id] = [*at_work, *shown], len(others) - len(shown)

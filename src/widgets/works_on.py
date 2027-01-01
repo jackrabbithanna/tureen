@@ -60,11 +60,12 @@ class PlanNameDialog(Adw.Dialog):
         self.name_row.connect('changed', lambda *_args: self.update())
         about = boxed(title)
         about.append(self.name_row)
-        self.notice = Gtk.Label(xalign=0, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, visible=False, css_classes=['error'])
-        body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin_top=12, margin_bottom=12, margin_start=12, margin_end=12)
-        body.append(about)
-        body.append(self.notice)
-        view = Adw.ToolbarView(content=body)
+        self.notice = Gtk.Label(xalign=0, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, visible=False, css_classes=['error'],
+                                accessible_role=Gtk.AccessibleRole.STATUS)  # read out as it comes
+        self.body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin_top=12, margin_bottom=12, margin_start=12, margin_end=12)
+        self.body.append(about)
+        self.body.append(self.notice)
+        view = Adw.ToolbarView(content=Gtk.ScrolledWindow(child=self.body, propagate_natural_height=True, hscrollbar_policy=Gtk.PolicyType.NEVER))
         view.add_top_bar(header)
         self.set_child(view)
         self.set_default_widget(self.create_button)
@@ -74,14 +75,24 @@ class PlanNameDialog(Adw.Dialog):
     def say(self, words: str) -> None:
         self.notice.set_text(plain(words))
         self.notice.set_visible(bool(words))
+        # As high as what is in it now: a dialog that is shown keeps the height it had, and what is new would be out of sight.
+        self.set_content_height(self.get_child().measure(Gtk.Orientation.VERTICAL, self.get_content_width())[1])
+
+    def ready(self) -> bool:
+        """Whether it can be made as it stands."""
+        return bool(self.name_row.get_text().strip())
 
     def update(self) -> None:
         self.say('')
-        self.create_button.set_sensitive(bool(self.name_row.get_text().strip()) and not self.busy)
+        self.create_button.set_sensitive(self.ready() and not self.busy)
+
+    def refused(self, words: str) -> None:
+        """It was not made, and why; what was typed stays."""
+        self.say(words)
+        self.create_button.set_sensitive(self.ready())
 
     def act(self) -> None:
-        name = self.name_row.get_text().strip()
-        if not name or self.busy:
+        if self.busy or not self.ready():
             return
         self.busy = True
         self.create_button.set_sensitive(False)
@@ -89,11 +100,10 @@ class PlanNameDialog(Adw.Dialog):
         def done(words: str) -> None:
             self.busy = False
             if not self.closed and words:
-                self.create_button.set_sensitive(True)
-                self.say(words)
+                self.refused(words)
             elif not self.closed:
                 self.close()
-        self._make(name, done)
+        self._make(self.name_row.get_text().strip(), done)
 
 
 class NewPlanDialog(PlanNameDialog):

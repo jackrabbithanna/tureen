@@ -1,5 +1,5 @@
 """The second half of a project's page (step 23, WP-441, `widgets.project_parts`), from a real window over a real engine, in folders the
-test made: the plans with a step left, each opened at its plan; the repository, a real one once and else answers the test holds back,
+test made: the sessions' plans with a step left, each opened at its plan; the repository, a real one once and else answers the test holds back,
 read as the page comes into view and by Refresh and at nothing else, its rows where they were; what the project cost; each part away
 with nothing in it, at 360 pixels too; and the keyboard's focus handed on before its row goes. Needs a display."""
 import os
@@ -68,19 +68,22 @@ class PlanTests(PartsCase):
     def test_a_plan_with_a_step_left_is_listed_and_opens_its_session_at_the_plan(self):
         project = self.put(name='Heron')
         window, view = self.section()
-        self.assertFalse(view.page.plans.get_visible() or view.page.spending.get_visible() or view.page.repository.get_visible())
+        part = view.page.plans
+        self.assertFalse(part.in_sessions.get_visible() or view.page.spending.get_visible() or view.page.repository.get_visible())
         session = self.ran(project=project, plan=steps(2, 5), title=MARKUP)
         self.ran(project=project, plan=steps(1, 1))
         self.told(session)
-        pump_until(view.page.plans.get_mapped, timeout=WAIT)
-        row = view.page.plans.rows[session]
-        self.assertEqual(list(view.page.plans.rows), [session])
+        pump_until(part.in_sessions.get_mapped, timeout=WAIT)
+        self.assertEqual((part.in_sessions.get_label(), part.session_rows.rows), ('In Sessions (1)', {}))
+        part.in_sessions.set_expanded(True)
+        row = part.session_rows.rows[session]
+        self.assertEqual(list(part.session_rows.rows), [session])
         self.assertEqual((row.get_title(), row.get_subtitle(), row.get_use_markup()), (MARKUP, '2 of 5 steps done', False))
         order, child = [], view.page.get_first_child()
         while child is not None:
             order.append(child)
             child = child.get_next_sibling()
-        self.assertLess(order.index(view.page.plans), order.index(view.page.sessions))
+        self.assertLess(order.index(part), order.index(view.page.sessions))
         self.assertLess(order.index(view.page.sessions), order.index(view.page.knowledge))
         self.assertIs(order[-1], view.page.spending)
         row.activate()
@@ -95,7 +98,7 @@ class PlanTests(PartsCase):
         tab.side.show_panel('changes')  # opened again, the tab there is: at the plan again
         window.section_stack.set_visible_child_name('projects')
         self.settle(view)
-        view.page.plans.rows[session].activate()
+        part.session_rows.rows[session].activate()
         pump_until(lambda: tab.side.chosen == 'plan', timeout=WAIT)
 
     def test_the_focus_is_handed_on_before_its_row_goes(self):
@@ -103,7 +106,7 @@ class PlanTests(PartsCase):
         now = time.time()
         first, second = (self.ran(project=project, plan=steps(0, 3), at=now - back) for back in (10, 20))
         window, view = self.section()
-        part = view.page.plans
+        part = view.page.sessions
         self.assertEqual(list(part.rows), [first, second])
         with patch.object(view, 'moved'):  # what is drawn is the test's
             def show(*rows):
@@ -231,7 +234,7 @@ class RepositoryTests(PartsCase):
         count = len(self.asked)
         # A run that ends, and the project itself told of: the rest is read again.
         self.told(self.ran(project=project, plan=steps(0, 1), cost=1.0))
-        pump_until(view.page.plans.get_mapped, timeout=WAIT)
+        pump_until(view.page.plans.in_sessions.get_mapped, timeout=WAIT)
         self.put(id=project, description='Grey')
         pump_until(lambda: view.page.description.get_text() == 'Grey', timeout=WAIT)
         self.settle(view)

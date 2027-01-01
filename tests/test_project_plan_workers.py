@@ -186,6 +186,67 @@ class WorkersTests(WorkerCase):
         self.assertEqual((asked, self.db.plan_work.workers([])), ([], {}))
 
 
+class OverviewTests(WorkerCase):
+    """`projectPlans/list` with `overview`, what the project's page shows of each plan that is not finished."""
+
+    def overview(self, project=None):
+        return self.call('list_project_plans', {'projectId': project or self.project, 'overview': True})['plans']
+
+    def brief(self, task):
+        return {name: task[name] for name in ('number', 'text', 'status', 'contextId', 'marked', 'holder', 'last') if name in task}
+
+    def test_no_plan_one_of_each_half_alone_twenty_and_the_list_without_it_as_it_was(self):
+        other = self.engine.put_project({'name': 'Wren'})['project']['id']
+        self.assertEqual(self.overview(other), [])
+        document, tasks = self.plan(other, 'Document'), self.plan(other, 'Tasks')
+        self.write(document, WHOLE, None)
+        self.call('change_plan_tasks', {'id': tasks, 'changes': [{'text': '<b>A & b</b>'}]})
+        plain = self.call('list_project_plans', {'projectId': other})
+        self.assertEqual(plain, self.call('list_project_plans', {'projectId': other, 'overview': False}))
+        nothing = {'workers': [], 'next': [], 'tasksMore': 0}
+        self.assertEqual(self.overview(other), [{**plain['plans'][0], **nothing}, {**plain['plans'][1], **nothing, 'next': [self.brief(self.get(tasks)['tasks'][0])]}])
+        more = [self.plan(other, f'Plan {number}') for number in range(18)]
+        self.call('put_project_plan', {'id': more[0], 'finished': True})
+        found = self.overview(other)
+        self.assertEqual((len(found), [each['id'] for each in found if 'next' not in each]), (20, [more[0]]))
+
+    def test_the_next_tasks_are_those_a_run_holds_then_those_in_progress_then_the_free_ones(self):
+        self.call('change_plan_tasks', {'id': self.one, 'changes': [{'text': f'Task {number}'} for number in range(4, 10)]})
+        asks, works, idle = self.on(5), self.on(3), self.on(7, 'review')
+        waiting = self.begin_in(asks, [asking(('question', 'Which?'))])
+        self.reach(waiting, rec.INPUT_REQUIRED)
+        run, gate = self.at_gate(works, read(self.one, 1))
+        self.change(2, status=IN_PROGRESS)  # by the person: no run holds it
+        self.change(1, status=DONE)
+        self.change(4, out=True)
+        plan = self.get(self.one)
+        found, other = self.overview()
+        self.assertEqual(([each['number'] for each in found['next']], found['tasksMore'], found['taskCounts']), ([3, 5, 2, 6, 7], 2, {'count': 8, 'done': 1}))
+        self.assertEqual(found['next'], [self.brief(self.of(number)) for number in (3, 5, 2, 6, 7)])
+        self.assertEqual(([each['holder'] and each['holder']['state'] for each in found['next']], 'last' in found['next'][2]), (['working', 'waiting', None, None, None], True))
+        self.assertEqual(found['workers'], [each for each in plan['workers'] if each['taskId'] is not None])
+        self.assertEqual({each['contextId']: each['version'] for each in found['workers']}, {asks: None, works: 1})
+        self.assertIn(idle, [each['contextId'] for each in plan['workers']])
+        self.assertEqual((other['id'], other['workers'], other['next'], other['tasksMore']), (self.two, [], [], 0))
+        gate.open()
+        self.reach(run, rec.COMPLETED)
+        found = self.overview()[0]
+        self.assertEqual([each['number'] for each in found['next']], [5, 2, 3, 6, 7])  # its run ended and did not mark it
+        self.assertEqual((found['next'][2]['contextId'], found['next'][2]['last']), (works, {'taskId': run, 'state': 'finished'}))
+
+    def test_no_document_is_read_for_it_nor_a_log_with_nobody_at_work(self):
+        self.on(1)
+        engine, asked = getattr(self.engine, 'inner', self.engine), []  # the engine itself, which asks the store on the thread it is called on
+        with self.db._get_conn() as conn:
+            conn.set_trace_callback(asked.append)
+            try:
+                made = engine.list_project_plans({'projectId': self.project, 'overview': True})['plans']
+            finally:
+                conn.set_trace_callback(None)
+        self.assertEqual([len(each['workers']) for each in made], [0, 0])
+        self.assertEqual(([said for said in asked if 'GROUP BY' in said], [said for said in asked if 'text FROM project_plan_versions' in said], asked.count('BEGIN')), ([], [], 1))
+
+
 class VersionTests(WorkerCase):
     def test_it_is_the_highest_the_run_was_given_and_the_windows_are_told_of_a_newer_one_alone(self):
         context_id, gates = self.on(), [Gate() for _each in range(7)]

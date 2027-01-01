@@ -3,7 +3,7 @@ What is of the one or the other alone is a subclass's, a module each: `session_p
 
 **What fills it** are the methods under "What a side gives" of `PlanWindow`: the read on a worker (`read_plan`, a `Read`), the text of a version and what
 the names of diagrams in it are, how the plan is followed, a version's words, the restoring of one and why it cannot be, the links it may make, and the widgets
-it puts at the head, under the tools, into the side column, at a heading listed there, under the document and over the bottom. A side calls `begin()` once it has what those go by.
+it puts at the head, among the tools, under them, into the side column, at a heading listed there, under the document and over the bottom. A side calls `begin()` once it has what those go by.
 
 **What it shows.** The document as a reply is drawn (`MarkdownView`). Beside it its headings, each a row that brings its heading
 into view (**Contents**), and the side's own parts; the column folds away in a narrow
@@ -287,6 +287,10 @@ class PlanWindow(Adw.Window):
         """Widgets at the end of the header bar."""
         return []
 
+    def tool_parts(self) -> List[Gtk.Widget]:
+        """What stands among the tools, after Restore This Version."""
+        return []
+
     def top_parts(self) -> List[Gtk.Widget]:
         """Widgets under the line of the versions."""
         return []
@@ -362,7 +366,7 @@ class PlanWindow(Adw.Window):
         # Translators: a button that makes the older version of a plan document that is shown the newest one again.
         self.restore = Gtk.Button(label=_('Restore This Version'), visible=False)
         self.restore.connect('clicked', lambda _button: self._restore())
-        for child in (self.choice, compared, self.copy, self.save, self.save_menu, self.restore, self.comment):
+        for child in (self.choice, compared, self.copy, self.save, self.save_menu, self.restore, *self.tool_parts(), self.comment):
             self.tools.append(child)
         view.add_top_bar(self.tools)
         for part in self.top_parts():

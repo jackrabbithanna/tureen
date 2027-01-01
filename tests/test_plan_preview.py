@@ -14,6 +14,7 @@ from unittest.mock import patch
 import test_project_note_sent
 from src import plan_work_store
 from src.agent import plan as plans
+from src.agent.project_note import BEGAN_HERE
 from src.agent.request import send_params
 from src.engine import calls
 from src.engine import records as rec
@@ -86,6 +87,15 @@ class AsTheRunHasItTests(PreviewCase):
                                      (sent or 'automatic', value['sentAs'], False, False, earlier > 0, value['everyAgent']))
                     self.assertEqual({key: told['room'][key] for key in ('context', 'instructions', 'tools', 'notes', 'output')},
                                      {key: value['room'][key] for key in ('context', 'instructions', 'tools', 'notes', 'output')})
+
+    def test_it_says_as_the_run_s_does_that_the_plan_was_made_of_the_session_s_own(self):
+        context = self.on()
+        run = self.ran(context)
+        self.db.runs.write_plan_document(context, run['id'], lambda _newest: '# Mine\n')
+        self.engine.copy_session_plan({'contextId': context, 'name': 'Mine'})
+        for first in (True, False):
+            told = self.next(context)
+            self.assertEqual((told['text'], BEGAN_HERE in told['text']), (self.noted(self.ran(context, tools=ALL_TOOLS))['content'], first))
 
     def test_in_short_and_with_no_room(self):
         for output, short, none in ((None, True, False), (4096 - 1900, True, True)):

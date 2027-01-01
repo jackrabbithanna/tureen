@@ -1,5 +1,5 @@
 """What a task of a project's plan is shown as, and who works on the plan, in words (step 25, WP-469): for the plan's window and for the project's page, which say the same of the same facts, those
-`projectPlans/get` gives and nothing else; and what is there now of a task that somebody else changed (`changed_lines`). No widgets and no store. A session's title is another's text and is
+`projectPlans/get` gives, or `projectPlans/list` with `overview`, and nothing else; and what is there now of a task that somebody else changed (`changed_lines`). No widgets and no store. A session's title is another's text and is
 given back as it is, apart from the sentences: whoever shows it cleans it."""
 from gettext import gettext as _, ngettext
 from typing import Dict, List, NamedTuple, Optional, Set
@@ -118,6 +118,20 @@ def at_work_words(plan: dict) -> str:
                        *([ngettext('{n} waiting for you', '{n} waiting for you', waiting).format(n=waiting)] if waiting else [])])
 
 
+def document_words(plan: dict) -> str:
+    """Where a plan's document stands, in few words: its newest version, and the approved one where that is another; '' for a plan that has none. One that was cleared has only what was approved."""
+    newest = plan['newest']['version'] if plan['newest'] is not None and plan['newest']['size'] else None
+    approved = plan['approved']['version'] if plan['approved'] is not None else None
+    # Translators: these two are beside the name of a plan, as in "v5 Draft · v4 Approved": {n} is the number of a version of its document, which the person approved or did not.
+    return ' · '.join([*([_('v{n} Draft').format(n=newest)] if newest is not None and newest != approved else []), *([_('v{n} Approved').format(n=approved)] if approved is not None else [])])
+
+
+def done_words(plan: dict) -> str:
+    """How many tasks of a plan are done; '' for one that has none."""
+    counts = plan['taskCounts']
+    return _('{done} of {count} done').format(done=counts['done'], count=counts['count']) if counts['count'] else ''
+
+
 def without_task(plan: dict) -> List[dict]:
     """Those of a plan's `workers` at work or in the queue that hold no task of it."""
     holding = {task['holder']['taskId'] for task in plan['tasks'] if task['holder'] is not None}
@@ -131,4 +145,4 @@ def not_beginning(plan: dict) -> Set[str]:
     return {worker['taskId'] for worker in plan['workers'] if worker['taskId'] in holding and worker['for'] == DO_TASK and worker['state'] == names.SESSION_QUEUED}
 
 
-__all__ = ['DONE', 'INTERRUPTED', 'TaskState', 'at_work_words', 'changed_lines', 'ended_words', 'moved_on', 'not_beginning', 'status_words', 'task_state', 'using_words', 'versions_used', 'without_task', 'work_words', 'worker_words']
+__all__ = ['DONE', 'INTERRUPTED', 'TaskState', 'at_work_words', 'changed_lines', 'document_words', 'done_words', 'ended_words', 'moved_on', 'not_beginning', 'status_words', 'task_state', 'using_words', 'versions_used', 'without_task', 'work_words', 'worker_words']

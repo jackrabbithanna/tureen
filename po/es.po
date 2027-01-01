@@ -21866,7 +21866,7 @@ msgstr "Ninguna regla de aprobación propia"
 msgid "Approval Rules"
 msgstr "Reglas de aprobación"
 
-#: src/widgets/project_parts.py
+#: src/widgets/plans_part.py
 #, python-brace-format
 msgid "{done} of {n} step done"
 msgid_plural "{done} of {n} steps done"
@@ -21922,9 +21922,132 @@ msgstr "Nada que confirmar"
 msgid "and {n} more"
 msgstr "y {n} más"
 
+#. Translators: a button: a session's own plan is copied to the project the session is in, as a plan of that project.
+#: src/widgets/plans_part.py
+msgid "Make Project Plan"
+msgstr "Crear plan del proyecto"
+
+#. Translators: on the page of a project that has no plan: what one is for.
+#: src/widgets/plans_part.py
+msgid "A plan says what is to be done in this project: in a document, as tasks, or both. Agents read it, do its tasks and mark them."
+msgstr "Un plan dice qué hay que hacer en este proyecto: en un documento, como tareas o de ambas formas. Los agentes lo leen, hacen sus tareas y las marcan."
+
+#: src/widgets/plans_part.py
+msgid "Plans"
+msgstr "Planes"
+
+#: src/widgets/plans_part.py
+msgid "In Sessions"
+msgstr "En sesiones"
+
+#. Translators: these two are lines on a project's page that open to plans; {n} is how many there are: those marked as finished, and those that sessions have of their own.
+#: src/widgets/plans_part.py
+#, python-brace-format
+msgid "Finished ({n})"
+msgstr "Terminados ({n})"
+
+#: src/widgets/plans_part.py
+#, python-brace-format
+msgid "In Sessions ({n})"
+msgstr "En sesiones ({n})"
+
+#. Translators: these two are beside the name of a plan, as in "v5 Draft · v4 Approved": {n} is the number of a version of its document, which the person approved or did not.
+#: src/task_states.py
+#, python-brace-format
+msgid "v{n} Draft"
+msgstr "v{n} Borrador"
+
+#: src/task_states.py
+#, python-brace-format
+msgid "v{n} Approved"
+msgstr "v{n} Aprobada"
+
+#. Translators: under the title of a diagram on a project's page: {name} is the diagram's own name, {version} the number of its newest version.
+#: src/widgets/diagrams_part.py
+#, python-brace-format
+msgid "{name} · version {version}, shown in {n} plan"
+msgid_plural "{name} · version {version}, shown in {n} plans"
+msgstr[0] "{name} · versión {version}, se muestra en {n} plan"
+msgstr[1] "{name} · versión {version}, se muestra en {n} planes"
+
+#: src/widgets/diagrams_part.py
+#, python-brace-format
+msgid "{name} · version {version}, shown in no plan"
+msgstr "{name} · versión {version}, no se muestra en ningún plan"
+
 #: src/widgets/project_page.py
-msgid "Unfinished Plans"
-msgstr "Planes sin terminar"
+msgid "Remove Diagram?"
+msgstr "¿Quitar el diagrama?"
+
+#: src/widgets/diagrams_part.py
+#, python-brace-format
+msgid "“{title}” is removed from this project."
+msgstr "«{title}» se quita de este proyecto."
+
+#: src/widgets/diagrams_part.py
+msgid "No plan shows it."
+msgstr "Ningún plan lo muestra."
+
+#: src/widgets/diagrams_part.py
+msgid "These plans show it, and then say in its place that it is not there:"
+msgstr "Estos planes lo muestran, y después dicen en su lugar que no está:"
+
+#. Translators: in a list of plans, each by its number and its name: the person approved this plan as it showed the diagram that is to be removed.
+#: src/widgets/diagrams_part.py
+#, python-brace-format
+msgid "{number}. {plan} (approved with it)"
+msgstr "{number}. {plan} (aprobado con él)"
+
+#: src/widgets/diagrams_part.py
+msgid "The version you approved of a plan goes on showing it as it was."
+msgstr "La versión de un plan que usted aprobó lo sigue mostrando como era."
+
+#. Translators: before a session's own plan is copied to its project: {what} lists what there is of it, as in "the document's newest version, 7 steps as tasks, 2 diagrams".
+#: src/widgets/make_project_plan.py
+#, python-brace-format
+msgid "This is copied to the project: {what}."
+msgstr "Esto se copia al proyecto: {what}."
+
+#: src/widgets/make_project_plan.py
+msgid "the document’s newest version"
+msgstr "la versión más reciente del documento"
+
+#: src/widgets/make_project_plan.py
+#, python-brace-format
+msgid "{n} step as a task"
+msgid_plural "{n} steps as tasks"
+msgstr[0] "{n} paso como tarea"
+msgstr[1] "{n} pasos como tareas"
+
+#: src/widgets/make_project_plan.py
+#, python-brace-format
+msgid "{n} diagram"
+msgid_plural "{n} diagrams"
+msgstr[0] "{n} diagrama"
+msgstr[1] "{n} diagramas"
+
+#: src/widgets/make_project_plan.py
+msgid "From its next run on, this session works on the project’s plan. Its own plan stays as it is. Neither follows the other’s later changes."
+msgstr "A partir de su próxima ejecución, esta sesión trabaja en el plan del proyecto. Su propio plan queda como está. Ninguno sigue los cambios posteriores del otro."
+
+#: src/widgets/make_project_plan.py
+#, python-brace-format
+msgid "The project already has a diagram named “{name}”."
+msgstr "El proyecto ya tiene un diagrama llamado «{name}»."
+
+#. Translators: one of two answers, where a plan is copied to a project that has a diagram of the same name: the plan shows the project's diagram.
+#: src/widgets/make_project_plan.py
+msgctxt "diagram"
+msgid "Use the Project’s"
+msgstr "Usar el del proyecto"
+
+#: src/widgets/make_project_plan.py
+msgid "The plan then shows that one, and this session’s is not copied."
+msgstr "El plan muestra entonces ese, y el de esta sesión no se copia."
+
+#: src/widgets/make_project_plan.py
+msgid "Another Name"
+msgstr "Otro nombre"
 
 #: src/run_words.py
 #, python-brace-format

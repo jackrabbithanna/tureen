@@ -17,7 +17,7 @@ whole counts as seen (`tools.plan_looks`); the `rows` it has, by their numbers b
 
 **The rows,** in the order of the text:
 
-1. the plan, its version, who wrote it, whether it is approved and whether its tasks changed since; what the run is to do; and last in the note what was left out and how to read the rest.
+1. the plan, whether it was made of this session's own, its version, who wrote it, whether it is approved and whether its tasks changed since; what the run is to do; and last in the note what was left out and how to read the rest.
 2. the task, whole, or its number where the message has its words.
 3. the task's section: whole, else its own text, else the beginning of that with the call that leads on; and where the note has no list of the sections, which of them it links to.
 4. of a task that is reviewed: by which version it was done, whether its section changed since, and its result.
@@ -53,7 +53,7 @@ from typing import Any, Callable, Dict, Iterable, List, NamedTuple, Optional, Se
 from ..plan_sections import FOUND, GONE, LOST, Section, Sections, links
 from ..project_store import DO_TASK, REVIEW, SECTIONS, WHOLE
 from ..project_store import AUTOMATIC
-from ..project_task_store import CHANGED, DONE, NEVER, SAME
+from ..project_task_store import CHANGED, COPIED, DONE, NEVER, SAME
 from ..tools.plan_looks import ALL, PlanLooks, _joined
 from ..tools.plan_rewrite import TOO_LONG, too_long
 from ..tools.plan_sight import Sight
@@ -83,6 +83,8 @@ HOLDS = 'This note says how the plan stood as this run began. It takes the place
 HOLDS_LATER = ('This note says how the plan stood as this run began. What it says of the tasks, the approval and the work of this run takes the place of what was said of them '
                'before.')
 HOLDS_AGAIN = "This note says how the plan stood when this run's earlier work was summarised. It takes the place of what was said of the plan before."
+# What the first note that a session's agent is given of a plan says where that was made of the session's own (**Make Project Plan**), and no note after it: nothing else tells the agent.
+BEGAN_HERE = "It began as this session's own plan, which stays as it was. Neither follows the other's later changes."
 # What a later note says of the document, where nothing of what the run is to have is missing above, or only parts of it are there.
 STILL_HOLDS = 'Version {0} of the document, which you were given above, still holds.'
 STILL_PARTS = 'Version {0} of the document, of which you were given parts above, still holds.'
@@ -132,7 +134,8 @@ class Room(NamedTuple):
 
 class Given(NamedTuple):
     """What a note is made of (see the module). `others`: of each other plan that is not finished (its number, how many of its tasks are done, how many it has). `again`: it is made anew in
-    the run's middle, after a summary. `before`: the version of the document the last note spoke of, and its text, None where it is no longer kept."""
+    the run's middle, after a summary. `before`: the version of the document the last note spoke of, and its text, None where it is no longer kept. `began_here`: the plan
+    was made of this session's own, which its agent is not told of yet (`was_made_of`)."""
     plan: dict
     reading: Any
     purpose: str
@@ -146,6 +149,7 @@ class Given(NamedTuple):
     run_id: Optional[str] = None
     again: bool = False
     before: Optional[Tuple[int, Optional[str]]] = None
+    began_here: bool = False
 
 
 class Standing(NamedTuple):
@@ -174,6 +178,13 @@ class Note(NamedTuple):
     rests: Tuple[str, ...] = ()
     task_section: Optional[str] = None
     every: Optional[dict] = None
+
+
+def was_made_of(given: Given, session_id: Optional[str]) -> bool:
+    """Whether the plan was made of that session's own (`ProjectPlanDatabase.copy`): by the first version of its document as long as that is kept, or by a task that came of a step and that
+    nobody has changed or marked since."""
+    made = [(each['author'], each['session_id']) for each in given.plan['versions'] if each['version'] == 1]
+    return session_id is not None and (COPIED, session_id) in [*made, *((task[key]['by'], task[key]['session_id']) for task in (*given.reading.tasks, *given.reading.out) for key in ('marked', 'changed'))]
 
 
 def done_alone(number: int) -> str:
@@ -364,7 +375,8 @@ class _Maker:
     def head(self, parts: bool = False) -> str:
         """Row 1 but for its last line; `parts`, that the whole document was asked for and is not sent."""
         given, plan = self.given, self.given.plan
-        said = [f'This run is given a plan of this project: {self.plan.name()}{", which is marked finished" if plan["finished_at"] is not None else ""}. {self.stands()}', OUTSIDE,
+        began = f' {BEGAN_HERE}' if given.began_here else ''
+        said = [f'This run is given a plan of this project: {self.plan.name()}{", which is marked finished" if plan["finished_at"] is not None else ""}.{began} {self.stands()}', OUTSIDE,
                 HOLDS_AGAIN if given.again else HOLDS_LATER if self.later else HOLDS]
         if given.purpose == DO_TASK:
             said.append(TASK_WORDS if self.task is None else self.is_done(self.task) if self.task['status'] == DONE else
@@ -1271,4 +1283,4 @@ def beside(given: Given, room: Room, measure: Callable[[str], int], standing: St
     return found if standing.tokens + found.tokens <= 2 * (room.own if room.own is not None else contexts.UNKNOWN_RESULT) else None
 
 
-__all__ = ['BEGINNING', 'DONE_TASK', 'DONE_TASK_ALONE', 'Given', 'NOT_WHOLE', 'Note', 'Room', 'Standing', 'WROTE', 'beside', 'done_alone', 'make']
+__all__ = ['BEGINNING', 'DONE_TASK', 'DONE_TASK_ALONE', 'Given', 'NOT_WHOLE', 'Note', 'Room', 'Standing', 'WROTE', 'beside', 'done_alone', 'make', 'was_made_of']

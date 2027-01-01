@@ -1,6 +1,6 @@
-"""The parts a project's page is made of (`project_page`): `Part`, a title and rows, away while it has none; and the three of the page's
-second half (step 23, WP-441). **Unfinished Plans** and **Spending** are drawn of what `projects/overview` gives (`plan_row`,
-`spending_row`), with everything else the page reads. **Repository** (`RepositoryPart`) runs a program that may take long, so it has a
+"""The parts a project's page is made of (`project_page`): `Part`, a title and rows, away while it has none; and two of the page's
+second half (step 23, WP-441). **Spending** is drawn of what `projects/overview` gives (`spending_row`), with everything else the page reads. **Plans** is `plans_part`'s and **Diagrams**
+`diagrams_part`'s. **Repository** (`RepositoryPart`) runs a program that may take long, so it has a
 reading of its own.
 
 **When the repository is read:** as the page comes into view, as another project's page or another main folder is shown, after the person
@@ -17,8 +17,6 @@ from typing import Any, Callable, Dict, List, Optional
 from gi.repository import Adw, Gtk, Pango
 
 from ..run_words import spending_words
-from . import other_sessions
-from .history_sidebar import ICONS
 from .timeline import visible, visible_line
 from .tool_switches import boxed
 
@@ -39,6 +37,15 @@ def holds_focus(widget: Gtk.Widget) -> bool:
     return focus is not None and (focus is widget or focus.is_ancestor(widget))
 
 
+def part_head(title: str, button: Optional[Gtk.Widget] = None) -> Gtk.Box:
+    """The title of a part, and a `button` at its end."""
+    head = Gtk.Box(spacing=12)
+    head.append(Gtk.Label(label=title, xalign=0, hexpand=True, css_classes=['heading'], wrap=True, accessible_role=Gtk.AccessibleRole.HEADING))
+    if button is not None:
+        head.append(button)
+    return head
+
+
 class Part(Gtk.Box):
     """One part of the page: a title, at its end a `button` where it has one, and a list of rows; away with no row. With `step`,
     that many rows are `wanted` at first, and as many more at each press of its Show more (`more`), which then calls `ask`.
@@ -48,13 +55,8 @@ class Part(Gtk.Box):
                  ask: Optional[Callable[[], None]] = None, rest: Optional[Gtk.Widget] = None) -> None:
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=6, visible=False)
         self.rest = rest
-        head = Gtk.Box(spacing=12)
-        head.append(Gtk.Label(label=title, xalign=0, hexpand=True, css_classes=['heading'], wrap=True,
-                              accessible_role=Gtk.AccessibleRole.HEADING))
-        if button is not None:
-            head.append(button)
         self.list = boxed(title)
-        self.append(head)
+        self.append(part_head(title, button))
         self.append(self.list)
         self.rows: Dict[str, Gtk.Widget] = {}  # by key, in order
         self._data: dict = {}
@@ -141,16 +143,6 @@ class Part(Gtk.Box):
         if key == at:
             self.list.remove(old)
         return row
-
-
-def plan_row(open_plan: Callable[[str], None], data: tuple) -> Gtk.Widget:
-    """A session whose plan has a step left, which opens it at its plan."""
-    session_id, title, done, steps = data
-    row = Adw.ActionRow(title=other_sessions.shown_title(title), use_markup=False, activatable=True, title_lines=1,
-                        subtitle=ngettext('{done} of {n} step done', '{done} of {n} steps done', steps).format(done=done, n=steps))
-    row.add_prefix(Gtk.Image(icon_name=ICONS['agent']))
-    row.connect('activated', lambda *_args: open_plan(session_id))
-    return row
 
 
 def spending_row(data: tuple) -> Gtk.Widget:
@@ -269,4 +261,4 @@ class RepositoryPart(Part):
             self.row.set_expanded(opened)
 
 
-__all__ = ['Part', 'RepositoryPart', 'describe', 'plain_label', 'plan_row', 'spending_part', 'spending_row', 'spending_rows']
+__all__ = ['Part', 'RepositoryPart', 'describe', 'part_head', 'plain_label', 'spending_part', 'spending_row', 'spending_rows']

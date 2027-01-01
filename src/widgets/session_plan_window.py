@@ -9,6 +9,8 @@ session, whoever removed it; its owner is told by nothing but `rows.plan_window`
 **What it has beside the document.** In the column the session's checklist (**Steps**, `timeline.PlanDrawing`). **Restore This Version** is off while a run of the
 session is at work or waits, and its tooltip says why.
 
+**Make Project Plan** (`make_project_plan`, WP-470) is in the bar of tools while the session is in a project and has a document or steps; not in the Activity window (`rows.makes_plans`).
+
 **The plan's question,** while it waits, is answered here as on its card, through the same `Answering`: the bar's buttons send
 the timeline's `answer`, and may be pressed when the card's may. They are offered at the version the question asks about
 alone. What a refused answer says is said here too (`Answering.failure`).
@@ -38,8 +40,10 @@ from ..history import display_chat_title
 from ..named_diagrams import Names
 from . import timeline as tl
 from .answering import compacting, newest, open_questions, waits
-from .plan_comment_list import NEXT, RUN
+from .make_project_plan import MakeProjectPlan
+from .plan_comment_list import NEXT, RUN, handed_on
 from .plan_question import APPROVE, REVISE, STOP, answer_text, asked, plan_question, replaced
+from .plans_part import make_words
 from .plan_window import ANSWER, PlanWindow, Read, _said, _words
 from .versions import version_words
 
@@ -84,6 +88,11 @@ class SessionPlanWindow(PlanWindow):
         self.begin()
 
     # The widgets.
+
+    def tool_parts(self) -> List[Gtk.Widget]:
+        self.make = Gtk.Button(label=make_words(), visible=False)
+        self.make.connect('clicked', lambda _button: MakeProjectPlan(self.engine, self.call, self.session_id).present(self))
+        return [self.make]
 
     def side_parts(self) -> List[Gtk.Widget]:
         self.steps = tl.PlanDrawing(_('Steps'))
@@ -372,6 +381,11 @@ class SessionPlanWindow(PlanWindow):
             self.steps.draw(plan)
             self.steps.set_visible(bool(steps))
             self._draw_side()
+        row = next((each for each in self.versions if each['version'] == self.newest()), None)
+        makes = self.rows.makes_plans and self._project is not None and (bool(steps) or row is not None and bool(row['size']))
+        if not makes:
+            handed_on(self.make, self.scrolled)
+        self.make.set_visible(makes)
 
     # The question.
 

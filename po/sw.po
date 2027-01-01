@@ -21854,7 +21854,7 @@ msgstr "Hakuna kanuni yake ya idhini"
 msgid "Approval Rules"
 msgstr "Kanuni za Idhini"
 
-#: src/widgets/project_parts.py
+#: src/widgets/plans_part.py
 #, python-brace-format
 msgid "{done} of {n} step done"
 msgid_plural "{done} of {n} steps done"
@@ -21910,9 +21910,132 @@ msgstr "Hakuna cha kuweka kwenye commit"
 msgid "and {n} more"
 msgstr "na {n} zaidi"
 
+#. Translators: a button: a session's own plan is copied to the project the session is in, as a plan of that project.
+#: src/widgets/plans_part.py
+msgid "Make Project Plan"
+msgstr "Unda Mpango wa Mradi"
+
+#. Translators: on the page of a project that has no plan: what one is for.
+#: src/widgets/plans_part.py
+msgid "A plan says what is to be done in this project: in a document, as tasks, or both. Agents read it, do its tasks and mark them."
+msgstr "Mpango husema kinachopaswa kufanywa katika mradi huu: katika hati, kama kazi, au vyote viwili. Mawakala huusoma, hufanya kazi zake na kuziwekea alama."
+
+#: src/widgets/plans_part.py
+msgid "Plans"
+msgstr "Mipango"
+
+#: src/widgets/plans_part.py
+msgid "In Sessions"
+msgstr "Katika Vipindi"
+
+#. Translators: these two are lines on a project's page that open to plans; {n} is how many there are: those marked as finished, and those that sessions have of their own.
+#: src/widgets/plans_part.py
+#, python-brace-format
+msgid "Finished ({n})"
+msgstr "Iliyokamilika ({n})"
+
+#: src/widgets/plans_part.py
+#, python-brace-format
+msgid "In Sessions ({n})"
+msgstr "Katika Vipindi ({n})"
+
+#. Translators: these two are beside the name of a plan, as in "v5 Draft · v4 Approved": {n} is the number of a version of its document, which the person approved or did not.
+#: src/task_states.py
+#, python-brace-format
+msgid "v{n} Draft"
+msgstr "v{n} Rasimu"
+
+#: src/task_states.py
+#, python-brace-format
+msgid "v{n} Approved"
+msgstr "v{n} Limeidhinishwa"
+
+#. Translators: under the title of a diagram on a project's page: {name} is the diagram's own name, {version} the number of its newest version.
+#: src/widgets/diagrams_part.py
+#, python-brace-format
+msgid "{name} · version {version}, shown in {n} plan"
+msgid_plural "{name} · version {version}, shown in {n} plans"
+msgstr[0] "{name} · toleo la {version}, unaonyeshwa katika mpango {n}"
+msgstr[1] "{name} · toleo la {version}, unaonyeshwa katika mipango {n}"
+
+#: src/widgets/diagrams_part.py
+#, python-brace-format
+msgid "{name} · version {version}, shown in no plan"
+msgstr "{name} · toleo la {version}, hauonyeshwi katika mpango wowote"
+
 #: src/widgets/project_page.py
-msgid "Unfinished Plans"
-msgstr "Mipango Ambayo Haijaisha"
+msgid "Remove Diagram?"
+msgstr "Ondoa mchoro?"
+
+#: src/widgets/diagrams_part.py
+#, python-brace-format
+msgid "“{title}” is removed from this project."
+msgstr "“{title}” unaondolewa kwenye mradi huu."
+
+#: src/widgets/diagrams_part.py
+msgid "No plan shows it."
+msgstr "Hakuna mpango unaouonyesha."
+
+#: src/widgets/diagrams_part.py
+msgid "These plans show it, and then say in its place that it is not there:"
+msgstr "Mipango hii inauonyesha, na kisha itasema mahali pake kwamba haupo:"
+
+#. Translators: in a list of plans, each by its number and its name: the person approved this plan as it showed the diagram that is to be removed.
+#: src/widgets/diagrams_part.py
+#, python-brace-format
+msgid "{number}. {plan} (approved with it)"
+msgstr "{number}. {plan} (uliidhinishwa pamoja nao)"
+
+#: src/widgets/diagrams_part.py
+msgid "The version you approved of a plan goes on showing it as it was."
+msgstr "Toleo la mpango uliloidhinisha linaendelea kuuonyesha kama ulivyokuwa."
+
+#. Translators: before a session's own plan is copied to its project: {what} lists what there is of it, as in "the document's newest version, 7 steps as tasks, 2 diagrams".
+#: src/widgets/make_project_plan.py
+#, python-brace-format
+msgid "This is copied to the project: {what}."
+msgstr "Hivi vinanakiliwa kwenye mradi: {what}."
+
+#: src/widgets/make_project_plan.py
+msgid "the document’s newest version"
+msgstr "toleo jipya zaidi la hati"
+
+#: src/widgets/make_project_plan.py
+#, python-brace-format
+msgid "{n} step as a task"
+msgid_plural "{n} steps as tasks"
+msgstr[0] "hatua {n} kama kazi"
+msgstr[1] "hatua {n} kama kazi"
+
+#: src/widgets/make_project_plan.py
+#, python-brace-format
+msgid "{n} diagram"
+msgid_plural "{n} diagrams"
+msgstr[0] "mchoro {n}"
+msgstr[1] "michoro {n}"
+
+#: src/widgets/make_project_plan.py
+msgid "From its next run on, this session works on the project’s plan. Its own plan stays as it is. Neither follows the other’s later changes."
+msgstr "Kuanzia uendeshaji wake ujao, kipindi hiki kinafanyia kazi mpango wa mradi. Mpango wake wenyewe unabaki kama ulivyo. Hakuna unaofuata mabadiliko ya baadaye ya mwingine."
+
+#: src/widgets/make_project_plan.py
+#, python-brace-format
+msgid "The project already has a diagram named “{name}”."
+msgstr "Mradi tayari una mchoro unaoitwa “{name}”."
+
+#. Translators: one of two answers, where a plan is copied to a project that has a diagram of the same name: the plan shows the project's diagram.
+#: src/widgets/make_project_plan.py
+msgctxt "diagram"
+msgid "Use the Project’s"
+msgstr "Tumia wa Mradi"
+
+#: src/widgets/make_project_plan.py
+msgid "The plan then shows that one, and this session’s is not copied."
+msgstr "Mpango utaonyesha huo, na wa kipindi hiki hautanakiliwa."
+
+#: src/widgets/make_project_plan.py
+msgid "Another Name"
+msgstr "Jina Jingine"
 
 #: src/run_words.py
 #, python-brace-format

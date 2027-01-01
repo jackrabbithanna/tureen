@@ -261,6 +261,9 @@ src/widgets/plan_tasks.py
 src/widgets/plan_sessions.py
 src/widgets/plan_task_dialogs.py
 src/widgets/plan_every_agent.py
+src/widgets/plans_part.py
+src/widgets/diagrams_part.py
+src/widgets/make_project_plan.py
 src/widgets/plan_question.py
 src/widgets/plan_window.py
 src/widgets/session_plan_window.py

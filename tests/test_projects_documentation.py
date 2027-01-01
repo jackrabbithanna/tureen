@@ -36,7 +36,7 @@ PAGE = 'projects.md'
 QUOTED = (
     'Projects', 'New Project', 'Description', 'Main Folder', 'Further Folders', 'From Folders You Used…', 'Make Projects', 'Search projects',
     'Archive', 'Archived', 'Unarchive', 'Delete…', 'Project Not Deleted', 'Archive Instead', 'New', 'Edit…', 'Not granted', 'Grant…',
-    'Not there any more', 'Repository', 'Refresh', 'Defaults', 'Clear', 'Needs attention', 'In progress', 'Unfinished Plans',
+    'Not there any more', 'Repository', 'Refresh', 'Defaults', 'Clear', 'Needs attention', 'In progress', 'Plans', 'Diagrams', 'New Plan…', 'Finished', 'In Sessions', 'Make Project Plan', 'Another Name', 'Show', 'Remove…',
     'Recent Sessions', 'Knowledge', 'Use in Chat', 'Remove', 'Add Collection…', 'Approval Rules', 'Add Never…', 'Spending', 'No project',
     'Move to Project…', 'Open Project', 'New Session in Project', 'Remove from Project', 'No Project', 'New Project…', 'Undo',
     'This session keeps its folders, model, tools and instructions.', 'Its next runs use the collections of …',
@@ -77,7 +77,7 @@ class PageTests(unittest.TestCase):
 
     def test_the_parts_of_a_project_s_page_are_in_its_order(self):
         text = source('project_page.py')
-        titles = {**dict(re.findall(r"self\.(\w+) = Part\(_\('([^']+)'\)", text)), 'repository': 'Repository', 'spending': 'Spending'}
+        titles = {**dict(re.findall(r"self\.(\w+) = Part\(_\('([^']+)'\)", text)), 'repository': 'Repository', 'plans': 'Plans', 'diagrams': 'Diagrams', 'spending': 'Spending'}
         order = re.search(r'for part in \(head,(.*?)\):', text, re.S)
         assert order is not None
         self.assertEqual([row[0].strip('*') for row in table(section(PAGE, "The project's page"))],

@@ -143,6 +143,7 @@ from .changes_reading import ChangesReading
 from .compact_dialog import CompactDialog, looked as compact_looked
 from .compact_undo import CompactUndo
 from .plan_comment_list import HELD, NEXT, RUN, PlanComments
+from .make_project_plan import MakeProjectPlan
 from .plan_page import PlanPage
 from .other_sessions import FolderWorkers, SessionNames
 from .project_button import ProjectButton
@@ -670,8 +671,9 @@ class AgentRows:
         self.notes_dialog: Any = None  # the notes a run was sent, shown last, for tests
         self.stored_dialog: Any = None  # the stored text a line of what was put in opened last, for tests
         self.changes_read: Optional[Callable[[], None]] = None
-        # The window of the session's plan document (WP-332), while it is open.
+        # The window of the session's plan document (WP-332), while it is open; and whether it offers to make the session's plan the project's (WP-470), which the Activity window's page does not.
         self.plan_window: Any = None
+        self.makes_plans = False
         # The windows of the session's named diagrams (WP-401) that are open, by name.
         self.diagram_windows: dict = {}
         self.comments: Optional[PlanComments] = None
@@ -1428,7 +1430,8 @@ class AgentTab(Gtk.Box):
         self.agents_list = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18, margin_start=12, margin_end=12)
         self.agent_switches = AgentSwitches(self.agents_list, self._agents_switched)
         self.plan_page = PlanPage(self._agents_switched, self._plan_again, self.rows.open_plan, self._clear_plan,
-                                  self.rows.open_diagram)
+                                  self.rows.open_diagram, self._make_project_plan)
+        self.rows.makes_plans = recipe is None
         self.plan_page.list.set_visible(recipe is None)
         # Which plan of the project the runs work on, over the session's own (WP-467).
         self.works_on = None if recipe is not None else WorksOn(self, self.plan_page.switch.grab_focus)
@@ -3655,6 +3658,12 @@ class AgentTab(Gtk.Box):
                 log.warning('The plan of session %s was not cleared: %s', session, error)
                 feedback.toast(self, _('The plan was not cleared: {0}').format(error))
         self._call(lambda: engine.clear_plan_document({'contextId': session}), done)
+
+    def _make_project_plan(self):
+        """Make Project Plan (WP-470): the session's own plan copied to the project it is in, which its later runs then work on; the notices of the plans and of the session draw the panel again."""
+        session = self.strategy.chat_id
+        if session is not None and self.recipe is None:
+            self._present(MakeProjectPlan(self.engine, self._call, session))
 
     def _plan_again(self):
         """Plan Again (WP-285): the session's approval of its plan taken away (`sessions/update`'s `planAgain`), so

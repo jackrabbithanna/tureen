@@ -335,7 +335,7 @@ Use the three-dot menu on any saved item to **Pin**, **Rename**, or **Delete** i
 
 ### A project's page
 
-**Projects** in the header lists your projects, and beside them the page of the one you choose: its folders and repository, what a new session of it takes, its sessions and unfinished plans, its collections and approval rules, and what it cost. See [The project's page](projects.md#the-projects-page) and [What Spending counts](projects.md#what-spending-counts).
+**Projects** in the header lists your projects, and beside them the page of the one you choose: its folders and repository, what a new session of it takes, its sessions, its plans and its diagrams, its collections and approval rules, and what it cost. See [The project's page](projects.md#the-projects-page) and [What Spending counts](projects.md#what-spending-counts).
 
 ### What a project gives a new session
 

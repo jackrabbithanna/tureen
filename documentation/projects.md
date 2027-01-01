@@ -13,6 +13,7 @@ A *project* keeps together what belongs to one piece of work: its sessions, its 
 | **Collections** | Collections of the [knowledge library](knowledge.md), offered first in its chats and named to its agents. A collection can be in several projects |
 | **Notes** | What its agents keep for later sessions of the project |
 | **Approval rules** | What its runs may do without asking, or may never do |
+| **Plans** | What is to be done in the project: each a document, tasks, or both, which you and its agents write and agents work by (see [Plans on the page](#plans-on-the-page)) |
 | **Diagrams** | Named diagrams its agents draw for its plans (see [Diagrams of a project](diagrams.md#diagrams-of-a-project)). An agent [asks once per run](agents.md#approvals) before it draws new ones, and once for each that was there before |
 | **Sessions** | Chats, comparisons, model conversations, decisions, images, and agents' and recipes' sessions. A session is in one project or in none |
 
@@ -58,7 +59,7 @@ A project made later under the same name begins with nothing of the old one.
 
 The page of the project you choose says where the work stands. At the top are its name, **New**, **Edit…** and a menu, then the description and the folders. **New** starts a chat, a decision, an image or an agent in the project. A folder that is **Not granted** has **Grant…** beside it, and one that is gone says **Not there any more**.
 
-Under them are these parts, in this order. A part with nothing to show is left out.
+Under them are these parts, in this order. A part with nothing to show is left out, but for **Plans**, which is there in every project that is not archived.
 
 | Part | What it shows |
 | --- | --- |
@@ -66,18 +67,42 @@ Under them are these parts, in this order. A part with nothing to show is left o
 | **Defaults** | The agent and the models a new session begins with, each with **Clear**, and the instructions, with **Edit…** |
 | **Needs attention** | The sessions that wait for you, then those whose run failed and is not read yet |
 | **In progress** | The sessions that work, are queued or are paused |
-| **Unfinished Plans** | The sessions whose agent has a step of its plan not done |
+| **Plans** | The project's plans, how far each is and who works on it, and the plans its sessions have of their own, with **New Plan…** |
+| **Diagrams** | The project's [named diagrams](diagrams.md#diagrams-of-a-project), each with its newest version, how many plans show it, **Open**, and **Remove…** in its menu |
 | **Recent Sessions** | The other sessions, the pinned ones first and then the newest, ten at a time |
 | **Knowledge** | The project's collections, each with **Use in Chat** and **Remove**, which takes it out of the project and not out of the library. **Add Collection…** is here and in the menu |
 | **Approval Rules** | How many rules the project has, how many of them allow and how many refuse, and **Add Never…** |
 | **Spending** | What the project's runs cost |
 
-The page follows by itself as sessions, runs, folders and collections change. The repository does not.
+The page follows by itself as sessions, runs, plans, diagrams, folders and collections change. The repository does not.
 
 - **Repository** is there when the main folder is a git repository. Open the row for the names of the files that are not committed, at most 50. Tureen looks as you open the page, when the main folder changes and after you grant a folder on the page, not on its own while you stay. **Refresh** looks again. It looks with the agents' git tool, so it refuses what that tool refuses, such as a folder that is not granted, and says why. If you leave the page while it looks, it stops looking.
-- **Unfinished Plans** looks at the project's 20 agent sessions last active, and says how many steps of each plan are done. Click one to open the session at its plan.
 
 A session that a command made is among the sessions: see [From a terminal](#from-a-terminal).
+
+### Plans on the page
+
+**Plans** lists the project's plans that are not finished, the one changed last first. Under its name each says:
+
+- **Where its document stands:** **v5 Approved** where you approved the newest version, **v5 Draft · v4 Approved** where there is a newer one than the approved, **v2 Draft** where none is approved, and nothing where it has no document.
+- **How many tasks are done,** such as **4 of 12 done**.
+- **Who works on it now,** such as **2 agents working** and **1 waiting for you**.
+
+**Open** shows the plan in [its window](#the-window-of-a-project-plan). Open the row itself for what is going on: a bar for how far the plan is, and at most five tasks that are not done. Those an agent has come first, then those that were begun and that no agent has now, then the next ones. Each says how it stands, in the words the plan's window has, and its session, with **Show**. Where the agents at work do not all use the newest version, it says which one this agent uses. An agent at work with none of these tasks, such as one that reviews one that is done, has a line of its own. **and 3 more** opens the window, where you change the tasks.
+
+The first plan with an agent at work is open when you come to the page. What you open and fold stays so until you close the window.
+
+- **New Plan…** asks for a name and opens the plan's window, empty. An archived project takes no new plan.
+- **Finished** opens to the plans you marked as finished, each with **Open**.
+- **In Sessions** opens to the plans that agents wrote for one session and that have a step left. It looks at the project's 20 agent sessions last active, and says how many steps of each plan are done. Click one to open the session at its plan.
+
+### Making a session's plan the project's
+
+**Make Project Plan** copies a session's own plan to the project, so that other sessions can work on it. It is beside each plan under **In Sessions**, and, in an agent's tab of a project, in the [**Plan** panel](planning.md#the-plan-panel) and in [the plan window](planning.md#the-plan-window). It asks for a name, and says what is copied: the newest version of the plan document, the steps, as tasks with their status, and the session's named diagrams that the document shows. All of it is copied, or nothing. Then the new plan's window opens.
+
+- **Where the project has a diagram of the same name,** you are asked what the plan is to show: **Use the Project’s**, or **Another Name**, by which the session's diagram is copied and the plan's text then calls it.
+- **From its next run on, the session works on the project's plan.** Where **Project Plans** is on, that run is told once that the plan began as the session's own. A run that is at work as you copy goes on as it began.
+- **The session's own plan stays as it is.** Neither follows the other's later changes.
 
 ### What Spending counts
 
@@ -234,7 +259,7 @@ A plan that is deleted is no longer worked on, and a tab moved to another projec
 
 ### The window of a project plan
 
-A plan of a project opens in a window of its own, beside the main window and with no session open. Press **Open** over **Works On** in the **Plan** panel, **Open** on the timeline's line of an agent's change of the plan, or a link to it in another plan. Each plan has one window. It stays when you close the tab you opened it from, and closes when the plan or its project is deleted.
+A plan of a project opens in a window of its own, beside the main window and with no session open. Press **Open** beside it on [the project's page](#plans-on-the-page), **Open** over **Works On** in the **Plan** panel, **Open** on the timeline's line of an agent's change of the plan, or a link to it in another plan. Each plan has one window. It stays when you close the tab you opened it from, and closes when the plan or its project is deleted.
 
 It shows the document as [the plan window](planning.md#the-plan-window) of a session does, with the same **Contents**, **Version**, **Compare with**, **Restore This Version**, **Copy** and **Save as Markdown…**. A version can be restored at any time, also while a run works on the plan and when the plan is finished. The window takes no comments. A plan with no document shows its [tasks](#the-tasks-in-the-plans-window) in place of it.
 

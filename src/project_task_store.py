@@ -105,9 +105,15 @@ CREATE INDEX project_tasks_run ON project_tasks(run_id) WHERE run_id IS NOT NULL
 ALTER TABLE project_plans ADD COLUMN next_task INTEGER NOT NULL DEFAULT 1;
 '''
 # A plan's tasks, each with the run that holds it, where that is not finished, and the state of the one that took it last.
-_READ = f'''SELECT t.*, r.id AS holder, r.session_id AS holder_session, s.title AS holder_title, {STATE} AS holder_state, k.state AS last_state
-    FROM project_tasks t LEFT JOIN runs r ON r.id=t.run_id AND r.state IN {OPEN} LEFT JOIN sessions s ON s.id=r.session_id LEFT JOIN runs k ON k.id=t.run_id
-    WHERE t.plan_id=?'''
+_COLUMNS = f't.*, r.id AS holder, r.session_id AS holder_session, s.title AS holder_title, {STATE} AS holder_state, k.state AS last_state'
+_RUNS = f'LEFT JOIN runs r ON r.id=t.run_id AND r.state IN {OPEN} LEFT JOIN sessions s ON s.id=r.session_id LEFT JOIN runs k ON k.id=t.run_id'
+_READ = f'SELECT {_COLUMNS} FROM project_tasks t {_RUNS} WHERE t.plan_id=?'
+# Of each plan of the JSON list ?1 the first ?2 tasks that are not done, and how many of those there are (`remaining`): those a run holds, then those in progress that none does, then those still to do.
+_NEXT = f'''WITH ranked AS (SELECT t.plan_id, t.number, count(*) OVER (PARTITION BY t.plan_id) AS remaining, row_number() OVER (PARTITION BY t.plan_id
+            ORDER BY CASE WHEN h.id IS NOT NULL THEN 0 WHEN t.status='{IN_PROGRESS}' THEN 1 ELSE 2 END, t.place, t.number) AS rank
+        FROM json_each(?1) a JOIN project_tasks t ON t.plan_id=a.value LEFT JOIN runs h ON h.id=t.run_id AND h.state IN {OPEN}
+        WHERE t.out_at IS NULL AND t.status<>'{DONE}')
+    SELECT n.remaining, {_COLUMNS} FROM ranked n JOIN project_tasks t ON t.plan_id=n.plan_id AND t.number=n.number {_RUNS} WHERE n.rank<=?2 ORDER BY n.plan_id, n.rank'''
 # Of a run `r`, for `project_store.unfinished`: that it holds a task of the plan `?1`.
 HOLDS = 'r.id IN (SELECT run_id FROM project_tasks WHERE plan_id=?1)'
 
@@ -264,7 +270,12 @@ def _task(row, document: _Document) -> dict:
             'result': None if row['result'] is None else {
                 'text': row['result'], 'revision': row['result_revision'],
                 'before': _before(row), **_who(row, 'result')},
-            'done': _done(row, document, found), 'marked': _who(row, 'state'), 'changed': _who(row, 'changed'),
+            'done': _done(row, document, found), 'changed': _who(row, 'changed'), **_held(row)}
+
+
+def _held(row) -> dict:
+    """Who marked a task, the run that holds it, and how the last one ended, as `ProjectTaskDatabase.tasks` says."""
+    return {'marked': _who(row, 'state'),
             'holder': None if row['holder'] is None else {
                 'run_id': row['holder'], 'session_id': row['holder_session'], 'title': row['holder_title'], 'state': row['holder_state']},
             **({'last': None if row['last_state'] is None else {'run_id': row['run_id'], 'state': _ENDED[row['last_state']]}}
@@ -633,6 +644,18 @@ class ProjectTaskDatabase(Repository):
         """The tasks of a plan and those taken out, each as `tasks` gives them, of one reading of the document."""
         tasks, out = self._read(plan_id, False, True)
         return tasks, out
+
+    def next_of(self, plan_ids: Iterable[str], most: int) -> Dict[str, Tuple[List[dict], int]]:
+        """Of each of these plans, (`most` of its tasks that are not done at most, how many more there are): those a run holds first, then those in progress that none holds, then those still to do,
+        each by its place. Each its `number`, `text`, `status` and `session_id`, and `marked`, `holder` and `last` as `tasks` gives them. No document is read: a task's section is not said."""
+        asked = json.dumps(list(plan_ids))
+        found: Dict[str, Tuple[List[dict], int]] = {plan_id: ([], 0) for plan_id in json.loads(asked)}
+        with self._get_conn() as conn:
+            for row in conn.execute(_NEXT, (asked, most)):
+                tasks = found[row['plan_id']][0]
+                tasks.append({**{key: row[key] for key in ('number', 'text', 'status', 'session_id')}, **_held(row)})
+                found[row['plan_id']] = tasks, row['remaining'] - len(tasks)
+        return found
 
     def changed_since(self, plan_id: str, approved: Dict[str, int]) -> Dict[str, List[int]]:
         """Which tasks changed since an approval that kept these revisions, by their numbers: `added`, `out`, taken out, `reworded`, and `elsewhere`, given another section. One added and taken

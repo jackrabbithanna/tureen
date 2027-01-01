@@ -94,10 +94,21 @@ def version_row(found: dict) -> dict:
 
 def task_row(found: dict) -> dict:
     """A task of a plan, as `ProjectTaskDatabase.tasks` gives it."""
-    result, holder, last = found['result'], found['holder'], found.get('last')
+    result = found['result']
     return {**{key: found[key] for key in ('number', 'text', 'revision', 'status', 'state', 'section')}, 'doneBy': found['done'],
             'result': None if result is None else {**{key: result[key] for key in ('text', 'revision', 'before')}, **_by(result)},
-            'marked': _by(found['marked']), 'changed': _by(found['changed']), 'contextId': found['session_id'], 'outAt': _when(found['out_at']),
+            'changed': _by(found['changed']), 'outAt': _when(found['out_at']), **_held(found)}
+
+
+def next_row(found: dict) -> dict:
+    """One of a plan's next tasks, as `ProjectTaskDatabase.next_of` gives it."""
+    return {**{key: found[key] for key in ('number', 'text', 'status')}, **_held(found)}
+
+
+def _held(found: dict) -> dict:
+    """Who marked a task, the session that took it last, the run that holds it, and how the last one ended."""
+    holder, last = found['holder'], found.get('last')
+    return {'marked': _by(found['marked']), 'contextId': found['session_id'],
             'holder': None if holder is None else {**_from(holder), 'title': holder['title'], 'state': holder['state']},
             **({'last': None if last is None else {'taskId': last['run_id'], 'state': last['state']}} if 'last' in found else {})}
 
@@ -368,11 +379,24 @@ class ProjectPlanCalls(own.Part):
         """`projectPlans/list`: the plans of the project `projectId`, those that are not finished first, by their numbers, without a text: each its
         `id`, `number`, `name`, when it was made, changed and finished (`finishedAt`, null for not), the `newest` version's `{version, at, size}`, null for
         none, the approval (`approved`: `{version, at, diagrams, tasks, since}`, null for none, `since` how many tasks were `added`, `takenOut`, `reworded` or given
-        an `otherSection` since), how many tasks there are and are done (`taskCounts`, those taken out left out), and how many `sessions` work on it."""
-        project_id = own.params('projectPlans/list', self._in(params))['projectId']
-        if self.project_store.get(project_id) is None:
-            raise project_refused(ProjectGone(project_id))
-        return self._out({'plans': [row(found) for found in self.project_plan_store.plans(project_id)]})
+        an `otherSection` since), how many tasks there are and are done (`taskCounts`, those taken out left out), and how many `sessions` work on it.
+
+        With `overview` each that is not finished has besides what the project's page shows of it: the `workers` at work on it, as `projectPlans/get` has them, and no others; `next`, its next tasks,
+        `own.PLAN_NEXT` at most and none that is done, those a run holds first, then those in progress that no run holds, then those still to do, each by its place, with the `number`, `text`,
+        `status`, `contextId`, `marked`, `holder` and `last` it has there; and how many more are not done (`tasksMore`). No document is read for it, and no run's log where no agent is at work."""
+        params = own.params('projectPlans/list', self._in(params))
+        project_id = params['projectId']
+        with self.connections.connection() as conn:
+            conn.execute('BEGIN')  # one state of the plans, of their tasks and of the runs
+            if self.project_store.get(project_id) is None:
+                raise project_refused(ProjectGone(project_id))
+            plans = self.project_plan_store.plans(project_id)
+            shown = [found['id'] for found in plans if found['finished_at'] is None] if params.get('overview') else []
+            workers = self.plan_work_store.workers(shown, at_work_alone=True) if shown else {}
+            tasks = self.project_task_store.next_of(shown, own.PLAN_NEXT) if shown else {}
+        made = {plan_id: {'workers': [worker_row(each) for each in workers[plan_id][0]], 'next': [next_row(each) for each in tasks[plan_id][0]], 'tasksMore': tasks[plan_id][1]}
+                for plan_id in shown}
+        return self._out({'plans': [{**row(found), **made.get(found['id'], {})} for found in plans]})
 
     def get_project_plan(self, params: Any) -> dict:
         """`projectPlans/get`: a plan as the list has it, with its `versions` kept, newest first and without their texts; its sections for every agent

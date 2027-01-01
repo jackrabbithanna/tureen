@@ -112,6 +112,7 @@ class ProjectsView(Adw.Bin):
                             self.directory.connect('knowledge', self.page.refresh),
                             self.directory.connect('folders', self.page.refresh),
                             self.directory.connect('rules', lambda _ids: self.page.refresh()),
+                            self.directory.connect('project-plans', self._of_project), self.directory.connect('project-diagrams', self._of_project),
                             self.directory.connect('hosts', self.page.refresh)]  # a host removed takes its rules, with no notice of them
         self.connect('map', lambda *_args: self._read_stale())
         self.connect('destroy', lambda *_args: self.close())
@@ -174,6 +175,11 @@ class ProjectsView(Adw.Bin):
         self._stale = True
         if self.get_mapped():
             self._read_stale()
+
+    def _of_project(self, given: Any) -> None:
+        """Plans or diagrams of a project changed, or of any (`projectId` null), as after the connection was lost."""
+        if (given or {}).get('projectId') in (None, self.page.project_id):
+            self.page.refresh()
 
     def _read_stale(self) -> None:
         if self._stale and not self.closed:

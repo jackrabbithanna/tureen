@@ -97,6 +97,18 @@ class WorkerTests(unittest.TestCase):
         self.assertEqual([each['contextId'] for each in task_states.without_task(found)], ['session-2'])
 
 
+class PlanTests(unittest.TestCase):
+    def test_where_its_document_stands(self):
+        def says(newest, approved, size=9):
+            return task_states.document_words({'newest': newest and {'version': newest, 'size': size}, 'approved': approved and {'version': approved}})
+        draft, approved = _('v{n} Draft'), _('v{n} Approved')
+        self.assertEqual((says(5, 5), says(5, 4), says(2, None), says(None, None)), (approved.format(n=5), f'{draft.format(n=5)} · {approved.format(n=4)}', draft.format(n=2), ''))
+        self.assertEqual((says(3, None, 0), says(3, 2, 0)), ('', approved.format(n=2)))  # cleared
+
+    def test_how_many_of_its_tasks_are_done(self):
+        self.assertEqual([task_states.done_words({'taskCounts': {'count': count, 'done': done}}) for count, done in ((12, 4), (0, 0))], [_('{done} of {count} done').format(done=4, count=12), ''])
+
+
 class MovedOnTests(unittest.TestCase):
     """What a person was shown of a task, once a change of their own is answered with the task as it is, what an agent did meanwhile among it."""
 

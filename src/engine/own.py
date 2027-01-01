@@ -846,20 +846,23 @@ PLAN_TASK_BY = {'at': TIME, 'by': {'enum': ['agent', 'person', 'copied']}}
 PLAN_TASK_FROM = {'contextId': ID, 'taskId': ID}
 NAMED_SECTION = {'oneOf': [{'type': 'null'}, _object({'version': PLAN_NUMBER, 'name': NAME})]}
 AFTER = {'oneOf': [{'type': 'null'}, PLAN_NUMBER]}
+# The most tasks of a plan that the project's page is given (`projectPlans/list`, `overview`).
+PLAN_NEXT = 5
+_TASK = {
+    'number': PLAN_NUMBER, 'text': TEXT, 'revision': PLAN_NUMBER, 'status': PLAN_TASK_STATUS, 'state': PLAN_NUMBER,
+    'section': {'oneOf': [{'type': 'null'}, _object({'section': KEPT_SECTION, 'state': {'enum': ['found', 'gone', 'lost']}},
+                                                     {'name': NAME, 'tokens': COUNT})]},
+    'result': {'oneOf': [{'type': 'null'}, _object({'text': TEXT, 'revision': PLAN_NUMBER, 'before': FLAG, **PLAN_TASK_BY}, PLAN_TASK_FROM)]},
+    'doneBy': {'oneOf': [{'type': 'null'}, _object({
+        'version': {'oneOf': [{'type': 'null'}, PLAN_NUMBER]}, 'had': {'enum': ['all', 'part', 'none']},
+        'section': {'enum': [None, 'same', 'changed', 'gone', 'lost', 'never']}})]},
+    'marked': _object(PLAN_TASK_BY, PLAN_TASK_FROM), 'changed': _object(PLAN_TASK_BY, PLAN_TASK_FROM), 'contextId': NULL_ID,
+    'holder': {'oneOf': [{'type': 'null'}, _object({'taskId': ID, 'contextId': ID, 'title': TEXT, 'state': {'enum': list(SESSION_STATES)}})]},
+    'outAt': NULL_TIME}
+# Of a task in progress that no run holds, and there alone: how the run that held it last ended.
+_TASK_LAST = {'last': {'oneOf': [{'type': 'null'}, _object({'taskId': ID, 'state': {'enum': ['failed', 'stopped', 'finished']}})]}}
 DEFS.update({
-    'ProjectTask': _object({
-        'number': PLAN_NUMBER, 'text': TEXT, 'revision': PLAN_NUMBER, 'status': PLAN_TASK_STATUS, 'state': PLAN_NUMBER,
-        'section': {'oneOf': [{'type': 'null'}, _object({'section': KEPT_SECTION, 'state': {'enum': ['found', 'gone', 'lost']}},
-                                                         {'name': NAME, 'tokens': COUNT})]},
-        'result': {'oneOf': [{'type': 'null'}, _object({'text': TEXT, 'revision': PLAN_NUMBER, 'before': FLAG, **PLAN_TASK_BY}, PLAN_TASK_FROM)]},
-        'doneBy': {'oneOf': [{'type': 'null'}, _object({
-            'version': {'oneOf': [{'type': 'null'}, PLAN_NUMBER]}, 'had': {'enum': ['all', 'part', 'none']},
-            'section': {'enum': [None, 'same', 'changed', 'gone', 'lost', 'never']}})]},
-        'marked': _object(PLAN_TASK_BY, PLAN_TASK_FROM), 'changed': _object(PLAN_TASK_BY, PLAN_TASK_FROM), 'contextId': NULL_ID,
-        'holder': {'oneOf': [{'type': 'null'}, _object({'taskId': ID, 'contextId': ID, 'title': TEXT, 'state': {'enum': list(SESSION_STATES)}})]},
-        'outAt': NULL_TIME},
-        # Of a task in progress that no run holds, and there alone: how the run that held it last ended.
-        {'last': {'oneOf': [{'type': 'null'}, _object({'taskId': ID, 'state': {'enum': ['failed', 'stopped', 'finished']}})]}}),
+    'ProjectTask': _object(_TASK, _TASK_LAST),
     # A session that works on a plan: what for, by its run that is not finished (`taskId`), or else as it is set; and the version of the document that run goes by.
     'ProjectPlanWorker': _object({
         'contextId': ID, 'title': TEXT, 'state': SESSION_STATE, 'for': {'enum': list(PLAN_PURPOSES)}, 'task': {'oneOf': [{'type': 'null'}, PLAN_NUMBER]}, 'taskId': NULL_ID,
@@ -878,8 +881,12 @@ DEFS.update({
         'workers': {'type': 'array', 'items': _ref('ProjectPlanWorker')}, 'workersMore': COUNT, 'noteShare': {'type': ['integer', 'null'], 'minimum': 1}}),
     # A task that a version written has left without its section.
     'ProjectTaskLeft': _object({'number': PLAN_NUMBER, 'text': TEXT, 'section': KEPT_SECTION, 'state': {'enum': ['gone', 'lost']}}),
-    'projectPlans/list#params': _object({'projectId': ID}),
-    'projectPlans/list#result': _object({'plans': {'type': 'array', 'items': _ref('ProjectPlanRow')}}),
+    # What the page of a project shows of a plan that is not finished, where it is asked for (`overview`): the agents at work on it, its next tasks, and how many more are not done.
+    'ProjectPlanListed': _object(PROJECT_PLAN_ROW, {
+        'workers': {'type': 'array', 'items': _ref('ProjectPlanWorker')}, 'tasksMore': COUNT,
+        'next': {'type': 'array', 'maxItems': PLAN_NEXT, 'items': _object({name: _TASK[name] for name in ('number', 'text', 'status', 'contextId', 'marked', 'holder')}, _TASK_LAST)}}),
+    'projectPlans/list#params': _object({'projectId': ID}, {'overview': FLAG}),
+    'projectPlans/list#result': _object({'plans': {'type': 'array', 'items': _ref('ProjectPlanListed')}}),
     'projectPlans/get#params': _object({'id': ID}),
     'projectPlans/get#result': _ref('ProjectPlan'),
     'projectPlans/put#params': {'oneOf': [

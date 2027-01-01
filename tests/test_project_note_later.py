@@ -10,6 +10,7 @@ from unittest.mock import patch
 
 import test_engine
 from src.agent import loop
+from src.agent import plan as plans
 from src.agent import project_note
 from src.engine import events as ev
 from src.engine import plan_work
@@ -790,6 +791,60 @@ class RestsTests(LaterCase):
         found = [event['ours'] for event in details['events'] if event.get('name') == ev.PROJECT_NOTES_LEFT]
         self.assertEqual(found, [{'tokens': value['tokens']}])
         self.assertNotIn(self.one, json.dumps(details))
+
+
+class MadeOfTests(SummarisedCase):
+    """A plan that was made of the session's own (WP-470, **Make Project Plan**): its agent is told so, once."""
+
+    def made(self, document='# Mine\n\n## Store\n\nTables.\n', steps=({'step': 'Look', 'status': 'pending'},), name='<b>Mine & yours'):
+        """A session in the project whose agent wrote a plan, which is then made the project's: (the session, the plan)."""
+        context = self.on()
+        self.engine.update_session({'contextId': context, 'planId': None})
+        task = self.ran(context, *([[piece(calls=[call(plans.NAME, plan=list(steps))]), done()], END] if steps else [END]), tools=(*ON, plans.NAME))
+        if document is not None:
+            self.db.runs.write_plan_document(context, task['id'], lambda _newest: document)
+        return context, self.engine.copy_session_plan({'contextId': context, 'name': name})['plan']['id']
+
+    def says(self, context, **fields):
+        """Whether the note of the session's next run says it."""
+        value = self.noted(self.ran(context, **fields))
+        self.assertEqual(value['content'].count(project_note.BEGAN_HERE), value['content'].split('\n')[0].count(project_note.BEGAN_HERE))
+        return project_note.BEGAN_HERE in value['content']
+
+    def test_its_next_run_is_told_so_and_none_after_it_nor_another_session(self):
+        context, plan = self.made()
+        other = self.on()
+        self.works(other, plan=plan)
+        self.assertEqual([self.says(other), self.says(context), self.says(context)], [False, True, False])
+        self.assertIn('"<b>Mine & yours". It began as this session\'s own plan, which stays as it was. Neither follows the other\'s later changes. Version 1 of its document, the newest, was copied '
+                      "from a session's plan;", self.text())  # the first run's, which stands in the third's request
+        # Made once more: another plan, which its agent is told the same of.
+        self.engine.copy_session_plan({'contextId': context, 'name': 'Again'})
+        self.assertEqual([self.says(context), self.says(context)], [True, False])
+        self.works(context, plan=self.one)
+        self.assertFalse(self.says(context))
+
+    def test_of_a_document_alone_and_of_steps_alone(self):
+        for given in ({'steps': ()}, {'document': None}, {'document': None, 'steps': ({'step': 'Look', 'status': 'in_progress'},)}):
+            with self.subTest(given=given):
+                context, plan = self.made(**given)
+                self.assertEqual([self.says(context), self.says(context)], [True, False])
+                self.engine.delete_project_plan({'id': plan})
+
+    def test_where_the_first_version_is_no_longer_kept_nothing_is_said(self):
+        context, plan = self.made(steps=())
+        with self.db._get_conn() as conn:
+            conn.execute("UPDATE project_plan_versions SET version=2, author='agent' WHERE plan_id=?", (plan,))
+            conn.commit()
+        self.assertFalse(self.says(context))
+
+    def test_the_note_made_anew_in_the_run_s_middle_does_not_say_it_again(self):
+        self.db.settings.set(MAX_OUTPUT, 200)
+        context, other = self.made()[0], self.made(name='Other')[0]
+        task = self.full_in_the_middle(context, self.noted(self.ran(other))['room']['used'])
+        first, anew = self.notes(task)
+        self.assertEqual([project_note.BEGAN_HERE in each['content'] for each in (first, anew)], [True, False])
+        self.assertIn(project_note.HOLDS_AGAIN, anew['content'])
 
 
 if __name__ == '__main__':

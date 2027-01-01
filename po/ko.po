@@ -21445,7 +21445,7 @@ msgstr "자체 승인 규칙 없음"
 msgid "Approval Rules"
 msgstr "승인 규칙"
 
-#: src/widgets/project_parts.py
+#: src/widgets/plans_part.py
 #, python-brace-format
 msgid "{done} of {n} step done"
 msgid_plural "{done} of {n} steps done"
@@ -21499,9 +21499,129 @@ msgstr "커밋할 것이 없음"
 msgid "and {n} more"
 msgstr "외 {n}개"
 
+#. Translators: a button: a session's own plan is copied to the project the session is in, as a plan of that project.
+#: src/widgets/plans_part.py
+msgid "Make Project Plan"
+msgstr "프로젝트 계획 만들기"
+
+#. Translators: on the page of a project that has no plan: what one is for.
+#: src/widgets/plans_part.py
+msgid "A plan says what is to be done in this project: in a document, as tasks, or both. Agents read it, do its tasks and mark them."
+msgstr "계획은 이 프로젝트에서 할 일을 문서나 작업, 또는 둘 다로 나타냅니다. 에이전트가 계획을 읽고, 작업을 하고, 표시합니다."
+
+#: src/widgets/plans_part.py
+msgid "Plans"
+msgstr "계획"
+
+#: src/widgets/plans_part.py
+msgid "In Sessions"
+msgstr "세션에 있음"
+
+#. Translators: these two are lines on a project's page that open to plans; {n} is how many there are: those marked as finished, and those that sessions have of their own.
+#: src/widgets/plans_part.py
+#, python-brace-format
+msgid "Finished ({n})"
+msgstr "완료됨 ({n})"
+
+#: src/widgets/plans_part.py
+#, python-brace-format
+msgid "In Sessions ({n})"
+msgstr "세션에 있음 ({n})"
+
+#. Translators: these two are beside the name of a plan, as in "v5 Draft · v4 Approved": {n} is the number of a version of its document, which the person approved or did not.
+#: src/task_states.py
+#, python-brace-format
+msgid "v{n} Draft"
+msgstr "v{n} 초안"
+
+#: src/task_states.py
+#, python-brace-format
+msgid "v{n} Approved"
+msgstr "v{n} 승인됨"
+
+#. Translators: under the title of a diagram on a project's page: {name} is the diagram's own name, {version} the number of its newest version.
+#: src/widgets/diagrams_part.py
+#, python-brace-format
+msgid "{name} · version {version}, shown in {n} plan"
+msgid_plural "{name} · version {version}, shown in {n} plans"
+msgstr[0] "{name} · 버전 {version}, 계획 {n}개에 표시됨"
+
+#: src/widgets/diagrams_part.py
+#, python-brace-format
+msgid "{name} · version {version}, shown in no plan"
+msgstr "{name} · 버전 {version}, 표시하는 계획 없음"
+
 #: src/widgets/project_page.py
-msgid "Unfinished Plans"
-msgstr "끝나지 않은 계획"
+msgid "Remove Diagram?"
+msgstr "다이어그램을 제거할까요?"
+
+#: src/widgets/diagrams_part.py
+#, python-brace-format
+msgid "“{title}” is removed from this project."
+msgstr "“{title}”이(가) 이 프로젝트에서 제거됩니다."
+
+#: src/widgets/diagrams_part.py
+msgid "No plan shows it."
+msgstr "이것을 표시하는 계획이 없습니다."
+
+#: src/widgets/diagrams_part.py
+msgid "These plans show it, and then say in its place that it is not there:"
+msgstr "다음 계획이 이것을 표시하며, 제거하면 그 자리에 없다고 표시합니다:"
+
+#. Translators: in a list of plans, each by its number and its name: the person approved this plan as it showed the diagram that is to be removed.
+#: src/widgets/diagrams_part.py
+#, python-brace-format
+msgid "{number}. {plan} (approved with it)"
+msgstr "{number}. {plan} (이것과 함께 승인됨)"
+
+#: src/widgets/diagrams_part.py
+msgid "The version you approved of a plan goes on showing it as it was."
+msgstr "승인한 계획 버전에는 이전 그대로 계속 표시됩니다."
+
+#. Translators: before a session's own plan is copied to its project: {what} lists what there is of it, as in "the document's newest version, 7 steps as tasks, 2 diagrams".
+#: src/widgets/make_project_plan.py
+#, python-brace-format
+msgid "This is copied to the project: {what}."
+msgstr "다음이 프로젝트에 복사됩니다: {what}."
+
+#: src/widgets/make_project_plan.py
+msgid "the document’s newest version"
+msgstr "문서의 최신 버전"
+
+#: src/widgets/make_project_plan.py
+#, python-brace-format
+msgid "{n} step as a task"
+msgid_plural "{n} steps as tasks"
+msgstr[0] "단계 {n}개(작업으로)"
+
+#: src/widgets/make_project_plan.py
+#, python-brace-format
+msgid "{n} diagram"
+msgid_plural "{n} diagrams"
+msgstr[0] "다이어그램 {n}개"
+
+#: src/widgets/make_project_plan.py
+msgid "From its next run on, this session works on the project’s plan. Its own plan stays as it is. Neither follows the other’s later changes."
+msgstr "다음 실행부터 이 세션은 프로젝트의 계획으로 작업합니다. 세션 자체의 계획은 그대로 남습니다. 어느 쪽도 다른 쪽의 이후 변경을 따르지 않습니다."
+
+#: src/widgets/make_project_plan.py
+#, python-brace-format
+msgid "The project already has a diagram named “{name}”."
+msgstr "프로젝트에 이름이 “{name}”인 다이어그램이 이미 있습니다."
+
+#. Translators: one of two answers, where a plan is copied to a project that has a diagram of the same name: the plan shows the project's diagram.
+#: src/widgets/make_project_plan.py
+msgctxt "diagram"
+msgid "Use the Project’s"
+msgstr "프로젝트의 다이어그램 사용"
+
+#: src/widgets/make_project_plan.py
+msgid "The plan then shows that one, and this session’s is not copied."
+msgstr "그러면 계획에 그것이 표시되고, 이 세션의 것은 복사되지 않습니다."
+
+#: src/widgets/make_project_plan.py
+msgid "Another Name"
+msgstr "다른 이름"
 
 #: src/run_words.py
 #, python-brace-format

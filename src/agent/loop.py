@@ -2141,7 +2141,7 @@ class AgentKind(RunKind):
         of = works['plan_id'], works['project_id']
         again = [task['number'] for task in given.reading.tasks if works['done'] is None and task['session_id'] == context.context_id and task['status'] == IN_PROGRESS
                  and task['holder'] is None and given.plan['finished_at'] is None and works['purpose'] != REVIEW]  # those the session had in progress, which its run has back
-        given = given._replace(tasks=tuple(dict.fromkeys([*given.tasks, *again])), done_task=works['done'], before=self._last_told(context, context.context_details(), of))
+        given = self._after_notes(context, context.context_details(), of, given._replace(tasks=tuple(dict.fromkeys([*given.tasks, *again])), done_task=works['done']))
         cancel, made = Gio.Cancellable(), None
         for earlier in (of, None):
             request = self._previewed_request(context, stretch, earlier)
@@ -2528,7 +2528,7 @@ class AgentKind(RunKind):
         number = done['number'] if done is not None else (earlier or {}).get('doneTask')
         if done is None and not any(task['number'] == number and task['status'] == DONE for task in given.reading.tasks):
             number = None  # opened again meanwhile
-        return given._replace(done_task=number, again=earlier is not None, before=self._last_told(context, details, stretch.works))
+        return self._after_notes(context, details, stretch.works, given._replace(done_task=number, again=earlier is not None))
 
     def _plan_given(self, work: dict, message: str, rewrites: Optional[int], run_id: Optional[str] = None) -> Optional[project_note.Given]:
         """What a note is made of for a run that works on a plan so (`work`, as `PlanWorkDatabase.of_run` gives it) and has this `message`, whether it is there (`run_id`) or not yet;
@@ -2553,20 +2553,22 @@ class AgentKind(RunKind):
         return project_note.Given(plan, reading, work['purpose'], tuple(dict.fromkeys([*own, *mine])), others, work['may_change'], sent=work['sent'], message=message,
                                   rewrites=rewrites, run_id=run_id)
 
-    def _last_told(self, context, details, works) -> Optional[tuple]:
-        """(The version of the plan's document that the newest note the session's agent was given of it speaks of, that version's text, None where it is no longer
-        kept); None for no such note. By the log, as if there were no summary and nothing was left out: what changed since is said also where no note stands."""
+    def _after_notes(self, context, details, works, given: project_note.Given) -> project_note.Given:
+        """`given` with what the session's agent was told of the plan `works` before: the version of its document that the newest note spoke of, with that version's text, None where it is no
+        longer kept (`before`); and where there was no such note, whether the plan was made of this session's own (`began_here`). By the log, as if there were no summary and nothing was left
+        out: what changed since is said also where no note stands, and what is said once is not said again."""
         notes = [event for event in details['events'] if event['type'] == ev.CUSTOM and event.get('name') == ev.PROJECT_NOTE and owners.mine(event, None)
                  and ((event['ours'] or {}).get('planId'), (event['ours'] or {}).get('projectId')) == works]
-        if not notes:
-            return None
         origins: list = []
-        mine = {id(event) for event in notes}
-        context_of(dict(details, events=[event for event in details['events'] if event.get('name') != ev.PROJECT_NOTE or id(event) in mine]), context.task_id, origins, earlier=True)
+        if notes:
+            mine = {id(event) for event in notes}
+            context_of(dict(details, events=[event for event in details['events'] if event.get('name') != ev.PROJECT_NOTE or id(event) in mine]), context.task_id, origins, earlier=True)
         told = {origin[len(PROJECT_NOTE):] for origin in origins if origin.startswith(PROJECT_NOTE)}
-        version = next((event['ours'].get('version') for event in reversed(notes) if event['run_id'] in told), None)
-        db = self.app.storage.db
-        return None if version is None else (version, (db.project_plans.version(works[0], version) or {}).get('text'))
+        said = [event['ours'] for event in notes if event['run_id'] in told]
+        if not said:
+            return given._replace(began_here=not given.again and project_note.was_made_of(given, context.context_id))
+        version, db = said[-1].get('version'), self.app.storage.db
+        return given._replace(before=None if version is None else (version, (db.project_plans.version(works[0], version) or {}).get('text')))
 
     @staticmethod
     def _measure(request) -> Any:

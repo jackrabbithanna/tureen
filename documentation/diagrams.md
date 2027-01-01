@@ -128,6 +128,9 @@ In a session of a [project](projects.md), an agent can also draw named diagrams 
 - **Nothing is overwritten unseen.** An agent that has not read the newest version whole is refused, and so is one that was not told that you or another agent removed it.
 - **One run makes at most 50,** those it removed counted.
 - **In the timeline,** a line says **Project diagram drawn, version 2: How a report is made**, with **Open**.
+- **On the project's page,** the part **Diagrams** lists them (see [The project's page](projects.md#the-projects-page)): each with its title, its name, its newest version and how many plans show it, and **Open**.
+- **To remove one,** choose **Remove…** in the menu beside it there. The question names the plans that show it, and which of them you approved with it. A plan then says in its place that it is not there, and a version you approved goes on showing it as it was.
+- **A session's plan brings its own.** When you [make it the project's](projects.md#making-a-sessions-plan-the-projects), the diagrams it shows are copied with it.
 - **One name can be in both places.** A session's plan shows the session's diagram of that name, and the project's where the session has none.
 
 ### Where you see them
@@ -147,7 +150,7 @@ If the agent draws a new version while you look, the picture stays as it is. A b
 
 **Save As…** saves the version chosen under **Version**, not the one it is compared with.
 
-A [diagram of a project](#diagrams-of-a-project) has one such window, wherever you open it: from a plan or from the timeline. It belongs to no session, so it stays when the tab or the plan's window is closed, and closes when the project is deleted. No version there is marked as approved: the plan says which one it was approved with.
+A [diagram of a project](#diagrams-of-a-project) has one such window, wherever you open it: from the project's page, from a plan or from the timeline. It belongs to no session, so it stays when the tab or the plan's window is closed, and closes when the project is deleted. No version there is marked as approved: the plan says which one it was approved with.
 
 ### A named diagram in a plan
 
