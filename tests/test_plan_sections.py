@@ -6,7 +6,7 @@ import time
 import unittest
 
 from src.context import estimate_tokens
-from src.plan_sections import FOUND, GONE, LOST, Link, Sections, links, paired, place
+from src.plan_sections import FOUND, GONE, LOST, Link, Sections, links, outer_tokens, paired, place, titles
 from src.run_store import MOST_DOCUMENT_BYTES
 
 PLAN = '''Opening words.
@@ -119,6 +119,25 @@ class ListTests(unittest.TestCase):
                 Sections(text)
                 self.assertEqual(links(text), [])
                 self.assertLess(time.monotonic() - began, 10)  # half a second on a slow machine; one that is quadratic takes minutes
+
+
+class ListedTests(unittest.TestCase):
+    """What a window makes of the list of a version's sections (`projectPlans/version`), which has the level, the words, the name and the tokens of each (WP-469)."""
+    SECTIONS = [{'level': level, 'words': words, 'name': name, 'tokens': tokens} for level, words, name, tokens in (
+        (0, '', '', 5), (1, 'Plan', 'plan', 100), (2, 'Goal', 'goal', 30), (3, 'Tests', 'tests', 10), (2, 'Store', 'store', 40), (3, 'Tests', 'tests-1', 7), (3, 'Tests', 'tests-2', 8),
+        (2, 'End', 'end', 3))]
+
+    def test_one_inside_another_is_counted_once_and_one_after_it_by_itself(self):
+        for names, tokens in (((), 0), (('tests',), 10), (('goal', 'tests'), 30), (('goal', 'tests-1', 'end'), 40), (('plan', 'goal', 'tests-2'), 100), (('tests', 'store', 'tests-2', 'end'), 53),
+                              (('gone',), 0)):
+            with self.subTest(names=names):
+                self.assertEqual(outer_tokens(self.SECTIONS, names), tokens)
+
+    def test_two_with_the_same_words_are_listed_with_those_above_and_with_which_it_is(self):
+        self.assertEqual(titles(self.SECTIONS), [
+            ('plan', 'Plan'), ('goal', 'Goal'), ('tests', 'Plan › Goal › Tests'), ('store', 'Store'), ('tests-1', 'Plan › Store › Tests (1)'), ('tests-2', 'Plan › Store › Tests (2)'),
+            ('end', 'End')])
+        self.assertEqual(titles([]), [])
 
 
 class KeptTests(unittest.TestCase):

@@ -5,7 +5,7 @@ where it is changed. Every word is shown as it is: a part holds whatever a file 
 
 **Read** while it is seen alone, at most once each `GATHER_MS`: as it comes into view, at a choice made here, and as the tab says
 something moved: the session's newest run (`moved`), what Run would send (`settings_moved`, the preview alone), or a notice of what
-the preview shows beside it (`NOTICES`). Each view has one read under way at a time and never waits for the other's; at a choice
+the preview shows beside it (`NOTICES`; of plans, those of its project alone). Each view has one read under way at a time and never waits for the other's; at a choice
 what was shown is taken away at once, and an answer to what is no longer chosen is dropped. A preview asks no host: Refresh alone
 may, and a preview is never made on a worker other calls of the window's need.
 
@@ -179,14 +179,14 @@ class WhatIsSent(Gtk.Box):
     """See the module. `call(work, then)` makes an engine call on a worker, `then(result, error)` on the main loop, and `call_apart` one
     that may wait on a host, in a lane of its own; `session()` is
     the id of the session shown, None before there is one; `next_run()` is what Run would send now, as `(what it goes by, to be
-    compared, the call on a worker that asks for its preview, `ask` whether the host may be asked)`, None while that is not known; `go` and `leads` are `PartRow`'s."""
+    compared, the call on a worker that asks for its preview, `ask` whether the host may be asked)`, None while that is not known; `project()` the id of the project it would be in, None for none; `go` and `leads` are `PartRow`'s."""
     __gtype_name__ = 'TureenWhatIsSent'
 
     def __init__(self, engine: Any, directory: Any, call: Callable, call_apart: Callable, session: Callable[[], Optional[str]],
-                 next_run: Callable[[], Optional[tuple]], go: Callable[[str], None], leads: Callable[[str], bool]) -> None:
+                 next_run: Callable[[], Optional[tuple]], project: Callable[[], Optional[str]], go: Callable[[str], None], leads: Callable[[str], bool]) -> None:
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         self.engine, self._call, self._call_apart, self._session, self._next_run = engine, call, call_apart, session, next_run
-        self._go, self._leads = go, leads
+        self._project, self._go, self._leads = project, go, leads
         self.rows: Dict[str, PartRow] = {}  # by kind, in order
         self._unfolded: set = set()  # the kinds whose row was open as it was taken away: open again as they come back
         self.chosen: Optional[tuple] = None  # the earlier prompt shown, its run's id and its number there; None for the last
@@ -230,13 +230,17 @@ class WhatIsSent(Gtk.Box):
                              'shown here.'), 'dim-label', 'caption', visible=False)
         self.append(self.foot)
         self.connect('map', lambda *_args: self.read())
-        self._disconnect = [directory.connect(signal, lambda *_args: self.again() if self.previewing else None) for signal in NOTICES]
+        self._disconnect = [directory.connect(signal, lambda *given, signal=signal: self._noticed(signal, given)) for signal in NOTICES]
 
     @property
     def previewing(self) -> bool:
         return not self.last.get_active()  # told as it goes out, before the other is in
 
     # When it is read.
+
+    def _noticed(self, signal: str, given: tuple) -> None:
+        if self.previewing and not (signal == 'project-plans' and (given[0] or {}).get('projectId') not in (None, self._project())):
+            self.again()
 
     def moved(self, session: Optional[str], run: Optional[str], status: Any, number: Any, begun: bool) -> None:
         """How the session's newest run stands: its id, its status, the number its newest reply says its prompt has or, for

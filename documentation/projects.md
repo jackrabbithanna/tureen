@@ -236,21 +236,52 @@ A plan that is deleted is no longer worked on, and a tab moved to another projec
 
 A plan of a project opens in a window of its own, beside the main window and with no session open. Press **Open** over **Works On** in the **Plan** panel, **Open** on the timeline's line of an agent's change of the plan, or a link to it in another plan. Each plan has one window. It stays when you close the tab you opened it from, and closes when the plan or its project is deleted.
 
-It shows the document as [the plan window](planning.md#the-plan-window) of a session does, with the same **Contents**, **Version**, **Compare with**, **Restore This Version**, **Copy** and **Save as Markdown…**. A version can be restored at any time, also while a run works on the plan and when the plan is finished. The window takes no comments, and its tasks are not shown there yet. A plan with no document says so, and how many tasks it has.
+It shows the document as [the plan window](planning.md#the-plan-window) of a session does, with the same **Contents**, **Version**, **Compare with**, **Restore This Version**, **Copy** and **Save as Markdown…**. A version can be restored at any time, also while a run works on the plan and when the plan is finished. The window takes no comments. A plan with no document shows its [tasks](#the-tasks-in-the-plans-window) in place of it.
 
-- **At the top** always stands which version is shown, which one is the newest and which is approved.
+- **At the top** always stands which version is shown, which one is the newest and which is approved, and how many agents work on the plan and wait for you.
 - **Who wrote it** stands under that: an agent, with its session and **Show**; you; or a session's plan that became this one. Of an agent's version that was not shown to you on a card first, it says **This version was not shown to you before it was kept.** That happens where you allowed changes without a question.
 - **Approve Document Version** says that the version shown is right. It lets no agent do anything, and no agent waits for it. The line beside it says which version is the newest. A plan has one approved version: approving another takes its place.
-- **Take Approval Back** stands beside the approved version, with what changed in the tasks since, such as **Since then: 2 tasks added, 1 reworded.** Marking a task or giving it a result is no such change.
+- **Take Approval Back** stands beside the approved version, with what changed in the tasks since, such as **Since then: 2 tasks added, 1 reworded.** **See** names those tasks, each as it is now, since a task keeps no older words. Marking a task or giving it a result is no such change.
 - **Diagrams** are approved with the version, each as you see it. Where an agent drew one again just before you pressed the button, nothing is approved: the window shows the new one and says so. To approve the same version with a diagram drawn later, take the approval back first.
 
 **Links.** A link to a heading of the document goes there. One to another plan of the project opens its window, at the heading if the link names one. Where that plan was deleted, the words stay and say **(deleted plan)**. A link to a file stays words: Tureen opens no file because a document says so. In the column, **Linked Plans** lists the plans that the newest version leads to, and those that link here.
 
+**For Every Agent** is in the menu at a heading under **Contents**. It marks the section, and every agent that works on the plan is sent it, also one that does a single task. Mark what holds for all work, such as shared rules. Choose it again to take the mark back. Under the contents stands about how many tokens the marked sections take together; one inside another counts once. Where that is more than a quarter of what an agent is told of a plan at once, by the model the project begins with, the window says that some are only named to the agent as required reading. A marked section that the newest version no longer has is listed there too, with **Remove**. The menu is offered while the newest version is shown.
+
+**Sessions**, in the column, lists who works on the plan: each session's title, its state, what it is there for, such as **does task 5** or **reviews task 5**, and **Show**. Those with no run at work are under a line that opens. Where the agents at work do not all use the newest version, each says which it uses, such as **Using v4**.
+
 **The menu** at the top has:
 
 - **Rename…**.
-- **Mark as Finished**, or **Reopen**. Agents take no more tasks of a finished plan, add none and write no version of it. Where runs hold a task of it, a question names them first: those at work may still mark the tasks they hold, and those in the queue do not begin.
+- **Mark as Finished**, or **Reopen**. Agents take no more tasks of a finished plan, add none and write no version of it. Where runs work on it, a question names them first. Those at work may still mark the tasks they hold. Of those in the queue, the ones that are to do a task do not begin; any other begins, but takes no task, adds none and writes no version.
 - **Delete…**, which asks first, and names the plans that link to this one. A plan that a run works on is not deleted: the window names the sessions, with **Show**, and offers **Mark as Finished** in its place.
+
+### The tasks in the plan's window
+
+**Tasks** stand in the column beside the document, and take the whole window in a plan that has no document. Over them is how many are done. You can change them at any time, also while an agent works, and in a finished plan; nothing is asked first.
+
+- **Tick** a task to mark it done, and again to open it. Only an agent's run puts a task in progress.
+- **Add Task…** puts a new one last, and its field stays open for the next one. Ctrl+Enter saves, Escape gives the text up.
+- **Alt+Up** and **Alt+Down** move the task whose row has the focus, as **Move Up** and **Move Down** in the opened task do.
+- **Open a task** for the rest: **Reword…**; its **Section**, one of the headings of the newest version, with **Go To**; its **Result**, which you can write or change; **Take Out**. Tasks taken out are under **Taken Out**, each with **Bring Back**.
+
+Beside a task stands its state, the session and, where it matters, the version the agent uses:
+
+| | |
+| --- | --- |
+| **Queued** | The run that holds it has not begun |
+| **Working** | The run that holds it is at work |
+| **Waiting for you** | The run that holds it asks you something |
+| **Paused** | You paused the run that holds it |
+| **Interrupted** | An agent began it, and no run holds it now. Beside that stands whether its run failed, was stopped, or ended without marking it |
+| **Done** | It is marked done |
+
+A task with none of these is still to do, and free.
+
+- **You change a task that an agent works on:** you mark it or open it again, reword it, give it another section, take it out or bring it back. The agent is told with its next request, and the window says so, with **Stop Agent** while that run holds the task. What the agent does at that moment goes on.
+- **Somebody else changed it first,** another window or an agent: your change is not made. The window says what is there now and who did it. A text you wrote stays in its field, and the button **Save All the Same** puts it in place of the other. Ctrl+Enter does not.
+- **Done by version 5** in an opened task is the version of the document it was done by. Where its section has changed since, the task says so, and **Compare** shows the section then and now. It also says where the agent was given only a part of the section, or none of it.
+- **Closing the window** while a field holds a text that is not saved asks first, with **Close Without Saving**. Nothing is asked when you quit Tureen, or when the plan is deleted elsewhere.
 
 **Keeping a note for the project.** In a session of a project, an agent can save a note for it with **Save Note** (`remember`), which asks you every time, and find all of them with **Find Notes** (`recall`). With no working folder, a new note is for the project unless the agent says otherwise. You read and change them under **Memory** in the side pane or in Preferences. A project takes 200 notes, and an archived one no new note from you. The rest is under [Memory](agents.md#memory).
 

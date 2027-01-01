@@ -988,7 +988,7 @@ class RowTests(unittest.TestCase):
         self.assertNotIn('\u202e', note.title.get_text())
 
     def test_a_change_of_a_project_s_plan_is_one_line_that_opens_its_document(self):
-        """WP-466; and of a diagram of it (WP-468); each with Open, at the version it names, but not where a diagram was removed or tasks changed (WP-469)."""
+        """WP-466; and of a diagram of it (WP-468); each with Open, at the version it names, and where tasks changed at the newest, but not where a diagram was removed (WP-469)."""
         timeline, opened = tl.Timeline(), []  # held: the row keeps it weakly
         for signal in ('open-project-plan', 'open-project-diagram'):
             timeline.connect(signal, lambda _timeline, *given: opened.append(given))
@@ -997,7 +997,7 @@ class RowTests(unittest.TestCase):
         for kind, content, words, opens in (
                 ('projectPlanDocument', {'version': 5, 'size': 9}, _('Project plan “{0}”, version {1}').format('<b>A</b> & B', 5), ('x', 5)),
                 ('projectPlanDocument', {'version': None, 'size': 0}, _('Project plan “{0}” made').format('<b>A</b> & B'), ('x', 0)),
-                ('projectPlanTasks', {'done': 5, 'count': 9}, _('Tasks of “{0}”: {1} done').format('<b>A</b> & B', 5), None),
+                ('projectPlanTasks', {'done': 5, 'count': 9}, _('Tasks of “{0}”: {1} done').format('<b>A</b> & B', 5), ('x', 0)),
                 ('projectDiagram', {'version': 2, 'size': 9, 'title': name, 'diagram': 'd'}, _('Project diagram drawn, version {0}: {1}').format(2, '<b>A</b> & B'), ('d', name, 2)),
                 ('projectDiagram', {'version': 3, 'size': 0, 'title': name, 'diagram': 'd'}, _('Project diagram removed: {0}').format('<b>A</b> & B'), None)):
             note.bind(tl.Row(f't/activity:{kind}-1', tl.NOTE, 't', {'activityType': kind, 'content': {'plan': 'x', 'number': 1, 'name': name, **content}}))

@@ -115,6 +115,7 @@ class WindowLink:
         if recipes is not None:
             recipes.reload()
         self.window.projects_view.moved()
+        self.window.project_windows.sessions_moved(self._sessions)
         self.window.attention.moved()
         if self.window.activity is not None:
             self.window.activity.reload()

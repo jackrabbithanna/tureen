@@ -46,7 +46,9 @@ QUOTED = (
     'Project Collections', 'Other Collections', 'Always Allow in This Project', 'Never Allow in This Project', 'Add', 'Holds in',
     'Holds nowhere: none of its folders is a folder of the project now.', 'Queued: 2 runs begin before this one.', 'From a command',
     'Removed on', 'Keep activity for (days)', 'Record commands', 'Works On', 'Open', 'Approve Document Version', 'Take Approval Back',
-    'This version was not shown to you before it was kept.', '(deleted plan)', 'Linked Plans', 'Rename…', 'Mark as Finished', 'Reopen')
+    'This version was not shown to you before it was kept.', '(deleted plan)', 'Linked Plans', 'Rename…', 'Mark as Finished', 'Reopen',
+    'See', 'For Every Agent', 'Sessions', 'Tasks', 'Add Task…', 'Move Up', 'Move Down', 'Reword…', 'Section', 'Go To', 'Result', 'Take Out', 'Taken Out', 'Bring Back',
+    'Queued', 'Working', 'Waiting for you', 'Paused', 'Interrupted', 'Done', 'Stop Agent', 'Save All the Same', 'Close Without Saving', 'Compare')
 MARK = 'QUOLL-DESCRIPTION'
 
 

@@ -8,7 +8,7 @@ They are opened by the main window (`show_plan`, `show_project_diagram`), and fr
 **A diagram** is named by its project and its name, as a plan shows it, or by its id, as a run's line has it. Each read of one says its id, so two windows that were opened at one diagram in the
 two ways are told then: the later closes, and the one that was there shows its version (`ProjectWindows.is_of`)."""
 from gettext import gettext as _
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Collection, Dict, List, Optional
 
 from gi.repository import Gio, GLib
 
@@ -94,6 +94,11 @@ class ProjectWindows:
             window.named.show_version(version)
         window.present()
         return window
+
+    def sessions_moved(self, session_ids: Collection[str]) -> None:
+        """The engine told of these sessions, a new title of one among it, of which a plan's window hears nothing else."""
+        for window in self.plans.values():
+            window.sessions_moved(session_ids)
 
     def is_of(self, window: Any, diagram_id: str) -> None:
         """A diagram's window learnt the id of what it shows: where another shows it already, that one takes its place."""

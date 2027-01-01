@@ -1328,7 +1328,7 @@ class NoteRow(OutputRow):
     (WP-341). Under a compact made between runs that was undone (WP-342) a line says so (`said['undone']`), and under one
     that can be, Undo (`said['undo']`). A version of the plan document (WP-330) is one line, its number and its title, with
     Open, which asks the owner for the plan's window at that version (`open-plan`, WP-332), and a dim sentence where it took the place of one the agent had not
-    read whole (WP-477); and so is one of a named diagram (`open-diagram`, WP-401), of a plan of the project (`open-project-plan`) and of a diagram of it (`open-project-diagram`, WP-469). That the run was sent notes of
+    read whole (WP-477); and so is one of a named diagram (`open-diagram`, WP-401), of a plan of the project or of its tasks (`open-project-plan`) and of a diagram of it (`open-project-diagram`, WP-469). That the run was sent notes of
     earlier sessions (WP-375) is one button that says how many, which asks the owner to show them (`open-notes`)."""
     KIND = NOTE
 

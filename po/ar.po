@@ -13587,6 +13587,92 @@ msgstr ""
 "ما ينتظر الإجابة طُلب قبل ذلك، لذا لم يُشغَّل شيء بعد. يمكن الإجابة عنه في "
 "نافذة Tureen."
 
+#. Translators: these three say how the run ended that worked on a task of a plan.
+#: src/task_states.py
+msgid "Its run failed."
+msgstr "فشل تشغيلها."
+
+#. Translators: these three say how the run ended that worked on a task of a plan.
+#: src/task_states.py
+msgid "Its run was stopped."
+msgstr "أُوقف تشغيلها."
+
+#. Translators: these three say how the run ended that worked on a task of a plan.
+#: src/task_states.py
+msgid "Its run ended and did not mark it."
+msgstr "انتهى تشغيلها ولم يعلّمها."
+
+#. Translators: these three say how a task of a plan is marked, where somebody else marked it.
+#: src/task_states.py
+msgid "It is marked done now."
+msgstr "هي معلّمة الآن كمنجزة."
+
+#. Translators: these three say how a task of a plan is marked, where somebody else marked it.
+#: src/task_states.py
+msgid "It is marked in progress now."
+msgstr "هي معلّمة الآن كقيد التنفيذ."
+
+#. Translators: these three say how a task of a plan is marked, where somebody else marked it.
+#: src/task_states.py
+msgid "It is marked as still to do."
+msgstr "هي معلّمة كمهمة لم تُنجز بعد."
+
+#: src/task_states.py
+#, python-brace-format
+msgid "Its result is now: {text}"
+msgstr "نتيجتها الآن: {text}"
+
+#: src/task_states.py
+msgid "It has no result now."
+msgstr "ليس لها نتيجة الآن."
+
+#. Translators: beside an agent at work on a plan: the version of the plan's document it goes by; {n} is its number.
+#: src/task_states.py
+#, python-brace-format
+msgid "Using v{n}"
+msgstr "يستخدم الإصدار {n}"
+
+#. Translators: these three say what a session of an agent does for a plan, after its state, as in "Working · does task 5".
+#: src/task_states.py
+msgid "works on the plan"
+msgstr "يعمل على الخطة"
+
+#. Translators: these three say what a session of an agent does for a plan, after its state, as in "Working · does task 5".
+#: src/task_states.py
+#, python-brace-format
+msgid "reviews task {number}"
+msgstr "يراجع المهمة {number}"
+
+#. Translators: these three say what a session of an agent does for a plan, after its state, as in "Working · does task 5".
+#: src/task_states.py
+#, python-brace-format
+msgid "does task {number}"
+msgstr "ينجز المهمة {number}"
+
+#. Translators: these two stand over a plan, as in "2 agents working · 1 waiting for you".
+#: src/task_states.py
+#, python-brace-format
+msgid "{n} agent working"
+msgid_plural "{n} agents working"
+msgstr[0] "لا يعمل أي وكيل ({n})"
+msgstr[1] "يعمل وكيل واحد ({n})"
+msgstr[2] "يعمل وكيلان ({n})"
+msgstr[3] "يعمل {n} وكلاء"
+msgstr[4] "يعمل {n} وكيلًا"
+msgstr[5] "يعمل {n} وكيل"
+
+#. Translators: these two stand over a plan, as in "2 agents working · 1 waiting for you".
+#: src/task_states.py
+#, python-brace-format
+msgid "{n} waiting for you"
+msgid_plural "{n} waiting for you"
+msgstr[0] "لا أحد في انتظارك ({n})"
+msgstr[1] "واحد في انتظارك ({n})"
+msgstr[2] "اثنان في انتظارك ({n})"
+msgstr[3] "{n} في انتظارك"
+msgstr[4] "{n} في انتظارك"
+msgstr[5] "{n} في انتظارك"
+
 #: src/engine/plan_work.py
 msgid "Go On with the New Words"
 msgstr "المواصلة بالنص الجديد"
@@ -18399,25 +18485,9 @@ msgstr "إعادة الفتح"
 msgid "This plan is marked as finished."
 msgstr "وُضعت على هذه الخطة علامة منتهية."
 
-#. Translators: in the window of a project's plan that is a list of tasks alone.
-#: src/widgets/project_plan_window.py
-msgid "This plan has no document. An agent that works on it can write one."
-msgstr "ليست لهذه الخطة وثيقة. يمكن لوكيل يعمل عليها أن يكتب واحدة."
-
 #: src/widgets/project_plan_window.py
 msgid "It has no tasks yet."
 msgstr "ليست فيها مهام بعد."
-
-#: src/widgets/project_plan_window.py
-#, python-brace-format
-msgid "It has {n} task."
-msgid_plural "It has {n} tasks."
-msgstr[0] "ليست فيها مهام ({n})."
-msgstr[1] "فيها مهمة واحدة ({n})."
-msgstr[2] "فيها مهمتان ({n})."
-msgstr[3] "فيها {n} مهام."
-msgstr[4] "فيها {n} مهمة."
-msgstr[5] "فيها {n} مهمة."
 
 #: src/widgets/project_plan_window.py
 #, python-brace-format
@@ -18531,6 +18601,265 @@ msgstr "لم تُحذف الخطة"
 #, python-brace-format
 msgid "“{plan}” cannot be deleted while a run that works on it or holds a task of it is not finished."
 msgstr "لا يمكن حذف «{plan}» ما دامت عملية تعمل عليها أو تمسك مهمة منها لم تنتهِ."
+
+#. Translators: a button beside how many tasks of a plan changed since its approval: shows which.
+#: src/widgets/project_plan_window.py
+msgid "See"
+msgstr "اعرض"
+
+#: src/widgets/project_plan_window.py
+msgid "At work, with no task of it:"
+msgstr "قيد العمل، من دون مهمة منها:"
+
+#. Translators: a session of an agent and what it does for a plan, as in "“Pages”: reviews task 5".
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "“{session}”: {work}"
+msgstr "«{session}»: {work}"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "The agent was not stopped: {0}"
+msgstr "لم يُوقف الوكيل: {0}"
+
+#: src/widgets/project_plan_window.py
+msgid ""
+"In the queue, and they still begin, but take no task, add none and write no "
+"version:"
+msgstr ""
+"في قائمة الانتظار، وستبدأ مع ذلك، لكنها لا تأخذ أي مهمة ولا تضيف مهمة ولا "
+"تكتب أي إصدار:"
+
+#: src/widgets/project_plan_window.py
+msgid "Close Without Saving?"
+msgstr "أتريد الإغلاق دون حفظ؟"
+
+#: src/widgets/project_plan_window.py
+msgid ""
+"A text you wrote for a task is not saved. It is lost if you close the "
+"window."
+msgstr "ثمة نص كتبته لمهمة لم يُحفظ. سيضيع إذا أغلقت النافذة."
+
+#: src/widgets/project_plan_window.py
+msgid "Close Without Saving"
+msgstr "إغلاق دون حفظ"
+
+#. Translators: over the list of a plan's tasks.
+#: src/widgets/plan_tasks.py
+msgid "Tasks"
+msgstr "المهام"
+
+#. Translators: a button under the list of a plan's tasks: the person writes a new one.
+#: src/widgets/plan_tasks.py
+msgid "Add Task…"
+msgstr "إضافة مهمة…"
+
+#. Translators: a line that opens to the tasks taken out of a plan's list; {n} is how many there are.
+#: src/widgets/plan_tasks.py
+#, python-brace-format
+msgid "Taken Out ({n})"
+msgstr "أُخرجت ({n})"
+
+#. Translators: a button beside a task that was taken out of a plan's list: puts it back where it was.
+#: src/widgets/plan_tasks.py
+msgid "Bring Back"
+msgstr "إعادة"
+
+#. Translators: a button: the run of the agent at work on this task of a plan is stopped.
+#: src/widgets/plan_tasks.py
+msgid "Stop Agent"
+msgstr "إيقاف الوكيل"
+
+#: src/widgets/plan_tasks.py
+msgid "The agent at work on it is told with its next request."
+msgstr "يُبلَّغ الوكيل الذي يعمل عليها مع طلبه التالي."
+
+#: src/widgets/plan_tasks.py
+msgid "Its run is in the queue, and looks at the task again before it begins."
+msgstr "تشغيلها في قائمة الانتظار، وينظر في المهمة مجددًا قبل أن يبدأ."
+
+#: src/widgets/plan_task_open.py
+msgid "Reword…"
+msgstr "إعادة صياغة…"
+
+#. Translators: the section of a plan's document that says how a task is to be done.
+#: src/widgets/plan_task_open.py
+msgid "Section"
+msgstr "القسم"
+
+#. Translators: a button beside the name of a section of a plan: shows it in the document.
+#: src/widgets/plan_task_open.py
+msgid "Go To"
+msgstr "اذهب إليه"
+
+#: src/widgets/plan_task_open.py
+#, python-brace-format
+msgid "The newest version has no section “{section}”. Choose another one."
+msgstr "لا يوجد في أحدث إصدار قسم «{section}». اختر قسمًا آخر."
+
+#: src/widgets/plan_task_open.py
+#, python-brace-format
+msgid ""
+"The section “{section}” can no longer be told apart from another one. Choose"
+" it again."
+msgstr "لم يعد ممكنًا تمييز القسم «{section}» عن قسم آخر. اختره مجددًا."
+
+#. Translators: a button: the person writes what came of a task of a plan.
+#: src/widgets/plan_task_open.py
+msgid "Write a Result"
+msgstr "كتابة نتيجة"
+
+#: src/widgets/plan_task_open.py
+msgid "From before the task was reworded or opened again."
+msgstr "من قبل أن تُعاد صياغة المهمة أو تُفتح مجددًا."
+
+#. Translators: under a task of a plan: the session of the agent that works on it, or did last.
+#: src/widgets/plan_task_open.py
+#, python-brace-format
+msgid "Session: {session}"
+msgstr "الجلسة: {session}"
+
+#. Translators: under a task of a plan that is marked done: the version of the plan's document it was done by.
+#: src/widgets/plan_task_open.py
+#, python-brace-format
+msgid "Done by version {n}."
+msgstr "أُنجزت وفق الإصدار {n}."
+
+#: src/widgets/plan_task_open.py
+msgid "Its section has changed since."
+msgstr "تغيّر قسمها منذ ذلك الحين."
+
+#: src/widgets/plan_task_open.py
+msgid "The agent was given only a part of its section."
+msgstr "لم يُعطَ الوكيل إلا جزءًا من قسمها."
+
+#: src/widgets/plan_task_open.py
+msgid "The agent was not given its section."
+msgstr "لم يُعطَ الوكيل قسمها."
+
+#. Translators: a button: takes a task out of a plan's list, from where it can be brought back.
+#: src/widgets/plan_task_open.py
+msgid "Take Out"
+msgstr "إخراج"
+
+#. Translators: under what a person or an agent wrote or changed in a plan: who, and when.
+#: src/widgets/writing_in_place.py
+#, python-brace-format
+msgid "By you in another window, {time}."
+msgstr "بواسطتك في نافذة أخرى، {time}."
+
+#. Translators: under what a person or an agent wrote or changed in a plan: who, and when.
+#: src/widgets/writing_in_place.py
+#, python-brace-format
+msgid "By you, {time}."
+msgstr "بواسطتك، {time}."
+
+#. Translators: under what a person or an agent wrote or changed in a plan: who, and when.
+#: src/widgets/writing_in_place.py
+#, python-brace-format
+msgid "By an agent, {time}."
+msgstr "بواسطة وكيل، {time}."
+
+#. Translators: under what a person or an agent wrote or changed in a plan: who, and when.
+#: src/widgets/writing_in_place.py
+#, python-brace-format
+msgid "By an agent in “{session}”, {time}."
+msgstr "بواسطة وكيل في «{session}»، {time}."
+
+#: src/widgets/writing_in_place.py
+msgid "Save All the Same"
+msgstr "حفظ على أي حال"
+
+#: src/widgets/plan_task_dialogs.py
+msgid "Tasks Changed Since"
+msgstr "المهام التي تغيّرت منذ ذلك الحين"
+
+#: src/widgets/plan_task_dialogs.py
+msgid "A task keeps no words from before: each is shown as it is now."
+msgstr "لا تحتفظ المهمة بصياغتها السابقة: تُعرض كل مهمة كما هي الآن."
+
+#. Translators: these four stand over the tasks of a plan that changed since the person approved it.
+#: src/widgets/plan_task_dialogs.py
+msgid "Taken Out"
+msgstr "أُخرجت"
+
+#. Translators: these four stand over the tasks of a plan that changed since the person approved it.
+#: src/widgets/plan_task_dialogs.py
+msgid "Reworded"
+msgstr "أُعيدت صياغتها"
+
+#. Translators: these four stand over the tasks of a plan that changed since the person approved it.
+#: src/widgets/plan_task_dialogs.py
+msgid "Given Another Section"
+msgstr "أُعطيت قسمًا آخر"
+
+#: src/widgets/plan_task_dialogs.py
+msgid "Section Then and Now"
+msgstr "القسم حينها والآن"
+
+#: src/widgets/plan_task_dialogs.py
+#, python-brace-format
+msgid "The task was done by version {then}. The newest is version {now}."
+msgstr "أُنجزت المهمة وفق الإصدار {then}. الأحدث هو الإصدار {now}."
+
+#: src/widgets/plan_task_dialogs.py
+#, python-brace-format
+msgid "This section cannot be told apart in version {n}."
+msgstr "لا يمكن تمييز هذا القسم في الإصدار {n}."
+
+#. Translators: a line that opens to the sessions that are to work on a plan and have no run now; {n} is how many there are.
+#: src/widgets/plan_sessions.py
+#, python-brace-format
+msgid "{n} not at work"
+msgid_plural "{n} not at work"
+msgstr[0] "لا أحد خارج العمل ({n})"
+msgstr[1] "واحدة لا تعمل الآن ({n})"
+msgstr[2] "اثنتان لا تعملان الآن ({n})"
+msgstr[3] "{n} لا تعمل الآن"
+msgstr[4] "{n} لا تعمل الآن"
+msgstr[5] "{n} لا تعمل الآن"
+
+#. Translators: in the menu of a heading of a plan: its section is sent to every agent that works on the plan.
+#: src/widgets/plan_every_agent.py
+msgid "For Every Agent"
+msgstr "لكل وكيل"
+
+#: src/widgets/plan_every_agent.py
+msgid "For every agent"
+msgstr "لكل وكيل"
+
+#. Translators: of a section of a plan that was marked to be sent to every agent.
+#: src/widgets/plan_every_agent.py
+#, python-brace-format
+msgid "For every agent, but not in the newest version: “{section}”"
+msgstr "لكل وكيل، لكن ليس في أحدث إصدار: «{section}»"
+
+#. Translators: of a section of a plan that was marked to be sent to every agent.
+#: src/widgets/plan_every_agent.py
+#, python-brace-format
+msgid ""
+"For every agent, but no longer to be told apart from another section: "
+"“{section}”"
+msgstr "لكل وكيل، لكن لم يعد ممكنًا تمييزه عن قسم آخر: «{section}»"
+
+#: src/widgets/plan_every_agent.py
+#, python-brace-format
+msgid "For every agent: about {n} token"
+msgid_plural "For every agent: about {n} tokens"
+msgstr[0] "لكل وكيل: لا رموز ({n})"
+msgstr[1] "لكل وكيل: نحو رمز واحد ({n})"
+msgstr[2] "لكل وكيل: نحو رمزين ({n})"
+msgstr[3] "لكل وكيل: نحو {n} رموز"
+msgstr[4] "لكل وكيل: نحو {n} رمزًا"
+msgstr[5] "لكل وكيل: نحو {n} رمز"
+
+#: src/widgets/plan_every_agent.py
+msgid ""
+"That is more than a quarter of what an agent is told of a plan at once, so "
+"some are only named to it as required reading."
+msgstr ""
+"هذا أكثر من ربع ما يُبلَّغ به الوكيل عن الخطة دفعة واحدة، لذا يُذكر له بعضها"
+" بالاسم فقط كقراءة مطلوبة."
 
 #. Translators: a button that makes the older version of a plan document that is shown the newest one again.
 #: src/widgets/plan_window.py

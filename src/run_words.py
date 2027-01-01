@@ -879,11 +879,12 @@ def project_plan_words(fields: dict) -> Optional[str]:
 
 
 def project_plan_written(fields: dict) -> Optional[tuple]:
-    """(The id, the number of the version, None for one with no document yet) of the project's plan whose document an activity's fields say was written or cleared; None for any other."""
+    """(The id, the number of the version, None for one with no document yet, and where its tasks were changed) of the project's plan that an activity's fields say was written, cleared or given other
+    tasks; None for any other."""
     content = fields.get('content')
-    if fields.get('activityType') != PROJECT_PLAN or not isinstance(content, dict):
+    if fields.get('activityType') not in (PROJECT_PLAN, PROJECT_TASKS) or not isinstance(content, dict):
         return None
-    plan, version = content.get('plan'), content.get('version')
+    plan, version = content.get('plan'), content.get('version') if fields['activityType'] == PROJECT_PLAN else None
     return (plan, version) if isinstance(plan, str) and (version is None or type(version) is int) else None
 
 

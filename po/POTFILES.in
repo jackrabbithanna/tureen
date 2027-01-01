@@ -26,6 +26,7 @@ src/agent_folders.py
 src/ai_bubble.ui
 src/asked_together.py
 src/task_words.py
+src/task_states.py
 src/attach_failure.py
 src/bubbles.py
 src/chat_run.py
@@ -254,6 +255,12 @@ src/widgets/skillsmp_page.py
 src/widgets/skill_view.py
 src/widgets/skills_page.py
 src/widgets/plan_comment_list.py
+src/widgets/writing_in_place.py
+src/widgets/plan_task_open.py
+src/widgets/plan_tasks.py
+src/widgets/plan_sessions.py
+src/widgets/plan_task_dialogs.py
+src/widgets/plan_every_agent.py
 src/widgets/plan_question.py
 src/widgets/plan_window.py
 src/widgets/session_plan_window.py

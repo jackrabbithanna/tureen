@@ -5,7 +5,7 @@ and taken out between two runs, and taken off; what is said of the room; many pl
 Is Sent. Needs a display."""
 import unittest
 from gettext import gettext as _
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from gi.repository import Gdk, Gtk
 
@@ -599,6 +599,22 @@ class SaidTests(WorksOnCase):
         row.set_expanded(True)
         row.lead.emit('clicked')
         pump_until(tab.plan_panel.get_mapped, timeout=WAIT)
+
+    def test_the_preview_is_made_again_for_a_plan_of_its_project_alone(self):
+        one, other = self.plan(), self.plan('Elsewhere', self.put('Another'))
+        tab = self.tab()
+        view = tab.what_is_sent
+        self.show_panel(tab, 'instructions')
+        view.next.set_active(True)
+        pump_until(lambda: view.still() and 'plans' in view.rows, timeout=WAIT)
+        with patch.object(view, 'again') as again:
+            seen = []
+            self.addCleanup(self.context.directory.connect('project-plans', lambda notice: seen.append(notice['planIds'])))
+            self.tasks(other, 'First')
+            pump_until(lambda: [other] in seen, timeout=WAIT)
+            self.assertFalse(again.called)
+            self.tasks(one, 'First')
+            pump_until(lambda: again.called, timeout=WAIT)
 
     def test_a_name_is_shown_without_its_quotes_alone_where_it_stands(self):
         text = 'Plans:\n- plan 1: "One \\"two\\""\n- plan 12, approved: "⟨U+202E⟩x"\nSay "plan".\n- plan x: "y"'

@@ -1,13 +1,13 @@
 """What the windows of something kept in versions share: the plan document's (`plan_window`, WP-332) and a named diagram's
 (`diagram_versions`, WP-401): the drop-down of versions (`Choice`), and what a version is in words (`version_words`)."""
 from gettext import gettext as _
-from typing import List, Optional
+from typing import Any, List, Optional
 
 from gi.repository import Gtk, Pango
 
 
 class Choice(Gtk.DropDown):
-    """A drop-down of versions: `offer` lists them as (number, words), the chosen one kept; `chosen(number)` is told of the
+    """A drop-down of versions, or of what else is known by a key: `offer` lists them as (number, words), the chosen one kept; `chosen(number)` is told of the
     person's own choice alone."""
 
     def __init__(self, label: str, chosen) -> None:
@@ -26,7 +26,7 @@ class Choice(Gtk.DropDown):
         if not self._offering and at < len(self.listed):
             self._chosen(self.listed[at][0])
 
-    def offer(self, listed: List[tuple], number: Optional[int]) -> None:
+    def offer(self, listed: List[tuple], number: Any) -> None:
         self._offering = True
         try:
             if listed != self.listed:

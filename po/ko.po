@@ -13244,6 +13244,82 @@ msgid ""
 "yet. It can be answered in Tureen’s window."
 msgstr "답을 기다리는 것은 그 전에 요청된 것이므로 아직 아무것도 실행되지 않았습니다. Tureen 창에서 답할 수 있습니다."
 
+#. Translators: these three say how the run ended that worked on a task of a plan.
+#: src/task_states.py
+msgid "Its run failed."
+msgstr "해당 실행이 실패했습니다."
+
+#. Translators: these three say how the run ended that worked on a task of a plan.
+#: src/task_states.py
+msgid "Its run was stopped."
+msgstr "해당 실행이 중지되었습니다."
+
+#. Translators: these three say how the run ended that worked on a task of a plan.
+#: src/task_states.py
+msgid "Its run ended and did not mark it."
+msgstr "해당 실행이 끝났지만 표시하지 않았습니다."
+
+#. Translators: these three say how a task of a plan is marked, where somebody else marked it.
+#: src/task_states.py
+msgid "It is marked done now."
+msgstr "지금은 완료로 표시되어 있습니다."
+
+#. Translators: these three say how a task of a plan is marked, where somebody else marked it.
+#: src/task_states.py
+msgid "It is marked in progress now."
+msgstr "지금은 진행 중으로 표시되어 있습니다."
+
+#. Translators: these three say how a task of a plan is marked, where somebody else marked it.
+#: src/task_states.py
+msgid "It is marked as still to do."
+msgstr "아직 할 일로 표시되어 있습니다."
+
+#: src/task_states.py
+#, python-brace-format
+msgid "Its result is now: {text}"
+msgstr "현재 결과: {text}"
+
+#: src/task_states.py
+msgid "It has no result now."
+msgstr "지금은 결과가 없습니다."
+
+#. Translators: beside an agent at work on a plan: the version of the plan's document it goes by; {n} is its number.
+#: src/task_states.py
+#, python-brace-format
+msgid "Using v{n}"
+msgstr "v{n} 사용"
+
+#. Translators: these three say what a session of an agent does for a plan, after its state, as in "Working · does task 5".
+#: src/task_states.py
+msgid "works on the plan"
+msgstr "계획 작업"
+
+#. Translators: these three say what a session of an agent does for a plan, after its state, as in "Working · does task 5".
+#: src/task_states.py
+#, python-brace-format
+msgid "reviews task {number}"
+msgstr "작업 {number} 검토"
+
+#. Translators: these three say what a session of an agent does for a plan, after its state, as in "Working · does task 5".
+#: src/task_states.py
+#, python-brace-format
+msgid "does task {number}"
+msgstr "작업 {number} 수행"
+
+#. Translators: these two stand over a plan, as in "2 agents working · 1 waiting for you".
+#: src/task_states.py
+#, python-brace-format
+msgid "{n} agent working"
+msgid_plural "{n} agents working"
+msgstr[0] "에이전트 {n}개 작업 중"
+
+#. Translators: these two stand over a plan, as in "2 agents working · 1 waiting for you".
+#: src/task_states.py
+#, python-brace-format
+msgid "{n} waiting for you"
+msgid_plural "{n} waiting for you"
+msgstr[0] "{n}개가 사용자를 기다리는 중"
+
 #: src/engine/plan_work.py
 msgid "Go On with the New Words"
 msgstr "새 문구로 계속"
@@ -17805,20 +17881,9 @@ msgstr "다시 열기"
 msgid "This plan is marked as finished."
 msgstr "이 계획은 완료로 표시되었습니다."
 
-#. Translators: in the window of a project's plan that is a list of tasks alone.
-#: src/widgets/project_plan_window.py
-msgid "This plan has no document. An agent that works on it can write one."
-msgstr "이 계획에는 문서가 없습니다. 이 계획으로 작업하는 에이전트가 작성할 수 있습니다."
-
 #: src/widgets/project_plan_window.py
 msgid "It has no tasks yet."
 msgstr "아직 작업이 없습니다."
-
-#: src/widgets/project_plan_window.py
-#, python-brace-format
-msgid "It has {n} task."
-msgid_plural "It has {n} tasks."
-msgstr[0] "작업이 {n}개 있습니다."
 
 #: src/widgets/project_plan_window.py
 #, python-brace-format
@@ -17932,6 +17997,251 @@ msgstr "계획이 삭제되지 않음"
 #, python-brace-format
 msgid "“{plan}” cannot be deleted while a run that works on it or holds a task of it is not finished."
 msgstr "이 계획으로 작업하거나 그 작업을 맡은 실행이 끝나기 전에는 “{plan}”을(를) 삭제할 수 없습니다."
+
+#. Translators: a button beside how many tasks of a plan changed since its approval: shows which.
+#: src/widgets/project_plan_window.py
+msgid "See"
+msgstr "보기"
+
+#: src/widgets/project_plan_window.py
+msgid "At work, with no task of it:"
+msgstr "작업 중, 이 계획의 작업 없음:"
+
+#. Translators: a session of an agent and what it does for a plan, as in "“Pages”: reviews task 5".
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "“{session}”: {work}"
+msgstr "“{session}”: {work}"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "The agent was not stopped: {0}"
+msgstr "에이전트가 중지되지 않았습니다: {0}"
+
+#: src/widgets/project_plan_window.py
+msgid ""
+"In the queue, and they still begin, but take no task, add none and write no "
+"version:"
+msgstr "대기열에 있으며 그래도 시작하지만, 작업을 맡거나 추가하지 않고 버전도 쓰지 않습니다:"
+
+#: src/widgets/project_plan_window.py
+msgid "Close Without Saving?"
+msgstr "저장하지 않고 닫을까요?"
+
+#: src/widgets/project_plan_window.py
+msgid ""
+"A text you wrote for a task is not saved. It is lost if you close the "
+"window."
+msgstr "작업에 대해 작성한 텍스트가 저장되지 않았습니다. 창을 닫으면 사라집니다."
+
+#: src/widgets/project_plan_window.py
+msgid "Close Without Saving"
+msgstr "저장하지 않고 닫기"
+
+#. Translators: over the list of a plan's tasks.
+#: src/widgets/plan_tasks.py
+msgid "Tasks"
+msgstr "작업"
+
+#. Translators: a button under the list of a plan's tasks: the person writes a new one.
+#: src/widgets/plan_tasks.py
+msgid "Add Task…"
+msgstr "작업 추가…"
+
+#. Translators: a line that opens to the tasks taken out of a plan's list; {n} is how many there are.
+#: src/widgets/plan_tasks.py
+#, python-brace-format
+msgid "Taken Out ({n})"
+msgstr "제외됨 ({n})"
+
+#. Translators: a button beside a task that was taken out of a plan's list: puts it back where it was.
+#: src/widgets/plan_tasks.py
+msgid "Bring Back"
+msgstr "되돌리기"
+
+#. Translators: a button: the run of the agent at work on this task of a plan is stopped.
+#: src/widgets/plan_tasks.py
+msgid "Stop Agent"
+msgstr "에이전트 중지"
+
+#: src/widgets/plan_tasks.py
+msgid "The agent at work on it is told with its next request."
+msgstr "이 작업을 하는 에이전트에게는 다음 요청과 함께 알려집니다."
+
+#: src/widgets/plan_tasks.py
+msgid "Its run is in the queue, and looks at the task again before it begins."
+msgstr "해당 실행은 대기열에 있으며 시작하기 전에 작업을 다시 확인합니다."
+
+#: src/widgets/plan_task_open.py
+msgid "Reword…"
+msgstr "문구 바꾸기…"
+
+#. Translators: the section of a plan's document that says how a task is to be done.
+#: src/widgets/plan_task_open.py
+msgid "Section"
+msgstr "섹션"
+
+#. Translators: a button beside the name of a section of a plan: shows it in the document.
+#: src/widgets/plan_task_open.py
+msgid "Go To"
+msgstr "이동"
+
+#: src/widgets/plan_task_open.py
+#, python-brace-format
+msgid "The newest version has no section “{section}”. Choose another one."
+msgstr "최신 버전에는 “{section}” 섹션이 없습니다. 다른 섹션을 선택하세요."
+
+#: src/widgets/plan_task_open.py
+#, python-brace-format
+msgid ""
+"The section “{section}” can no longer be told apart from another one. Choose"
+" it again."
+msgstr "“{section}” 섹션을 더 이상 다른 섹션과 구별할 수 없습니다. 다시 선택하세요."
+
+#. Translators: a button: the person writes what came of a task of a plan.
+#: src/widgets/plan_task_open.py
+msgid "Write a Result"
+msgstr "결과 작성"
+
+#: src/widgets/plan_task_open.py
+msgid "From before the task was reworded or opened again."
+msgstr "작업 문구가 바뀌거나 작업이 다시 열리기 전의 것입니다."
+
+#. Translators: under a task of a plan: the session of the agent that works on it, or did last.
+#: src/widgets/plan_task_open.py
+#, python-brace-format
+msgid "Session: {session}"
+msgstr "세션: {session}"
+
+#. Translators: under a task of a plan that is marked done: the version of the plan's document it was done by.
+#: src/widgets/plan_task_open.py
+#, python-brace-format
+msgid "Done by version {n}."
+msgstr "버전 {n}에 따라 완료되었습니다."
+
+#: src/widgets/plan_task_open.py
+msgid "Its section has changed since."
+msgstr "그 이후 섹션이 바뀌었습니다."
+
+#: src/widgets/plan_task_open.py
+msgid "The agent was given only a part of its section."
+msgstr "에이전트는 해당 섹션의 일부만 받았습니다."
+
+#: src/widgets/plan_task_open.py
+msgid "The agent was not given its section."
+msgstr "에이전트는 해당 섹션을 받지 못했습니다."
+
+#. Translators: a button: takes a task out of a plan's list, from where it can be brought back.
+#: src/widgets/plan_task_open.py
+msgid "Take Out"
+msgstr "제외"
+
+#. Translators: under what a person or an agent wrote or changed in a plan: who, and when.
+#: src/widgets/writing_in_place.py
+#, python-brace-format
+msgid "By you in another window, {time}."
+msgstr "다른 창에서 사용자가, {time}."
+
+#. Translators: under what a person or an agent wrote or changed in a plan: who, and when.
+#: src/widgets/writing_in_place.py
+#, python-brace-format
+msgid "By you, {time}."
+msgstr "사용자가, {time}."
+
+#. Translators: under what a person or an agent wrote or changed in a plan: who, and when.
+#: src/widgets/writing_in_place.py
+#, python-brace-format
+msgid "By an agent, {time}."
+msgstr "에이전트가, {time}."
+
+#. Translators: under what a person or an agent wrote or changed in a plan: who, and when.
+#: src/widgets/writing_in_place.py
+#, python-brace-format
+msgid "By an agent in “{session}”, {time}."
+msgstr "“{session}”의 에이전트가, {time}."
+
+#: src/widgets/writing_in_place.py
+msgid "Save All the Same"
+msgstr "그래도 저장"
+
+#: src/widgets/plan_task_dialogs.py
+msgid "Tasks Changed Since"
+msgstr "그 이후 바뀐 작업"
+
+#: src/widgets/plan_task_dialogs.py
+msgid "A task keeps no words from before: each is shown as it is now."
+msgstr "작업은 이전 문구를 보관하지 않습니다. 각 작업은 현재 모습으로 표시됩니다."
+
+#. Translators: these four stand over the tasks of a plan that changed since the person approved it.
+#: src/widgets/plan_task_dialogs.py
+msgid "Taken Out"
+msgstr "제외됨"
+
+#. Translators: these four stand over the tasks of a plan that changed since the person approved it.
+#: src/widgets/plan_task_dialogs.py
+msgid "Reworded"
+msgstr "문구가 바뀜"
+
+#. Translators: these four stand over the tasks of a plan that changed since the person approved it.
+#: src/widgets/plan_task_dialogs.py
+msgid "Given Another Section"
+msgstr "다른 섹션으로 바뀜"
+
+#: src/widgets/plan_task_dialogs.py
+msgid "Section Then and Now"
+msgstr "당시와 지금의 섹션"
+
+#: src/widgets/plan_task_dialogs.py
+#, python-brace-format
+msgid "The task was done by version {then}. The newest is version {now}."
+msgstr "작업은 버전 {then}에 따라 완료되었습니다. 최신은 버전 {now}입니다."
+
+#: src/widgets/plan_task_dialogs.py
+#, python-brace-format
+msgid "This section cannot be told apart in version {n}."
+msgstr "버전 {n}에서는 이 섹션을 구별할 수 없습니다."
+
+#. Translators: a line that opens to the sessions that are to work on a plan and have no run now; {n} is how many there are.
+#: src/widgets/plan_sessions.py
+#, python-brace-format
+msgid "{n} not at work"
+msgid_plural "{n} not at work"
+msgstr[0] "작업 중이 아님 {n}개"
+
+#. Translators: in the menu of a heading of a plan: its section is sent to every agent that works on the plan.
+#: src/widgets/plan_every_agent.py
+msgid "For Every Agent"
+msgstr "모든 에이전트용"
+
+#: src/widgets/plan_every_agent.py
+msgid "For every agent"
+msgstr "모든 에이전트용"
+
+#. Translators: of a section of a plan that was marked to be sent to every agent.
+#: src/widgets/plan_every_agent.py
+#, python-brace-format
+msgid "For every agent, but not in the newest version: “{section}”"
+msgstr "모든 에이전트용이지만 최신 버전에 없음: “{section}”"
+
+#. Translators: of a section of a plan that was marked to be sent to every agent.
+#: src/widgets/plan_every_agent.py
+#, python-brace-format
+msgid ""
+"For every agent, but no longer to be told apart from another section: "
+"“{section}”"
+msgstr "모든 에이전트용이지만 더 이상 다른 섹션과 구별할 수 없음: “{section}”"
+
+#: src/widgets/plan_every_agent.py
+#, python-brace-format
+msgid "For every agent: about {n} token"
+msgid_plural "For every agent: about {n} tokens"
+msgstr[0] "모든 에이전트용: 약 {n} 토큰"
+
+#: src/widgets/plan_every_agent.py
+msgid ""
+"That is more than a quarter of what an agent is told of a plan at once, so "
+"some are only named to it as required reading."
+msgstr "이는 에이전트에게 계획에 대해 한 번에 알려 주는 양의 4분의 1을 넘으므로, 일부는 필독 항목으로 이름만 알려집니다."
 
 #. Translators: a button that makes the older version of a plan document that is shown the newest one again.
 #: src/widgets/plan_window.py

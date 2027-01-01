@@ -3,7 +3,7 @@ What is of the one or the other alone is a subclass's, a module each: `session_p
 
 **What fills it** are the methods under "What a side gives" of `PlanWindow`: the read on a worker (`read_plan`, a `Read`), the text of a version and what
 the names of diagrams in it are, how the plan is followed, a version's words, the restoring of one and why it cannot be, the links it may make, and the widgets
-it puts at the head, under the tools, into the side column and over the bottom. A side calls `begin()` once it has what those go by.
+it puts at the head, under the tools, into the side column, at a heading listed there, under the document and over the bottom. A side calls `begin()` once it has what those go by.
 
 **What it shows.** The document as a reply is drawn (`MarkdownView`). Beside it its headings, each a row that brings its heading
 into view (**Contents**), and the side's own parts; the column folds away in a narrow
@@ -295,6 +295,17 @@ class PlanWindow(Adw.Window):
         """Widgets in the side column, under the contents."""
         return []
 
+    def page_parts(self) -> List[Gtk.Widget]:
+        """Widgets in the page, under the document."""
+        return []
+
+    def heading_row(self, label: Gtk.Label) -> Gtk.ListBoxRow:
+        """The row of a heading under Contents, `label` its words."""
+        return Gtk.ListBoxRow(child=label)
+
+    def headings_listed(self) -> None:
+        """The headings drawn so far are listed."""
+
     def bar_parts(self) -> List[Gtk.Widget]:
         """Widgets at the bottom, over the line of what failed."""
         return []
@@ -377,7 +388,7 @@ class PlanWindow(Adw.Window):
         self.changed = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, visible=False)
         self.nothing = _words('dim-label')
         page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, margin_top=12, margin_bottom=24, margin_start=12, margin_end=12)
-        for child in (self.nothing, self.view, self.changed):
+        for child in (self.nothing, self.view, self.changed, *self.page_parts()):
             page.append(child)
         self.page = Adw.Clamp(child=page, maximum_size=840)
         self.scrolled = Gtk.ScrolledWindow(child=self.page, vexpand=True, focusable=True,
@@ -418,7 +429,7 @@ class PlanWindow(Adw.Window):
         narrow.add_setter(self.split, 'collapsed', True)
         self.add_breakpoint(narrow)
         keys = Gtk.ShortcutController(scope=Gtk.ShortcutScope.MANAGED)
-        for trigger, does in (('Escape', self._escape), ('<Control>w', self.close), (COMMENT_KEYS, self._comment)):
+        for trigger, does in (('Escape', self._escape), ('<Control>w', self.leave), (COMMENT_KEYS, self._comment)):
             keys.add_shortcut(Gtk.Shortcut(trigger=Gtk.ShortcutTrigger.parse_string(trigger),
                                            action=Gtk.CallbackAction.new(lambda *_args, does=does: does() or True)))
         self.add_controller(keys)
@@ -833,11 +844,12 @@ class PlanWindow(Adw.Window):
             listed = 0
         self.headings = found
         for heading in found[listed:]:
-            self.contents.append(Gtk.ListBoxRow(child=Gtk.Label(
+            self.contents.append(self.heading_row(Gtk.Label(
                 label=heading.words, xalign=0, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR,
                 margin_start=INDENT * heading.level)))
         for widget in (self.contents_title, self.contents):
             widget.set_visible(bool(self.headings))
+        self.headings_listed()
 
     def _draw_counted(self) -> None:
         """What the document drawn is compared with, and how much differs."""
@@ -1117,7 +1129,11 @@ class PlanWindow(Adw.Window):
         if self.form.get_visible():
             self.form.close()
         else:
-            self.close()
+            self.leave()
+
+    def leave(self) -> None:
+        """The person closes the window."""
+        self.close()
 
     def _closing(self, *_args) -> bool:
         if not self.closed:

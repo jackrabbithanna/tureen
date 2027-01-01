@@ -112,6 +112,21 @@ class ProjectPlanWindowCase(WorksOnCase):
         dialog.set_close_response(response)
         dialog.force_close()
 
+    def held(self, tab, plan_id):
+        """A run of the tab at work that holds the plan's first task; its session's title, which has markup."""
+        self.chat.side_effect = answer('Looked.')
+        self.runs(tab, 'Look.')
+        session = tab.strategy.chat_id
+        self.engine.update_session({'contextId': session, 'title': MARKUP, 'planId': plan_id, 'planWork': {'for': 'task', 'task': 1}})
+        chat = self.hold()
+        self.release = chat.release
+        self.chat.side_effect = chat
+        self.still(tab, lambda: tab.works_on.revision() == self.reads(plan_id)['tasks'][0]['revision'])
+        self.write(tab, 'Do it.')
+        self.click(tab.run_button)
+        pump_until(lambda: chat.entered.is_set() and self.reads(plan_id)['tasks'][0]['holder'] is not None, timeout=WAIT)
+        return MARKUP
+
     @contextmanager
     def toasts(self, window):
         said = []
@@ -249,14 +264,13 @@ class VersionTests(ProjectPlanWindowCase):
             go.set()
             self.shows(plan, 2, met=lambda window: blocks(window.view)[0].shown.version == 2)
 
-    def test_a_plan_with_no_document_says_so_and_shows_the_first_one_written_and_a_cleared_one(self):
+    def test_a_plan_with_no_document_shows_its_tasks_and_the_first_one_written_and_a_cleared_one(self):
         plan = self.plan(text=None)
         window = self.open(plan)
-        none = _('This plan has no document. An agent that works on it can write one.')
-        self.assertEqual(window.nothing.get_text(), f'{none}\n{_("It has no tasks yet.")}')
+        self.assertEqual((window.nothing.get_visible(), window.tasks.none.get_text(), window.tasks.get_parent()), (False, _('It has no tasks yet.'), window.tasks_page))
         self.assertFalse(any(each.get_visible() for each in (window.tools, window.bar, window.stands, window.author, window.toggle)))
         self.tasks(plan, 'First', 'Second')
-        self.shows(plan, met=lambda window: window.nothing.get_text() == none + '\n' + ngettext('It has {n} task.', 'It has {n} tasks.', 2).format(n=2))
+        self.shows(plan, met=lambda window: window.tasks.listed() == [1, 2] and not window.tasks.none.get_visible())
         self.agent_writes(plan, '# Plan\n')
         self.shows(plan, 1)
         self.assertTrue(window.tools.get_visible() and window.bar.get_visible() and not window.nothing.get_visible())
@@ -564,15 +578,22 @@ class MenuTests(ProjectPlanWindowCase):
     def test_who_is_at_work_and_who_waits_in_the_queue_are_told_apart(self):
         one = self.plan()
         window = self.open(one, 1)
-        holders = [{'title': title, 'state': state} for title, state in ((MARKUP, 'working'), ('Pages', 'queued'), ('Tests', 'waiting'))]
-        plan = {**window.plan, 'tasks': [*({'number': number, 'holder': holder} for number, holder in enumerate(holders, 1)), {'number': 4, 'holder': None}]}
-        named = _('“{session}”, task {number}')
+        holders = [{'title': title, 'state': state, 'taskId': f'run-{title}'} for title, state in ((MARKUP, 'working'), ('Pages', 'queued'), ('Tests', 'waiting'))]
+        # Beside them one at work and one in the queue that hold no task of it, and one that has no run.
+        workers = [{'title': title, 'state': state, 'taskId': run, 'for': purpose, 'task': task} for title, state, run, purpose, task in (
+            (MARKUP, 'working', f'run-{MARKUP}', 'task', 1), (MARKUP, 'working', 'run-4', 'review', 4), ('Pages', 'queued', 'run-Pages', 'task', 2), ('Tests', 'waiting', 'run-Tests', 'task', 3),
+            ('Later', 'queued', 'run-5', 'plan', None), ('Reads', 'queued', 'run-6', 'review', 4), ('Idle', None, None, 'plan', None))]
+        plan = {**window.plan, 'tasks': [*({'number': number, 'holder': holder} for number, holder in enumerate(holders, 1)), {'number': 4, 'holder': None}], 'workers': workers}
+        named, other = _('“{session}”, task {number}'), _('“{session}”: {work}')
         with patch.object(window, '_fresh', lambda then: then(plan)):
             self.act(window, 'finish')
         question = self.asked(window)
         self.assertEqual(question.get_body().split('\n\n')[1:], [
             '\n'.join([_('At work, and they may still mark the tasks they hold:'), named.format(session=MARKUP, number=1), named.format(session='Tests', number=3)]),
-            '\n'.join([_('In the queue, and they will not begin:'), named.format(session='Pages', number=2)])])
+            '\n'.join([_('At work, with no task of it:'), other.format(session=MARKUP, work=_('reviews task {number}').format(number=4))]),
+            '\n'.join([_('In the queue, and they will not begin:'), named.format(session='Pages', number=2)]),
+            '\n'.join([_('In the queue, and they still begin, but take no task, add none and write no version:'), other.format(session='Later', work=_('works on the plan')),
+                       other.format(session='Reads', work=_('reviews task {number}').format(number=4))])])
         self.answers(question, 'cancel')
         self.assertIsNone(self.reads(one)['finishedAt'])
 
@@ -609,21 +630,6 @@ class MenuTests(ProjectPlanWindowCase):
         pump_until(lambda: window.closed, timeout=WAIT)
         self.assertEqual([each['name'] for each in self.engine.list_project_plans({'projectId': self.project})['plans']], [MARKUP])
         self.assertEqual(self.main.project_windows.plans, {})
-
-    def held(self, tab, plan_id):
-        """A run of the tab at work that holds the plan's first task; its session's title, which has markup."""
-        self.chat.side_effect = answer('Looked.')
-        self.runs(tab, 'Look.')
-        session = tab.strategy.chat_id
-        self.engine.update_session({'contextId': session, 'title': MARKUP, 'planId': plan_id, 'planWork': {'for': 'task', 'task': 1}})
-        chat = self.hold()
-        self.release = chat.release
-        self.chat.side_effect = chat
-        self.still(tab, lambda: tab.works_on.revision() == self.reads(plan_id)['tasks'][0]['revision'])
-        self.write(tab, 'Do it.')
-        self.click(tab.run_button)
-        pump_until(lambda: chat.entered.is_set() and self.reads(plan_id)['tasks'][0]['holder'] is not None, timeout=WAIT)
-        return MARKUP
 
 
 class EndTests(ProjectPlanWindowCase):
@@ -666,7 +672,7 @@ class EndTests(ProjectPlanWindowCase):
                                ({'activityType': run_words.PROJECT_DIAGRAM, 'content': {'diagram': diagram, 'name': 'flow', 'title': 'The flow', 'version': 1, 'size': 9}}, diagram),
                                ({'activityType': run_words.PROJECT_PLAN, 'content': {'plan': one, 'number': 1, 'name': 'One', 'version': None, 'size': 0}}, one),
                                ({'activityType': run_words.PROJECT_DIAGRAM, 'content': {'diagram': diagram, 'name': 'flow', 'title': 'The flow', 'version': 2, 'size': 0}}, None),
-                               ({'activityType': run_words.PROJECT_TASKS, 'content': {'plan': one, 'number': 1, 'name': 'One', 'done': 1}}, None)):
+                               ({'activityType': run_words.PROJECT_TASKS, 'content': {'plan': one, 'number': 1, 'name': 'One', 'done': 1}}, one)):
             with self.subTest(fields=fields):
                 line = tl.NoteRow(self.agent.timeline)
                 line.row = SimpleNamespace(fields=fields, ui={})

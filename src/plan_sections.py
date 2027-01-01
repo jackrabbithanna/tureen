@@ -36,7 +36,8 @@ import html
 import re
 import time
 import unicodedata
-from typing import Callable, Dict, Iterator, List, NamedTuple, Optional, Sequence, Tuple
+from collections import Counter
+from typing import Callable, Dict, Iterable, Iterator, List, NamedTuple, Optional, Sequence, Tuple
 
 from . import line_diff
 from .context import estimate_tokens
@@ -225,6 +226,38 @@ def _placed(text: str) -> List[Tuple[str, str, int, int]]:
     return found
 
 
+def outer_tokens(sections: Sequence[dict], names: Iterable[str]) -> int:
+    """About how many tokens the sections of these names take together, those inside another of them not counted again. `sections` are all of a text, as `projectPlans/version` lists them."""
+    marked, total, inside = set(names), 0, 0  # `inside`: the level of the one the next may be in, 0 for none
+    for each in sections:
+        if inside and each['level'] > inside:
+            continue
+        inside = 0
+        if each['level'] and each['name'] in marked:
+            inside = each['level']
+            total += each['tokens']
+    return total
+
+
+def titles(sections: Sequence[dict]) -> List[Tuple[str, str]]:
+    """The sections that have a heading, listed so, each (its name, its words): of several with the same words with those of the headings above it, and where these are the same too, with
+    which of them it is."""
+    found: List[Tuple[str, str, str]] = []
+    above: List[Tuple[int, str]] = []
+    for each in sections:
+        if each['level']:
+            while above and above[-1][0] >= each['level']:
+                above.pop()
+            above.append((each['level'], each['words']))
+            found.append((each['name'], each['words'], ' › '.join(words for _level, words in above)))
+    words, paths, times = Counter(each[1] for each in found), Counter(each[2] for each in found), Counter[str]()
+    made = []
+    for name, said, path in found:
+        times[path] += 1
+        made.append((name, said if words[said] == 1 else path if paths[path] == 1 else f'{path} ({times[path]})'))
+    return made
+
+
 class Sections:
     """The sections of `text`, in its order (`all`)."""
 
@@ -362,4 +395,4 @@ def links(text: str) -> List[Link]:
     return list(found)
 
 
-__all__ = ['FOUND', 'GONE', 'LOST', 'Link', 'Section', 'Sections', 'drawn', 'links', 'paired', 'place']
+__all__ = ['FOUND', 'GONE', 'LOST', 'Link', 'Section', 'Sections', 'drawn', 'links', 'outer_tokens', 'paired', 'place', 'titles']

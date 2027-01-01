@@ -1492,7 +1492,7 @@ class AgentTab(Gtk.Box):
         self.project_words = ProjectWords()
         # What the last run was sent of all of them, and what the next would be (WP-444).
         self.what_is_sent = WhatIsSent(engine, context.directory, self._call, self._preview_apart, lambda: self.strategy.chat_id,
-                                       self._next_run, self._go_to_sent, self._sent_leads)
+                                       self._next_run, lambda: self.project.project_id, self._go_to_sent, self._sent_leads)
         self.guards.connect('overridden', lambda *_args: self.what_is_sent.again() if self.what_is_sent.previewing else None)
         for child in (own, self.guards.words_list, self.own_words, self.project_words, self.what_is_sent):
             instructions.append(child)
