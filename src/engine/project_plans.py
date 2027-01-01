@@ -23,6 +23,7 @@ from ..agent import plan as steps
 from ..agent.plan import cleaned
 from ..hidden_text import visible_line
 from ..plan_sections import FOUND, Sections
+from ..plan_work_store import Next
 from ..project_plan_store import MOST_PLANS, PERSON, NoProject, NothingToCopy, PlanBusy, TooManyPlans, VersionEmpty, VersionGone
 from ..project_store import REVIEW, NoPlan, NotForTask, PlanFinished, PlanGone, ProjectError, ProjectGone, Work
 from ..project_task_store import (DONE, IN_PROGRESS, MOST_TASKS, PENDING, BadChange, TaskChanged, TaskDone, TaskGone, TaskHeld, TaskMarked, TaskOut,
@@ -152,6 +153,17 @@ def not_started(exc: Exception) -> EngineError:
     else:
         return refused(exc)
     return ProjectPlanRefusedError(found.message, {**found.data, 'was': exc.was})
+
+
+def next_work(found: Next) -> dict:
+    """What the next run of a session is for, as `sessions/get` says it (`plan_work_store.next_of`): `for`, and of a review `mayChangeFiles` as `planWork` does; the `task` the session
+    works on, as it is now; `done`, that this is done, so that the run is for the plan; and why the run would not be made (`refused`), in words."""
+    work, exc = found.work, found.refused
+    made: dict = {'for': work.purpose, **({'mayChangeFiles': True} if work.may_change else {}), **({'task': task_row(found.task)} if found.task is not None else {}),
+                  **({'done': True} if found.done else {})}
+    if exc is not None:
+        made['refused'] = _('Task {number} of the plan was taken out.').format(number=exc.task['number']) if isinstance(exc, TaskOut) else refused(exc).message
+    return made
 
 
 def refused(exc: Exception) -> EngineError:

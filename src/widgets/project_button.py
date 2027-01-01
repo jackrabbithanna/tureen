@@ -237,7 +237,7 @@ class ProjectButton(Adw.Bin):
             notes.show_project(project)
         plans = getattr(self.tab, 'show_project_plans', None)  # an agent's switch, a chat's row
         if plans is not None:
-            plans(inside)
+            plans(self.project_id)
         archived = project is not None and project['archivedAt'] is not None
         name = visible_line(project['name']) if project is not None else ''
         self.label.set_text(name)

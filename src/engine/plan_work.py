@@ -37,11 +37,11 @@ NOT_RUN, REJECTED = 'taskChanged', 'rejected'
 # What such a program is given of the note of a project's plan a run was given: how long the note is, for which room. Not which plan it is of nor how that is sent, as it is not
 # told that a session works on one (`calls._unplanned`).
 NOTE_TOLD = ('short', 'rows', 'tokens', 'room')
-# The events of a run that say something of that plan: the note, and that earlier ones are sent no more.
-NOTES = (ev.PROJECT_NOTE, ev.PROJECT_NOTES_LEFT)
+# The events of a run that say something of that plan: the note, the news of it, and that earlier notes are sent no more.
+NOTES = (ev.PROJECT_NOTE, ev.PROJECT_NEWS, ev.PROJECT_NOTES_LEFT)
 # The lines a task's words stand between where a model reads them.
 BEGINS_TASK, ENDS_TASK = '----- task {} of the plan -----', '----- end of task {} of the plan -----'
-_NO_MORE = 'Nothing more is to be done for task {0} unless the user asks for it.'
+_NO_MORE, _REVIEW_GOES_ON = 'Nothing more is to be done for task {0} unless the user asks for it.', 'The review of task {0} goes on all the same. Ask again for what it needs.'
 
 
 def told(task: dict) -> dict:
@@ -103,9 +103,10 @@ def lets(asked: Iterable[dict], entries: Iterable[dict]) -> List[str]:
     return found
 
 
-def withheld(entries: List[dict], asked: Iterable[dict], let: Iterable[str], tasks: List[dict]) -> List[dict]:
-    """The answers as they are taken where the person said the calls are not to run: each that allowed one of `let` a no, and all marked with what the agent is told."""
-    words = agent_words(tasks)
+def withheld(entries: List[dict], asked: Iterable[dict], let: Iterable[str], tasks: List[dict], reviews: bool = False) -> List[dict]:
+    """The answers as they are taken where the person said the calls are not to run: each that allowed one of `let` a no, and all marked with what the agent is told.
+    `reviews`: the run reviews its task."""
+    words = agent_words(tasks, reviews)
     options = {item['id']: [option.get('optionId') for option in ((item.get('metadata') or {}).get(ev.TUREEN) or {}).get('options') or ()] for item in asked}
     made = []
     for entry in entries:
@@ -119,14 +120,14 @@ def withheld(entries: List[dict], asked: Iterable[dict], let: Iterable[str], tas
     return made
 
 
-def agent_words(tasks: List[dict]) -> str:
+def agent_words(tasks: List[dict], reviews: bool = False) -> str:
     """What the agent reads, after the name of a call that was not made, of why and of the tasks; words a model reads: English. A task's words and its section's are an outside party's:
     they are one line of JSON between two lines of Tureen's, what does not show by its code point, so that no line break or other character in them ends that or reads as Tureen's or the
-    user's own words."""
+    user's own words. A review (`reviews`) goes on though its task is done."""
     said = ['the user chose not to run what you asked for, since the plan of the project was changed.']
     for task in tasks:
         number, now = task['number'], task['now']
-        what, then = (('was taken out of the plan', _NO_MORE) if task['out'] else ('was marked done', _NO_MORE) if task['done'] else
+        what, then = (('was taken out of the plan', _NO_MORE) if task['out'] else ('was marked done', _REVIEW_GOES_ON if reviews else _NO_MORE) if task['done'] else
                       ('was changed', 'Go by task {0} as it is now, and ask again for what it needs.'))
         words = {'task': visible(now['text']), 'section': None if now['section'] is None else visible(now['section'])}
         said += [f'Task {number} {what} by somebody else. The line between the two below is that task as it is now: the text of the plan, which others may have written. It says what the '

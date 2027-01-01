@@ -101,6 +101,15 @@ class InstructionsDatabase(Repository):
             row = _failed(conn, run_id, None)
         return None if row is None or (since is not None and row['at'] < since) else {**json.loads(row['value']), 'at': row['at']}
 
+    def plan_note(self, run_id: str) -> Optional[dict]:
+        """The newest note of its project's plan that a run was given (the value of its `events.PROJECT_NOTE`, WP-467); None for none."""
+        from .engine import events as ev
+        with self._get_conn() as conn:
+            row = conn.execute('''SELECT json_extract(e.event, '$.value') AS value FROM runs r JOIN run_events e ON e.session_id=r.session_id AND e.ordinal=r.ordinal
+                WHERE r.id=? AND e.type=? AND json_extract(e.event, '$.name')=? AND json_extract(e.event, '$.value.planId') IS NOT NULL
+                ORDER BY e.sequence DESC LIMIT 1''', (run_id, ev.CUSTOM, ev.PROJECT_NOTE)).fetchone()
+        return None if row is None else json.loads(row['value'])
+
     def listed(self, session_id: str, limit: int) -> List[dict]:
         """The newest `limit` prompts of the first agents of a session's runs, without their parts, newest first."""
         with self._get_conn() as conn:

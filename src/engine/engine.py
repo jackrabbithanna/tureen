@@ -3135,10 +3135,12 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
         if any(seen(task) not in agreed for task in tasks):
             raise plan_work.changed(tasks)
         not_run = sent.tasks is not None and not sent.tasks['run']
+        # The words go into the result of the call alone: a sub-agent's are not the first agent's, which is told of the tasks with its next request.
+        own = any(item['id'] in let and item.get('subagentRunId') is None for item in run.last_asked or ())
         if not_run:
-            entries = plan_work.withheld(entries, run.last_asked, let, tasks)
+            entries = plan_work.withheld(entries, run.last_asked, let, tasks, self.plan_work_store.review(run.task_id) is not None)
             message = plan_work.rewritten(message, entries)
-        return entries, message, lambda conn: agree(conn, run.task_id, agreed, told=not_run)
+        return entries, message, lambda conn: agree(conn, run.task_id, agreed, told=not_run and own)
 
     def _waiting_looks(self, run) -> list:
         """The looks at the models of a run that waits, of which the person is asked before an answer to it is taken (`project_models.Asking.waiting`). A

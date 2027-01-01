@@ -120,13 +120,16 @@ DEFS: dict = {
     # session's newest run makes of it (`session_states`), null for none, and `ahead`, which `sessions/get` alone gives, how
     # many queued runs begin before its queued one. `removedAt`, which `sessions/list` with `projectId` alone gives: when the activity's
     # sweep removes it (WP-442). `planId` is the plan of that project it works on (`engine.project_plans`), null for none, and `planSent` how that is
-    # sent, `automatic` for none, and `planWork` what the work on it is for, null for none (`PLAN_WORK`); none of them is there for a command an agent
+    # sent, `automatic` for none, and `planWork` what the work on it is for, null for none (`PLAN_WORK`), and `nextWork`, which `sessions/get` alone gives, what its
+    # next run is for, as things are now (`project_plans.next_work`); none of them is there for a command an agent
     # started, which is told of no plan (`calls._unplanned`).
     'Session': _object({'contextId': ID, 'kind': ID, 'title': {'type': 'string'}, 'isPinned': {'type': 'boolean'},
                         'origin': {'enum': [*ORIGINS, QUICK]}, 'settings': {'type': 'object'},
                         'createdAt': TIME, 'updatedAt': TIME,
                         'planApproval': {'oneOf': [{'type': 'null'}, _ref('PlanApproval')]}, 'projectId': NULL_ID,
-                        'state': SESSION_STATE}, {'planId': NULL_ID, 'planSent': PLAN_SENT, 'planWork': PLAN_WORK, 'ahead': COUNT, 'removedAt': TIME, 'asks': {'type': 'array', 'items': {'type': 'object'}}}),
+                        'state': SESSION_STATE}, {'planId': NULL_ID, 'planSent': PLAN_SENT, 'planWork': PLAN_WORK, 'nextWork': _ref('NextWork'), 'ahead': COUNT, 'removedAt': TIME, 'asks': {'type': 'array', 'items': {'type': 'object'}}}),
+    # What a session's next run on its project's plan is for (`project_plans.next_work`).
+    'NextWork': _object({'for': {'enum': list(PLAN_PURPOSES)}}, {'mayChangeFiles': {'const': True}, 'task': _ref('ProjectTask'), 'done': {'const': True}, 'refused': {'type': 'string'}}),
     # A session's approval of its plan (step 12, WP-285): when, in which run, and which version of the plan document
     # (WP-331; not there for steps approved with no document); its text is `sessions/plan`'s.
     'PlanApproval': _object({'at': TIME, 'taskId': {'oneOf': [{'type': 'null'}, ID]}},
@@ -1583,6 +1586,13 @@ DEFS.update({
 # whose text is not here, or its skills, which are not in the list.
 _SENT = {'runId': ID, 'number': {'type': 'integer', 'minimum': 1}, 'at': TIME, 'phase': {'enum': list(run_instructions.PHASES)},
          'model': TEXT, 'host': TEXT}
+# The note of a project's plan a run was or would be given (WP-467, `instructions._plan`): its `text` and about how many tokens that takes, whether it is in short or there is no room
+# for it, that it goes on from earlier ones, that the conversation is compacted first to make room for it, how the plan was to be sent and was, the sections for every agent that were given and named, and what takes the room, null for what is not known.
+_PLAN_TOLD = _object({'planId': ID, 'number': PLAN_NUMBER, 'version': {'oneOf': [{'type': 'null'}, PLAN_NUMBER]}, 'sent': PLAN_SENT, 'sentAs': PLAN_SENT, 'text': TEXT, 'tokens': COUNT,
+                      'short': FLAG, 'none': FLAG, 'goesOn': FLAG, 'compacts': FLAG,
+                      'everyAgent': _object({'given': {'type': 'array', 'items': TEXT}, 'named': {'type': 'array', 'items': TEXT}, 'more': COUNT}),
+                      'room': _object({name: {'oneOf': [{'type': 'null'}, COUNT]} for name in (
+                          'context', 'instructions', 'tools', 'conversation', 'notes', 'ownPlan', 'message', 'output', 'result')})})
 _PARTS = {'type': 'array', 'items': _object({'kind': {'enum': list(run_instructions.KINDS)}, 'text': TEXT, 'tokens': COUNT},
                                             {'asksFirst': FLAG})}
 DEFS.update({
@@ -1590,18 +1600,19 @@ DEFS.update({
     'runs/instructions#params': {'oneOf': [_object({'contextId': ID}), _object({
         'contextId': ID, 'runId': ID, 'number': _SENT['number']})]},
     'runs/instructions#result': {'oneOf': [
-        _object({**_SENT, 'parts': _PARTS, 'earlier': {'type': 'array', 'items': _object(_SENT)}}),
+        _object({**_SENT, 'parts': _PARTS, 'earlier': {'type': 'array', 'items': _object(_SENT)}}, {'plan': _PLAN_TOLD}),
         # The last request's could not be kept, sent for the turn `turn` of its run (WP-448).
         _object({'earlier': {'type': 'array', 'items': _object(_SENT)}, 'failed': _object({
             'turn': {'type': 'integer', 'minimum': 1}, **{key: _SENT[key] for key in ('runId', 'at', 'phase', 'model', 'host')}})}),
         # Nothing was sent yet, or by a run from before they were kept (`kept` false).
         _object({'earlier': {'type': 'array', 'items': _object(_SENT)}}, {'runId': ID, 'kept': {'const': False}})]},
-    # The params are those of the `SendMessage` that would start the run, checked as that call's are.
+    # The params are those of the `SendMessage` that would start the run, checked as that call's are; `works`, the plan a tab with no session works on, as it says it in a draft.
     'runs/instructionsPreview#params': _object({'message': {'type': 'object'}, 'metadata': {'type': 'object'}},
-                                               {'configuration': {'type': 'object'}, 'ask': {'type': 'boolean'}}),
+                                               {'configuration': {'type': 'object'}, 'ask': {'type': 'boolean'},
+                                                'works': _object({'planId': ID, 'planSent': PLAN_SENT, 'planWork': DRAFT_WORK})}),
     'runs/instructionsPreview#result': {'oneOf': [
         _object({'phase': _SENT['phase'], 'model': TEXT, 'host': TEXT, 'parts': _PARTS},
-                {'asks': TEXT, 'unknown': {'const': True}}), _object({'refused': TEXT})]},
+                {'asks': TEXT, 'unknown': {'const': True}, 'plan': _PLAN_TOLD}), _object({'refused': TEXT})]},
 })
 
 # The daemon's own call, served by the daemon and not the engine (`daemon.Daemon`): an older daemon asked by a window
@@ -1817,6 +1828,7 @@ def session(row: Optional[dict]) -> Optional[dict]:
             'projectId': row.get('project_id'), 'planId': row['plan_id'],
             'planSent': plan_sent(row), 'planWork': plan_work(row), 'state': row['state'],
             **({'ahead': row['ahead']} if row.get('ahead') is not None else {}),
+            **({'nextWork': row['next_work']} if row.get('next_work') is not None else {}),
             **({'removedAt': rec.timestamp(row['removed_at'])} if row.get('removed_at') is not None else {})}
 
 

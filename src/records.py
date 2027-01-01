@@ -329,6 +329,8 @@ class Draft:
     targets: list[dict] = field(default_factory=list)
     revision: int = 0
     project_id: str | None = None  # a session's draft has none: it is in its session's
+    # The plan of that project its first run works on, how it is sent and what the work is for, as `drafts/save` takes them (`planId`, `planSent`, `planWork`); None for none.
+    plan: dict | None = None
 
 
 def has_saved_work(draft=None):

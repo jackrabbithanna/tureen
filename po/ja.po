@@ -21693,3 +21693,158 @@ msgstr[0] "ほかに見出し {0} 件"
 msgid "{0} more change is not shown."
 msgid_plural "{0} more changes are not shown."
 msgstr[0] "ほかに {0} 件の変更は表示されていません。"
+
+#. Translators: which plan of the project an agent’s tab works on: “Works On” is followed by the plan.
+#: src/widgets/works_on.py
+msgid "Works On"
+msgstr "取り組む計画"
+
+#. Translators: how much of a plan an agent is sent: Automatic, Whole or Sections.
+#: src/widgets/works_on.py
+msgid "Is Sent"
+msgstr "送り方"
+
+#. Translators: how a plan is sent to an agent: as Tureen sees fit, the whole of it, or sections of it alone.
+#: src/widgets/works_on.py
+msgid "Whole"
+msgstr "全体"
+
+#. Translators: how a plan is sent to an agent: as Tureen sees fit, the whole of it, or sections of it alone.
+#: src/widgets/works_on.py
+msgid "Sections"
+msgstr "セクション"
+
+#. Translators: a button beside a plan’s task: the agent works on that task no more, but on the plan.
+#: src/widgets/works_on.py
+msgid "Take Off"
+msgstr "外す"
+
+#: src/widgets/works_on.py
+msgid "New Plan"
+msgstr "新しい計画"
+
+#: src/widgets/works_on.py
+msgid "New Plan…"
+msgstr "新しい計画…"
+
+#: src/widgets/works_on.py
+msgid "Project Plan"
+msgstr "プロジェクトの計画"
+
+#: src/widgets/works_on.py
+#, python-brace-format
+msgid "Task {number}"
+msgstr "タスク {number}"
+
+#. Translators: an agent’s session that looks at how a task of a plan was done, and does not do it.
+#: src/widgets/works_on.py
+#, python-brace-format
+msgid "Reviews task {number}"
+msgstr "タスク {number} をレビュー"
+
+#. Translators: how many tasks of a plan are done.
+#: src/widgets/works_on.py
+#, python-brace-format
+msgid "{done} of {count} done"
+msgstr "{count} 件中 {done} 件完了"
+
+#. Translators: a plan of a project that is marked as finished, in the choice of the plan an agent works on.
+#: src/widgets/works_on.py
+#, python-brace-format
+msgid "{plan} (finished)"
+msgstr "{plan}（終了）"
+
+#: src/widgets/works_on.py
+msgid "The task is done, so the next run works on the plan."
+msgstr "タスクは完了しているため、次の実行は計画に取り組みます。"
+
+#: src/widgets/works_on.py
+msgid "The plan was deleted. This tab works on none now."
+msgstr "計画は削除されました。このタブは現在どの計画にも取り組んでいません。"
+
+#: src/widgets/works_on.py
+msgid "Project Plans is switched off in this tab, so this agent is not told of the plan."
+msgstr "このタブでは「プロジェクトの計画」がオフのため、このエージェントに計画は伝えられません。"
+
+#: src/widgets/what_is_sent.py
+msgid "The Project’s Plan"
+msgstr "プロジェクトの計画"
+
+#. Translators: where a part of what an agent is sent comes from: beside the conversation, not in the instructions.
+#: src/widgets/what_is_sent.py
+msgid "Sent beside the conversation"
+msgstr "会話とは別に送信"
+
+#. Translators: in a list of what takes the room of a model’s context, before a number of tokens.
+#: src/widgets/what_is_sent.py
+msgid "What was sent of the plan before"
+msgstr "計画のうち以前に送った分"
+
+#. Translators: in a list of what takes the room of a model’s context, before a number of tokens.
+#: src/widgets/what_is_sent.py
+msgid "The session’s own plan"
+msgstr "セッション自体の計画"
+
+#. Translators: in a list of what takes the room of a model’s context, before a number of tokens.
+#: src/widgets/what_is_sent.py
+msgid "Kept for the reply"
+msgstr "返信用の確保分"
+
+#. Translators: in a list of what takes the room of a model’s context, before a number of tokens.
+#: src/widgets/what_is_sent.py
+msgid "Kept for a tool’s result"
+msgstr "ツールの結果用の確保分"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "About {n} tokens"
+msgstr "約 {n} トークン"
+
+#. Translators: {parts} is a list of what takes the room, each with its number of tokens.
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "What takes the room, of {context} tokens: {parts}"
+msgstr "{context} トークンのうち場所を取っているもの: {parts}"
+
+#: src/widgets/what_is_sent.py
+msgid "No room: a run would not begin, since its model’s context does not hold what the agent has to be told of the plan."
+msgstr "空きがありません: 計画についてエージェントに伝える必要のある内容がモデルのコンテキストに収まらないため、実行は開始されません。"
+
+#. Translators: “Automatic” is one of the three ways a plan is sent.
+#: src/widgets/what_is_sent.py
+msgid "There is no room for the whole plan, so it is sent as Automatic would."
+msgstr "計画全体が入る空きがないため、「自動」と同じように送られます。"
+
+#: src/widgets/what_is_sent.py
+msgid "Only what is new: the rest was given before."
+msgstr "新しい内容のみ: 残りは以前に渡されています。"
+
+#: src/widgets/what_is_sent.py
+msgid "It is not known yet how much the model’s context holds, so the plan is given in short."
+msgstr "モデルのコンテキストの大きさがまだ分からないため、計画は短い形で渡されます。"
+
+#: src/widgets/what_is_sent.py
+msgid "Little room: the plan is given in short."
+msgstr "空きが少ないため、計画は短い形で渡されます。"
+
+#: src/widgets/what_is_sent.py
+msgid "The conversation is compacted first, to make room for the plan."
+msgstr "計画が入る空きを作るため、先に会話が圧縮されます。"
+
+#. Translators: the sections of a plan that are marked for every agent: those whose text the agent is given.
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "For every agent, given: {names}"
+msgstr "すべてのエージェント向け、渡すもの: {names}"
+
+#. Translators: the sections of a plan that are marked for every agent: those the agent is told the names of, and reads itself.
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "For every agent, only named: {names}"
+msgstr "すべてのエージェント向け、名前のみ: {names}"
+
+#. Translators: of the sections of a plan that are marked for every agent, how many more there are whose names the agent is not told.
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "For every agent, not named: {n} more"
+msgstr "すべてのエージェント向け、名前なし: ほか {n} 件"

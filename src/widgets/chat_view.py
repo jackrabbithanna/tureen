@@ -2695,10 +2695,10 @@ class ChatTab(Gtk.Box):
         return (self.chat_input.entry.read_draft(), self.draft.revision, self._edit,
                 tuple(self.chat_input.restored_images), self._chosen_model())
 
-    def show_project_plans(self, inside):
-        """The chat is in a project, or in none: the tool that reads its plans with it (`ProjectButton.draw`)."""
+    def show_project_plans(self, project_id):
+        """The project the chat is in now, None for none: the tool that reads its plans with it (`ProjectButton.draw`)."""
         if self.mode == 'chat':
-            self.options_panel.show_project_plans(inside)
+            self.options_panel.show_project_plans(project_id is not None)
             self.editor.tools_changed()
 
     def _estimate(self, prompt, wire):

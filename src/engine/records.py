@@ -395,9 +395,10 @@ def draft_metadata(draft_id: str, revision: int) -> dict:
 
 
 def start_metadata(draft: Optional[tuple] = None, session_settings: Optional[dict] = None,
-                   project_id: Optional[str] = None) -> Optional[dict]:
+                   project_id: Optional[str] = None, task_revision: Optional[int] = None) -> Optional[dict]:
     """A starting message's `metadata`: the (id, revision) of the `draft` it was written in, and of the session it makes the
-    settings (`sessionSettings`, as `sessions/update` takes a session's `settings`) and the project (`projectId`); None
+    settings (`sessionSettings`, as `sessions/update` takes a session's `settings`) and the project (`projectId`), and the revision of its session's task it was
+    written for (`TASK_REVISION`), as its tab showed it; None
     for none of them. They are kept out of the request record and dropped from the message the run stores."""
     ours: dict = {}
     if draft is not None:
@@ -406,6 +407,8 @@ def start_metadata(draft: Optional[tuple] = None, session_settings: Optional[dic
         ours['sessionSettings'] = session_settings
     if project_id is not None:
         ours['projectId'] = project_id
+    if task_revision is not None:
+        ours[TASK_REVISION] = task_revision
     return {EXT: ours} if ours else None
 
 

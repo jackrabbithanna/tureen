@@ -14,7 +14,8 @@ from ..agent.context import estimate
 from ..agent.presets import told_of_plans
 from ..agent.preview import Preview
 from ..agent.request import KIND
-from ..project_store import Work, reviewed
+from ..plan_work_store import next_of
+from ..project_store import REVIEW, PlanGone, Work, work_of
 from ..providers import ProviderError, RequestCancelled
 from ..run_instructions import KINDS, MOST_EARLIER, PLANNED, WORKED
 from ..settings_descriptors import MalformedSettings, SettingRefused
@@ -24,9 +25,12 @@ from . import records as rec
 from .errors import (ProjectModelsError, ProjectNotFoundError, ProjectRefusedError, SessionNotFoundError, UnsupportedOperationError,
                      invalid)
 from .hosts import HOST_SECONDS
+from .project_plans import refused, work_given
 
 # The policy profile of an agent's run a window starts.
 PROFILE = 'agent'
+# What is told of the room a note of a project's plan was made for: the context, what is kept for the reply and a tool's result, and what takes the rest of it.
+ROOM = ('context', 'instructions', 'tools', 'conversation', 'notes', 'ownPlan', 'message', 'output', 'result')
 
 
 def _sent(row: dict) -> dict:
@@ -38,6 +42,15 @@ def _parts(parts: Any) -> List[dict]:
     """Each part with its tokens, by the estimate a request's size against the context is reckoned by, less an empty message's."""
     nothing = estimate([{'role': 'system', 'content': ''}])
     return [{'kind': kind, 'text': text, 'tokens': estimate([{'role': 'system', 'content': text}]) - nothing} for kind, text in parts]
+
+
+def _plan(value: dict) -> dict:
+    """The note of a project's plan, by the value of its event (`events.PROJECT_NOTE`) or that of a preview: what a person is told of it, and its words."""
+    room, rests = value['room'], value.get('restsOn') or {}
+    return {**{key: value[key] for key in ('planId', 'number', 'version', 'sent', 'sentAs', 'short', 'tokens')}, 'text': value['content'],
+            'everyAgent': value.get('everyAgent') or {'given': [], 'named': [], 'more': 0}, 'none': bool(value.get('none')), 'goesOn': bool(rests.get('notes') or rests.get('reads')),
+            'compacts': bool(value.get('compacts')),
+            'room': {name: room.get(name) for name in ROOM}}
 
 
 class InstructionCalls(own.Part):
@@ -58,7 +71,7 @@ class InstructionCalls(own.Part):
         `runId` and `number`, the one they name. `earlier` lists those before the newest, the newest first and at most
         `MOST_EARLIER`, whichever is given. A run that asked no model is passed over. Where the last could not be
         kept, `failed` stands in its place and says for which turn it was, when, to which model and whether the run was planning
-        (WP-448), and all that were kept are in `earlier`. A run from before they were kept has `kept` false and no parts, and where nothing was sent yet there is
+        (WP-448), and all that were kept are in `earlier`. `plan` is the newest note of its project's plan that the run was given beside them. A run from before they were kept has `kept` false and no parts, and where nothing was sent yet there is
         `earlier` alone."""
         params = own.params('runs/instructions', self._in(params))
         session_id, store = params['contextId'], self.instructions_store
@@ -84,12 +97,30 @@ class InstructionCalls(own.Part):
             found = store.get(session_id, newest['run_id'], newest['number'])
             if found is None:  # its session was deleted just now
                 raise SessionNotFoundError(f'No session {session_id}', {'contextId': session_id})
-        return self._out({**_sent(found), 'parts': _parts(found['parts']), 'earlier': earlier})
+        note = store.plan_note(found['run_id'])
+        return self._out({**_sent(found), 'parts': _parts(found['parts']), 'earlier': earlier, **({'plan': _plan(note)} if note is not None else {})})
 
-    def _would_review(self, session: Optional[dict], draft: Optional[tuple], project_id: Optional[str]) -> Optional[Work]:
-        """The review the next run of `session` would be for, or the first of one made of `draft`, as the message names it (`RunDatabase.start_run`); None for none."""
-        found = session if session is not None else self.run_store.get_draft_row(draft[0]) if draft is not None else None
-        return reviewed(found) if found is not None and found['project_id'] == project_id else None
+    def _would_work(self, session: Optional[dict], draft: Optional[tuple], project_id: Optional[str], works: Optional[dict]) -> Optional[dict]:
+        """The plan the next run of `session` would work on, or the first of one made of `draft`, as the message names it (`RunDatabase.start_run`), or of a tab that says it itself
+        (`works`): as `PlanWorkDatabase.of_run` gives it of a run, with the number of the session's task that is `done`; None for none. That of a session is its `next_of`, whether that
+        would be refused or not."""
+        done = None
+        if session is not None:
+            with self.connections.connection() as conn:
+                conn.execute('BEGIN')
+                found = next_of(conn, session)
+            plan_id, sent, work = session['plan_id'], session['plan_sent'], found.work if found is not None else Work()
+            done = found.task['number'] if found is not None and found.done and found.task is not None else None
+        elif works is not None:
+            plan_id, sent, work = works['planId'], works['planSent'], work_given(works['planWork'])
+        else:
+            row = self.run_store.get_draft_row(draft[0]) if draft is not None else None
+            if row is None or row['project_id'] != project_id:
+                return None
+            plan_id, sent, work = row['plan_id'], row['plan_sent'], work_of(row)
+        if plan_id is None:
+            return None
+        return {'plan_id': plan_id, 'project_id': project_id, 'sent': sent, **work._asdict(), 'done': done}
 
     def instructions_preview(self, params: Any) -> dict:
         """`runs/instructionsPreview`: what an agent's next run would begin with, as things are now, in its parts, with the model it
@@ -101,9 +132,13 @@ class InstructionCalls(own.Part):
         `asks` is what the person would be asked about the session's project's models before the run begins, and `refused` says, in
         words, why no run would. With `ask`, the model is checked as the run checks it, its host asked, `HOST_SECONDS` at most;
         without, no host is asked anything, and `unknown` says that the list of skills goes by details of the model that are not
-        held."""
+        held.
+
+        `plan` is the note of the project's plan that run would be given, for an empty message and the conversation as it stands (`AgentKind._previewed_plan`): its words and about how
+        many tokens it takes, whether it is in short or there is no room for it, and what takes the room. Of the session's own plan, or of `works`, which a tab with no session says
+        in its place, as `drafts/save` takes it; a plan that is gone is refused as `ProjectPlanNotFoundError`. None where the run is told of none."""
         given = dict(own.params('runs/instructionsPreview', self._in(params)))
-        ask = given.pop('ask', False)
+        ask, works = given.pop('ask', False), given.pop('works', None)
         self._check_open()
         try:
             sent = rec.read_send(given)
@@ -115,6 +150,15 @@ class InstructionCalls(own.Part):
             raise UnsupportedOperationError("Only an agent's next run can be previewed")
         context_id = sent.message.get('contextId')
         session = self.run_store.get_session(context_id) if context_id else None
+        if works is not None:
+            if session is not None:
+                raise invalid('works: only for a tab with no session, which has its own', ('works',))
+            try:
+                elsewhere = self.project_plan_store.project_of(works['planId']) != sent.project_id
+            except PlanGone as exc:
+                raise refused(exc) from None
+            if elsewhere:
+                raise refused(PlanGone(works['planId']))
         window: Any = SimpleNamespace(kind=names.WINDOW)
         self._check_says(window, sent.chosen, sent.agreed, ('message', 'metadata', rec.EXT), sent.named)
         try:
@@ -152,9 +196,10 @@ class InstructionCalls(own.Part):
         late = threading.Timer(HOST_SECONDS, cancel.cancel)
         late.daemon = True
         late.start()
+        would = self._would_work(session, sent.draft, project_id, works)
         try:
-            found = kind.preview(Preview(self, KIND, record, message, context_id, {
-                'settings': settings, 'projectId': project_id, 'review': self._would_review(session, sent.draft, project_id)}, cancel, ask))
+            review = Work(would['purpose'], would['task'], would['may_change']) if would is not None and would['purpose'] == REVIEW else None
+            found = kind.preview(Preview(self, KIND, record, message, context_id, {'settings': settings, 'projectId': project_id, 'review': review}, cancel, ask, would))
         except RequestCancelled:
             return self._out({'refused': _('The host did not answer within {0} seconds.').format(round(HOST_SECONDS))})
         except (ValueError, ProviderError, MalformedSettings, SettingRefused) as exc:
@@ -171,7 +216,7 @@ class InstructionCalls(own.Part):
         host = self.host_store.get_host(found.target['hostId']) or {}
         return self._out({'phase': PLANNED if found.planning else WORKED, 'model': found.target['model'],
                           'host': host.get('name') or found.target['hostId'], 'parts': parts, **asks,
-                          **({'unknown': True} if found.unknown else {})})
+                          **({'unknown': True} if found.unknown else {}), **({'plan': _plan(found.plan)} if found.plan is not None else {})})
 
 
 __all__ = ['InstructionCalls']

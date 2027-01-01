@@ -18,7 +18,7 @@ from . import attached_text, project_models, project_words
 from .engine.artifacts import read_whole, write_whole
 from .engine.connection import ConnectionClosed
 from .engine.errors import (ArtifactDamagedError, ArtifactMissingError, ArtifactNotFoundError, DraftConflictError,
-                            InvalidParamsError, ProjectNotFoundError, SessionNotFoundError)
+                            InvalidParamsError, ProjectNotFoundError, ProjectPlanNotFoundError, ProjectPlanRefusedError, SessionNotFoundError)
 from .image_generation import media_type
 from .records import Draft, has_saved_work
 from .sent_files import PDF, is_pdf, is_pdf_type
@@ -35,6 +35,8 @@ TAKING = ('agent', 'chat', 'decision', 'image')
 OWN = 'modelPicked'
 # There too, of an agent's tab: the models the person chose for roles in it, by the role's name, each as `OWN` has one.
 ROLES = 'rolesPicked'
+# What a draft says of the project's plan it works on (`records.Draft.plan`).
+PLAN = ('planId', 'planSent', 'planWork')
 
 
 def picked_reads(own):
@@ -123,7 +125,11 @@ class DraftController:
         self.chat_id = chat_id
         # The project the tab is in, its session's once it has one (`widgets.project_button`): sent with every save of a draft
         # that has no session, since a save that leaves it out clears it.
-        self.project_id = None
+        self._project_id = None
+        # The plan of that project the tab's first run works on, how it is sent and what for (`records.Draft.plan`), chosen before there is a session; None for none. Kept with
+        # the draft, which hands it to the session. `plan_gone` is told, on the main loop, of one a save found deleted (`WorksOn.gone`).
+        self.plan = None
+        self.plan_gone = None
         self.moved = None  # called when a draft read back brought its project (`ProjectButton.draw`)
         self.project_gone = None  # told, on the main loop, of the project a save found deleted (`ProjectButton.deleted`)
         self.revision = 0
@@ -152,6 +158,16 @@ class DraftController:
         self.failed = None
         self._waiting: list = []
         self._failed_deletes: list = []
+
+    @property
+    def project_id(self):
+        return self._project_id
+
+    @project_id.setter
+    def project_id(self, project_id):
+        """Another project has other plans: the one chosen goes with the one it is of."""
+        if project_id != self._project_id:
+            self._project_id, self.plan = project_id, None
 
     def changed(self, *args):
         if self.restoring or self.closed:
@@ -206,7 +222,8 @@ class DraftController:
             if self.words_of is not None and project_words.FIELD in values['settings']:
                 values['settings'][project_words.OF] = self.words_of
         return asdict(Draft(id=self.id, mode=self.mode, chat_id=self.chat_id,
-            revision=self.revision, project_id=None if self.chat_id else self.project_id, **copy.deepcopy(values)))
+            revision=self.revision, project_id=None if self.chat_id else self.project_id, plan=None if self.chat_id else copy.deepcopy(self.plan),
+            **copy.deepcopy(values)))
 
     def restored(self, draft):
         """A draft read back (`read_draft`) is this controller's: its revision, its project where it has no session, and its images
@@ -223,6 +240,7 @@ class DraftController:
         self.roles = {role: picked for role, picked in read.items() if role and picked is not None and picked[1]}
         if self.chat_id is None and draft.get('project_id') is not None:
             self.project_id = draft['project_id']
+            self.plan = copy.deepcopy(draft.get('plan'))
             if self.moved is not None:
                 self.moved()
         self._written.update(draft.get('written') or {})
@@ -309,13 +327,20 @@ class DraftController:
                 record['contextId'] = draft['chat_id']
             if draft.get('project_id'):
                 record['projectId'] = draft['project_id']
+                if draft['mode'] == 'agent':
+                    record.update(draft.get('plan') or {'planId': None})
             self._written = {}  # until it is saved, what was written may not be the draft's
             try:
                 try:
                     self.engine.save_draft({'draft': record})
                 except ProjectNotFoundError:  # deleted since: the draft stays, in no project, as a deletion leaves it
-                    self.engine.save_draft({'draft': {**record, 'projectId': None}})
+                    self.engine.save_draft({'draft': {**{key: value for key, value in record.items() if key not in PLAN}, 'projectId': None}})
                     GLib.idle_add(self._project_gone, record['projectId'])
+                except (ProjectPlanNotFoundError, ProjectPlanRefusedError):  # its plan was deleted, or is no longer this project's: it stays, on none
+                    if record.get('planId') is None:
+                        raise
+                    self.engine.save_draft({'draft': {**{key: value for key, value in record.items() if key not in PLAN}, 'planId': None}})
+                    GLib.idle_add(self._plan_gone, record['planId'])
             except InvalidParamsError:
                 if fresh or not images:
                     raise
@@ -328,6 +353,13 @@ class DraftController:
             if self.project_gone is not None:
                 self.project_gone(project_id)
             self.project_id = None
+        return False
+
+    def _plan_gone(self, plan_id):
+        if self.chat_id is None and self.plan is not None and self.plan['planId'] == plan_id:
+            self.plan = None
+            if self.plan_gone is not None:
+                self.plan_gone(plan_id)
         return False
 
     def delete(self, id=None, revision=None, then=None):
@@ -474,7 +506,7 @@ def read_draft(engine, draft_id):
     """A draft as a tab restores it: its text, settings and targets, `chat_id` its session's, `project_id` its project's, and its images as
     base64 (a text as a composer holds it), one whose file is lost left out; `pages`, a PDF's stored count by its base64,
     where the daemon has one;
-    `written`, its images' artifacts for `DraftController.restored`; or None. The instructions of a project it is not in any more, deleted or
+    `written`, its images' artifacts for `DraftController.restored`; `plan`, the plan of its project it works on (`Draft.plan`), None for none; or None. The instructions of a project it is not in any more, deleted or
     left, are not in its settings (`project_words.left_out`), and `left` (`Left`) says so, None for none."""
     found = engine.get_draft({'id': draft_id})
     if found is None:
@@ -495,7 +527,7 @@ def read_draft(engine, draft_id):
         written[hashlib.sha256(image.encode('utf-8')).hexdigest()] = attachment['artifactId']
     return dict(id=found['id'], mode=found['mode'], chat_id=found.get('contextId'), text=found['text'],
                 project_id=found.get('projectId'), settings=settings, targets=found['targets'], revision=found['revision'], images=images,
-                pages=pages, written=written, left=left)
+                pages=pages, written=written, left=left, plan={key: found.get(key) for key in PLAN} if found.get('planId') is not None else None)
 
 
 def move_draft(engine, draft_id, project_id, back=None):

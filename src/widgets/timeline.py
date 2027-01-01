@@ -2125,13 +2125,13 @@ class Timeline(Gtk.Overlay):
             row_kind = None  # drawn at the head of its agent's work, once the rows are in (`_place_plans`)
             self._plans_due.append(node)
             self._plans_touched[task_id or ''] = None
-        elif kind == rd.CUSTOM and fields.get('name') in (ev.PLAN_GIVEN, ev.PROJECT_NOTE, ev.PROJECT_NOTES_LEFT, ev.PLAN_ANSWERED, ev.PLANNING_BEGUN,
+        elif kind == rd.CUSTOM and fields.get('name') in (ev.PLAN_GIVEN, ev.PROJECT_NOTE, ev.PROJECT_NEWS, ev.PROJECT_NOTES_LEFT, ev.PLAN_ANSWERED, ev.PLANNING_BEGUN,
                                                                 ev.OWN_INSTRUCTIONS, ev.INSTRUCTIONS_NOT_KEPT, ev.TOOLS_OFF):
             # The session's plan a run was given (WP-282), the answer to its plan's question and the mark that the run
             # began by planning (WP-285): the model's words and the run's own facts, no row of their own (the
             # question's row says the answer); nor has the person's own text for every agent (WP-373), nor instructions that
             # could not be kept, which What Is Sent says (WP-448), nor how many outside tools are switched off (WP-456),
-            # nor yet the note of its project's plan, nor that earlier ones are sent no more (WP-467).
+            # nor yet the note of its project's plan, the news of it, nor that earlier ones are sent no more (WP-467).
             row_kind = None
         elif kind == rd.CUSTOM and fields.get('name') == ev.NOTES and not run_words.notes_read(fields.get('value')):
             row_kind = None  # no note to show

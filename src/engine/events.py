@@ -121,13 +121,18 @@ PLAN_GIVEN = TUREEN + ':planGiven'
 # (`agent.summary.project_notes`); the plan (`planId`, `projectId`, `number`, `version`) and what the run is for (`purpose`, `task`);
 # how the document was to be sent and was (`sent`, `sentAs`); whether the note is `whole`, or has only what the session had not, and what it then goes by
 # (`restsOn`: earlier `notes` by their runs' ids, and `reads` by their calls'); whether it is in `short`; its `rows`, the `sections` it has by their text, those
-# it names (`named`) and what it `left` out; the hash of the task's section as it was (`taskSection`), given or only named; its `tokens` and the figures of the
+# it names (`named`) and what it `left` out; of the sections for every agent the names of those `given` and `named` and how many `more` are neither (`everyAgent`); the hash of the task's section as it was (`taskSection`), given or only named; its `tokens` and the figures of the
 # `room` it was made for; and what it gave, as `tools.types.PLAN_GIVEN` says it. Or, with Project Plans off, the one sentence that a task is done, which is no note of a plan (`doneAlone`, its number). No view shows it.
 PROJECT_NOTE = TUREEN + ':projectNote'
 # The name of the `CUSTOM` event by which an agent's run keeps that the earlier notes of the plan it works on are sent no more, for the room they took (WP-467),
 # written before the request is built again without them and a new note is made: its `value` names the plan (`planId`, `projectId`), the runs whose `notes`
 # those were and the `tokens` they took. Every later request leaves out the same. No view shows it.
 PROJECT_NOTES_LEFT = TUREEN + ':projectNotesLeft'
+# The name of the `CUSTOM` event by which an agent's run keeps that it was told of a change of the plan it works on, as it worked (`agent.project_news`, WP-467), written before the
+# first request that says so: its `value` names the plan (`planId`, `projectId`, `number`) and the `version` of its document then; the `tasks` it is of, each its `number`, `revision`,
+# `state`, whether it is `done` and `out`, the hash of its `words`, its section as it is `kept` and the hash of that `section`'s text; that of the section of the note's task (`taskSection`); its `tokens`; what it gave, as
+# `tools.types.PLAN_GIVEN` says it; and the exact words (`content`), which each later request sends after the last message that was older, as long as the run's note stands. No view shows it.
+PROJECT_NEWS = TUREEN + ':projectNews'
 # The name of the `CUSTOM` event by which an agent's run keeps the person's answer to its plan's question (`agent.plan_first`,
 # step 12, WP-285): its `value` names the answer that ended planning (`messageId`), what was answered (`choice`:
 # `approved` or `sentBack`) and the words every later request sends after that answer (`content`; none where the

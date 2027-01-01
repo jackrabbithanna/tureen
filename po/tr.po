@@ -22053,3 +22053,158 @@ msgid "{0} more change is not shown."
 msgid_plural "{0} more changes are not shown."
 msgstr[0] "{0} değişiklik daha gösterilmiyor."
 msgstr[1] "{0} değişiklik daha gösterilmiyor."
+
+#. Translators: which plan of the project an agent’s tab works on: “Works On” is followed by the plan.
+#: src/widgets/works_on.py
+msgid "Works On"
+msgstr "Üzerinde Çalıştığı Plan"
+
+#. Translators: how much of a plan an agent is sent: Automatic, Whole or Sections.
+#: src/widgets/works_on.py
+msgid "Is Sent"
+msgstr "Gönderilme Biçimi"
+
+#. Translators: how a plan is sent to an agent: as Tureen sees fit, the whole of it, or sections of it alone.
+#: src/widgets/works_on.py
+msgid "Whole"
+msgstr "Tümü"
+
+#. Translators: how a plan is sent to an agent: as Tureen sees fit, the whole of it, or sections of it alone.
+#: src/widgets/works_on.py
+msgid "Sections"
+msgstr "Bölümler"
+
+#. Translators: a button beside a plan’s task: the agent works on that task no more, but on the plan.
+#: src/widgets/works_on.py
+msgid "Take Off"
+msgstr "Kaldır"
+
+#: src/widgets/works_on.py
+msgid "New Plan"
+msgstr "Yeni Plan"
+
+#: src/widgets/works_on.py
+msgid "New Plan…"
+msgstr "Yeni Plan…"
+
+#: src/widgets/works_on.py
+msgid "Project Plan"
+msgstr "Proje planı"
+
+#: src/widgets/works_on.py
+#, python-brace-format
+msgid "Task {number}"
+msgstr "Görev {number}"
+
+#. Translators: an agent’s session that looks at how a task of a plan was done, and does not do it.
+#: src/widgets/works_on.py
+#, python-brace-format
+msgid "Reviews task {number}"
+msgstr "{number} numaralı görevi inceler"
+
+#. Translators: how many tasks of a plan are done.
+#: src/widgets/works_on.py
+#, python-brace-format
+msgid "{done} of {count} done"
+msgstr "{count} görevden {done} tanesi yapıldı"
+
+#. Translators: a plan of a project that is marked as finished, in the choice of the plan an agent works on.
+#: src/widgets/works_on.py
+#, python-brace-format
+msgid "{plan} (finished)"
+msgstr "{plan} (bitti)"
+
+#: src/widgets/works_on.py
+msgid "The task is done, so the next run works on the plan."
+msgstr "Görev yapıldı, bu yüzden sonraki çalıştırma plan üzerinde çalışır."
+
+#: src/widgets/works_on.py
+msgid "The plan was deleted. This tab works on none now."
+msgstr "Plan silindi. Bu sekme artık hiçbir plan üzerinde çalışmıyor."
+
+#: src/widgets/works_on.py
+msgid "Project Plans is switched off in this tab, so this agent is not told of the plan."
+msgstr "Bu sekmede “Proje planları” kapalı, bu yüzden bu ajana plan bildirilmez."
+
+#: src/widgets/what_is_sent.py
+msgid "The Project’s Plan"
+msgstr "Projenin Planı"
+
+#. Translators: where a part of what an agent is sent comes from: beside the conversation, not in the instructions.
+#: src/widgets/what_is_sent.py
+msgid "Sent beside the conversation"
+msgstr "Konuşmanın yanında gönderilir"
+
+#. Translators: in a list of what takes the room of a model’s context, before a number of tokens.
+#: src/widgets/what_is_sent.py
+msgid "What was sent of the plan before"
+msgstr "Planın daha önce gönderilen kısmı"
+
+#. Translators: in a list of what takes the room of a model’s context, before a number of tokens.
+#: src/widgets/what_is_sent.py
+msgid "The session’s own plan"
+msgstr "Oturumun kendi planı"
+
+#. Translators: in a list of what takes the room of a model’s context, before a number of tokens.
+#: src/widgets/what_is_sent.py
+msgid "Kept for the reply"
+msgstr "Yanıt için ayrılan"
+
+#. Translators: in a list of what takes the room of a model’s context, before a number of tokens.
+#: src/widgets/what_is_sent.py
+msgid "Kept for a tool’s result"
+msgstr "Bir aracın sonucu için ayrılan"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "About {n} tokens"
+msgstr "Yaklaşık {n} token"
+
+#. Translators: {parts} is a list of what takes the room, each with its number of tokens.
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "What takes the room, of {context} tokens: {parts}"
+msgstr "{context} token içinde yeri kaplayanlar: {parts}"
+
+#: src/widgets/what_is_sent.py
+msgid "No room: a run would not begin, since its model’s context does not hold what the agent has to be told of the plan."
+msgstr "Yer yok: bir çalıştırma başlamaz, çünkü modelinin bağlamı, ajana plan hakkında söylenmesi gerekenleri almıyor."
+
+#. Translators: “Automatic” is one of the three ways a plan is sent.
+#: src/widgets/what_is_sent.py
+msgid "There is no room for the whole plan, so it is sent as Automatic would."
+msgstr "Planın tümü için yer yok, bu yüzden “Otomatik” seçeneğindeki gibi gönderilir."
+
+#: src/widgets/what_is_sent.py
+msgid "Only what is new: the rest was given before."
+msgstr "Yalnızca yeni olanlar: gerisi daha önce verildi."
+
+#: src/widgets/what_is_sent.py
+msgid "It is not known yet how much the model’s context holds, so the plan is given in short."
+msgstr "Modelin bağlamının ne kadar aldığı henüz bilinmiyor, bu yüzden plan kısaca verilir."
+
+#: src/widgets/what_is_sent.py
+msgid "Little room: the plan is given in short."
+msgstr "Yer az: plan kısaca verilir."
+
+#: src/widgets/what_is_sent.py
+msgid "The conversation is compacted first, to make room for the plan."
+msgstr "Plana yer açmak için önce konuşma sıkıştırılır."
+
+#. Translators: the sections of a plan that are marked for every agent: those whose text the agent is given.
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "For every agent, given: {names}"
+msgstr "Her ajan için, verilen: {names}"
+
+#. Translators: the sections of a plan that are marked for every agent: those the agent is told the names of, and reads itself.
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "For every agent, only named: {names}"
+msgstr "Her ajan için, yalnızca adı verilen: {names}"
+
+#. Translators: of the sections of a plan that are marked for every agent, how many more there are whose names the agent is not told.
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "For every agent, not named: {n} more"
+msgstr "Her ajan için, adı verilmeyen: {n} tane daha"

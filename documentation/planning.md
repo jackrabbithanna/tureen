@@ -42,7 +42,9 @@ The agent is told to keep them for work of several steps, to mark them as it goe
 
 The session's plan is under **Plan**, the first button of an Agents tab's [side pane](agents.md#the-side-pane), beside the run it belongs to. While steps are left, the number under the button says how many are done, such as **2/5**.
 
-From the top the panel holds:
+In a tab of a [project](projects.md) the panel begins with the plan of that project the session works on: **Works On**, and with a plan chosen **Is Sent** (see [The plan a session works on](projects.md#the-plan-a-session-works-on)). What follows is the session's own plan, which is another thing: the agent writes it for its work in this session alone.
+
+From the top, and under those in a project, the panel holds:
 
 1. **An error,** where a change of **Plan first**, or **Plan Again**, was refused, with why. For **Plan first**, a line under the tab's task says it too, and **Show Plan** at its end opens the panel.
 2. **The approval,** where Plan first is on and this session's plan was approved: **This session’s plan was approved.**, with **Plan Again** (see [Plan Again](#plan-again)).

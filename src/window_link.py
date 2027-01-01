@@ -133,8 +133,10 @@ class WindowLink:
         return False
 
     def _read_again(self, sessions):
-        """Read the title and the project these sessions have now, for their open tabs."""
+        """Read the title, the project and the plan of it these sessions have now, for their open tabs. What a tab chose since it was asked stands
+        (`WorksOn.take`)."""
         engine = self.context.engine
+        marks = {tab: tab.works_on.mark() for tab in self.window.tabs() if getattr(tab, 'works_on', None) is not None}
 
         def read():
             titles = {}
@@ -144,18 +146,20 @@ class WindowLink:
                 except Exception:
                     continue
                 if session is not None:  # deleted elsewhere: its tab stays as it is
-                    titles[session_id] = session['title'], session['projectId']
-            GLib.idle_add(self._retitle, titles)
+                    titles[session_id] = session
+            GLib.idle_add(self._retitle, titles, marks)
         if sessions:
             self.context.services.control.submit(read)
 
-    def _retitle(self, titles):
+    def _retitle(self, sessions, marks):
         if not self.closed:
-            for session_id, (title, project_id) in titles.items():
-                self.window.update_tab_title(session_id, title)
+            for session_id, session in sessions.items():
+                self.window.update_tab_title(session_id, session['title'])
                 for tab in self.window.tabs():
                     if getattr(tab.strategy, 'chat_id', None) == session_id:
-                        tab.project.follow(project_id)
+                        tab.project.follow(session['projectId'])
+                        if tab in marks:
+                            tab.works_on.take(session, marks[tab])
         return False
 
     # A lost connection.

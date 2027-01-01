@@ -293,6 +293,7 @@ src/widgets/mcp_agents.py
 src/widgets/own_instructions.py
 src/widgets/given_words.py
 src/widgets/what_is_sent.py
+src/widgets/works_on.py
 src/widgets/mcp_clients.py
 src/widgets/memory_page.py
 src/widgets/note_rows.py

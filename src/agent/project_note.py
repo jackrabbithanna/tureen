@@ -159,7 +159,8 @@ class Standing(NamedTuple):
 
 class Note(NamedTuple):
     """A note (see the module). `tokens` is its measured size, or what one in short needs where there is none; `sent` how the document was really sent; `whole`, that it has all a first one
-    has, and else what it `rests` on, by what that came from; `task_section`, the hash of the task's section as it is now, None for none."""
+    has, and else what it `rests` on, by what that came from; `task_section`, the hash of the task's section as it is now, None for none; `every`, of the sections for every agent the names
+    of those `given`, here or in what it rests on, and of those `named` as to be read, and how many `more` are neither."""
     content: Optional[str]
     tokens: int
     short: bool = False
@@ -172,6 +173,7 @@ class Note(NamedTuple):
     whole: bool = True
     rests: Tuple[str, ...] = ()
     task_section: Optional[str] = None
+    every: Optional[dict] = None
 
 
 def done_alone(number: int) -> str:
@@ -267,6 +269,7 @@ class _Maker:
         self.names: List[int] = []  # those the last `shared` named
         self.left: List[str] = []
         self.later = False  # it goes by what stands in the request already
+        self.standing: Optional['_Above'] = None  # and that
         self.as_whole = False  # a later one, with which all of the document is there
         self.alone = False  # row 3 has the text of the task's section itself, or the beginning of it
         self.rule: Optional[_Rules] = None  # row 5 as it stands in the note
@@ -307,12 +310,8 @@ class _Maker:
     # The sections.
 
     def find_sections(self) -> None:
-        places = {section.start: index for index, section in enumerate(self.plan.all) if section.level}
-        self.own: Optional[int] = None
-        kept = (self.task or {}).get('section')
-        if kept is not None and 'name' in kept:
-            section = self.sections.named(kept['name'])
-            self.own = places[section.start] if section is not None else None
+        places = self.places
+        self.own = self.own_of(self.task)
         self.every: List[int] = []
         self.gone: Dict[str, List[str]] = {GONE: [], LOST: []}
         for each in self.given.plan['marked']:
@@ -323,6 +322,17 @@ class _Maker:
                 self.every.append(places[section.start])
         self.inner = [index for index in self.every if self.within(index, self.own)]  # those whose text stands in that of the task's section
         self.holders = [index for index in self.every if self.own is not None and index != self.own and self.within(self.own, index)]  # and those in whose text that stands
+
+    @cached_property
+    def places(self) -> Dict[int, int]:
+        """The places of the sections by where they begin."""
+        return {section.start: index for index, section in enumerate(self.plan.all) if section.level}
+
+    def own_of(self, task: Optional[dict]) -> Optional[int]:
+        """The place of a task's section; None for none, and for one that is not in the document."""
+        kept = (task or {}).get('section')
+        section = self.sections.named(kept['name']) if kept is not None and 'name' in kept else None
+        return None if section is None else self.places[section.start]
 
     def no_more(self) -> str:
         """What is said of the sections for every agent that are not found in the document."""
@@ -923,7 +933,7 @@ class _Maker:
         """A note beside earlier ones, in `most` tokens: rows 1, 2, 4, 8, 10, 11 and 12 as in a `first` one, what that would have and is missing in the request, by its text where that takes at
         most half of the room, else by its names, and of the sections for every agent where each is. None where there is no room for it, nor for what an earlier note says otherwise by now: how
         the tasks stand, and what changed in the document."""
-        self.later, names = True, most // 4
+        self.later, self.standing, names = True, above, most // 4
         brief = self.room.full is None  # no figure is known: as a first one then, it is short
         self.rows = {1: self.head(self.asked_whole and 6 not in first.rows), 2: self.tasks()}
         left = self.set_aside(most, ['its result', EVERY_LEFT, 'the next tasks', AT_WORK_LEFT, 'the other plans'])
@@ -1062,6 +1072,15 @@ class _Maker:
         self.left = [EVERY_LEFT] if read else []
         return said
 
+    def every_told(self) -> dict:
+        """What a person is told of the sections for every agent (`Note.every`): one counts as given where all of its text stands in the note, also within another's, or above."""
+        mine = self.extents()
+        here = {index for index, to in mine.items() if to == self.plan.all[index].own_end} | (self.standing.here if self.standing is not None else set())
+        given = [index for index in self.every if all(each in here for each in range(index, self.plan.inside(index)))]
+        named = [index for index in self.every if index in self.named and index not in given]
+        words = [[self.plan.all[index].words for index in which] for which in (given, named)]
+        return {'given': words[0], 'named': words[1], 'more': len(self.every) - len(given) - len(named)}
+
     def refers(self, room: Optional[int]) -> str:
         """Which sections the task's own links to, in `room` tokens, with the call that reads the first: those whose text is not in the note. '' for none, and where not one fits."""
         given = self.extents()
@@ -1154,7 +1173,7 @@ class _Maker:
         words = [self.plan.all[index].words for index in dict.fromkeys(self.gave)]
         return Note(content, self.measure(content), short, sent, self.facts(), tuple(sorted(row for row, said in self.rows.items() if said)),
                     tuple(words), tuple(self.plan.all[index].words for index in self.named), tuple(dict.fromkeys(self.left)),
-                    task_section=self.sections.fingerprint(self.plan.all[self.own]) if self.own is not None else None)
+                    task_section=self.sections.fingerprint(self.plan.all[self.own]) if self.own is not None else None, every=self.every_told())
 
     def facts(self) -> dict:
         """What the text gives, in the form of `tools.project_plans`, in `FACTS_MOST` bytes: what does not fit is no look."""

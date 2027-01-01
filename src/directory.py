@@ -503,10 +503,11 @@ class Directory:
     def _missed(self):
         """The notices missed while away, told on the main loop: every setting's key, the rules, the roles and every
         profile's allowed models, the servers (with no id: a view that follows one server reads it on a change it is
-        told of), the folders, the skills and the notes."""
+        told of), the folders, the skills, the notes and the plans of every project (`projectId` null, for any)."""
         keys = [descriptor.key for descriptor in default_registry()]
         for signal, args in (('settings', (keys,)), ('rules', ([],)), ('roles', ([], list(PROFILES))),
-                             ('servers', ([],)), ('folders', ()), ('skills', ()), ('notes', ())):
+                             ('servers', ([],)), ('folders', ()), ('skills', ()), ('notes', ()),
+                             ('project-plans', ({'projectId': None, 'planIds': []},))):
             self._emit(signal, *args)
         return False
 

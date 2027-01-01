@@ -16,11 +16,12 @@ the send went by where they are known. A review holds nothing, and is refused on
 in progress.
 
 **A later message in a session whose task is done** is let through where a run of the session began to work on that task (`run_plan_tasks.began`), whoever marked it
-done: that run is for the plan as a whole and holds nothing, neither the task nor what else its session had in progress. It keeps the task as it is, done, with `told_done`
+done: that run is for the plan as a whole and holds nothing, neither the task nor what else its session had in progress. What the next run of a session is for, or why it would be
+refused, is one rule, `_next`, which a tab asks too (`next_of`). Such a run keeps the task as it is, done, with `told_done`
 behind until its agent is told (`done_task`, `done_task_told`). The session stays for the task.
 
-**As a run's agent is given** a task of the run's as it is now, by a tool's result or by a refusal, the run goes by that (`PlanWorkDatabase.given`): once the agent has answered the request
-that held it, so that a call it made before it knew is still asked about.
+**As a run's agent is given** a task of the run's as it is now, by a tool's result, by a refusal or as news (`watched`, `agent.project_news`), the run goes by that
+(`PlanWorkDatabase.given`): once the agent has answered the request that held it, so that a call it made before it knew is still asked about.
 
 **As a run begins** (`PlanWorkDatabase.begin`), its own task is looked at once more, and marked in progress in the same transaction where it begins, which is kept too.
 
@@ -31,12 +32,12 @@ has begun, by a yes that was looked at, and accepting the form is no Allow.
 Callers write on the writer thread, which writes every run's start too."""
 import json
 import time
-from typing import Any, Iterable, Iterator, List, NamedTuple, Optional
+from typing import Any, Iterable, Iterator, List, NamedTuple, Optional, Tuple
 
 from .engine.events import CUSTOM, TOOL_CALL_RESULT, TUREEN
 from .engine.records import OPEN
-from .project_store import AUTOMATIC, DO_TASK, ON_PLAN, REVIEW, SECTIONS, WHOLE, ProjectError, Work, reviewed, work_of
-from .project_task_store import AGENT, DONE, IN_PROGRESS, TaskDone, TaskOut, TaskRefused, Who, change, follow, hold, hold_again, one
+from .project_store import AUTOMATIC, DO_TASK, ON_PLAN, REVIEW, SECTIONS, WHOLE, PlanFinished, ProjectError, Work, reviewed, work_of
+from .project_task_store import AGENT, DONE, IN_PROGRESS, TaskDone, TaskOut, TaskRefused, Who, change, follow, hold, hold_again, may_hold, one
 from .store_common import Repository
 from .tools.types import PLAN_GIVEN
 
@@ -109,12 +110,25 @@ class Begun(NamedTuple):
     plan_id: Optional[str] = None
 
 
+class Next(NamedTuple):
+    """What a session's next run is for: its `work`; why that run would be `refused`, None where it would be made; whether the task the session works on is `done` and was this
+    session's, so that the run is for the plan as a whole; and that `task`, as `project_task_store.one` gives it, None for none (`next_of` alone says it)."""
+    work: Work
+    refused: Optional[ProjectError] = None
+    done: bool = False
+    task: Optional[dict] = None
+
+
 def _section(kept: Optional[str]) -> Optional[str]:
     """A section as a person reads which it is: its heading's words behind those above; None for none."""
     if kept is None:
         return None
     found = json.loads(kept)
     return ' > '.join([*found['above'], found['words']])
+
+
+def _heading(kept: Optional[str]) -> Optional[dict]:
+    return None if kept is None else json.loads(kept)
 
 
 def _reworded(row: Any) -> bool:
@@ -144,7 +158,7 @@ def seen(task: dict) -> tuple:
 
 def agree(conn, run_id: str, agreed: Iterable[tuple], told: bool = False) -> None:
     """In the transaction that stores an answer: `TaskNews` where there is news of the run's tasks that is not among what was `agreed` to (`seen`); else the run goes by
-    each as it is now. `told`, whether the agent is given that with the answer."""
+    each as it is now. `told`, whether the run's first agent is given that with the answer."""
     found, agreed = news(conn, run_id), set(agreed)
     if any(seen(task) not in agreed for task in found):
         raise TaskNews(found)
@@ -178,35 +192,63 @@ def _began(conn, session_id: str, plan_id: str, number: int) -> bool:
         WHERE r.session_id=? AND k.plan_id=? AND k.number=? AND k.began=1)''', (session_id, plan_id, number)).fetchone()[0] == 1
 
 
+def _next(conn, session_id: Optional[str], plan_id: str, work: Work, run_id: Optional[str], revision: Optional[int] = None, task: Optional[dict] = None) -> Next:
+    """`Next` of a run of the session that is to be stored, `run_id` where its row is there; `revision`, what the task it is to do was sent for as, None for as it is now; `task`, the one it
+    works on where that was read already, which takes the plan's document apart."""
+    if work.task is None:
+        return Next(work)
+    if work.purpose == REVIEW:
+        task = task or one(conn, plan_id, work.task)
+        return Next(work, TaskOut(task) if task['out_at'] is not None else None)
+    try:
+        may_hold(conn, plan_id, work.task, run_id, revision)
+    except (PlanFinished, TaskRefused) as exc:
+        if isinstance(exc, TaskDone) and session_id is not None and _began(conn, session_id, plan_id, work.task):
+            return Next(Work(), done=True)
+        return Next(work, exc)
+    return Next(work)
+
+
+def next_of(conn, row: Any) -> Optional[Next]:
+    """What the next run of a session is for, by its `row`, were it stored now and sent for with the task as it is; None for a session on no plan. Its columns go on naming a task that
+    is done. A run of the session's own that is not finished yet, and holds the task, is no reason against it: the next comes after that."""
+    if row['plan_id'] is None:
+        return None
+    work = work_of(row)
+    task = one(conn, row['plan_id'], work.task) if work.task is not None else None
+    holder = task['holder'] if task is not None else None
+    return _next(conn, row['id'], row['plan_id'], work, holder['run_id'] if holder is not None and holder['session_id'] == row['id'] else None, task=task)._replace(task=task)
+
+
 def start(conn, run_id: str, session_id: str, revision: Optional[int] = None, was: Optional[str] = None) -> None:
     """In the transaction that stores a run, once its row is there: have it hold the task it is to do, sent for as it was at `revision`, whose words are `was` (`_sent_by`), and what
-    its session had in progress; or keep the one it reviews. Where its task is done and a run of the session began to work on it, the run is made one for the plan that holds nothing. Nothing for a run on no plan. What `hold` refuses, `was` in it, `{text, section}`, None where not known: the
+    its session had in progress; or keep the one it reviews. Where its task is done and a run of the session began to work on it, the run is made one for the plan that holds nothing (`_next`). Nothing for a run on no plan. What that refuses, `was` in it, `{text, section}`, None where not known: the
     transaction is not to be kept."""
     run = conn.execute('SELECT plan_id, plan_purpose, plan_task, plan_may_change FROM runs WHERE id=?', (run_id,)).fetchone()
     plan_id, work = run['plan_id'], work_of(run)
     if plan_id is None:
         return
-    if work.purpose == REVIEW and work.task is not None:
-        task = one(conn, plan_id, work.task)
-        if task['out_at'] is not None:
-            raise TaskOut(task)
-        follow(conn, plan_id, work.task, run_id)
-        return
+    known, words = None, None
     if work.purpose == DO_TASK and work.task is not None:
         known, words = _sent_by(conn, run_id, session_id, plan_id, work.task, revision, was)
         row = conn.execute('SELECT revision, text, section FROM project_tasks WHERE plan_id=? AND number=?', (plan_id, work.task)).fetchone()
         if row is not None and words == (row['text'], row['section']):
             known = row['revision']  # taken out and brought back since, or as it was again
-        try:
-            hold(conn, plan_id, work.task, session_id, run_id, known)
-        except TaskRefused as exc:
-            if isinstance(exc, TaskDone) and _began(conn, session_id, plan_id, work.task):
-                conn.execute('UPDATE runs SET plan_purpose=?, plan_task=NULL, plan_may_change=0 WHERE id=?', (ON_PLAN, run_id))
-                follow(conn, plan_id, work.task, run_id)
-                conn.execute('UPDATE run_plan_tasks SET told_done=0 WHERE run_id=? AND plan_id=? AND number=?', (run_id, plan_id, work.task))
-                return
-            exc.was = None if words is None else {'revision': known, 'text': words[0], 'section': _section(words[1])}
-            raise
+    found = _next(conn, session_id, plan_id, work, run_id, known)
+    if found.refused is not None:
+        if isinstance(found.refused, TaskRefused):
+            found.refused.was = None if words is None else {'revision': known, 'text': words[0], 'section': _section(words[1])}
+        raise found.refused
+    if work.task is not None and found.done:
+        conn.execute('UPDATE runs SET plan_purpose=?, plan_task=NULL, plan_may_change=0 WHERE id=?', (ON_PLAN, run_id))
+        follow(conn, plan_id, work.task, run_id)
+        conn.execute('UPDATE run_plan_tasks SET told_done=0 WHERE run_id=? AND plan_id=? AND number=?', (run_id, plan_id, work.task))
+        return
+    if work.purpose == REVIEW and work.task is not None:
+        follow(conn, plan_id, work.task, run_id)
+        return
+    if work.purpose == DO_TASK and work.task is not None:
+        hold(conn, plan_id, work.task, session_id, run_id, known)
     hold_again(conn, plan_id, session_id, run_id)
 
 
@@ -268,6 +310,19 @@ class PlanWorkDatabase(Repository):
         with self._get_conn() as conn:
             return news(conn, run_id)
 
+    def watched(self, run_id: str) -> Tuple[List[dict], Optional[int]]:
+        """What an agent at work may be told news of (`agent.project_news`): each task of the run's own plan that it holds or reviews, by their places, its `number`, `revision`, `state`,
+        `text`, `section` as it is kept, `done` and `out` as they are now, `told_revision` and `told_done`, what the agent was last told, and `was`, the words and the section of that
+        revision, None where they are not known; and the newest version of that plan's document, None for none. No text of a document is read."""
+        with self._get_conn() as conn:
+            plan_id = conn.execute('SELECT plan_id FROM runs WHERE id=?', (run_id,)).fetchone()[0]
+            rows = conn.execute(_BOTH, (run_id,)).fetchall()
+            newest = conn.execute('SELECT max(version) FROM project_plan_versions WHERE plan_id=?', (plan_id,)).fetchone()[0]
+        return [{**{key: row[key] for key in ('number', 'revision', 'state', 'text', 'told_revision')}, 'section': _heading(row['section']),
+                 **{key: bool(row[key]) for key in ('done', 'out', 'told_done')},
+                 'was': (row['was_text'], _heading(row['was_section'])) if row['was_revision'] == row['told_revision'] else None}
+                for row in rows if row['plan_id'] == plan_id], newest
+
     def kept(self, run_id: str) -> List[dict]:
         """What the run goes by of each task it holds or reviews, by their numbers: its `plan_id`, `number`, `revision`, `text`, `section` as a person reads it, `done`, and `told_revision`
         and `told_done`, which are behind where its agent is still to be told."""
@@ -319,5 +374,5 @@ class PlanWorkDatabase(Repository):
                 WHERE t.run_id=?''', (run_id,))]
 
 
-__all__ = ['ASKS', 'BEGAN_MIGRATION', 'BEGINS', 'Begun', 'ENDED_DONE', 'ENDED_FINISHED', 'ENDED_OUT', 'MAY_CHANGE_MIGRATION', 'MIGRATION', 'PlanWorkDatabase', 'SENT_MIGRATION', 'TaskNews', 'agree', 'news', 'seen',
+__all__ = ['ASKS', 'BEGAN_MIGRATION', 'BEGINS', 'Begun', 'ENDED_DONE', 'ENDED_FINISHED', 'ENDED_OUT', 'MAY_CHANGE_MIGRATION', 'MIGRATION', 'Next', 'PlanWorkDatabase', 'SENT_MIGRATION', 'TaskNews', 'agree', 'news', 'next_of', 'seen',
            'start', 'words_at']

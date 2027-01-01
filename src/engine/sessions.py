@@ -17,6 +17,7 @@ from ..agent import notes as session_notes
 from ..agent.presets import requested, session_tools
 from ..agent.request import RECIPE
 from ..export import export_json, export_markdown, session_snapshot
+from ..plan_work_store import next_of
 from ..project_models import COMPACT, PART
 from ..project_store import APART, AUTOMATIC, NoPlan, ProjectError, ProjectGone, Work
 from ..settings_descriptors import MalformedSettings, SettingRefused, validate
@@ -27,7 +28,7 @@ from .errors import (ClientNotPermittedError, SessionNotFoundError, TaskNotFound
                      invalid)
 from .names import CLEARED_BY_AGENT, CLEARED_BY_PERSON, NOT_COMMANDS, SESSION_BUSY, SESSION_QUEUED, WINDOW
 from .plan_work import untold_details
-from .project_plans import refused as plan_refused, work_given
+from .project_plans import next_work, refused as plan_refused, work_given
 from .projects import move_refusal, plan_refusal, refused
 from .feed import STOPPED, UNSUBSCRIBED, Outbox
 from .outline import KINDS, outline
@@ -103,7 +104,8 @@ class SessionCalls(own.Part):
     def get_session(self, params: Any) -> Optional[dict]:
         """`sessions/get`: the session's record (`contextId`, `kind`, `title`, `isPinned`, `origin`, `settings`,
         `createdAt`, `updatedAt`, `planApproval`, `projectId`, `planId`, `planSent`, `planWork`, `state`), or None; for one whose run is queued, how many
-        queued runs begin before it too (`ahead`).
+        queued runs begin before it too (`ahead`); and for one on a project's plan what its next run is for, as things are now, or why none would be made (`nextWork`,
+        `plan_work_store.next_of`), since `planWork` goes on naming a task that is done.
 
         With `asksOf`, a model, also what a message would be asked about it before it is sent, as things are now: `asks`, the `models` a
         `ProjectModelsError` holds, `[]` for nothing. It is that model in its place: the session's own, or with `role` that role's, or with `leads` the one
@@ -116,6 +118,9 @@ class SessionCalls(own.Part):
                 session_states.with_states(conn, [row])
                 if row['state'] == SESSION_QUEUED:
                     row['ahead'] = session_states.ahead_of(conn, row['id'])
+                work = next_of(conn, row)
+                if work is not None:
+                    row['next_work'] = next_work(work)
         found = own.session(row)
         if found is not None and 'asksOf' in params:
             found['asks'] = self._asks_of(found, params['asksOf'])

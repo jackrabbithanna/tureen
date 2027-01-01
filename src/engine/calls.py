@@ -341,7 +341,7 @@ def _unplanned(caller: Caller, record: Optional[dict]) -> Optional[dict]:
     that this works on one nor how it is sent and what for."""
     if record is None or not caller.marked:
         return record
-    return {name: value for name, value in record.items() if name not in ('planId', 'planSent', 'planWork')}
+    return {name: value for name, value in record.items() if name not in ('planId', 'planSent', 'planWork', 'nextWork')}
 
 
 def _unplanned_page(caller: Caller, page: dict) -> dict:

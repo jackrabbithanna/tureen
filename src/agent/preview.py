@@ -38,12 +38,13 @@ class Held:
 class Preview:
     """`request` is the record the run would start with, its settings among it (`records.with_settings`), `message` its message;
     `context_id` its session's, None for one it would make, whose settings and project's id `begins` has (`types.beginning`).
-    `ask`, the model's host may be asked about it, as a run does before its first request. `cancel` ends it."""
+    `ask`, the model's host may be asked about it, as a run does before its first request. `works`, the project's plan it would work on, as `PlanWorkDatabase.of_run` gives it of a run,
+    with the number of the task of its session's that is `done`, None for none; None for no plan. `cancel` ends it."""
     first, resume, stopping = True, (), False
 
     def __init__(self, engine: Any, kind: str, request: dict, message: dict, context_id: Optional[str], begins: dict,
-                 cancel: Gio.Cancellable, ask: bool = False) -> None:
-        self.ask = ask
+                 cancel: Gio.Cancellable, ask: bool = False, works: Optional[dict] = None) -> None:
+        self.ask, self.works = ask, works
         self._engine, self._cancel, self._lock = engine, cancel, threading.Lock()
         self.kind, self.request, self.message, self.begins = kind, request, message, begins
         self.task_id, self.context_id = str(uuid.uuid4()), context_id or str(uuid.uuid4())
@@ -82,6 +83,10 @@ class Preview:
 
     def run_request(self) -> dict:
         return self.request
+
+    def context_details(self) -> dict:
+        """What the session holds so far (`RunStore.context_details`), nothing for one that is not made yet."""
+        return self._engine.run_store.context_details(self.context_id)
 
     def plan_approval(self) -> Optional[dict]:
         return (self._engine.run_store.get_session(self.context_id) or {}).get('plan_approval')

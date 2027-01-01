@@ -21674,3 +21674,158 @@ msgstr[0] "还有 {0} 个标题"
 msgid "{0} more change is not shown."
 msgid_plural "{0} more changes are not shown."
 msgstr[0] "还有 {0} 项更改未显示。"
+
+#. Translators: which plan of the project an agent’s tab works on: “Works On” is followed by the plan.
+#: src/widgets/works_on.py
+msgid "Works On"
+msgstr "处理的计划"
+
+#. Translators: how much of a plan an agent is sent: Automatic, Whole or Sections.
+#: src/widgets/works_on.py
+msgid "Is Sent"
+msgstr "发送方式"
+
+#. Translators: how a plan is sent to an agent: as Tureen sees fit, the whole of it, or sections of it alone.
+#: src/widgets/works_on.py
+msgid "Whole"
+msgstr "全部"
+
+#. Translators: how a plan is sent to an agent: as Tureen sees fit, the whole of it, or sections of it alone.
+#: src/widgets/works_on.py
+msgid "Sections"
+msgstr "章节"
+
+#. Translators: a button beside a plan’s task: the agent works on that task no more, but on the plan.
+#: src/widgets/works_on.py
+msgid "Take Off"
+msgstr "移除"
+
+#: src/widgets/works_on.py
+msgid "New Plan"
+msgstr "新建计划"
+
+#: src/widgets/works_on.py
+msgid "New Plan…"
+msgstr "新建计划…"
+
+#: src/widgets/works_on.py
+msgid "Project Plan"
+msgstr "项目计划"
+
+#: src/widgets/works_on.py
+#, python-brace-format
+msgid "Task {number}"
+msgstr "任务 {number}"
+
+#. Translators: an agent’s session that looks at how a task of a plan was done, and does not do it.
+#: src/widgets/works_on.py
+#, python-brace-format
+msgid "Reviews task {number}"
+msgstr "审查任务 {number}"
+
+#. Translators: how many tasks of a plan are done.
+#: src/widgets/works_on.py
+#, python-brace-format
+msgid "{done} of {count} done"
+msgstr "已完成 {done}/{count}"
+
+#. Translators: a plan of a project that is marked as finished, in the choice of the plan an agent works on.
+#: src/widgets/works_on.py
+#, python-brace-format
+msgid "{plan} (finished)"
+msgstr "{plan}（已结束）"
+
+#: src/widgets/works_on.py
+msgid "The task is done, so the next run works on the plan."
+msgstr "任务已完成，因此下一次运行将处理整个计划。"
+
+#: src/widgets/works_on.py
+msgid "The plan was deleted. This tab works on none now."
+msgstr "计划已删除。此标签页现在不处理任何计划。"
+
+#: src/widgets/works_on.py
+msgid "Project Plans is switched off in this tab, so this agent is not told of the plan."
+msgstr "此标签页中的“项目计划”已关闭，因此不会告知此智能体该计划。"
+
+#: src/widgets/what_is_sent.py
+msgid "The Project’s Plan"
+msgstr "项目的计划"
+
+#. Translators: where a part of what an agent is sent comes from: beside the conversation, not in the instructions.
+#: src/widgets/what_is_sent.py
+msgid "Sent beside the conversation"
+msgstr "随对话一起发送"
+
+#. Translators: in a list of what takes the room of a model’s context, before a number of tokens.
+#: src/widgets/what_is_sent.py
+msgid "What was sent of the plan before"
+msgstr "之前已发送的计划内容"
+
+#. Translators: in a list of what takes the room of a model’s context, before a number of tokens.
+#: src/widgets/what_is_sent.py
+msgid "The session’s own plan"
+msgstr "会话自身的计划"
+
+#. Translators: in a list of what takes the room of a model’s context, before a number of tokens.
+#: src/widgets/what_is_sent.py
+msgid "Kept for the reply"
+msgstr "为回复保留"
+
+#. Translators: in a list of what takes the room of a model’s context, before a number of tokens.
+#: src/widgets/what_is_sent.py
+msgid "Kept for a tool’s result"
+msgstr "为工具结果保留"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "About {n} tokens"
+msgstr "约 {n} 个词元"
+
+#. Translators: {parts} is a list of what takes the room, each with its number of tokens.
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "What takes the room, of {context} tokens: {parts}"
+msgstr "{context} 个词元中占用空间的内容：{parts}"
+
+#: src/widgets/what_is_sent.py
+msgid "No room: a run would not begin, since its model’s context does not hold what the agent has to be told of the plan."
+msgstr "没有空间：运行无法开始，因为其模型的上下文容纳不下必须告诉智能体的计划内容。"
+
+#. Translators: “Automatic” is one of the three ways a plan is sent.
+#: src/widgets/what_is_sent.py
+msgid "There is no room for the whole plan, so it is sent as Automatic would."
+msgstr "没有空间容纳整个计划，因此按“自动”方式发送。"
+
+#: src/widgets/what_is_sent.py
+msgid "Only what is new: the rest was given before."
+msgstr "仅新内容：其余部分之前已提供。"
+
+#: src/widgets/what_is_sent.py
+msgid "It is not known yet how much the model’s context holds, so the plan is given in short."
+msgstr "尚不清楚模型的上下文能容纳多少，因此以简短形式提供计划。"
+
+#: src/widgets/what_is_sent.py
+msgid "Little room: the plan is given in short."
+msgstr "空间不足：以简短形式提供计划。"
+
+#: src/widgets/what_is_sent.py
+msgid "The conversation is compacted first, to make room for the plan."
+msgstr "先压缩对话，为计划腾出空间。"
+
+#. Translators: the sections of a plan that are marked for every agent: those whose text the agent is given.
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "For every agent, given: {names}"
+msgstr "面向每个智能体，已提供：{names}"
+
+#. Translators: the sections of a plan that are marked for every agent: those the agent is told the names of, and reads itself.
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "For every agent, only named: {names}"
+msgstr "面向每个智能体，仅列出名称：{names}"
+
+#. Translators: of the sections of a plan that are marked for every agent, how many more there are whose names the agent is not told.
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "For every agent, not named: {n} more"
+msgstr "面向每个智能体，未列出名称：另有 {n} 个"

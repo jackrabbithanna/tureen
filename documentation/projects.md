@@ -204,11 +204,28 @@ An agent's request begins with what it is told, in a fixed order. What comes fro
 - **Where there is little room,** the agent is told the least it needs, and how to read the rest. Where a long conversation takes the room, it is compacted first with [Autocompact](agents.md#compact) on, and also with it off where there would be no room at all.
 - **Where there is no room even for that,** no request is sent: the run ends, or after a compact goes no further, and says how many tokens the instructions, the tools, the conversation, your message and the reply take. Fewer tools, the agent **Small Model** or a model with a larger context helps.
 
-It is the plan as it was when the run began, and it stays in the conversation. A later run on the same plan is given only what is new: how the tasks stand, and the sections it has not been given or that changed since. Where the earlier ones take too much room, as with a smaller model, the next run leaves them out and is given the plan anew. After a [compact](agents.md#compact) they are left out too, and the agent is given the plan anew, as it is then. None is sent once the session works on another plan or on none, or is moved to another project.
+It is the plan as it was when the run began, and it stays in the conversation. One change reaches a run at work: where you, or another session, reword the task it is to do or review, give it another section, mark it done, take it out of the plan or change its section, the agent is told so once, with its next request, before it goes on. Every other change it finds with **Read Project Plans**. A later run on the same plan is given only what is new: how the tasks stand, and the sections it has not been given or that changed since. Where the earlier ones take too much room, as with a smaller model, the next run leaves them out and is given the plan anew. After a [compact](agents.md#compact) they are left out too, and the agent is given the plan anew, as it is then. Once the session works on another plan, or on none, or is moved to another project, the plan it worked on before is sent no more: what was given of it is left out of the later runs' requests.
 
-The agent reads what changed later with **Read Project Plans**. A sub-agent is not given it.
+A sub-agent is not given the plan.
 
-[**What Is Sent**](agents.md#what-is-sent), at the end of the **Instructions** panel, shows each of these parts with its words and its size, as the last request had them and as the next one would.
+[**What Is Sent**](agents.md#what-is-sent), at the end of the **Instructions** panel, shows each of these parts with its words and its size, and the plan after them, as the last request had them and as the next one would.
+
+### The plan a session works on
+
+An agent's tab in a project has two choices at the top of its [**Plan** panel](planning.md#the-plan-panel). You alone make them, an agent cannot. They can be changed between runs, not while a run is sent, at work or waits for you. Before the first run they are kept with the draft.
+
+- **Works On** is the plan: one of those of the project that are not finished, **None**, or **New Plan…**, which asks for a name and makes an empty one; an archived project takes no new one. Under it stands how many of its tasks are done. Where the session is there to do one task, or to review it, that is named with its words, and **Take Off** leaves the session at work on the plan as a whole. A task that is done meanwhile is said to be, and the next run then works on the plan. Where the task was taken out of the plan, the panel says that no run would begin until you take it off.
+- **Is Sent** is how much of it:
+
+  | | What is sent |
+  | --- | --- |
+  | **Automatic** | What the run is for decides, as above |
+  | **Whole** | The whole document wherever there is room for it, also for one task. Where there is not, the panel says so, and the run is sent what **Automatic** would send |
+  | **Sections** | Never the whole document: how it begins, the list of its sections, and those the work needs |
+
+Beside **Is Sent** stands about how many tokens the next run would be sent of the plan, by the model chosen and the conversation as it is, for an empty message. Under it the panel says where there is little room and the plan is given in short, or where there is none and no run would begin, each time with what takes the room; where the conversation is compacted first to make room for it, and the tokens are then those of the plan after that; which sections that hold for every agent are given, and which are only named, for the agent to read itself. No host is asked for this, so for a model whose context is not known yet, the panel says that, and that the plan is given in short. With **Project Plans** off it says that this agent is not told of the plan; the choice stays.
+
+A plan that is deleted is no longer worked on, and a tab moved to another project works on none of it.
 
 **Keeping a note for the project.** In a session of a project, an agent can save a note for it with **Save Note** (`remember`), which asks you every time, and find all of them with **Find Notes** (`recall`). With no working folder, a new note is for the project unless the agent says otherwise. You read and change them under **Memory** in the side pane or in Preferences. A project takes 200 notes, and an archived one no new note from you. The rest is under [Memory](agents.md#memory).
 

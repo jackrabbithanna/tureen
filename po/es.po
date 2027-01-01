@@ -22104,3 +22104,158 @@ msgid "{0} more change is not shown."
 msgid_plural "{0} more changes are not shown."
 msgstr[0] "No se muestra {0} cambio más."
 msgstr[1] "No se muestran {0} cambios más."
+
+#. Translators: which plan of the project an agent’s tab works on: “Works On” is followed by the plan.
+#: src/widgets/works_on.py
+msgid "Works On"
+msgstr "Trabaja en"
+
+#. Translators: how much of a plan an agent is sent: Automatic, Whole or Sections.
+#: src/widgets/works_on.py
+msgid "Is Sent"
+msgstr "Se envía"
+
+#. Translators: how a plan is sent to an agent: as Tureen sees fit, the whole of it, or sections of it alone.
+#: src/widgets/works_on.py
+msgid "Whole"
+msgstr "Entero"
+
+#. Translators: how a plan is sent to an agent: as Tureen sees fit, the whole of it, or sections of it alone.
+#: src/widgets/works_on.py
+msgid "Sections"
+msgstr "Secciones"
+
+#. Translators: a button beside a plan’s task: the agent works on that task no more, but on the plan.
+#: src/widgets/works_on.py
+msgid "Take Off"
+msgstr "Quitar"
+
+#: src/widgets/works_on.py
+msgid "New Plan"
+msgstr "Nuevo plan"
+
+#: src/widgets/works_on.py
+msgid "New Plan…"
+msgstr "Nuevo plan…"
+
+#: src/widgets/works_on.py
+msgid "Project Plan"
+msgstr "Plan del proyecto"
+
+#: src/widgets/works_on.py
+#, python-brace-format
+msgid "Task {number}"
+msgstr "Tarea {number}"
+
+#. Translators: an agent’s session that looks at how a task of a plan was done, and does not do it.
+#: src/widgets/works_on.py
+#, python-brace-format
+msgid "Reviews task {number}"
+msgstr "Revisa la tarea {number}"
+
+#. Translators: how many tasks of a plan are done.
+#: src/widgets/works_on.py
+#, python-brace-format
+msgid "{done} of {count} done"
+msgstr "{done} de {count} hechas"
+
+#. Translators: a plan of a project that is marked as finished, in the choice of the plan an agent works on.
+#: src/widgets/works_on.py
+#, python-brace-format
+msgid "{plan} (finished)"
+msgstr "{plan} (terminado)"
+
+#: src/widgets/works_on.py
+msgid "The task is done, so the next run works on the plan."
+msgstr "La tarea está hecha, así que la próxima ejecución trabaja en el plan."
+
+#: src/widgets/works_on.py
+msgid "The plan was deleted. This tab works on none now."
+msgstr "Se eliminó el plan. Esta pestaña ya no trabaja en ninguno."
+
+#: src/widgets/works_on.py
+msgid "Project Plans is switched off in this tab, so this agent is not told of the plan."
+msgstr "«Planes del proyecto» está desactivado en esta pestaña, así que a este agente no se le informa del plan."
+
+#: src/widgets/what_is_sent.py
+msgid "The Project’s Plan"
+msgstr "El plan del proyecto"
+
+#. Translators: where a part of what an agent is sent comes from: beside the conversation, not in the instructions.
+#: src/widgets/what_is_sent.py
+msgid "Sent beside the conversation"
+msgstr "Se envía junto a la conversación"
+
+#. Translators: in a list of what takes the room of a model’s context, before a number of tokens.
+#: src/widgets/what_is_sent.py
+msgid "What was sent of the plan before"
+msgstr "Lo ya enviado del plan"
+
+#. Translators: in a list of what takes the room of a model’s context, before a number of tokens.
+#: src/widgets/what_is_sent.py
+msgid "The session’s own plan"
+msgstr "El plan propio de la sesión"
+
+#. Translators: in a list of what takes the room of a model’s context, before a number of tokens.
+#: src/widgets/what_is_sent.py
+msgid "Kept for the reply"
+msgstr "Reservado para la respuesta"
+
+#. Translators: in a list of what takes the room of a model’s context, before a number of tokens.
+#: src/widgets/what_is_sent.py
+msgid "Kept for a tool’s result"
+msgstr "Reservado para el resultado de una herramienta"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "About {n} tokens"
+msgstr "Unos {n} tokens"
+
+#. Translators: {parts} is a list of what takes the room, each with its number of tokens.
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "What takes the room, of {context} tokens: {parts}"
+msgstr "Qué ocupa el espacio, de {context} tokens: {parts}"
+
+#: src/widgets/what_is_sent.py
+msgid "No room: a run would not begin, since its model’s context does not hold what the agent has to be told of the plan."
+msgstr "No hay espacio: una ejecución no empezaría, porque en el contexto de su modelo no cabe lo que hay que decir al agente del plan."
+
+#. Translators: “Automatic” is one of the three ways a plan is sent.
+#: src/widgets/what_is_sent.py
+msgid "There is no room for the whole plan, so it is sent as Automatic would."
+msgstr "No hay espacio para el plan entero, así que se envía como con «Automático»."
+
+#: src/widgets/what_is_sent.py
+msgid "Only what is new: the rest was given before."
+msgstr "Solo lo nuevo: el resto ya se dio antes."
+
+#: src/widgets/what_is_sent.py
+msgid "It is not known yet how much the model’s context holds, so the plan is given in short."
+msgstr "Todavía no se sabe cuánto cabe en el contexto del modelo, así que el plan se da abreviado."
+
+#: src/widgets/what_is_sent.py
+msgid "Little room: the plan is given in short."
+msgstr "Poco espacio: el plan se da abreviado."
+
+#: src/widgets/what_is_sent.py
+msgid "The conversation is compacted first, to make room for the plan."
+msgstr "Primero se compacta la conversación, para hacer sitio al plan."
+
+#. Translators: the sections of a plan that are marked for every agent: those whose text the agent is given.
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "For every agent, given: {names}"
+msgstr "Para cada agente, se dan: {names}"
+
+#. Translators: the sections of a plan that are marked for every agent: those the agent is told the names of, and reads itself.
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "For every agent, only named: {names}"
+msgstr "Para cada agente, solo se nombran: {names}"
+
+#. Translators: of the sections of a plan that are marked for every agent, how many more there are whose names the agent is not told.
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "For every agent, not named: {n} more"
+msgstr "Para cada agente, sin nombrar: {n} más"

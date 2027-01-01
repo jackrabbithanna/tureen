@@ -516,10 +516,9 @@ def change(conn, plan_id: str, changes: Iterable[dict], who: Who, told: bool = T
     return numbers, written
 
 
-def hold(conn, plan_id: str, number: int, session_id: str, run_id: str, revision: Optional[int] = None) -> None:
-    """In a caller's transaction, in which the run's row is there: have the run hold a task, which is otherwise as it was, neither marked nor
-    with another state. `PlanGone`, `PlanFinished`, `TaskGone`, and with the task as it is `TaskHeld` by another run that is not finished,
-    `TaskOut`, `TaskChanged` for a newer revision than `revision`, where that is given, and `TaskDone`: nothing is written."""
+def may_hold(conn, plan_id: str, number: int, run_id: Optional[str], revision: Optional[int] = None) -> None:
+    """In a caller's transaction: that a run may hold a task. `PlanGone`, `PlanFinished`, `TaskGone`, and with the task as it is `TaskHeld` by another run that is not finished,
+    `TaskOut`, `TaskChanged` for a newer revision than `revision`, where that is given, and `TaskDone`."""
     plan, row = _plan(conn, plan_id), _row(conn, plan_id, number)
     if plan['finished_at'] is not None:
         raise PlanFinished(plan_id, plan['name'])
@@ -527,6 +526,12 @@ def hold(conn, plan_id: str, number: int, session_id: str, run_id: str, revision
                          (revision is not None and revision < row['revision'], TaskChanged), (row['status'] == DONE, TaskDone)):
         if refused:
             raise why(_task(row, _Document(conn, plan_id)))
+
+
+def hold(conn, plan_id: str, number: int, session_id: str, run_id: str, revision: Optional[int] = None) -> None:
+    """In a caller's transaction, in which the run's row is there: have the run hold a task, which is otherwise as it was, neither marked nor
+    with another state. What `may_hold` refuses: nothing is written."""
+    may_hold(conn, plan_id, number, run_id, revision)
     _set(conn, plan_id, number, {'session_id': session_id, 'run_id': run_id})
     follow(conn, plan_id, number, run_id)
 
