@@ -2,6 +2,7 @@
 plan's window at that answer, beside the version, answered there, on the card and by another, and what the entry comes to; and the timeline's line of such a version. A real window over a real engine,
 the host's chat scripted. Needs a display."""
 from gettext import gettext as _, ngettext
+from time import monotonic
 import unittest
 
 from gi.repository import Gdk, Gtk
@@ -78,6 +79,30 @@ class PlanAnswerWindowTests(PlanWindowCase):
         self.may_answer(plan)
         return plan
 
+    def at_rest(self, plan, holds=lambda: True, again=lambda: None):
+        """Wait until the document's layout has stayed as it is for half a second and `holds()`; where it rests and that does not hold, `again()` and wait on. On a slow machine the labels are
+        still measured when the first look finds what it wants, and what was in view then is not where it was a moment later."""
+        adjustment, seen = plan.scrolled.get_vadjustment(), [None, 0.0]
+
+        def rests():
+            now = adjustment.get_upper(), adjustment.get_page_size(), adjustment.get_value()
+            if now != seen[0]:
+                seen[:] = now, monotonic()
+            if monotonic() - seen[1] < 0.5 or not adjustment.get_upper() > adjustment.get_page_size() > 0:  # as long as it is not laid out at all, it rests too
+                return False
+            if holds():
+                return True
+            seen[1] = monotonic()
+            again()
+            return False
+        pump_until(rests, timeout=WAIT)
+
+    def in_sight(self, plan, what):
+        """Whether `what` is within the view. Not at the same pixel: as the question is answered its bar goes and Comment comes, which may take a line of its own, and near the end of the text the
+        view moves with its height."""
+        top = self.top(plan, what)
+        return top is not None and -2 <= top < plan.scrolled.get_height()
+
     def may_answer(self, plan):
         pump_until(lambda: plan.answers.get_mapped() and plan.approve.get_sensitive(), timeout=WAIT)
 
@@ -120,14 +145,16 @@ class PlanAnswerWindowTests(PlanWindowCase):
         self.assertEqual((plan.text(), plan.headings[-1].words), (shown(PLANNED), 'More'))
         self.assertEqual((plan.asks.get_text(), plan.other.get_visible()), (_('Approve the plan?'), False))
         # Approved, it is the fourth version, in the place it was read at.
-        changes, at = plan.changes, plan.scrolled.get_vadjustment().get_value()
+        changes = plan.changes
+        self.at_rest(plan, lambda: self.in_sight(plan, changes[1]), lambda: plan._go(1))
         self.click(plan.approve)
         self.settled_by(tab, row, plan, {'optionId': 'plan_approve'})
         self.reach(tab, rec.COMPLETED)
         self.settled(tab)
         pump_until(lambda: plan.drawn == (4, 3) and plan.banner.get_revealed(), timeout=WAIT)
         self.assertEqual(plan.banner.get_title(), _('Version {n} has been written.').format(n=5))  # the passage the agent changed since
-        self.assertEqual((plan.text(), plan.changes is changes, plan.at, plan.scrolled.get_vadjustment().get_value()), (shown(PLANNED), True, 1, at))
+        self.at_rest(plan)
+        self.assertEqual((plan.text(), plan.changes is changes, plan.at, self.in_sight(plan, changes[1])), (shown(PLANNED), True, 1, True))
         self.assertEqual((plan.counted.get_text(), self.listed(plan), plan.comment.get_visible(), plan.listed.get_visible()),
                          (_('Compared with version {n}: {counts}').format(n=3, counts=counts), [5, 4, 3, 2, 1], True, True))
         self.assertEqual(self.answers(tab), [{row.fields['interruptId']: {'optionId': 'plan_approve'}}])
@@ -207,16 +234,14 @@ class PlanAnswerWindowTests(PlanWindowCase):
         self.shows(tab, pw.ANSWER)
         self.may_answer(plan)
         heading = plan.headings[4]
-
-        def there():  # again until the layout has settled, as in `test_plan_window`
-            return self.in_view(plan, heading) or plan.go_to(heading)
-        pump_until(there, timeout=WAIT)
+        self.at_rest(plan, lambda: self.in_view(plan, heading), lambda: plan.go_to(heading))
         self.answer_elsewhere(tab, payload={'optionId': 'plan_approve'})
         self.settled_by(tab, row, plan, {'optionId': 'plan_approve'})
         self.settled(tab)
         self.kept(tab, plan)
         self.assertIs(plan.headings[4], heading)
-        self.assertTrue(self.in_view(plan, heading))
+        self.at_rest(plan)
+        self.assertTrue(self.in_sight(plan, heading))
 
     def test_kept_with_another_text_than_it_was_shown_with_the_version_is_drawn_as_any(self):
         tab, row = self.over_a_part(answer('Done.'))
