@@ -1234,9 +1234,9 @@ class Git(Tool):
 
     # What a call may work on.
 
-    def _state(self, ctx: ToolContext, changing: bool) -> _State:
-        """The call's working folder and its record, checked without starting anything (see the module); ToolError,
-        in words."""
+    def _there(self) -> None:
+        """ToolError, in words, where there is no git tool here: in the Flatpak without host access, or with no git on this computer. Said before
+        anything of the call or the run is looked at."""
         if flatpak.in_flatpak():
             facts = self._host()
             if facts is None:
@@ -1245,6 +1245,11 @@ class Git(Tool):
             if not facts.has_git:
                 raise ToolError('There is no git tool here: this computer has no git at /usr/bin/git, version '
                                 f'{FLOOR[0]}.{FLOOR[1]} or later, for Tureen to run in its sandbox.')
+
+    def _state(self, ctx: ToolContext, changing: bool) -> _State:
+        """The call's working folder and its record, checked without starting anything (see the module); ToolError,
+        in words."""
+        self._there()
         folders = ctx.folders if ctx.folders is not None else paths.Folders()
         working = folders.working
         if working is None:
@@ -1322,6 +1327,7 @@ class Git(Tool):
     def risk(self, args, ctx):
         fields = asked(args)
         operation = fields['operation']
+        self._there()  # where there is no git tool, that is said first, of a review's call too
         if operation in CHANGING + REACHING and ctx.folders is not None and ctx.folders.reviews:
             raise ToolError(f'{REVIEWS}, so git {operation} is not run.')
         state = self._state(ctx, operation in CHANGING or operation == 'pull')
