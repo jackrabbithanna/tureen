@@ -377,7 +377,7 @@ class SwitchTests(ReviewCase):
         task = self.run_agent(reply(call('write', path='new.txt', content='x\n')), END, **{**sends, 'draft': ('d', 5)})
         self.finished(task)
         self.assertEqual(self.work_of(task['contextId']), {'for': 'review', 'task': 1, **MAY})
-        self.assertEqual(self.db.plan_work.of_run(task['id']), {'plan_id': self.one, 'project_id': self.project, 'purpose': 'review', 'task': 1, 'may_change': True})
+        self.assertEqual(self.db.plan_work.of_run(task['id']), {'plan_id': self.one, 'project_id': self.project, 'purpose': 'review', 'task': 1, 'may_change': True, 'sent': 'automatic'})
         self.assertTrue(os.path.exists(self.at('new.txt')))
 
     def test_a_run_goes_by_it_as_it_was_stored_also_over_a_restart(self):
