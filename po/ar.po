@@ -13385,6 +13385,15 @@ msgid "Version {version} of this plan was written since, so nothing was saved."
 msgstr "كُتب الإصدار {version} من هذه الخطة منذ ذلك الحين، لذا لم يُحفظ شيء."
 
 #: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"Version {version} of this plan was approved since, so no approval was taken "
+"back."
+msgstr ""
+"تمت الموافقة على الإصدار {version} من هذه الخطة منذ ذلك الحين، لذا لم تُسحب "
+"أي موافقة."
+
+#: src/engine/project_plans.py
 msgid "The plan was cleared in this version, so it has no text."
 msgstr "مُسحت الخطة في هذا الإصدار، لذا لا يوجد فيه نص."
 

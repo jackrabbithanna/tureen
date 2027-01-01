@@ -13347,6 +13347,15 @@ msgstr ""
 "αποθηκεύτηκε τίποτα."
 
 #: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"Version {version} of this plan was approved since, so no approval was taken "
+"back."
+msgstr ""
+"Η έκδοση {version} αυτού του σχεδίου εγκρίθηκε στο μεταξύ, οπότε δεν "
+"ανακλήθηκε καμία έγκριση."
+
+#: src/engine/project_plans.py
 msgid "The plan was cleared in this version, so it has no text."
 msgstr "Το σχέδιο εκκαθαρίστηκε σε αυτή την έκδοση, οπότε δεν έχει κείμενο."
 

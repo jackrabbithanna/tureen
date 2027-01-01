@@ -445,7 +445,8 @@ class ProjectPlanWindow(PlanWindow):
         self._ask(lambda: self.engine.approve_plan_version(params), lambda _answer: self._read())
 
     def _take_back(self) -> None:
-        self._ask(lambda: self.engine.take_back_plan_version({'id': self.plan_id}), lambda _answer: self._read())
+        params = {'id': self.plan_id, 'version': self.approved}  # as the words beside it name it
+        self._ask(lambda: self.engine.take_back_plan_version(params), lambda _answer: self._read())
 
     def _chosen(self) -> None:
         self._refused, self._section = '', None  # said of what was shown before, and a heading of it

@@ -13318,6 +13318,15 @@ msgstr ""
 "non è stato salvato nulla."
 
 #: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"Version {version} of this plan was approved since, so no approval was taken "
+"back."
+msgstr ""
+"Nel frattempo è stata approvata la versione {version} di questo piano, "
+"quindi non è stata ritirata alcuna approvazione."
+
+#: src/engine/project_plans.py
 msgid "The plan was cleared in this version, so it has no text."
 msgstr "Il piano è stato cancellato in questa versione, quindi non ha testo."
 

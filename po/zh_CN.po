@@ -13041,6 +13041,13 @@ msgid "Version {version} of this plan was written since, so nothing was saved."
 msgstr "此后已写入此计划的版本 {version}，因此未保存任何内容。"
 
 #: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"Version {version} of this plan was approved since, so no approval was taken "
+"back."
+msgstr "此后已批准此计划的版本 {version}，因此未撤回任何批准。"
+
+#: src/engine/project_plans.py
 msgid "The plan was cleared in this version, so it has no text."
 msgstr "计划在此版本中已清除，因此没有文本。"
 

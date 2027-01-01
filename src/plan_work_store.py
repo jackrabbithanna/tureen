@@ -32,12 +32,13 @@ has begun, by a yes that was looked at, and accepting the form is no Allow.
 Callers write on the writer thread, which writes every run's start too."""
 import json
 import time
-from typing import Any, Iterable, Iterator, List, NamedTuple, Optional, Tuple
+from typing import Any, Dict, Iterable, Iterator, List, NamedTuple, Optional, Tuple
 
 from .engine.events import CUSTOM, PROJECT_NOTE, TOOL_CALL_RESULT, TUREEN
-from .engine.records import OPEN
+from .engine.records import COMPACT, OPEN
 from .project_store import AUTOMATIC, DO_TASK, ON_PLAN, REVIEW, SECTIONS, WHOLE, PlanFinished, ProjectError, Work, reviewed, work_of
 from .project_task_store import AGENT, DONE, IN_PROGRESS, TaskDone, TaskOut, TaskRefused, Who, change, follow, hold, hold_again, may_hold, one
+from .session_states import states_of
 from .store_common import Repository
 from .tools.plan_looks import of_diagram
 from .tools.types import PLAN_GIVEN
@@ -84,13 +85,31 @@ _BOTH = f'''SELECT k.plan_id, k.number, k.revision AS was_revision, k.text AS wa
 # What a result of the tool that reads plans says it gave (`tools.project_plans`), in the log. The text is looked at before it is taken apart, so that
 # a run's many other results cost no more than their reading.
 _GIVEN = f'$.metadata."{TUREEN}".facts.{PLAN_GIVEN}'
-# What the note of a plan says it gave, which its run was given as it began (`events.PROJECT_NOTE`).
+# What the note of a plan says it gave, which its run was given as it began, and the news of it after (`events.PROJECT_NOTE`, `PROJECT_NEWS`).
 _NOTED = f'$.value.{PLAN_GIVEN}'
-_IN_USE = '\n    UNION '.join(f'''SELECT DISTINCT json_extract(e.event, '{given}.version')
+# Of an event `e` of a run's log: whether it may say so, and the plan and the version of its document it gave, each null for none.
+_GIVES = f"""e.type IN ('{TOOL_CALL_RESULT}', '{CUSTOM}') AND instr(e.event, '"{PLAN_GIVEN}"')"""
+_GAVE_PLAN, _GAVE_VERSION = (f"json_extract(e.event, CASE e.type WHEN '{CUSTOM}' THEN '{_NOTED}' ELSE '{_GIVEN}' END || '.{part}')" for part in ('plan', 'version'))
+_IN_USE = f'''SELECT DISTINCT {_GAVE_VERSION}
     FROM runs r JOIN run_events e ON e.session_id=r.session_id AND e.ordinal=r.ordinal
-    WHERE r.state IN {OPEN} AND r.project_id=(SELECT project_id FROM project_plans WHERE id=?1) AND e.type='{kind}'
-        AND instr(e.event, '"{PLAN_GIVEN}"') AND json_extract(e.event, '{given}.plan')=?1 AND json_extract(e.event, '{given}.version') IS NOT NULL'''
-                         for kind, given in ((TOOL_CALL_RESULT, _GIVEN), (CUSTOM, _NOTED)))
+    WHERE r.state IN {OPEN} AND r.project_id=(SELECT project_id FROM project_plans WHERE id=?1)
+        AND {_GIVES} AND {_GAVE_PLAN}=?1 AND {_GAVE_VERSION} IS NOT NULL'''
+# The same by run, of the runs of the JSON list ?1: the highest version of each plan that each was given.
+_BY_RUN = f'''SELECT r.id, {_GAVE_PLAN}, max({_GAVE_VERSION})
+    FROM json_each(?1) w CROSS JOIN runs r ON r.id=w.value JOIN run_events e ON e.session_id=r.session_id AND e.ordinal=r.ordinal
+    WHERE {_GIVES} AND {_GAVE_VERSION} IS NOT NULL GROUP BY 1, 2'''
+# The project of the plan ?2 where the run ?1 works on it or took a task of it last, and no event of its log before the one numbered ?3 gave it the version ?4 or a later one.
+_NEWER = f'''SELECT p.project_id FROM runs r JOIN project_plans p ON p.id=?2
+    WHERE r.id=?1 AND (r.plan_id=p.id OR p.id IN (SELECT plan_id FROM project_tasks WHERE run_id=r.id))
+        AND NOT EXISTS (SELECT 1 FROM run_events e WHERE e.session_id=r.session_id AND e.ordinal=r.ordinal AND e.sequence<?3
+            AND {_GIVES} AND {_GAVE_PLAN}=?2 AND {_GAVE_VERSION}>=?4)'''
+# Of each plan of the JSON list ?1, the runs at work on it or that hold a task of it: what each is for where it works on this plan, and the first task of it that it holds.
+_AT_WORK = f'''SELECT a.value AS plan_id, r.id AS run_id, r.session_id, r.kind, r.plan_id IS a.value AS own, r.plan_purpose, r.plan_task,
+        (SELECT t.number FROM project_tasks t WHERE t.plan_id=a.value AND t.run_id=r.id ORDER BY t.place, t.number LIMIT 1) AS held
+    FROM json_each(?1) a JOIN runs r ON r.plan_id=a.value OR r.id IN (SELECT run_id FROM project_tasks WHERE plan_id=a.value)
+    WHERE r.state IN {OPEN}'''
+# How many of a plan's sessions `workers` gives, where no more than that are at work.
+MOST_WORKERS = 50
 # The same of a named diagram of a project (WP-468), by the name its versions are given under (`tools.plan_looks.of_diagram`), ?1, and its id, ?2. A note gives none.
 _DIAGRAM_IN_USE = f'''SELECT DISTINCT json_extract(e.event, '{_GIVEN}.version')
     FROM runs r JOIN run_events e ON e.session_id=r.session_id AND e.ordinal=r.ordinal
@@ -379,18 +398,74 @@ class PlanWorkDatabase(Repository):
             found = [row[0] for row in conn.execute(_DIAGRAM_IN_USE, (of_diagram(diagram_id), diagram_id))]
         yield from found
 
+    def workers(self, plan_ids: Iterable[str]) -> Dict[str, Tuple[List[dict], int]]:
+        """Of each of these plans, (the sessions that work on it, and those whose run that is not finished does or holds a task of it, how many more there are). Each its `session_id`,
+        `title` and `state` as `session_states` has it; what it is for (`purpose`, `task`) and its `run_id`, by that run, or else by the session, whose run is then None, as where its run is for
+        another plan; and the highest `version` of the document that the run was given, read or wrote, None for none. A run on another plan that holds a task of this one is for that task, and a
+        compact, whose row says nothing of a task, for what its session is. Those with such a run first, and then by their last change, the newest first; `MOST_WORKERS` at most, but every one with a run. Of one state, in the caller's transaction or its own; the
+        logs of those runs are gone through once for all the plans, and none where there is no such run."""
+        asked = json.dumps(list(plan_ids))
+        with self._get_conn() as conn:
+            began = not conn.in_transaction
+            if began:
+                conn.execute('BEGIN')
+            busy = {(row['plan_id'], row['session_id']): row for row in conn.execute(_AT_WORK, (asked,))}
+            sessions = conn.execute('''SELECT id, title, plan_id, plan_purpose, plan_task, updated_at FROM sessions
+                WHERE plan_id IN (SELECT value FROM json_each(?1)) OR id IN (SELECT value FROM json_each(?2)) ORDER BY updated_at DESC, id''',
+                                    (asked, json.dumps([session_id for _plan_id, session_id in busy]))).fetchall()
+            found: Dict[str, Tuple[List[dict], int]] = {}
+            for plan_id in json.loads(asked):
+                at_work, others = [], []
+                for row in sessions:
+                    run = busy.get((plan_id, row['id']))
+                    if run is not None:
+                        says = row if run['kind'] == COMPACT and row['plan_id'] == plan_id else run
+                        purpose, task = (says['plan_purpose'], says['plan_task']) if run['own'] else (DO_TASK, run['held'])
+                        at_work.append({'session_id': row['id'], 'title': row['title'], 'purpose': purpose, 'task': task, 'run_id': run['run_id']})
+                    elif row['plan_id'] == plan_id:
+                        others.append({'session_id': row['id'], 'title': row['title'], 'purpose': row['plan_purpose'], 'task': row['plan_task'], 'run_id': None})
+                shown = others[:max(0, MOST_WORKERS - len(at_work))]
+                found[plan_id] = [*at_work, *shown], len(others) - len(shown)
+            states = states_of(conn, {each['session_id'] for rows, _more in found.values() for each in rows})
+            versions = {(row[0], row[1]): row[2] for row in conn.execute(_BY_RUN, (json.dumps([row['run_id'] for row in busy.values()]),))} if busy else {}
+            if began:
+                conn.rollback()
+        for plan_id, (rows, _more) in found.items():
+            for each in rows:
+                each.update(state=states.get(each['session_id']), version=versions.get((each['run_id'], plan_id)))
+        return found
+
+    def newly_given(self, run_id: str, sequence: int, event: dict) -> Optional[Tuple[str, str]]:
+        """(The project's id, the plan's) where the event of this number in the run's log gave it a version of the document of a plan it works on or has a task of that is newer than each
+        it was given before; None for any other. An event that names no version of a plan asks the store nothing."""
+        kept: Any = (event.get('value') if event.get('type') == CUSTOM else ((event.get('metadata') or {}).get(TUREEN) or {}).get('facts'))
+        given = kept.get(PLAN_GIVEN) if isinstance(kept, dict) else None
+        if not isinstance(given, dict) or given.get('plan') is None or given.get('version') is None:
+            return None
+        with self._get_conn() as conn:
+            row = conn.execute(_NEWER, (run_id, given['plan'], sequence, given['version'])).fetchone()
+        return None if row is None else (row[0], given['plan'])
+
     def was_given(self, session_id: str, plan_id: str) -> bool:
         """Whether a run of the session was given a note of the plan (`events.PROJECT_NOTE`). The text is looked at before it is taken apart, as in `in_use`."""
         with self._get_conn() as conn:
             return conn.execute('''SELECT 1 FROM run_events WHERE session_id=? AND type=? AND instr(event, ?) AND json_extract(event, '$.name')=?
                 AND json_extract(event, '$.value.planId')=? LIMIT 1''', (session_id, CUSTOM, plan_id, PROJECT_NOTE, plan_id)).fetchone() is not None
 
-    def held(self, run_id: str) -> List[tuple]:
-        """(the project's id, the plan's) of each plan of which the run took a task last, whether it is finished or not."""
+    def plans_of_run(self, run_id: str) -> List[tuple]:
+        """(the project's id, the plan's) of each plan the run works on, by its own row, or of which it took a task last, whether it is finished or not."""
         with self._get_conn() as conn:
-            return [tuple(row) for row in conn.execute('''SELECT DISTINCT p.project_id, p.id FROM project_tasks t JOIN project_plans p ON p.id=t.plan_id
-                WHERE t.run_id=?''', (run_id,))]
+            return [tuple(row) for row in conn.execute('''SELECT project_id, id FROM project_plans
+                WHERE id=(SELECT plan_id FROM runs WHERE id=?1) OR id IN (SELECT plan_id FROM project_tasks WHERE run_id=?1) ORDER BY number''', (run_id,))]
+
+    def plans_of_sessions(self, session_ids: Iterable[str]) -> List[tuple]:
+        """The same of each plan that one of the sessions works on, or a run of it that is not finished does, or of which one took a task last."""
+        with self._get_conn() as conn:
+            return [tuple(row) for row in conn.execute(f'''SELECT project_id, id FROM project_plans WHERE id IN (
+                SELECT plan_id FROM sessions WHERE id IN (SELECT value FROM json_each(?1))
+                UNION SELECT plan_id FROM runs WHERE session_id IN (SELECT value FROM json_each(?1)) AND state IN {OPEN}
+                UNION SELECT plan_id FROM project_tasks WHERE session_id IN (SELECT value FROM json_each(?1))) ORDER BY project_id, number''', (json.dumps(list(session_ids)),))]
 
 
-__all__ = ['ASKS', 'BEGAN_MIGRATION', 'BEGINS', 'Begun', 'ENDED_DONE', 'ENDED_FINISHED', 'ENDED_OUT', 'MAY_CHANGE_MIGRATION', 'MIGRATION', 'Next', 'PlanWorkDatabase', 'SENT_MIGRATION', 'TaskNews', 'agree', 'news', 'next_of', 'seen',
+__all__ = ['ASKS', 'BEGAN_MIGRATION', 'BEGINS', 'Begun', 'ENDED_DONE', 'ENDED_FINISHED', 'ENDED_OUT', 'MAY_CHANGE_MIGRATION', 'MIGRATION', 'MOST_WORKERS', 'Next', 'PlanWorkDatabase', 'SENT_MIGRATION', 'TaskNews', 'agree', 'news', 'next_of', 'seen',
            'start', 'words_at']

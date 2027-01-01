@@ -10,7 +10,7 @@ import logging
 import time
 from datetime import datetime
 from gettext import gettext as _
-from typing import Any, Callable, Optional
+from typing import Any, Callable, Iterable, Optional
 
 from .. import history, project_words, session_states
 from ..agent import notes as session_notes
@@ -19,7 +19,7 @@ from ..agent.request import RECIPE
 from ..export import export_json, export_markdown, session_snapshot
 from ..plan_work_store import next_of
 from ..project_models import COMPACT, PART
-from ..project_store import APART, AUTOMATIC, NoPlan, ProjectError, ProjectGone, Work
+from ..project_store import APART, AUTOMATIC, NoPlan, ProjectError, ProjectGone, Work, work_of
 from ..settings_descriptors import MalformedSettings, SettingRefused, validate
 from ..settings_registry import KEEP_DAYS, MOST_DAYS
 from . import own
@@ -94,6 +94,8 @@ class SessionCalls(own.Part):
     """The engine's calls on sessions (`Engine` is made of this). Its state: `_session_listeners`."""
     asking: Any
     _sent_before: Any
+    _tell_plans: Callable[[Iterable[tuple]], None]
+    _also_told: Callable[..., list]
 
     def _init_sessions(self):
         self._session_listeners: dict = {}  # id -> Outbox
@@ -499,13 +501,13 @@ class SessionCalls(own.Part):
                 raise invalid(f'settings: {exc}', ('settings',)) from None
         runs, planned = self.run_store, bool({'planId', 'planSent', 'planWork'} & set(params))
         work = work_given(params['planWork']) if 'planWork' in params else None
-        worked: list = []  # (the project, the plan) it worked on before and works on after
+        worked: list = []  # (the project, the plan, what for) it worked on before and works on after
 
         def job():
             session = runs.get_session(context_id)
             if session is None:
                 return None
-            worked.append((session['project_id'], session['plan_id']))
+            worked.append((session['project_id'], session['plan_id'], work_of(session)[:2]))
             if 'settings' in params or 'settingsChange' in params or 'planAgain' in params:
                 refusal = settings_refusal(caller, session)
                 if refusal is not None:
@@ -556,7 +558,7 @@ class SessionCalls(own.Part):
                 self.project_store.work_on(context_id, plan_id, params.get('planSent'), work)
             row = runs.get_session(context_id)
             if row is not None:
-                worked.append((row['project_id'], row['plan_id']))
+                worked.append((row['project_id'], row['plan_id'], work_of(row)[:2]))
                 with self.connections.connection() as conn:
                     session_states.with_states(conn, [row])
             return row
@@ -584,9 +586,7 @@ class SessionCalls(own.Part):
             self.kept(context_id)  # moved to the history: a session not kept is kept from now on
         self._sessions_changed([context_id])
         if len(set(worked)) > 1:
-            for project_id, plan_id in worked:
-                if plan_id is not None:
-                    self._changed(own.PROJECT_PLANS_CHANGED, {'projectId': project_id, 'planIds': [plan_id]})
+            self._tell_plans(dict.fromkeys((project_id, plan_id) for project_id, plan_id, _work in worked if plan_id is not None))
         return self._out(own.session(found))
 
     def clear_plan_document(self, params: Any) -> dict:
@@ -669,7 +669,7 @@ class SessionCalls(own.Part):
         params = own.params('sessions/deleteAll', self._in(params or {}))
         until = _when(params['until']) if 'until' in params else None
         ids = self.write(lambda: history.listed_sessions(self.connections, params.get('kinds'), until))
-        deleted = []
+        plans, deleted = self._also_told(self.plan_work_store.plans_of_sessions, ids), []
         for context_id in ids:
             try:
                 if self._delete_session(context_id, tell=False):
@@ -678,6 +678,7 @@ class SessionCalls(own.Part):
                 log.exception('A session could not be deleted')
         if deleted:
             self._sessions_changed(deleted)
+            self._tell_plans(plans)
         return self._out({'deleted': len(deleted)})
 
     # The activity's sweep.
@@ -712,7 +713,7 @@ class SessionCalls(own.Part):
             return 0
         before = now - days * DAY
         found = self.write(lambda: self.run_store.stale_sessions(before, SWEEP_MOST))
-        deleted = []
+        plans, deleted = self._also_told(self.plan_work_store.plans_of_sessions, found), []
         for context_id in found:
             try:
                 if self._delete_if(context_id, lambda context_id=context_id: bool(
@@ -722,6 +723,7 @@ class SessionCalls(own.Part):
                 log.exception('A session of the activity could not be deleted')
         if deleted:
             self._sessions_changed(deleted)
+            self._tell_plans(plans)
         log.info('The activity sweep deleted %d sessions', len(deleted))
         return len(deleted)
 

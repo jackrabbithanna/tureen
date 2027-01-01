@@ -252,13 +252,41 @@ def asking_no_less(engine: Any, settings: dict, profile: str = PROFILE) -> tuple
     return ({key: value for key, value in settings.items() if key not in left}, [line(registry.get(key).label()) for key in left])
 
 
+def _instead(agent: dict) -> Optional[dict]:
+    """The built-in agent a default names in place of one that was deleted, as `agent_of` gives it."""
+    return saved.small_model() if agent.get('preset') == saved.SMALL_MODEL else None
+
+
 def agent_of(engine: Any, agent: dict) -> tuple:
     """(whether the default's agent is there, it: as `agents/get` gives a saved one, Small Model, or None for the built-in
     Agent)."""
     if agent.get('agentId') is None:
-        return True, saved.small_model() if agent.get('preset') == saved.SMALL_MODEL else None
+        return True, _instead(agent)
     found = engine.get_agent({'id': agent['agentId']})
     return found is not None, found
+
+
+def _document_of(agent: dict, found: Optional[dict]) -> dict:
+    """The document a default gives: that of its agent (`found`, None for the built-in Agent) with what the default says in its place, without what it names in
+    `without`; its `settings` always there."""
+    own = found['document'] if found is not None else {}
+    theirs = {name: value for name, value in agent['document'].items() if name in FIELDS}
+    document, settings = {**own, **theirs}, {**(own.get('settings') or {}), **(theirs.get('settings') or {})}
+    for name in agent.get('without') or ():
+        document.pop(name, None)
+        settings.pop(name.removeprefix(SETTING), None)
+    return {**document, 'settings': settings}
+
+
+def begins_with(engine: Any, agent: Optional[dict]) -> tuple:
+    """(the model a project's default for an agent names, as `{hostId, model}`, None for none; the settings it gives), of the default `agent`, None for a project with
+    none. No host is asked, nor whether it is there."""
+    if not agent:
+        return None, {}
+    there, found = agent_of(engine, agent)
+    document = _document_of(agent, found if there else _instead(agent))
+    target = document.get('target')
+    return target if isinstance(target, dict) else None, document['settings']
 
 
 def host_words(host: Optional[dict], kept: Any) -> str:
@@ -286,15 +314,9 @@ def _agent(engine: Any, hosts: dict, types: dict, agent: dict, made: Given, prof
     there, found = agent_of(engine, agent)
     if not there:
         made.agent_gone = agent_name(agent)
-        found = saved.small_model() if agent.get('preset') == saved.SMALL_MODEL else None
-    own = found['document'] if found is not None else {}
-    theirs = {name: value for name, value in agent['document'].items() if name in FIELDS}
-    document, without = {**own, **theirs}, agent.get('without') or ()
-    settings = {**(own.get('settings') or {}), **(theirs.get('settings') or {})}
-    for name in without:
-        document.pop(name, None)
-        settings.pop(name.removeprefix(SETTING), None)
-    settings, left = asking_no_less(engine, settings, profile)
+        found = _instead(agent)
+    theirs, document = agent['document'], _document_of(agent, found)
+    settings, left = asking_no_less(engine, document['settings'], profile)
     if left:
         made.left.append(_('Not taken from the project’s default, because you would be asked less than your own settings say: '
                            '{names}.').format(names=joined(left)))

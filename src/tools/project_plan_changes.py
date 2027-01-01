@@ -45,7 +45,7 @@ import logging
 import time
 import unicodedata
 from bisect import bisect_left
-from typing import Any, Callable, Dict, List, NamedTuple, Optional, Tuple
+from typing import Any, Callable, Dict, Iterable, List, NamedTuple, Optional, Tuple
 
 from .. import line_diff
 from ..agent import diagram_faults
@@ -208,9 +208,9 @@ class _Changing(Tool):
             return Risk(READ, unasked=True, carried=asked)  # it is so already: nothing is asked, and nothing written
         return Risk(WRITE, carried=asked, plan=PlanChange(asked.project['id'], plan_id, visible_line(asked.name), asks=asked.change.asks, **what))
 
-    def _tell(self, project_id: str, plan_id: str) -> None:
-        """Tell the windows, once the write is done."""
-        self.app.engine._plans_changed(project_id, [plan_id])
+    def _tell(self, project_id: str, plan_id: str, others: Iterable[str] = ()) -> None:
+        """Tell the windows, once the write is done: of the plan, and of the `others` whose links it changed."""
+        self.app.engine._plans_changed(project_id, [plan_id, *others])
 
     def _emit(self, kind: str, plan_id: str, content: dict) -> None:
         if self.context is not None:
@@ -529,7 +529,8 @@ class WriteProjectPlan(_Changing):
             decided = written[-1]
             if not made:
                 return self._same(asked)
-        self._after(lambda: self._tell(project_id, plan_id))
+        others = engine._also_told(store.linked, plan_id) if asked.answer is None else engine._also_told(store.links_changed, plan_id, row['version'])
+        self._after(lambda: self._tell(project_id, plan_id, others))
         plan = self._after(lambda: store.named(plan_id)) or {'number': asked.answer.number if asked.answer is not None else 0, 'name': asked.name}
         self._after(lambda: self._emit(PROJECT_PLAN, plan_id, {
             'plan': plan_id, 'number': plan['number'], 'name': plan['name'], 'callId': ctx.call_id, 'version': row['version'] if row is not None else None,

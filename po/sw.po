@@ -13307,6 +13307,15 @@ msgstr ""
 "kilichohifadhiwa."
 
 #: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"Version {version} of this plan was approved since, so no approval was taken "
+"back."
+msgstr ""
+"Toleo {version} la mpango huu liliidhinishwa tangu wakati huo, kwa hiyo "
+"hakuna idhini iliyoondolewa."
+
+#: src/engine/project_plans.py
 msgid "The plan was cleared in this version, so it has no text."
 msgstr "Mpango ulifutwa katika toleo hili, kwa hiyo halina maandishi."
 

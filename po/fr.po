@@ -13356,6 +13356,15 @@ msgstr ""
 " enregistré."
 
 #: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"Version {version} of this plan was approved since, so no approval was taken "
+"back."
+msgstr ""
+"La version {version} de ce plan a été approuvée entre-temps ; aucune "
+"approbation n’a donc été retirée."
+
+#: src/engine/project_plans.py
 msgid "The plan was cleared in this version, so it has no text."
 msgstr "Le plan a été effacé dans cette version, elle n’a donc aucun texte."
 

@@ -6533,6 +6533,13 @@ msgid "Version {version} of this plan was written since, so nothing was saved."
 msgstr ""
 
 #: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"Version {version} of this plan was approved since, so no approval was taken "
+"back."
+msgstr ""
+
+#: src/engine/project_plans.py
 msgid "The plan was cleared in this version, so it has no text."
 msgstr ""
 

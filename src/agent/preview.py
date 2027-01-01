@@ -10,8 +10,10 @@ import uuid
 
 from gi.repository import Gio
 
+from ..context import ASSUMED
 from ..engine.run import Fail
 from ..providers import ProviderError, RequestCancelled
+from ..records import WireOptions
 
 
 class Held:
@@ -33,6 +35,27 @@ class Held:
     @staticmethod
     def details(_connection: Any, name: str, _cancel: Any = None) -> Any:
         raise ProviderError(f'The details of {name} are not held')
+
+
+def known_context(app: Any, target: dict) -> Optional[int]:
+    """The context of a model (`target`, `{hostId, model}`) as far as it is known with no host asked: the size a person gave it, never more than the most it takes, or what its host said of it, as the
+    catalogue holds it (`Held`). None where it is not known, where the size a run assumes is a guess; and for a host that is not there."""
+    from ..chat_run import window_of, with_sizes
+    host, held, details = app.storage.get_host(target['hostId']), Held(app), None
+    if not host:
+        return None
+    try:
+        connection = app.connection(host)
+        if host['provider'] == 'chatgpt':
+            from ..providers.chatgpt import describe
+            details = describe(target['model'])
+        else:
+            details = held.cached_details(connection, target['model'])
+        wire, sizes = with_sizes(held, connection, target['model'], details, WireOptions())
+        found = window_of(connection, details, wire, sizes)
+    except (ValueError, ProviderError):
+        return None
+    return found.limit if found.source != ASSUMED else None
 
 
 class Preview:

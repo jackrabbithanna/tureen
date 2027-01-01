@@ -827,13 +827,13 @@ DEFS.update({
 # (`plan_sections.Sections.keep`), and given back as it is to take it out. A task (`project_task_store`) is
 # changed from its `revision`, and marked or given a result from its `state` too; its `after` is the number of the task it is to stand right after, null for first.
 PLAN_NUMBER = {'type': 'integer', 'minimum': 1}
+_TASKS_CHANGED = ('added', 'takenOut', 'reworded', 'otherSection')
+_APPROVAL = {'version': PLAN_NUMBER, 'at': TIME, 'diagrams': {'type': 'object', 'additionalProperties': PLAN_NUMBER},
+             'tasks': {'type': 'object', 'additionalProperties': PLAN_NUMBER}, 'since': _object(dict.fromkeys(_TASKS_CHANGED, COUNT))}
 PROJECT_PLAN_ROW = {
     'id': ID, 'projectId': ID, 'number': PLAN_NUMBER, 'name': NAME, 'createdAt': TIME, 'updatedAt': TIME, 'finishedAt': NULL_TIME,
     'newest': {'oneOf': [{'type': 'null'}, _object({'version': PLAN_NUMBER, 'at': TIME, 'size': COUNT})]},
-    'approved': {'oneOf': [{'type': 'null'}, _object({
-        'version': PLAN_NUMBER, 'at': TIME, 'diagrams': {'type': 'object', 'additionalProperties': PLAN_NUMBER},
-        'tasks': {'type': 'object', 'additionalProperties': PLAN_NUMBER},
-        'since': _object({'added': COUNT, 'takenOut': COUNT, 'reworded': COUNT, 'otherSection': COUNT})})]},
+    'approved': {'oneOf': [{'type': 'null'}, _object(_APPROVAL)]},
     'taskCounts': _object({'count': COUNT, 'done': COUNT}), 'sessions': COUNT}
 PROJECT_PLAN_VERSION = {'version': PLAN_NUMBER, 'at': TIME, 'size': COUNT, 'author': {'enum': ['agent', 'person', 'copied', 'file']}, 'seen': FLAG,
                         'links': {'type': 'array', 'items': COUNT}}
@@ -857,17 +857,25 @@ DEFS.update({
             'section': {'enum': [None, 'same', 'changed', 'gone', 'lost', 'never']}})]},
         'marked': _object(PLAN_TASK_BY, PLAN_TASK_FROM), 'changed': _object(PLAN_TASK_BY, PLAN_TASK_FROM), 'contextId': NULL_ID,
         'holder': {'oneOf': [{'type': 'null'}, _object({'taskId': ID, 'contextId': ID, 'title': TEXT, 'state': {'enum': list(SESSION_STATES)}})]},
-        'outAt': NULL_TIME}),
+        'outAt': NULL_TIME},
+        # Of a task in progress that no run holds, and there alone: how the run that held it last ended.
+        {'last': {'oneOf': [{'type': 'null'}, _object({'taskId': ID, 'state': {'enum': ['failed', 'stopped', 'finished']}})]}}),
+    # A session that works on a plan: what for, by its run that is not finished (`taskId`), or else as it is set; and the version of the document that run goes by.
+    'ProjectPlanWorker': _object({
+        'contextId': ID, 'title': TEXT, 'state': SESSION_STATE, 'for': {'enum': list(PLAN_PURPOSES)}, 'task': {'oneOf': [{'type': 'null'}, PLAN_NUMBER]}, 'taskId': NULL_ID,
+        'version': {'oneOf': [{'type': 'null'}, PLAN_NUMBER]}}),
     'ProjectPlanName': _object({'id': ID, 'number': PLAN_NUMBER, 'name': NAME}),
     'ProjectPlanRow': _object(PROJECT_PLAN_ROW),
     'ProjectPlanVersion': _object(PROJECT_PLAN_VERSION, PROJECT_PLAN_FROM),
     'ProjectPlan': _object({
         **PROJECT_PLAN_ROW,
+        'approved': {'oneOf': [{'type': 'null'}, _object({**_APPROVAL, 'changed': _object(dict.fromkeys(_TASKS_CHANGED, {'type': 'array', 'items': PLAN_NUMBER}))})]},
         'everyAgent': {'type': 'array', 'items': _object({'section': KEPT_SECTION, 'state': {'enum': ['found', 'gone', 'lost']}},
                                                          {'name': NAME, 'tokens': COUNT})},
         'linksTo': {'type': 'array', 'items': _ref('ProjectPlanName')}, 'linkedFrom': {'type': 'array', 'items': _ref('ProjectPlanName')},
         'versions': {'type': 'array', 'items': _ref('ProjectPlanVersion')},
-        'tasks': {'type': 'array', 'items': _ref('ProjectTask')}, 'tasksOut': {'type': 'array', 'items': _ref('ProjectTask')}}),
+        'tasks': {'type': 'array', 'items': _ref('ProjectTask')}, 'tasksOut': {'type': 'array', 'items': _ref('ProjectTask')},
+        'workers': {'type': 'array', 'items': _ref('ProjectPlanWorker')}, 'workersMore': COUNT, 'noteShare': {'type': ['integer', 'null'], 'minimum': 1}}),
     # A task that a version written has left without its section.
     'ProjectTaskLeft': _object({'number': PLAN_NUMBER, 'text': TEXT, 'section': KEPT_SECTION, 'state': {'enum': ['gone', 'lost']}}),
     'projectPlans/list#params': _object({'projectId': ID}),
@@ -894,7 +902,7 @@ DEFS.update({
     # `diagrams`: the version of each of the project's diagrams the version shows, by name, as the person was shown them.
     'projectPlans/approve#params': _object({'id': ID, 'version': PLAN_NUMBER}, {'diagrams': {'type': 'object', 'additionalProperties': PLAN_NUMBER}}),
     'projectPlans/approve#result': _object({'plan': _ref('ProjectPlanRow')}),
-    'projectPlans/takeBack#params': _object({'id': ID}),
+    'projectPlans/takeBack#params': _object({'id': ID}, {'version': PLAN_NUMBER}),
     'projectPlans/takeBack#result': _object({'plan': _ref('ProjectPlanRow')}),
     'projectPlans/changeTasks#params': _object({'id': ID, 'changes': {'type': 'array', 'minItems': 1, 'maxItems': PLAN_TASK_CHANGES, 'items': {'oneOf': [
         _object({'text': TEXT}, {'section': NAMED_SECTION, 'after': AFTER}),

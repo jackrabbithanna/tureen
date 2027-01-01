@@ -13250,6 +13250,15 @@ msgstr ""
 "इस बीच इस योजना का संस्करण {version} लिखा गया, इसलिए कुछ भी सहेजा नहीं गया।"
 
 #: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"Version {version} of this plan was approved since, so no approval was taken "
+"back."
+msgstr ""
+"इस बीच इस योजना का संस्करण {version} स्वीकृत किया गया, इसलिए कोई स्वीकृति "
+"वापस नहीं ली गई।"
+
+#: src/engine/project_plans.py
 msgid "The plan was cleared in this version, so it has no text."
 msgstr "इस संस्करण में योजना साफ़ की गई थी, इसलिए इसमें कोई पाठ नहीं है।"
 

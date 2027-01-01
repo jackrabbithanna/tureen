@@ -118,6 +118,14 @@ class DiagramsChanged(ProjectError):
         self.diagrams = diagrams
 
 
+class OtherApproved(ProjectError):
+    """An approval is to be taken back that is of another version than the person was shown: `version`, the one that is approved."""
+
+    def __init__(self, version: int):
+        super().__init__(version)
+        self.version = version
+
+
 class NothingToCopy(ProjectError):
     """The session has neither a plan document nor steps."""
 
@@ -206,6 +214,23 @@ class ProjectPlanDatabase(Repository):
         own = plan['number']
         return {'links_to': [others[number] for number in sorted(linked[own]) if number in others and number != own],
                 'linked_from': [others[number] for number, to in linked.items() if own in to and number != own]}
+
+    def linked(self, plan_id: str) -> List[str]:
+        """The ids of the plans whose `links_to` or `linked_from` (`get`) has this one; none for a plan that is gone."""
+        with self._get_conn() as conn:
+            row = conn.execute('SELECT * FROM project_plans WHERE id=?', (plan_id,)).fetchone()
+            found = self._leads(conn, dict(row)) if row is not None else {}
+        return list(dict.fromkeys(each['id'] for rows in found.values() for each in rows))
+
+    def links_changed(self, plan_id: str, version: int) -> List[str]:
+        """The ids of the plans, by their numbers, that this version of the plan's document links to and the one before it did not, or the other way round."""
+        with self._get_conn() as conn:
+            links = {row['version']: {*json.loads(row['links'])} for row in conn.execute(
+                'SELECT version, links FROM project_plan_versions WHERE plan_id=? AND version IN (?, ?)', (plan_id, version, version - 1))}
+            changed = links.get(version, set()) ^ links.get(version - 1, set())
+            return [row[0] for row in conn.execute(
+                '''SELECT id FROM project_plans WHERE project_id=(SELECT project_id FROM project_plans WHERE id=?1) AND id<>?1
+                    AND number IN (SELECT value FROM json_each(?2)) ORDER BY number''', (plan_id, _text(sorted(changed))))]
 
     def get(self, plan_id: str) -> Optional[dict]:
         """A plan as `plans` gives it, with `versions`, every one kept, newest first and without their texts, and the plans it links to and
@@ -433,15 +458,17 @@ class ProjectPlanDatabase(Repository):
                          (version, time.time() if at is None else at, _text(given), _text(revisions(conn, plan_id)), plan_id))
             conn.commit()
 
-    def take_back(self, plan_id: str) -> bool:
-        """Take the approval back; whether there was one. `PlanGone`."""
+    def take_back(self, plan_id: str, version: Optional[int] = None) -> bool:
+        """Take the approval back, with `version` only where no other one is approved; whether there was one. `PlanGone`, and `OtherApproved`: nothing is written."""
         with self._get_conn() as conn:
             conn.execute('BEGIN IMMEDIATE')
-            was = self._row(conn, plan_id)['approved_version'] is not None
+            approved = self._row(conn, plan_id)['approved_version']
+            if version is not None and approved not in (None, version):
+                raise OtherApproved(approved)
             conn.execute("UPDATE project_plans SET approved_version=NULL, approved_at=NULL, approved_diagrams='{}', approved_tasks='{}' "
                          'WHERE id=?', (plan_id,))
             conn.commit()
-        return was
+        return approved is not None
 
     def project_of(self, plan_id: str) -> str:
         """The project a plan is in. `PlanGone`."""
@@ -478,5 +505,5 @@ class ProjectPlanDatabase(Repository):
         return deleted
 
 
-__all__ = ['AGENT', 'AUTHORS', 'COPIED', 'DiagramsChanged', 'DocumentTooLarge', 'FILE', 'MIGRATION', 'MOST_PLANS', 'NameTaken', 'NoProject', 'NothingToCopy', 'PERSON',
+__all__ = ['AGENT', 'AUTHORS', 'COPIED', 'DiagramsChanged', 'DocumentTooLarge', 'FILE', 'MIGRATION', 'MOST_PLANS', 'NameTaken', 'NoProject', 'NothingToCopy', 'OtherApproved', 'PERSON',
            'PlanBusy', 'PlanFinished', 'ProjectPlanDatabase', 'SessionGone', 'TooManyPlans', 'VersionEmpty', 'VersionGone']

@@ -38,7 +38,7 @@ import json
 import time
 from typing import Any, Dict, Iterable, List, NamedTuple, Optional, Tuple
 
-from .engine.records import OPEN
+from .engine.records import CANCELED, COMPLETED, FAILED, OPEN, REJECTED
 from .plan_sections import FOUND, Section, Sections
 from .project_store import PlanFinished, PlanGone, ProjectError, TaskGone, VersionGone
 from .session_states import STATE
@@ -51,6 +51,9 @@ PENDING, IN_PROGRESS, DONE = STATUSES = ('pending', 'in_progress', 'done')
 ALL, PART, NONE = HAD = ('all', 'part', 'none')
 # What became of that section since, beside `plan_sections`' `GONE` and `LOST`.
 SAME, CHANGED, NEVER = 'same', 'changed', 'never'
+# How a run that held a task ended, by its state.
+RUN_FAILED, RUN_STOPPED, RUN_FINISHED = 'failed', 'stopped', 'finished'
+_ENDED = {FAILED: RUN_FAILED, REJECTED: RUN_FAILED, CANCELED: RUN_STOPPED, COMPLETED: RUN_FINISHED}
 MOST_TASKS = 100
 # The most changes of one call: every task taken out, and as many made.
 MOST_CHANGES = 2 * MOST_TASKS
@@ -101,9 +104,9 @@ CREATE INDEX project_tasks_session ON project_tasks(session_id) WHERE session_id
 CREATE INDEX project_tasks_run ON project_tasks(run_id) WHERE run_id IS NOT NULL;
 ALTER TABLE project_plans ADD COLUMN next_task INTEGER NOT NULL DEFAULT 1;
 '''
-# A plan's tasks, each with the run that holds it, where that is not finished.
-_READ = f'''SELECT t.*, r.id AS holder, r.session_id AS holder_session, s.title AS holder_title, {STATE} AS holder_state
-    FROM project_tasks t LEFT JOIN runs r ON r.id=t.run_id AND r.state IN {OPEN} LEFT JOIN sessions s ON s.id=r.session_id
+# A plan's tasks, each with the run that holds it, where that is not finished, and the state of the one that took it last.
+_READ = f'''SELECT t.*, r.id AS holder, r.session_id AS holder_session, s.title AS holder_title, {STATE} AS holder_state, k.state AS last_state
+    FROM project_tasks t LEFT JOIN runs r ON r.id=t.run_id AND r.state IN {OPEN} LEFT JOIN sessions s ON s.id=r.session_id LEFT JOIN runs k ON k.id=t.run_id
     WHERE t.plan_id=?'''
 # Of a run `r`, for `project_store.unfinished`: that it holds a task of the plan `?1`.
 HOLDS = 'r.id IN (SELECT run_id FROM project_tasks WHERE plan_id=?1)'
@@ -263,7 +266,9 @@ def _task(row, document: _Document) -> dict:
                 'before': _before(row), **_who(row, 'result')},
             'done': _done(row, document, found), 'marked': _who(row, 'state'), 'changed': _who(row, 'changed'),
             'holder': None if row['holder'] is None else {
-                'run_id': row['holder'], 'session_id': row['holder_session'], 'title': row['holder_title'], 'state': row['holder_state']}}
+                'run_id': row['holder'], 'session_id': row['holder_session'], 'title': row['holder_title'], 'state': row['holder_state']},
+            **({'last': None if row['last_state'] is None else {'run_id': row['run_id'], 'state': _ENDED[row['last_state']]}}
+               if row['status'] == IN_PROGRESS and row['holder'] is None else {})}
 
 
 def _plan(conn, plan_id: str) -> Any:
@@ -574,20 +579,25 @@ def revisions(conn, plan_id: str) -> Dict[str, int]:
         'SELECT number, revision FROM project_tasks WHERE plan_id=? AND out_at IS NULL ORDER BY number', (plan_id,))}
 
 
-def since(conn, plan_id: str, approved: Dict[str, int]) -> dict:
-    """How many tasks changed since an approval kept `revisions`: `added`, `out`, taken out, `reworded`, and `elsewhere`, given another section. One
-    added and taken out again is none, and one both reworded and given another section is each."""
-    found = {'added': 0, 'out': 0, 'reworded': 0, 'elsewhere': 0}
-    for row in conn.execute('SELECT number, text_revision, section_revision, out_at FROM project_tasks WHERE plan_id=?', (plan_id,)):
+def _changed_since(conn, plan_id: str, approved: Dict[str, int]) -> Dict[str, List[int]]:
+    """`ProjectTaskDatabase.changed_since`, in a caller's transaction."""
+    found: Dict[str, List[int]] = {'added': [], 'out': [], 'reworded': [], 'elsewhere': []}
+    for row in conn.execute('SELECT number, text_revision, section_revision, out_at FROM project_tasks WHERE plan_id=? ORDER BY number', (plan_id,)):
         was = approved.get(str(row['number']))
         if was is None:
-            found['added'] += row['out_at'] is None
+            changed = {'added': row['out_at'] is None}
         elif row['out_at'] is not None:
-            found['out'] += 1
+            changed = {'out': True}
         else:
-            found['reworded'] += row['text_revision'] > was
-            found['elsewhere'] += row['section_revision'] > was
+            changed = {'reworded': row['text_revision'] > was, 'elsewhere': row['section_revision'] > was}
+        for name in (name for name, is_so in changed.items() if is_so):
+            found[name].append(row['number'])
     return found
+
+
+def since(conn, plan_id: str, approved: Dict[str, int]) -> dict:
+    """How many tasks changed since an approval kept `revisions`, of each kind `ProjectTaskDatabase.changed_since` has."""
+    return {name: len(numbers) for name, numbers in _changed_since(conn, plan_id, approved).items()}
 
 
 def left_without(conn, plan_id: str, old: Optional[str], new: str) -> List[dict]:
@@ -614,14 +624,21 @@ class ProjectTaskDatabase(Repository):
         `revision` it was written for and whether it is from `before`, None for none; what it was `done` by, None for nothing: the `version`, how much was `had`, and
         what became of the `section` since: `SAME`, `CHANGED`, `GONE`, `LOST`, `NEVER` for one never given, or None for a task that has none; who `marked` it last,
         which made its state, and who `changed` it last in any way, each `at`, `by`, `session_id` and `run_id`; the `session_id` that took it last; its `holder`, the
-        run that is not finished and holds it, None for none: `run_id`, `session_id`, the session's `title`, and its `state` as `session_states` has it; and when it
-        was taken out (`out_at`)."""
+        run that is not finished and holds it, None for none: `run_id`, `session_id`, the session's `title`, and its `state` as `session_states` has it; when it
+        was taken out (`out_at`); and, of a task in progress with no holder alone, `last`, how the run that held it last ended, `{run_id, state}`, the state one of `RUN_FAILED`,
+        `RUN_STOPPED` and `RUN_FINISHED`, None where no run did or that is deleted."""
         return self._read(plan_id, out)[0]
 
     def both(self, plan_id: str) -> Tuple[List[dict], List[dict]]:
         """The tasks of a plan and those taken out, each as `tasks` gives them, of one reading of the document."""
         tasks, out = self._read(plan_id, False, True)
         return tasks, out
+
+    def changed_since(self, plan_id: str, approved: Dict[str, int]) -> Dict[str, List[int]]:
+        """Which tasks changed since an approval that kept these revisions, by their numbers: `added`, `out`, taken out, `reworded`, and `elsewhere`, given another section. One added and taken
+        out again is none, and one both reworded and given another section is each."""
+        with self._get_conn() as conn:
+            return _changed_since(conn, plan_id, approved)
 
     def reading(self, plan_id: str, version: Optional[int] = None) -> Reading:
         """A version of the plan's document, the newest without `version`, taken apart, and every task as it stands beside it, of one state of

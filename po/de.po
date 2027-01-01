@@ -13358,6 +13358,15 @@ msgstr ""
 "nichts gespeichert."
 
 #: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"Version {version} of this plan was approved since, so no approval was taken "
+"back."
+msgstr ""
+"Version {version} dieses Plans wurde inzwischen genehmigt, daher wurde keine "
+"Genehmigung zurückgenommen."
+
+#: src/engine/project_plans.py
 msgid "The plan was cleared in this version, so it has no text."
 msgstr "Der Plan wurde in dieser Version geleert, daher hat sie keinen Text."
 

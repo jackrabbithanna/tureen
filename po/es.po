@@ -13321,6 +13321,15 @@ msgstr ""
 "guardó nada."
 
 #: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"Version {version} of this plan was approved since, so no approval was taken "
+"back."
+msgstr ""
+"Entretanto se aprobó la versión {version} de este plan, así que no se retiró "
+"ninguna aprobación."
+
+#: src/engine/project_plans.py
 msgid "The plan was cleared in this version, so it has no text."
 msgstr "El plan se borró en esta versión, así que no tiene texto."
 

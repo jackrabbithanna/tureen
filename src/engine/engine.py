@@ -724,6 +724,8 @@ class _Run:
             raise EngineFault(str(exc)) from exc
         if kind in ev.CONTENT:
             self._saved[sequence] = time.monotonic()
+        elif kind in (ev.TOOL_CALL_RESULT, ev.CUSTOM):
+            self.engine.plan_version_given(task_id, sequence, event)
         return sequence
 
     def _change(self, change: RunChange, expected=None, then=None):
@@ -1334,6 +1336,7 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
         self._timers = _Timers(self._expire)
         self._started = self._stopped = False
         self._init_sessions()
+        self._init_project_plans()
         self._init_artifacts()
         self._init_jobs()
         self._init_notices()
@@ -1529,10 +1532,14 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
             pass
 
     def published(self, run, generation: int, item: dict, state: Optional[str]):
-        """On the writer, after a change commits: to the run's watchers, and to every listener when the state moved."""
+        """On the writer, after a change commits: to the run's watchers, and to every listener when the state moved, and to the windows of what the run works on."""
         run.feed.change(generation, item)
         if state is not None or generation == 1:
             self._notice(run.context_id, run.task_id)
+        if state in rec.TERMINAL and run.kind_name == 'agent':
+            self._agent_ended()
+        if state is not None:
+            self.plan_work_changed(run.task_id)
 
     def _notice(self, context_id, task_id):
         with self._lock:
@@ -1624,15 +1631,23 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
             self._asking.pop(run.task_id, None)
             self._starters.pop(run.task_id, None)
         self._released(run)
-        self.plan_work_changed(run.task_id)  # what it held is free
 
     def plan_work_changed(self, task_id: str):
-        """Tell the windows of the plans of whose tasks the run `task_id` took any: as it takes them, begins and ends. Never from inside a transaction."""
+        """Tell the windows of the plans the run `task_id` works on or took a task of: as it is made, takes its task, begins, waits, goes on and ends. Never from inside a transaction."""
         try:
-            for project_id, plan_id in self.plan_work_store.held(task_id):
-                self._plans_changed(project_id, [plan_id])
+            self._tell_plans(self.plan_work_store.plans_of_run(task_id))
         except Exception:
-            log.exception('The plans the run %s has tasks of could not be told of', task_id)
+            log.exception('The plans the run %s works on could not be told of', task_id)
+
+    def plan_version_given(self, task_id: str, sequence: int, event: dict):
+        """Tell the windows of a plan the run `task_id` works on where its event `sequence`, which is stored, gave it a newer version of the document than it had
+        (`PlanWorkDatabase.newly_given`). Never from inside a transaction."""
+        try:
+            given = self.plan_work_store.newly_given(task_id, sequence, event)
+            if given is not None:
+                self._tell_plans([given])
+        except Exception:
+            log.exception('That the run %s was given a version of a plan could not be told', task_id)
 
     def _released(self, run: _Run):
         """Close the ChatGPT connections of the run, or keep its first for the session's next (`chatgpt_lines`), and tell its
@@ -2651,6 +2666,7 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
             if isinstance(exc, EngineError):
                 raise
             raise EngineFault(f'The request could not be stored: {exc}') from exc
+        self.plan_work_changed(task_id)
         task = self._task(task_id)
         self._enqueue(run)
         return {'task': self._out(task)}
@@ -2873,7 +2889,7 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
         return self._out({'deleted': self._delete_session(_text(params, 'contextId'), deadline)})
 
     def _delete_session(self, context_id: str, deadline: Optional[float] = None, tell: bool = True) -> bool:
-        """As `delete_session`; with `tell` false the sessions' notice is left to the caller (`sessions/deleteAll`
+        """As `delete_session`; with `tell` false the sessions' notice, and that of the plans they worked on, is left to the caller (`sessions/deleteAll`
         names every session it deleted in one)."""
         end = time.monotonic() + (STOP_SECONDS if deadline is None else deadline)
         with self._lock:
@@ -2900,6 +2916,7 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
             self._released(run)  # a run that ended in time was let go already; once more is nothing
         if self._lines is not None:
             self._lines.session_deleted(context_id)  # what its last run left for a next one
+        worked = self._also_told(self.plan_work_store.plans_of_sessions, [context_id]) if tell else []
         found = self.write(lambda: self.run_store.delete_session(context_id))
         with self._lock:
             feeds = [feed for feed in self._feeds.values() if feed.context_id == context_id]
@@ -2913,6 +2930,7 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
             self._notice(context_id, rows[0]['id'])  # the newest: its task is gone, as the whole session is
         if found and tell:
             self._sessions_changed([context_id])
+            self._tell_plans(worked)
         return bool(found)
 
     def _named_artifacts(self, parts, context_id, draft=None) -> list:

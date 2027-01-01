@@ -13342,6 +13342,15 @@ msgstr ""
 "Відтоді було написано версію {version} цього плану, тож нічого не збережено."
 
 #: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"Version {version} of this plan was approved since, so no approval was taken "
+"back."
+msgstr ""
+"Відтоді було схвалено версію {version} цього плану, тож жодного схвалення не "
+"відкликано."
+
+#: src/engine/project_plans.py
 msgid "The plan was cleared in this version, so it has no text."
 msgstr "У цій версії план очищено, тож у ній немає тексту."
 

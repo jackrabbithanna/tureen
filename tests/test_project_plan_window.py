@@ -314,6 +314,24 @@ class ApprovalTests(ProjectPlanWindowCase):
         self.assertIs(window.get_focus(), window.scrolled)
         self.assertIsNone(self.reads(plan)['approved'])
 
+    def test_the_approval_taken_back_is_the_one_shown_and_of_another_version_approved_before_the_press_nothing_is(self):
+        plan = self.plan()
+        self.writes(plan, TEXT + 'More.')
+        self.engine.approve_plan_version({'id': plan, 'version': 1})
+        self.open(plan, 2)
+        newest = _('Version {n}, the newest, is approved.').format(n=2)
+        window = self.says(plan, 2, _('Version {n}, the newest, is not approved.').format(n=2), True, _('Version {n} is approved.').format(n=1), True)
+        with patch.object(self.engine, '_plans_changed'):  # the notice is late
+            self.engine.approve_plan_version({'id': plan, 'version': 2})
+        self.click(window.take_back)
+        refused = _('Version {version} of this plan was approved since, so no approval was taken back.').format(version=2)
+        self.says(plan, 2, '', False, newest, True)
+        self.shows(plan, 2, met=lambda window: window.failure.get_text() == refused)
+        self.assertEqual(self.reads(plan)['approved']['version'], 2)
+        self.click(window.take_back)
+        self.says(plan, 2, _('Version {n}, the newest, is not approved.').format(n=2), True, _('No version is approved.'), False)
+        self.assertEqual((self.reads(plan)['approved'], window.failure.get_visible()), (None, False))
+
     def test_a_version_opened_before_the_versions_are_read_again_is_not_approved_by_the_words_on_the_one_before(self):
         plan = self.plan()
         none, here = _('No version is approved.'), _('Version {n}, the newest, is not approved.')

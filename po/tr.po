@@ -13269,6 +13269,15 @@ msgstr ""
 "kaydedilmedi."
 
 #: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"Version {version} of this plan was approved since, so no approval was taken "
+"back."
+msgstr ""
+"Bu arada bu planın {version}. sürümü onaylandı, bu yüzden hiçbir onay geri "
+"alınmadı."
+
+#: src/engine/project_plans.py
 msgid "The plan was cleared in this version, so it has no text."
 msgstr "Plan bu sürümde temizlendi, bu nedenle metni yok."
 

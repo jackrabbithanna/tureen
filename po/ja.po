@@ -13058,6 +13058,13 @@ msgid "Version {version} of this plan was written since, so nothing was saved."
 msgstr "その後この計画のバージョン {version} が書かれたため、何も保存されませんでした。"
 
 #: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"Version {version} of this plan was approved since, so no approval was taken "
+"back."
+msgstr "その後この計画のバージョン {version} が承認されたため、承認は取り消されませんでした。"
+
+#: src/engine/project_plans.py
 msgid "The plan was cleared in this version, so it has no text."
 msgstr "このバージョンで計画が消去されたため、テキストがありません。"
 

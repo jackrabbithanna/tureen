@@ -13061,6 +13061,13 @@ msgid "Version {version} of this plan was written since, so nothing was saved."
 msgstr "그사이 이 계획의 버전 {version}이(가) 작성되어 아무것도 저장되지 않았습니다."
 
 #: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"Version {version} of this plan was approved since, so no approval was taken "
+"back."
+msgstr "그사이 이 계획의 버전 {version}이(가) 승인되어 어떤 승인도 취소되지 않았습니다."
+
+#: src/engine/project_plans.py
 msgid "The plan was cleared in this version, so it has no text."
 msgstr "이 버전에서 계획이 지워졌으므로 텍스트가 없습니다."
 
