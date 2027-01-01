@@ -2192,7 +2192,7 @@ class CostViewTests(AgentCase):
         manager.close()
         pump_until(lambda: window.get_visible_dialog() is None, timeout=WAIT)
         # The next run of the session: its third request would not fit 8192, and is summarised for before it is sent.
-        self.begin(tab, 'Read more.', reading('c', 900), reading('d', 900), answer('Goal: read c and d.'),
+        self.begin(tab, 'Read more.', reading('c', 600), reading('d', 600), answer('Goal: read c and d.'),
                    answer('All read.'), tools=('kit_read',))
         self.reach(tab, rec.COMPLETED)
         self.settled(tab)
