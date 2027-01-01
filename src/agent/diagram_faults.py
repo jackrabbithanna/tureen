@@ -11,8 +11,8 @@ own fault, and it is named, by its place among the text's diagrams and its first
 With `unavailable` no diagram is drawn on this computer: that is said once, where it matters to the person (`undrawn`), and
 nothing is called faulty.
 
-**A diagram a text shows by its name** (WP-401) is not drawn from it: of a name that is new in the text and that the session has
-no diagram of, the same list says so (`named`)."""
+**A diagram a text shows by its name** (WP-401) is not drawn from it: of a name that is new in the text and that is of none where the text's names are looked for, the same
+list says so (`named`): of a session's document among the session's diagrams and then its project's, of a project's plan among the project's alone (WP-468)."""
 import logging
 import threading
 import time
@@ -31,7 +31,7 @@ LOOK_SECONDS = 0.1
 LINE_MOST, MESSAGE_MOST, NUMBERS_MOST = 60, 500, 10
 
 FAULTY = 'These diagrams are faulty, and the person sees their source in place of a picture:'
-NOT_NAMED = ('- No diagram is named "{0}": the person sees the name in place of a picture. Draw it with draw_diagram, or '
+NOT_NAMED = ('- No diagram is named "{0}": the person sees the name in place of a picture. Draw it with {1}, or '
              'write the name of one there is.')
 FAULT = '- Diagram {0} of {1}, which begins "{2}": {3}'
 AT_LINE = 'line {0} of the diagram: {1}'
@@ -110,17 +110,17 @@ def of_one(source: str, check: Callable[[str], dict], mend: str, cancel: Any = N
 
 
 def words(text: str, before: str, check: Callable[[str], dict], mend: str, cancel: Any = None,
-          undrawn: str = UNDRAWN, named: Optional[Callable[[], Iterable[str]]] = None) -> str:
+          undrawn: str = UNDRAWN, named: Optional[Callable[[], Iterable[str]]] = None, draws: str = 'draw_diagram') -> str:
     """What is said of the diagrams in `text` that are not in `before`; '' where there is nothing to say. `check(source)`
     gives a diagram's answer, `mend` is the sentence that says how the faulty ones are mended, and `undrawn` what is said
-    where no diagram is drawn on this computer. `named()` gives the names of the session's diagrams, for a text that may show
-    one by its name."""
+    where no diagram is drawn on this computer. `named()` gives the names of the diagrams there are, for a text that may show
+    one by its name, and `draws` is the tool that draws one under a name."""
     unnamed: List[str] = []
     if named is not None:
         before_named = {block.source for block in named_blocks(before)}
         names = [name for name in dict.fromkeys(block.source for block in named_blocks(text)) if name not in before_named]
         known_names = set(named()) if names else set()
-        unnamed = [NOT_NAMED.format(_cut(name, LINE_MOST)) for name in names if name not in known_names][:MOST]
+        unnamed = [NOT_NAMED.format(_cut(name, LINE_MOST), draws) for name in names if name not in known_names][:MOST]
     listed, known = diagrams(text), set(diagrams(before))
     new = [(place, source) for place, source in enumerate(listed, 1) if source not in known]
     if not new:

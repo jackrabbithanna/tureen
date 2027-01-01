@@ -95,13 +95,19 @@ result asks only with `always`. A call that marks and gives a result, and does n
 that is not allowed or nobody is there (`Allow.without_results`). Such an answer covers no call of any other tool, nor any other
 answer a change of a plan (`_scope`).
 
+**The named diagrams of a project** (`PlanChange.diagram`, WP-468) go by the same rule and setting: to draw one is a change of words,
+never a mark nor a result. With `once_per_run` a yes to one that this run makes covers every diagram this run makes, with their later versions; a yes
+to one that was there before the run covers that diagram alone, by its id. Neither covers the other, nor a plan; and no yes for a plan
+covers a diagram (`PlanChange.covered`, a key of its own kind). To draw one again that the person removed (`PlanChange.again`) is asked about whatever
+was answered before: the removal is the later word. The yes to that covers the diagram's later versions, by its id, until the person removes it once more.
+
 **While the run plans first** (`Call.planning`, step 12, WP-285), a step of its own after the deny rules and before
 everything that allows: a call of the class `write` or `paid`, or one that changes something though its class is
 neither (`Risk.changes`: the git tool's `fetch` and `push`), is refused (`PLANNING`), and no rule, `--yes`, trust of a
 folder, typed call or earlier answer lets it through; a command that is not contained and not on the unasked list is
 asked about every time, offered once or no (refused with nobody to ask). The refusal tells the agent that may write the
 plan document (`Call.documents`, step 14, WP-322a) to write it with `write_plan`, and any other to write the steps; one that has
-the tools of its project's plans (`Call.plans`) is told that those work. A change of a project's plan is no such write, and is decided as
+the tools of its project's plans (`Call.plans`) is told that those work. A change of a project's plan or diagram is no such write, and is decided as
 above. Everything else
 goes on as above: reading and the web as the settings say, a contained command as a contained command is decided (its
 tool holds the run's folders read-only while it plans).
@@ -116,7 +122,7 @@ from ..settings_policy import (ASKING, COST_BUDGET, DESCRIPTORS, HOST_SEARCH_ASK
                                MAX_TURNS, PROJECT_PLANS_ASKING, SKIPPABLE, WINDOW_PROFILES)
 from . import commands
 from .paths import within
-from .types import EXECUTE, NETWORK, PAID, UPDATE_PROJECT_TASKS, WRITE, WRITE_PROJECT_PLAN, Risk, Tool, as_risk
+from .types import DRAW_PROJECT_DIAGRAM, EXECUTE, NETWORK, PAID, UPDATE_PROJECT_TASKS, WRITE, WRITE_PROJECT_PLAN, Risk, Tool, as_risk
 
 # The answers an approval may offer, in the order they are offered.
 ALLOW_ONCE = 'allow_once'
@@ -178,7 +184,7 @@ PLANNING_DOCUMENT_WORDS = (
     'anything was changed.')
 # And after either, for an agent that has the tools of its project's plans (`Call.plans`, WP-466).
 PLANNING_PROJECT_WORDS = (f'Only a plan of the project may be changed before that, with {WRITE_PROJECT_PLAN} and '
-                          f'{UPDATE_PROJECT_TASKS}, and it is no approval of your plan.')
+                          f'{UPDATE_PROJECT_TASKS}, and its diagrams with {DRAW_PROJECT_DIAGRAM}, and it is no approval of your plan.')
 
 # An outside MCP server's trust levels (`mcp_servers.TRUST`), a server's or one tool's: ask every call, ask a call of
 # a tool not marked read-only, ask none.
@@ -224,8 +230,8 @@ class Answer:
     reaches: bool = False  # the call was a write that also reaches the network (`Risk.reaches`)
     server_id: Optional[str] = None  # the outside server a call of `read_resource` asked (`Risk.reads`)
     into: Optional[str] = None  # where a call that keeps something for later kept it (`Risk.keeps`)
-    covers: bool = False  # the question said that a yes covers the run's later commands, or changes of the plan (`Ask.covers`)
-    # the project and the plan a call that changes one was about (`Risk.plan`), their ids; the plan's None where the call was to
+    covers: bool = False  # the question said that a yes covers the run's later commands, or changes of the plan or the diagrams (`Ask.covers`)
+    # what a call that changes a plan or draws a diagram of the project was about (`PlanChange.covered`); a plan's id None where the call was to
     # make it and nothing says that it did
     plan: Optional[tuple] = None
 
@@ -306,7 +312,7 @@ class Ask:
     """A person is asked. `options` are the option ids to offer, in order; the rest is what the card is worded
     from: for an OS tool's call, the `risk` with where it works and what it runs, and for a command the `prefix` an
     "always" would remember (None where none is offered) and whether a yes `covers` the run's later commands,
-    or its later changes of the plan the call changes; and the
+    or its later changes of the plan or of the diagrams the call changes; and the
     `project` (`Call.project`) an answer in this project is for, None where none is offered."""
     risk_class: str
     options: tuple
@@ -381,12 +387,12 @@ def _folder(risk: Risk) -> Optional[str]:
 def _scope(risk: Risk) -> tuple:
     """What an earlier yes and a later call must share for the one to cover the other, beside the source and the
     class: whether a path is named and the folder that holds it; whether a command is run, contained and with the
-    network; whether it reaches the network besides; where it keeps something for later; and which plan it changes."""
+    network; whether it reaches the network besides; where it keeps something for later; and which plan, or which diagrams, it changes."""
     file_call = risk.command is None and risk.where is not None
     ran = risk.command is not None
     return (file_call, _folder(risk), ran, risk.contained if ran else None, risk.network if ran else None,
             risk.reaches, risk.keeps.into if risk.keeps is not None else None,
-            (risk.plan.project, risk.plan.plan) if risk.plan is not None else None)
+            risk.plan.covered if risk.plan is not None else None)
 
 
 def _answer_scope(answer: Answer) -> tuple:
@@ -566,8 +572,8 @@ def _command(call: Call, line: commands.Line, risk: Risk) -> Optional[Allow]:
 
 
 def _plan(call: Call, risk: Risk) -> Verdict:
-    """A call that changes a plan of the run's project (`Risk.plan`, WP-466; "The plans of a project" in the module): the one place
-    that decides it."""
+    """A call that changes a plan of the run's project, or draws a diagram of it (`Risk.plan`, WP-466, WP-468; "The plans of a project" in the
+    module): the one place that decides it."""
     change = risk.plan
     assert change is not None
     if not change.results and not change.words:
@@ -575,10 +581,10 @@ def _plan(call: Call, risk: Risk) -> Verdict:
     asking = _setting(call, PROJECT_PLANS_ASKING)
     if asking == ASKING[0] or asking == ASKING[1] and not change.words:
         return Allow(BY_SETTING, key=PROJECT_PLANS_ASKING)
-    if asking == ASKING[1] and change.plan is not None:
+    if asking == ASKING[1] and not change.again and (change.plan is not None or change.diagram is not None):
         for answer in call.answers:
             if (answer.option_id in ALLOWING and answer.covers and answer.source == call.source
-                    and answer.plan == (change.project, change.plan)):
+                    and answer.plan == change.covered):
                 return Allow(BY_ANSWER, key=PROJECT_PLANS_ASKING, answer=answer)
     if change.parts and (call.declined or not call.can_ask):
         return Allow(BY_MARK, without_results=True)

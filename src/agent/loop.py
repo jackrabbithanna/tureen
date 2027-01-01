@@ -248,7 +248,7 @@ from ..tools.project_plan_changes import plan_changing_tools
 from ..tools.executor import can_ask, outside_off, released, spent_by
 from ..tools.policy import EDIT_TOOL
 from ..tools.tureen import ReadResult
-from ..tools.types import (FORGET, NEVER_OUTSIDE, NOTIFY, PLAN_CHANGES, PLAN_GIVEN, PROJECT_PLANS, READ_RESOURCE, READ_RESULT, REMEMBER, ROLE, WRITE_PROJECT_PLAN, Caller, begins_in)
+from ..tools.types import (FORGET, NEVER_OUTSIDE, NOTIFY, DRAW_PROJECT_DIAGRAM, PLAN_CHANGES, PLAN_GIVEN, PROJECT_PLANS, READ_RESOURCE, READ_RESULT, REMEMBER, ROLE, WRITE_PROJECT_PLAN, Caller, begins_in)
 from . import ask_user as asks
 from . import create_skill
 from . import blocks, by_name
@@ -1349,7 +1349,7 @@ class AgentKind(RunKind):
         whose resources are switched on, so that such a run pays nothing for it, and `notify` while its switch is off
         (WP-372), and those of the notes kept between sessions while the run has none (`offers_memory`, WP-374); and all of
         these, the tools that keep something in the library and the one that writes a skill (`NEVER_OUTSIDE`) in one of an outside client's (`profile`),
-        whatever its record names (WP-366, WP-370). `project_plans` and the two that change those plans, which are under its
+        whatever its record names (WP-366, WP-370). `project_plans`, the two that change those plans and the one that draws the project's diagrams, which are under its
         switch, are left out as `read_resource` is, unless the run began in a project (`in_project`, WP-466), which its record does not say."""
         registry = self.app.tools
         mode = self._mode()
@@ -1811,10 +1811,10 @@ class AgentKind(RunKind):
                 agents.offered(tools.names())
             # The agent's question to the person (WP-290), the run's first agent's alone, where the run has it on.
             tools = tools.putting([asks.AskUser(context)])
-            # The project's plans (WP-466): the first agent's to change, and a run that reviews a task only adds tasks.
+            # The project's plans (WP-466) and its diagrams (WP-468): the first agent's to change, and a run that reviews a task only adds tasks.
             tools = tools.putting(plan_changing_tools(self.app, context))
             if WRITE_PROJECT_PLAN in tools and self._reviews(context):
-                tools = tools.without((WRITE_PROJECT_PLAN,))
+                tools = tools.without((WRITE_PROJECT_PLAN, DRAW_PROJECT_DIAGRAM))
             # A note may be for the project the run began in (WP-438).
             tools = memory.for_run(tools, self.app, context.task_id, begins_in(context))
         # The agent's plan (WP-265), the parent's or a sub-agent's own, where the run has it on; the plan document's
@@ -3001,8 +3001,7 @@ class AgentKind(RunKind):
                   if event['type'] == ev.CUSTOM and event.get('name') == ev.PROJECT_NEWS}
         return tuple(values[origin] for origin in origins if origin.startswith(PROJECT_NEWS))
 
-    @staticmethod
-    def _details(context, dropped, works=None):
+    def _details(self, context, dropped, works=None):
         """The session's context details (`RunContext.context_details`) without the agent's replies that failed
         (`dropped`), and its latest summary (`agent.summary.latest`) as it is sent now (`agent.summary.standing`), or
         None. For the run's first agent, of the notes of project's plans (`events.PROJECT_NOTE`) and the news of them those alone that stand (`agent.summary.project_notes`): of the plan
@@ -3021,7 +3020,8 @@ class AgentKind(RunKind):
             details = dict(details, events=[event for event in details['events'] if event.get('name') not in (ev.PROJECT_NOTE, ev.PROJECT_NEWS) or id(event) in stand
                                             or event['run_id'] == context.task_id and not (event.get('ours') or {}).get('planId')])
         if owner is None:
-            details = trimming.of_plans_elsewhere(details, lambda: context.project_id() if presets.told_of_plans(context.request, context.profile) else None)
+            details = trimming.of_plans_elsewhere(details, lambda: context.project_id() if presets.told_of_plans(context.request, context.profile) else None,
+                                                  lambda: not self._reviews(context))
         found = summaries.latest(details, owner=owner)
         # A sub-agent's plan document is what it was handed as it started, not the session's as it stands.
         return details, found if owner is not None else summaries.standing(found, context.plan_document_cleared)
@@ -3160,14 +3160,15 @@ class AgentKind(RunKind):
         return self._request(context, stretch, request.warn, cancel)
 
     def _plans_read(self, context, stretch) -> Optional[trimming.PlansRead]:
-        """What of a project's plans may be trimmed: what was read of those of the project the run began in, which is what its `project_plans` reads again; None where it has not that tool."""
+        """What of a project's plans may be trimmed: what was read of those of the project the run began in, which is what its `project_plans` reads again; None where it has not that tool. And of its
+        diagrams, where it has the tool that reads those."""
         if PROJECT_PLANS not in stretch.tools.names() or outside_off(context, PROJECT_PLANS):
             return None
         db = self.app.storage.db
         project = db.projects.of_run(context.task_id, begins_in(context))
         if project is None:
             return None
-        return trimming.PlansRead(project['id'], trimming.least_read(self.result_bytes(context, stretch)))
+        return trimming.PlansRead(project['id'], trimming.least_read(self.result_bytes(context, stretch)), DRAW_PROJECT_DIAGRAM in stretch.tools.names())
 
     def _compact_asked(self, context, stretch, cancel, request, words):
         """The compact the person asked for, with their `words` on what to keep: None once it is written, and as much

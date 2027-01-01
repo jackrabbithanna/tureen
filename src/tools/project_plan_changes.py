@@ -1,7 +1,8 @@
 """The two tools with which an agent changes the plans of the project its run began in (step 25, WP-466): `write_project_plan`, which makes a plan
 or changes the document of one, and `update_project_tasks`, which changes its tasks. Of the source and under the switch of `project_plans`
 (`tools.project_plans`, whose ways to name a plan and a section they share), and an agent's own run's alone: no chat's, no recipe's, no sub-agent's, and none of an
-outside client's (`types.NEVER_OUTSIDE`). A run that reviews a task has the second alone, and only to add tasks.
+outside client's (`types.NEVER_OUTSIDE`). A run that reviews a task has the second alone, and only to add tasks. A third, which draws the project's diagrams, is made of `_Changing` too:
+`tools.project_diagram`.
 
 **A passage may come with its section** (`old_text` and `new_text` with `section`): it is then looked for in that section alone, and must be there once (`WriteProjectPlan._within`). The plan
 has four forms and this is none of them; it was added after the measurement with two small models, where one gave the two together seven times of nine and went on doing so when it
@@ -41,6 +42,7 @@ Words a model reads are English and not translated; those a person reads on a ca
 import hashlib
 import json
 import logging
+import time
 import unicodedata
 from bisect import bisect_left
 from typing import Any, Callable, Dict, List, NamedTuple, Optional, Tuple
@@ -50,7 +52,6 @@ from ..agent import diagram_faults
 from ..agent.plan import NAMED_PLACES, cleaned, replaced
 from ..engine import events as ev
 from ..hidden_text import hidden_character, visible, visible_line
-from ..markdown_syntax import diagrams
 from ..plan_sections import FOUND, Section, Sections, links
 from ..project_plan_store import AGENT, MOST_PLANS, NameTaken, TooManyPlans
 from ..project_store import REVIEW, PlanFinished, PlanGone, ProjectArchived, ProjectGone, VersionGone
@@ -64,7 +65,7 @@ from .plan_looks import NONE as UNSEEN
 from .plan_rewrite import SECTION_ALONE, SECTION_TOO_LONG, TOO_LONG, too_long
 from .plan_sight import Sight
 from .project_plans import AGAIN, FACTS_MOST, MOST_NUMBER, OUTSIDE, Answer, Refused, fenced, project_of, quoted, reading_call, shown_words, size
-from .types import (PLAN_GIVEN, READ, UPDATE_PROJECT_TASKS, WRITE, WRITE_PROJECT_PLAN, PlanChange, Preview, Risk, Tool, ToolContext, ToolError,
+from .types import (DRAW_PROJECT_DIAGRAM, PLAN_GIVEN, READ, UPDATE_PROJECT_TASKS, WRITE, WRITE_PROJECT_PLAN, PlanChange, Preview, Risk, Tool, ToolContext, ToolError,
                     ToolResult, result_bytes)
 
 log = logging.getLogger(__name__)
@@ -76,6 +77,8 @@ WHOLE, SECTION, AFTER, PASSAGE, NEW = 'whole', 'section', 'after', 'passage', 'n
 # How many links, tasks and headings a result or a card names each of; how many other plans are looked at for a link's heading.
 NAMED_MOST = 12
 HEADINGS_MOST = 40
+# How long the two texts of a card are compared, in seconds; past it the card says how long each is, and not what differs.
+DIFF_SECONDS = 2.0
 # The most a question keeps of what a call would do to the tasks.
 CARD_BYTES = 48 * 1024
 STATUS = {'to do': PENDING, 'in progress': IN_PROGRESS, 'done': DONE}
@@ -153,6 +156,19 @@ class Changes(NamedTuple):
     asks: str
 
 
+def changed_lines(old: List[str], new: List[str], version: int) -> Optional[dict]:
+    """What a card shows of a text that would change from one `version`: the beginning of the unified diff, its `lines`, and how many are `added` and `removed`. None for texts of too many
+    lines, and for those not compared in `DIFF_SECONDS`, as many lines of a few kinds are not: the card says how many lines there are, and has the rest of the question."""
+    if max(len(old), len(new)) > DIFF_MOST_LINES:
+        return None
+    try:
+        diff = line_diff.unified(old, new, f'version {version}', 'as it would be', time.monotonic() + DIFF_SECONDS)
+    except line_diff.Late:
+        return None
+    shown, _some_left = _cut(diff)
+    return {'diff': '\n'.join(shown), 'lines': len(diff), 'added': sum(line.startswith('+') for line in diff[2:]), 'removed': sum(line.startswith('-') for line in diff[2:])}
+
+
 class Asked(NamedTuple):
     """What `risk` found and `preview` and `run` go by."""
     project: dict
@@ -163,8 +179,10 @@ class Asked(NamedTuple):
 
 
 class _Changing(Tool):
-    """What the two tools share."""
+    """What the two tools share, and the one that draws the project's diagrams (`tools.project_diagram`)."""
     as_written = True
+    # What a call changes, in words, and the member of a question's facts that keeps what it would do (`executor.CHANGES_PLAN`, `CHANGES_DIAGRAM`, written out).
+    changes, asked_by = 'plan', 'changesPlan'
     # A reply's calls of one of the two run one after another; one of each may run side by side, which is sound since each works its change out again in its transaction.
     in_turn = True
 
@@ -172,7 +190,7 @@ class _Changing(Tool):
         self.app, self.context = app, context
 
     def _project(self, ctx: ToolContext) -> dict:
-        return project_of(self.app, ctx, self.name, KINDS, 'an agent', 'change')
+        return project_of(self.app, ctx, self.name, KINDS, 'an agent', 'change', self.changes)
 
     def _answer(self, ctx: ToolContext, project: dict, plan: Any) -> Answer:
         """The plan a call names, read; `Refused` where there is none."""
@@ -185,7 +203,7 @@ class _Changing(Tool):
         work = db.plan_work.of_run(ctx.run_id)
         return work is not None and work['purpose'] == REVIEW
 
-    def _asking(self, asked: Asked, plan_id: Optional[str], **what: bool) -> Risk:
+    def _asking(self, asked: Asked, plan_id: Optional[str], **what: Any) -> Risk:
         if asked.change is None:
             return Risk(READ, unasked=True, carried=asked)  # it is so already: nothing is asked, and nothing written
         return Risk(WRITE, carried=asked, plan=PlanChange(asked.project['id'], plan_id, visible_line(asked.name), asks=asked.change.asks, **what))
@@ -198,11 +216,10 @@ class _Changing(Tool):
         if self.context is not None:
             self.context.emit(ev.activity_snapshot(f'{kind}-{plan_id}', kind, content))
 
-    @staticmethod
-    def _shown(ctx: ToolContext, asks: str) -> bool:
+    def _shown(self, ctx: ToolContext, asks: str) -> bool:
         """Whether the person said yes to this very change: the question answered for the call kept the same `asks`. An earlier yes of the run lets a call through
         that is another by then than the one its own question showed."""
-        kept = (ctx.answered or {}).get('changesPlan')
+        kept = (ctx.answered or {}).get(self.asked_by)
         return isinstance(kept, dict) and kept.get('asks') == asks
 
     def _after(self, job: Callable[[], Any], instead: Any = None) -> Any:
@@ -228,10 +245,14 @@ class _Changing(Tool):
         except (Refused, ToolError) as exc:
             return ToolResult(error=str(exc), facts=exc.facts)
         except Exception as exc:
-            words = _store_words(exc, asked.answer.number if asked.answer is not None else 0)
+            words = self._refusal(exc, asked)
             if words is None:
                 raise
             return ToolResult(error=words)
+
+    def _refusal(self, exc: Exception, asked: Any) -> Optional[str]:
+        """What a refusal of a store's says to the model; None for what is none."""
+        return _store_words(exc, asked.answer.number if asked.answer is not None else 0)
 
     def _risk(self, args: dict, ctx: ToolContext) -> Risk:
         raise NotImplementedError
@@ -471,12 +492,8 @@ class WriteProjectPlan(_Changing):
                 facts.update({'headings': [title if len(title) <= 200 else title[:199] + '…' for title in titles[:HEADINGS_MOST]],
                               'moreHeadings': max(0, len(titles) - HEADINGS_MOST)})
             return Preview({'planChange': facts}, message=message)
-        if max(len(old_lines), len(new_lines)) > DIFF_MOST_LINES:
-            return Preview({'planChange': {'hidden': True, 'was': len(old_lines), 'lines': len(new_lines)}}, message=message)
-        diff = line_diff.unified(old_lines, new_lines, f'version {asked.answer.reading.version or 0}', 'as it would be')
-        shown, _some_left = _cut(diff)
-        counted = {'added': sum(line.startswith('+') for line in diff[2:]), 'removed': sum(line.startswith('-') for line in diff[2:])}
-        return Preview({'planChange': {'diff': '\n'.join(shown), 'lines': len(diff), **counted}}, message=message)
+        facts = changed_lines(old_lines, new_lines, asked.answer.reading.version or 0) or {'hidden': True, 'was': len(old_lines), 'lines': len(new_lines)}
+        return Preview({'planChange': facts}, message=message)
 
     def _same(self, asked):
         assert asked.answer is not None
@@ -557,9 +574,10 @@ class WriteProjectPlan(_Changing):
             room -= size(line)
             if room > 0:
                 parts.append(line)
-        check = ctx.check_diagram
+        db, check = self.app.storage.db, ctx.check_diagram
         if check is not None:
-            faults = self._after(lambda: diagrams(change.text) and diagram_faults.words(change.text, change.before, check, MEND, cancel))
+            faults = self._after(lambda: diagram_faults.words(change.text, change.before, check, MEND, cancel, named=lambda: db.project_diagrams.names(asked.project['id']),
+                                                              draws=DRAW_PROJECT_DIAGRAM))
             if faults:
                 parts.append(faults)
         return '\n\n'.join(parts)
@@ -1008,8 +1026,10 @@ class TooMany(Refused):
 
 
 def plan_changing_tools(app: Any, context: Any = None) -> list:
-    """The two, over the application's context, to register under `registry.PLANS`; with the `context` of an agent's run, those of its loop, which write into its timeline."""
-    return [WriteProjectPlan(app, context), UpdateProjectTasks(app, context)]
+    """The two, and the one that draws the project's diagrams (WP-468), over the application's context, to register under `registry.PLANS`; with the `context` of an agent's run, those of its
+    loop, which write into its timeline."""
+    from .project_diagram import DrawProjectDiagram  # asked for here: it is made of what is here
+    return [WriteProjectPlan(app, context), UpdateProjectTasks(app, context), DrawProjectDiagram(app, context)]
 
 
 __all__ = ['KINDS', 'Sight', 'UpdateProjectTasks', 'WriteProjectPlan', 'plan_changing_tools']

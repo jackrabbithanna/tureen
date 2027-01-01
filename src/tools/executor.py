@@ -331,15 +331,15 @@ from ..called import CALL, NAME as CALLED, called as called_as, fault as form_fa
 from ..cli.output import MARK, clean
 from ..engine import events as ev
 from .. import project_words
-from ..rule_words import covers_plan_words
+from ..rule_words import covers_diagram_words, covers_plan_words
 from ..asked_together import question_words
 from ..model_summary import amount as _amount
 from ..settings_registry import MAX_RESULT, MCP_TOOLS, RESULT_SHARE
 from . import commands, handles, paths, policy, questions, running
 from .registry import OS, ToolSet
 from .subject import subject_of
-from .types import (ARTIFACT_KINDS, EXECUTE, INFO, NAMED, NETWORK, NEVER_OUTSIDE, PAID, PLAN_GIVEN, READ, READ_FILE, READ_RESOURCE, READ_RESULT, RESOURCE_BYTES, RESOURCE_RULE, RISKS,
-                    SENT, UPDATE_PROJECT_TASKS, WRITE, WRITE_PROJECT_PLAN, Asking,
+from .types import (ARTIFACT_KINDS, DIAGRAM, EXECUTE, INFO, MADE, NAMED, NETWORK, NEVER_OUTSIDE, PAID, PLAN_CHANGES, PLAN_GIVEN, READ, READ_FILE, READ_RESOURCE, READ_RESULT, RESOURCE_BYTES, RESOURCE_RULE, RISKS,
+                    SENT, WRITE, Asking,
                     Caller, Look, Preview, Risk, RoleUnbound, Tool, ToolContext, ToolError, ToolResult, as_risk, beginning,
                     begins_in, dotted, how_to_read, only_waited, result_bytes, saw_in, uncounted)
 from .types import notes as note_list
@@ -513,8 +513,9 @@ MAY_CHANGE = {ev.PLAN_TASK: {'changes': True}}
 PLAN_GONE = 'planGone'  # the plan the question was about is not the one the call would change now (WP-466)
 PLAN_GONE_WORDS = ('Nothing was changed: the project plan this call was about when the user was asked is not there under that number '
                    'or name any more. Another plan has it now, which nobody was asked about.')
-# The member of a question's facts that says which plan of the project the call changes (`_work`).
-CHANGES_PLAN = 'changesPlan'
+# The member of a question's facts that says which plan of the project the call changes (`_work`); and the one that says which of its diagrams, a member of its own, so
+# that what is asked of a plan's question is never found in a diagram's (WP-468).
+CHANGES_PLAN, CHANGES_DIAGRAM = 'changesPlan', 'changesDiagram'
 # Why the results a call gives a project's tasks are left out where nobody could be asked about them.
 NOBODY_FOR_RESULTS = 'a result needs approval here, and nobody is there to approve it.'
 UNANSWERED = 'unanswered'  # nobody answered: the question expired, or was walked away from
@@ -1261,7 +1262,7 @@ def _answer_of(option: str, facts: dict) -> policy.Answer:
                          facts.get('site'), facts.get('source'), facts.get('path'), facts.get('folder'),
                          facts.get('command'), facts.get('contained'), facts.get('network'),
                          bool(facts.get('reaches')), _reads_kept(facts)[0], _keeps_kept(facts)[0],
-                         facts.get('covers') is True, _plan_kept(facts)[:2] if CHANGES_PLAN in facts else None)
+                         facts.get('covers') is True, _covered_kept(facts))
 
 
 def _work(risk: Risk) -> dict:
@@ -1286,7 +1287,9 @@ def _work(risk: Risk) -> dict:
     if risk.reads is not None:  # the server `read_resource` asks, and the address as it is shown (WP-366)
         facts['reads'] = {'serverId': risk.reads.server_id, 'server': clean(risk.reads.server),
                           **({'address': risk.reads.address} if risk.reads.address is not None else {})}
-    if risk.plan is not None:  # the plan of the project it changes, and a hash of what it would do (WP-466)
+    if risk.plan is not None and risk.plan.diagram is not None:  # the diagram of the project it draws, or that this run makes it, and the hash (WP-468)
+        facts[CHANGES_DIAGRAM] = {'project': risk.plan.project, 'diagram': risk.plan.diagram, 'name': risk.plan.name, 'asks': risk.plan.asks}
+    elif risk.plan is not None:  # the plan of the project it changes, and a hash of what it would do (WP-466)
         facts[CHANGES_PLAN] = {'project': risk.plan.project, 'plan': risk.plan.plan, 'name': risk.plan.name,
                                'asks': risk.plan.asks, 'parts': risk.plan.parts}
     if risk.keeps is not None:  # where it keeps something for later, and the file it takes in (WP-370)
@@ -1314,6 +1317,19 @@ def _plan_kept(facts: dict) -> tuple:
     any other's."""
     found = facts.get(CHANGES_PLAN)
     return (found.get('project'), found.get('plan'), found.get('asks')) if isinstance(found, dict) else (None, None, None)
+
+
+def _diagram_kept(facts: dict) -> tuple:
+    """The same of a diagram of the project: the project, the diagram as `PlanChange.diagram` has it, and the hash."""
+    found = facts.get(CHANGES_DIAGRAM)
+    return (found.get('project'), found.get('diagram'), found.get('asks')) if isinstance(found, dict) else (None, None, None)
+
+
+def _covered_kept(facts: dict) -> Optional[tuple]:
+    """What a yes to a question is for, as its facts have it (`PlanChange.covered`); None for a call that changes neither a plan nor a diagram of the project."""
+    if CHANGES_DIAGRAM in facts:
+        return (DIAGRAM, *_diagram_kept(facts)[:2])
+    return _plan_kept(facts)[:2] if CHANGES_PLAN in facts else None
 
 
 def _asked_of_parts(facts: dict) -> bool:
@@ -1351,21 +1367,23 @@ def _made_plan(answer: policy.Answer, result: Any) -> policy.Answer:
 def _compared(risk: Risk) -> tuple:
     """What a call's risk is compared by with the facts its question kept (`_same`, `_kept`), beside its class,
     always-ask mark, site, host and model: its path and folder, its command and how it runs, the outside server and address
-    it reads, where it keeps something for later, with the file it takes in, and the plan it changes, with what it would do."""
+    it reads, where it keeps something for later, with the file it takes in, and the plan or the diagram it changes, with what it would do."""
     where = risk.where
     ran = risk.command is not None
+    plan, diagram = (risk.plan, None) if risk.plan is not None and risk.plan.diagram is None else (None, risk.plan)
     return (where.path if where is not None else None,
             where.grant.path if where is not None and where.grant is not None else None,
             risk.command, risk.contained if ran else None, risk.network if ran else None, risk.ask_every,
             risk.reaches, *((risk.reads.server_id, risk.reads.address) if risk.reads is not None else (None, None)),
             *((risk.keeps.into, risk.keeps.path) if risk.keeps is not None else (None, None)),
-            *((risk.plan.project, risk.plan.plan, risk.plan.asks) if risk.plan is not None else (None, None, None)))
+            *((plan.project, plan.plan, plan.asks) if plan is not None else (None, None, None)),
+            *((diagram.project, diagram.diagram, diagram.asks) if diagram is not None else (None, None, None)))
 
 
 def _kept_work(facts: dict) -> tuple:
     return (facts.get('path'), facts.get('folder'), facts.get('command'), facts.get('contained'),
             facts.get('network'), bool(facts.get('askEvery')), bool(facts.get('reaches')), *_reads_kept(facts),
-            *_keeps_kept(facts), *_plan_kept(facts))
+            *_keeps_kept(facts), *_plan_kept(facts), *_diagram_kept(facts))
 
 
 def _named_by(context, message: str, facts: dict) -> str:
@@ -2073,7 +2091,7 @@ class Executor:
         session = self._session(context)
         found.planning = self._planning(context, found)
         found.documents = found.planning and documents is not None and documents()
-        found.plans = found.planning and all(name in tools and not tools.is_off(name) for name in (WRITE_PROJECT_PLAN, UPDATE_PROJECT_TASKS))
+        found.plans = found.planning and all(name in tools and not tools.is_off(name) for name in PLAN_CHANGES)
         tool_context = ToolContext(plan_access=getattr(context, 'plan_access', None), led=getattr(context, 'led', None),
                                    profile=context.profile, kind=context.kind, session_id=context.context_id,
                                    run_id=context.task_id,
@@ -2713,9 +2731,10 @@ class Executor:
             facts[IN_PROJECT] = {'id': verdict.project['id'], 'name': clean(verdict.project['name']), **(
                 {'folders': _working_first(verdict.project['folders'], risk.where)}
                 if risk is not None and risk.command is not None and policy.ALLOW_PROJECT in offered else {})}
-        if verdict.covers and risk is not None and risk.plan is not None:  # a change of a project's plan, asked once per run
+        if verdict.covers and risk is not None and risk.plan is not None:  # a change of a project's plan or diagram, asked once per run
             facts['covers'] = True
-            notes.append({'kind': INFO, 'text': covers_plan_words(risk.plan.name)})
+            notes.append({'kind': INFO, 'text': covers_plan_words(risk.plan.name) if risk.plan.diagram is None else
+                          covers_diagram_words(None if risk.plan.diagram == MADE else risk.plan.name)})
         elif verdict.covers:  # a command under Ask Once per Run: what the one yes covers (`policy`, "Answers")
             facts['covers'] = True
             notes.append({'kind': INFO, 'text': _('If you allow it, this run’s later commands run without asking too, '

@@ -136,6 +136,8 @@ CHANGES = 'changes'
 _ROW_OF = {rd.REASONING: REASONING, rd.TOOL_CALL: TOOL, rd.STEP: STEP, rd.SUBAGENT: SUBAGENT,
            rd.INTERRUPT: INTERRUPT, rd.ACTIVITY: NOTE, rd.CUSTOM: NOTE}
 _GROUPS = (rd.STEP, rd.SUBAGENT)
+# The activities the Plan panel shows something of: a version of the plan document, and of a diagram it may show by its name, the session's or its project's.
+_PLAN_SHOWS = (run_words.PLAN_DOCUMENT, run_words.NAMED_DIAGRAM, run_words.PROJECT_DIAGRAM)
 # What a run is changed by, beyond its text: what `run-changed` is emitted for. Of a message, a reasoning block
 # and a tool call, their coming, and a message's opening or ending, a call's state.
 _MARKED = frozenset((rd.RUN, rd.STRETCH, rd.STEP, rd.INTERRUPT, rd.SUBAGENT))
@@ -2126,7 +2128,7 @@ class Timeline(Gtk.Overlay):
         parent.children.insert(place, node)
         self._nodes[item_id] = node
         row_kind = _message_kind(fields) if kind == rd.MESSAGE else _ROW_OF.get(kind)
-        if kind == rd.ACTIVITY and fields.get('activityType') in (run_words.PLAN_DOCUMENT, run_words.NAMED_DIAGRAM):
+        if kind == rd.ACTIVITY and fields.get('activityType') in _PLAN_SHOWS:
             self._plans_touched[task_id or ''] = None  # the Plan panel draws it (WP-331)
         if kind == rd.ACTIVITY and reply_so_far(fields) is not None:
             row_kind = None  # drawn in its call's card
@@ -2227,8 +2229,7 @@ class Timeline(Gtk.Overlay):
             node.row.update(change.fields)  # the row holds the node's own fields
         else:
             node.fields.update(change.fields)
-        if node.kind == rd.ACTIVITY and node.fields.get('activityType') in (run_words.PLAN_DOCUMENT,
-                                                                            run_words.NAMED_DIAGRAM):
+        if node.kind == rd.ACTIVITY and node.fields.get('activityType') in _PLAN_SHOWS:
             self._plans_touched[node.task_id or ''] = None
         if node.kind == rd.ACTIVITY and reply_so_far(node.fields) is not None:
             self._reply_told(node)

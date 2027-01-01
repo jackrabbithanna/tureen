@@ -443,6 +443,7 @@ tureen_tools_sources = [
   'tools/plan_looks.py',
   'tools/plan_rewrite.py',
   'tools/plan_sight.py',
+  'tools/project_diagram.py',
   'tools/project_plan_changes.py',
   'tools/project_plans.py',
   'tools/commands.py',

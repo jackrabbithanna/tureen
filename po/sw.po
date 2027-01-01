@@ -18050,8 +18050,8 @@ msgid "Project Plans"
 msgstr "Mipango ya mradi"
 
 #: src/widgets/plan_page.py
-msgid "The agent can read and change the plans of this project."
-msgstr "Wakala anaweza kusoma na kubadilisha mipango ya mradi huu."
+msgid "The agent can read and change the plans of this project, and draw its diagrams."
+msgstr "Wakala anaweza kusoma na kubadilisha mipango ya mradi huu, na kuchora michoro yake."
 
 #. Translators: a line in an agent's run; {0} is the version's number, {1} the diagram's title.
 #: src/run_words.py
@@ -20934,6 +20934,13 @@ msgid_plural "Its {n} plans are deleted with it."
 msgstr[0] "Mpango wake {n} unafutwa pamoja nao."
 msgstr[1] "Mipango yake {n} inafutwa pamoja nao."
 
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "Its {n} diagram is deleted with it."
+msgid_plural "Its {n} diagrams are deleted with it."
+msgstr[0] "Mchoro wake {n} unafutwa pamoja nao."
+msgstr[1] "Michoro yake {n} inafutwa pamoja nao."
+
 #: src/widgets/project_dialogs.py
 #, python-brace-format
 msgid "Another project is named “{name}”."
@@ -22056,6 +22063,15 @@ msgstr "Uendeshaji huuliza kabla ya kutoa ujuzi wa folda hii. Haumo katika hakik
 msgid "Until this run ends, this agent may change the document and the tasks of “{0}” without asking again. Each version it writes is kept, and is not approved."
 msgstr "Hadi uendeshaji huu uishe, wakala huyu anaweza kubadilisha hati na kazi za “{0}” bila kuuliza tena. Kila toleo analoandika huhifadhiwa, na halijaidhinishwa."
 
+#: src/rule_words.py
+msgid "Covers every diagram this run makes, and their later versions: until the run ends, this agent draws them without asking again. Each version it draws is kept."
+msgstr "Inahusu kila mchoro ambao uendeshaji huu unatengeneza, na matoleo yake ya baadaye: hadi uendeshaji uishe, wakala huyu anaichora bila kuuliza tena. Kila toleo analochora huhifadhiwa."
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "Until this run ends, this agent may change the diagram “{0}” without asking again. Each version it draws is kept."
+msgstr "Hadi uendeshaji huu uishe, wakala huyu anaweza kubadilisha mchoro “{0}” bila kuuliza tena. Kila toleo analochora huhifadhiwa."
+
 #: src/run_words.py
 msgid "Write Project Plan"
 msgstr "Andika mpango wa mradi"
@@ -22063,6 +22079,10 @@ msgstr "Andika mpango wa mradi"
 #: src/run_words.py
 msgid "Update Project Tasks"
 msgstr "Sasisha kazi za mradi"
+
+#: src/run_words.py
+msgid "Draw Project Diagram"
+msgstr "Chora mchoro wa mradi"
 
 #: src/run_words.py
 #, python-brace-format
@@ -22081,8 +22101,33 @@ msgstr "Ruhusu {0} ibadilishe hati ya mpango wa mradi “{1}”?"
 
 #: src/run_words.py
 #, python-brace-format
+msgid "Allow {0} to draw a new diagram of the project, “{1}”?"
+msgstr "Ruhusu {0} ichore mchoro mpya wa mradi, “{1}”?"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Allow {0} to remove the diagram “{1}” of the project?"
+msgstr "Ruhusu {0} iondoe mchoro “{1}” wa mradi?"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Allow {0} to change the diagram “{1}” of the project?"
+msgstr "Ruhusu {0} ibadilishe mchoro “{1}” wa mradi?"
+
+#: src/run_words.py
+#, python-brace-format
 msgid "Project plan “{0}”, version {1}"
 msgstr "Mpango wa mradi “{0}”, toleo {1}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Project diagram removed: {0}"
+msgstr "Mchoro wa mradi umeondolewa: {0}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Project diagram drawn, version {0}: {1}"
+msgstr "Mchoro wa mradi umechorwa, toleo la {0}: {1}"
 
 #: src/run_words.py
 #, python-brace-format
@@ -22119,6 +22164,38 @@ msgstr "Unaanza hivi:"
 #, python-brace-format
 msgid "The document is too long to show the change line by line: it has {0} lines now, and would have {1}."
 msgstr "Hati ni ndefu mno kuonyesha badiliko mstari kwa mstari: sasa ina mistari {0}, na ingekuwa na {1}."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "You removed this diagram in version {0}."
+msgstr "Uliondoa mchoro huu katika toleo la {0}."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Title before: {0}"
+msgstr "Kichwa cha awali: {0}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Shown in the plan “{0}”."
+msgstr "Unaonekana katika mpango “{0}”."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Shown in the plan “{0}”, which was approved with version {1} of it."
+msgstr "Unaonekana katika mpango “{0}”, ulioidhinishwa pamoja na toleo lake la {1}."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Shown in {0} more plan."
+msgid_plural "Shown in {0} more plans."
+msgstr[0] "Unaonekana katika mpango {0} zaidi."
+msgstr[1] "Unaonekana katika mipango {0} zaidi."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "The diagram is too long to show the change line by line: it has {0} lines now, and would have {1}."
+msgstr "Mchoro ni mrefu mno kuonyesha badiliko mstari kwa mstari: sasa una mistari {0}, na ungekuwa na {1}."
 
 #: src/run_words.py
 #, python-brace-format
@@ -22195,8 +22272,8 @@ msgid "Project plans"
 msgstr "Mipango ya mradi"
 
 #: src/settings_policy.py
-msgid "When to ask before an agent changes a plan of its project: the document, or the tasks. Asked once per run, a yes covers the later changes of that plan. Marking a task’s status never asks, and the result of a task the agent did asks only with Ask Every Time."
-msgstr "Wakati wa kuuliza kabla wakala hajabadilisha mpango wa mradi wake: hati au kazi. Ikiulizwa mara moja kwa kila uendeshaji, ndiyo hujumuisha mabadiliko ya baadaye ya mpango huo. Kuweka alama ya hali ya kazi hakuulizi kamwe, na matokeo ya kazi aliyofanya wakala huuliza tu kwa “Uliza kila mara”."
+msgid "When to ask before an agent changes a plan of its project: the document, or the tasks. Asked once per run, a yes covers the later changes of that plan. Marking a task’s status never asks, and the result of a task the agent did asks only with Ask Every Time. The same setting asks before an agent draws, changes or removes a diagram of the project: once per run, a yes covers every diagram the run makes, and one that was there before asks for itself."
+msgstr "Wakati wa kuuliza kabla wakala hajabadilisha mpango wa mradi wake: hati au kazi. Ikiulizwa mara moja kwa kila uendeshaji, ndiyo hujumuisha mabadiliko ya baadaye ya mpango huo. Kuweka alama ya hali ya kazi hakuulizi kamwe, na matokeo ya kazi aliyofanya wakala huuliza tu kwa “Uliza kila mara”. Mpangilio huohuo huuliza kabla wakala hajachora, hajabadilisha au hajaondoa mchoro wa mradi: ikiulizwa mara moja kwa kila uendeshaji, ndiyo hujumuisha kila mchoro ambao uendeshaji unatengeneza, na mchoro uliokuwepo awali huulizwa peke yake."
 
 #: src/widgets/approval_card.py
 msgid "Show the whole text the agent wrote"

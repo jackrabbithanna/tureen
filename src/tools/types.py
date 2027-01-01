@@ -96,7 +96,8 @@ class Risk:
 
     `plan` marks a call that changes a plan of the run's project (`PlanChange`, step 25, WP-466), a call of the class `write`
     alone: the policy goes by `approval.project_plans` and by what the call would change, and a yes for one plan covers the
-    run's later changes of that plan by either tool, and nothing else."""
+    run's later changes of that plan by either tool, and nothing else. It marks a call that draws a named diagram of the
+    project too (WP-468), whose yes covers diagrams alone (`PlanChange.covered`)."""
     risk_class: str
     always_ask: bool = False
     site: Optional[str] = None
@@ -191,13 +192,21 @@ class Keeps:
             raise ValueError('What is kept is kept somewhere')
 
 
+# What `PlanChange.diagram` is for every diagram the run itself makes, in place of an id, and what the key of a yes for diagrams begins with.
+MADE, DIAGRAM = 'made', 'diagram'
+
+
 @dataclass(frozen=True)
 class PlanChange:
     """What a call would change of a plan of the run's project (`Risk.plan`): `project`, the project's id; `plan`, the plan's, None
     for one the call itself makes, which has none before it ran; `name`, what a person calls the plan. `marks` says that the call
     marks a task's status, `results` that it gives one a result, `words` that it changes anything else: the document, a task's
     words, its place, its section, a new task, one taken out or brought back, a plan made. `asks` is a hash of what the call would
-    do, by which a call taken up after its question is known for the one that was shown."""
+    do, by which a call taken up after its question is known for the one that was shown.
+
+    `diagram` says that the call changes no plan but a named diagram of the project (WP-468), always its words: the id of one that
+    was there before the run, or `MADE` for one this run makes or made; `plan` is None then, and `name` the diagram's. `again` says that
+    the call would draw one the person removed: no earlier yes covers it, one for the same id neither, and the yes to it covers the later versions."""
     project: str
     plan: Optional[str]
     name: str = field(default='', compare=False)
@@ -205,6 +214,8 @@ class PlanChange:
     results: bool = False
     words: bool = False
     asks: str = ''
+    diagram: Optional[str] = None
+    again: bool = False
 
     def __post_init__(self):
         if not isinstance(self.project, str) or not self.project or self.plan is not None and not (
@@ -212,6 +223,16 @@ class PlanChange:
             raise ValueError('A plan is one of a project, named by its id')
         if not (self.marks or self.results or self.words) or self.plan is None and not self.words:
             raise ValueError('A call that changes a plan changes something of it')
+        if self.diagram is not None and (not isinstance(self.diagram, str) or not self.diagram or self.plan is not None or self.marks or self.results):
+            raise ValueError('A call that draws a diagram changes no plan')
+        if self.again and self.diagram in (None, MADE):
+            raise ValueError('What the person removed is a diagram, known by its id')
+
+    @property
+    def covered(self) -> tuple:
+        """What a yes to the call is for, compared whole: a later call it covers has the same. A plan's is the ids of the project and of the plan, None for one that is
+        not made yet, which covers nothing until it is; a diagram's is of another length, so that it is never a plan's, whatever the ids are."""
+        return (self.project, self.plan) if self.diagram is None else (DIAGRAM, self.project, self.diagram)
 
     @property
     def parts(self) -> bool:
@@ -262,15 +283,16 @@ CREATE_SKILL = 'create_skill'
 # says what each gave (the form is that module's); those of the tools of an agent's own plan say the same of that (`agent.own_plan`, WP-477).
 PROJECT_PLANS = 'project_plans'
 PLAN_GIVEN = 'projectPlan'
-# Beside it, how what a result of `project_plans` gave is read again: `{number, what, call}`, for the line that stands for an old one (`agent.trimming`).
+# Beside it, how what a result of `project_plans` gave is read again: `{number, what, call}`, for the line that stands for an old one (`agent.trimming`); of one of
+# `draw_project_diagram` `{diagram}`, the name that call reads it by.
 PLAN_READ = 'planRead'
 # The mark `chat_run.context_of` puts on what a result of an earlier run of the session gave of a plan, whose text the request holds too.
 EARLIER = 'earlier'
-# The two that write them (`tools.project_plan_changes`, WP-466), an agent's own run's alone.
-PLAN_CHANGES = WRITE_PROJECT_PLAN, UPDATE_PROJECT_TASKS = 'write_project_plan', 'update_project_tasks'
+# The two that write them (`tools.project_plan_changes`, WP-466), and the one that draws the project's named diagrams (`tools.project_diagram`, WP-468), an agent's own run's alone.
+PLAN_CHANGES = WRITE_PROJECT_PLAN, UPDATE_PROJECT_TASKS, DRAW_PROJECT_DIAGRAM = 'write_project_plan', 'update_project_tasks', 'draw_project_diagram'
 # Tureen's own tools that no outside MCP client's run has, an agent's that one started among them, whatever its record names.
 NEVER_OUTSIDE = (READ_RESOURCE, CREATE_COLLECTION, ADD_TO_COLLECTION, NOTIFY, REMEMBER, RECALL, FORGET, CREATE_SKILL, PROJECT_PLANS,
-                 WRITE_PROJECT_PLAN, UPDATE_PROJECT_TASKS)
+                 *PLAN_CHANGES)
 # The tools whose arguments are their own text (`Tool.as_written`) that a step of a recipe may name, by name, for a window
 # that saves a run's calls as steps (`agent.saving`).
 AS_WRITTEN = (CREATE_COLLECTION, ADD_TO_COLLECTION, NOTIFY)

@@ -80,9 +80,9 @@ ASK = 'ask_user'
 # project (`loop.AgentKind.tool_set`). Any agent of the run has the reading tool.
 PLANS = 'plans'
 PROJECT_PLANS = 'project_plans'
-# The two that change them (`tools.project_plan_changes`): under the same switch, so in no default and no stored list, and the run's first agent's alone
-# (`with_document`).
-PLAN_CHANGES = ('write_project_plan', 'update_project_tasks')
+# The two that change them (`tools.project_plan_changes`), and the one that draws the project's named diagrams (`tools.project_diagram`, WP-468): under the
+# same switch, so in no default and no stored list, and the run's first agent's alone (`with_document`).
+PLAN_CHANGES = ('write_project_plan', 'update_project_tasks', 'draw_project_diagram')
 # The tools of an agent's loop's own that a tab switches apart from its list of tools, in the order a default lists them, that of a
 # project's plans among them.
 OWN_TOOLS = (PLAN, ASK, PROJECT_PLANS, *AGENT_TOOLS)
@@ -228,7 +228,7 @@ def names(value: Any) -> Optional[list]:
 
 def tool_names(value: Any) -> Optional[list]:
     """`value` as a run's or a session's list of tools (`names`): one that names `write_plan` or `draw_diagram`, by
-    hand, names the switch they are under, `update_plan`; and one that names a tool that changes a project's plans, `project_plans`."""
+    hand, names the switch they are under, `update_plan`; and one that names a tool that changes a project's plans or draws its diagrams, `project_plans`."""
     found = names(value)
     return None if found is None else list(dict.fromkeys(PLAN if name in (WRITE_PLAN, DRAW_DIAGRAM) else PROJECT_PLANS if name in PLAN_CHANGES
                                                          else name for name in found))
@@ -244,7 +244,7 @@ def told_of_plans(record: dict, profile: Any) -> bool:
 
 def with_document(tools: list) -> list:
     """The tools a run has on, of a list of them that names the plan's switch by `update_plan` alone: `write_plan` and
-    `draw_diagram` after it, and the tools that change a project's plans after the one that reads them."""
+    `draw_diagram` after it, and the tools that change a project's plans and draw its diagrams after the one that reads them."""
     under = {PLAN: (WRITE_PLAN, DRAW_DIAGRAM), PROJECT_PLANS: PLAN_CHANGES}
     return [made for name in tools for made in (name, *under.get(name, ()))]
 

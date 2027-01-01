@@ -18282,8 +18282,8 @@ msgid "Project Plans"
 msgstr "خطط المشروع"
 
 #: src/widgets/plan_page.py
-msgid "The agent can read and change the plans of this project."
-msgstr "يمكن للوكيل قراءة خطط هذا المشروع وتغييرها."
+msgid "The agent can read and change the plans of this project, and draw its diagrams."
+msgstr "يمكن للوكيل قراءة خطط هذا المشروع وتغييرها ورسم مخططاته."
 
 #. Translators: a line in an agent's run; {0} is the version's number, {1} the diagram's title.
 #: src/run_words.py
@@ -21358,6 +21358,17 @@ msgstr[3] "تُحذف معه خططه، وعددها {n}."
 msgstr[4] "تُحذف معه خططه، وعددها {n}."
 msgstr[5] "تُحذف معه خططه، وعددها {n}."
 
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "Its {n} diagram is deleted with it."
+msgid_plural "Its {n} diagrams are deleted with it."
+msgstr[0] "لا يُحذف معه أي مخطط ({n})."
+msgstr[1] "يُحذف معه مخططه الواحد ({n})."
+msgstr[2] "يُحذف معه مخططاه ({n})."
+msgstr[3] "تُحذف معه مخططاته، وعددها {n}."
+msgstr[4] "تُحذف معه مخططاته، وعددها {n}."
+msgstr[5] "تُحذف معه مخططاته، وعددها {n}."
+
 #: src/widgets/project_dialogs.py
 #, python-brace-format
 msgid "Another project is named “{name}”."
@@ -22571,6 +22582,15 @@ msgstr "يسأل التشغيل قبل أن يعرض مهارات هذا الم�
 msgid "Until this run ends, this agent may change the document and the tasks of “{0}” without asking again. Each version it writes is kept, and is not approved."
 msgstr "حتى ينتهي هذا التشغيل، يمكن لهذا الوكيل تغيير وثيقة «{0}» ومهامها دون السؤال مجددًا. تُحفظ كل نسخة يكتبها، ولا تُعد موافقًا عليها."
 
+#: src/rule_words.py
+msgid "Covers every diagram this run makes, and their later versions: until the run ends, this agent draws them without asking again. Each version it draws is kept."
+msgstr "يشمل كل مخطط يرسمه هذا التشغيل وإصداراته اللاحقة: حتى ينتهي التشغيل، يرسمها هذا الوكيل دون السؤال مجددًا. يُحفظ كل إصدار يرسمه."
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "Until this run ends, this agent may change the diagram “{0}” without asking again. Each version it draws is kept."
+msgstr "حتى ينتهي هذا التشغيل، يمكن لهذا الوكيل تغيير المخطط «{0}» دون السؤال مجددًا. يُحفظ كل إصدار يرسمه."
+
 #: src/run_words.py
 msgid "Write Project Plan"
 msgstr "كتابة خطة المشروع"
@@ -22578,6 +22598,10 @@ msgstr "كتابة خطة المشروع"
 #: src/run_words.py
 msgid "Update Project Tasks"
 msgstr "تحديث مهام المشروع"
+
+#: src/run_words.py
+msgid "Draw Project Diagram"
+msgstr "رسم مخطط للمشروع"
 
 #: src/run_words.py
 #, python-brace-format
@@ -22596,8 +22620,33 @@ msgstr "هل تسمح لـ {0} بتغيير وثيقة خطة المشروع «{
 
 #: src/run_words.py
 #, python-brace-format
+msgid "Allow {0} to draw a new diagram of the project, “{1}”?"
+msgstr "هل تسمح لـ {0} برسم مخطط جديد للمشروع، «{1}»؟"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Allow {0} to remove the diagram “{1}” of the project?"
+msgstr "هل تسمح لـ {0} بإزالة المخطط «{1}» من المشروع؟"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Allow {0} to change the diagram “{1}” of the project?"
+msgstr "هل تسمح لـ {0} بتغيير المخطط «{1}» في المشروع؟"
+
+#: src/run_words.py
+#, python-brace-format
 msgid "Project plan “{0}”, version {1}"
 msgstr "خطة المشروع «{0}»، النسخة {1}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Project diagram removed: {0}"
+msgstr "أُزيل مخطط المشروع: {0}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Project diagram drawn, version {0}: {1}"
+msgstr "رُسم مخطط المشروع، الإصدار {0}: {1}"
 
 #: src/run_words.py
 #, python-brace-format
@@ -22634,6 +22683,42 @@ msgstr "تبدأ هكذا:"
 #, python-brace-format
 msgid "The document is too long to show the change line by line: it has {0} lines now, and would have {1}."
 msgstr "الوثيقة أطول من أن يُعرض التغيير سطرًا بسطر: عدد أسطرها الآن {0}، وسيصبح {1}."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "You removed this diagram in version {0}."
+msgstr "أزلتَ هذا المخطط في الإصدار {0}."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Title before: {0}"
+msgstr "العنوان السابق: {0}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Shown in the plan “{0}”."
+msgstr "يظهر في الخطة «{0}»."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Shown in the plan “{0}”, which was approved with version {1} of it."
+msgstr "يظهر في الخطة «{0}»، التي وُوفق عليها مع الإصدار {1} منه."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Shown in {0} more plan."
+msgid_plural "Shown in {0} more plans."
+msgstr[0] "لا يظهر في أي خطة أخرى ({0})."
+msgstr[1] "يظهر في خطة أخرى واحدة ({0})."
+msgstr[2] "يظهر في خطتين أخريين ({0})."
+msgstr[3] "يظهر في {0} خطط أخرى."
+msgstr[4] "يظهر في {0} خطة أخرى."
+msgstr[5] "يظهر في {0} خطة أخرى."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "The diagram is too long to show the change line by line: it has {0} lines now, and would have {1}."
+msgstr "المخطط أطول من أن يُعرض التغيير سطرًا بسطر: عدد أسطره الآن {0}، وسيصبح {1}."
 
 #: src/run_words.py
 #, python-brace-format
@@ -22710,8 +22795,8 @@ msgid "Project plans"
 msgstr "خطط المشروع"
 
 #: src/settings_policy.py
-msgid "When to ask before an agent changes a plan of its project: the document, or the tasks. Asked once per run, a yes covers the later changes of that plan. Marking a task’s status never asks, and the result of a task the agent did asks only with Ask Every Time."
-msgstr "متى يُسأل قبل أن يغيّر وكيل خطة من خطط مشروعه: الوثيقة أو المهام. عند السؤال مرة واحدة في كل تشغيل، تشمل الموافقة التغييرات اللاحقة لتلك الخطة. وضع علامة حالة المهمة لا يستدعي السؤال أبدًا، ونتيجة مهمة أنجزها الوكيل لا تستدعيه إلا مع «السؤال في كل مرة»."
+msgid "When to ask before an agent changes a plan of its project: the document, or the tasks. Asked once per run, a yes covers the later changes of that plan. Marking a task’s status never asks, and the result of a task the agent did asks only with Ask Every Time. The same setting asks before an agent draws, changes or removes a diagram of the project: once per run, a yes covers every diagram the run makes, and one that was there before asks for itself."
+msgstr "متى يُسأل قبل أن يغيّر وكيل خطة من خطط مشروعه: الوثيقة أو المهام. عند السؤال مرة واحدة في كل تشغيل، تشمل الموافقة التغييرات اللاحقة لتلك الخطة. وضع علامة حالة المهمة لا يستدعي السؤال أبدًا، ونتيجة مهمة أنجزها الوكيل لا تستدعيه إلا مع «السؤال في كل مرة». ويسأل الإعداد نفسه قبل أن يرسم وكيل مخططًا للمشروع أو يغيّره أو يزيله: عند السؤال مرة واحدة في كل تشغيل، تشمل الموافقة كل مخطط يرسمه التشغيل، أما المخطط الذي كان موجودًا من قبل فيُسأل عنه بمفرده."
 
 #: src/widgets/approval_card.py
 msgid "Show the whole text the agent wrote"

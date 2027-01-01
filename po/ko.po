@@ -17725,8 +17725,8 @@ msgid "Project Plans"
 msgstr "프로젝트 계획"
 
 #: src/widgets/plan_page.py
-msgid "The agent can read and change the plans of this project."
-msgstr "에이전트가 이 프로젝트의 계획을 읽고 바꿀 수 있습니다."
+msgid "The agent can read and change the plans of this project, and draw its diagrams."
+msgstr "에이전트가 이 프로젝트의 계획을 읽고 바꾸며 다이어그램을 그릴 수 있습니다."
 
 #. Translators: a line in an agent's run; {0} is the version's number, {1} the diagram's title.
 #: src/run_words.py
@@ -20561,6 +20561,12 @@ msgid "Its {n} plan is deleted with it."
 msgid_plural "Its {n} plans are deleted with it."
 msgstr[0] "이 프로젝트의 계획 {n}개도 함께 삭제됩니다."
 
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "Its {n} diagram is deleted with it."
+msgid_plural "Its {n} diagrams are deleted with it."
+msgstr[0] "이 프로젝트의 다이어그램 {n}개도 함께 삭제됩니다."
+
 #: src/widgets/project_dialogs.py
 #, python-brace-format
 msgid "Another project is named “{name}”."
@@ -21659,6 +21665,15 @@ msgstr "실행은 이 폴더의 스킬을 제공하기 전에 묻습니다. 이 
 msgid "Until this run ends, this agent may change the document and the tasks of “{0}” without asking again. Each version it writes is kept, and is not approved."
 msgstr "이 실행이 끝날 때까지 이 에이전트는 다시 묻지 않고 “{0}”의 문서와 작업을 바꿀 수 있습니다. 작성한 버전은 모두 보관되며 승인된 것이 아닙니다."
 
+#: src/rule_words.py
+msgid "Covers every diagram this run makes, and their later versions: until the run ends, this agent draws them without asking again. Each version it draws is kept."
+msgstr "이 실행이 만드는 모든 다이어그램과 그 이후 버전에 적용됩니다. 실행이 끝날 때까지 이 에이전트는 다시 묻지 않고 다이어그램을 그립니다. 그린 버전은 모두 보관됩니다."
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "Until this run ends, this agent may change the diagram “{0}” without asking again. Each version it draws is kept."
+msgstr "이 실행이 끝날 때까지 이 에이전트는 다시 묻지 않고 다이어그램 “{0}”을(를) 바꿀 수 있습니다. 그린 버전은 모두 보관됩니다."
+
 #: src/run_words.py
 msgid "Write Project Plan"
 msgstr "프로젝트 계획 작성"
@@ -21666,6 +21681,10 @@ msgstr "프로젝트 계획 작성"
 #: src/run_words.py
 msgid "Update Project Tasks"
 msgstr "프로젝트 작업 업데이트"
+
+#: src/run_words.py
+msgid "Draw Project Diagram"
+msgstr "프로젝트 다이어그램 그리기"
 
 #: src/run_words.py
 #, python-brace-format
@@ -21684,8 +21703,33 @@ msgstr "{0}이(가) 프로젝트 계획 “{1}”의 문서를 바꾸도록 허�
 
 #: src/run_words.py
 #, python-brace-format
+msgid "Allow {0} to draw a new diagram of the project, “{1}”?"
+msgstr "{0}이(가) 프로젝트의 새 다이어그램 “{1}”을(를) 그리도록 허용할까요?"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Allow {0} to remove the diagram “{1}” of the project?"
+msgstr "{0}이(가) 프로젝트의 다이어그램 “{1}”을(를) 제거하도록 허용할까요?"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Allow {0} to change the diagram “{1}” of the project?"
+msgstr "{0}이(가) 프로젝트의 다이어그램 “{1}”을(를) 바꾸도록 허용할까요?"
+
+#: src/run_words.py
+#, python-brace-format
 msgid "Project plan “{0}”, version {1}"
 msgstr "프로젝트 계획 “{0}”, 버전 {1}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Project diagram removed: {0}"
+msgstr "프로젝트 다이어그램 제거됨: {0}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Project diagram drawn, version {0}: {1}"
+msgstr "프로젝트 다이어그램 그려짐, 버전 {0}: {1}"
 
 #: src/run_words.py
 #, python-brace-format
@@ -21722,6 +21766,37 @@ msgstr "시작 부분:"
 #, python-brace-format
 msgid "The document is too long to show the change line by line: it has {0} lines now, and would have {1}."
 msgstr "문서가 너무 길어 변경 내용을 한 줄씩 보여 줄 수 없습니다. 지금은 {0}줄이고, 바꾸면 {1}줄이 됩니다."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "You removed this diagram in version {0}."
+msgstr "버전 {0}에서 이 다이어그램을 제거하셨습니다."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Title before: {0}"
+msgstr "이전 제목: {0}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Shown in the plan “{0}”."
+msgstr "계획 “{0}”에 표시됩니다."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Shown in the plan “{0}”, which was approved with version {1} of it."
+msgstr "계획 “{0}”에 표시됩니다. 이 계획은 다이어그램의 버전 {1}과(와) 함께 승인되었습니다."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Shown in {0} more plan."
+msgid_plural "Shown in {0} more plans."
+msgstr[0] "계획 {0}개에 더 표시됩니다."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "The diagram is too long to show the change line by line: it has {0} lines now, and would have {1}."
+msgstr "다이어그램이 너무 길어 변경 내용을 한 줄씩 보여 줄 수 없습니다. 지금은 {0}줄이고, 바꾸면 {1}줄이 됩니다."
 
 #: src/run_words.py
 #, python-brace-format
@@ -21798,8 +21873,8 @@ msgid "Project plans"
 msgstr "프로젝트 계획"
 
 #: src/settings_policy.py
-msgid "When to ask before an agent changes a plan of its project: the document, or the tasks. Asked once per run, a yes covers the later changes of that plan. Marking a task’s status never asks, and the result of a task the agent did asks only with Ask Every Time."
-msgstr "에이전트가 프로젝트의 계획, 곧 문서나 작업을 바꾸기 전에 언제 물을지 정합니다. 실행마다 한 번 물으면 허용은 그 계획의 이후 변경에도 적용됩니다. 작업의 상태 표시는 묻지 않으며, 에이전트가 한 작업의 결과는 “매번 묻기”일 때만 묻습니다."
+msgid "When to ask before an agent changes a plan of its project: the document, or the tasks. Asked once per run, a yes covers the later changes of that plan. Marking a task’s status never asks, and the result of a task the agent did asks only with Ask Every Time. The same setting asks before an agent draws, changes or removes a diagram of the project: once per run, a yes covers every diagram the run makes, and one that was there before asks for itself."
+msgstr "에이전트가 프로젝트의 계획, 곧 문서나 작업을 바꾸기 전에 언제 물을지 정합니다. 실행마다 한 번 물으면 허용은 그 계획의 이후 변경에도 적용됩니다. 작업의 상태 표시는 묻지 않으며, 에이전트가 한 작업의 결과는 “매번 묻기”일 때만 묻습니다. 같은 설정으로 에이전트가 프로젝트의 다이어그램을 그리거나 바꾸거나 제거하기 전에도 묻습니다. 실행마다 한 번 물으면 허용은 그 실행이 만드는 모든 다이어그램에 적용되고, 이전부터 있던 다이어그램은 따로 묻습니다."
 
 #: src/widgets/approval_card.py
 msgid "Show the whole text the agent wrote"

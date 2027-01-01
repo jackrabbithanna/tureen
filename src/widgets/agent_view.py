@@ -1618,6 +1618,8 @@ class AgentTab(Gtk.Box):
         # The saved agents changed (one saved, renamed, deleted, by any client): the drop-down and the agent the tab
         # took its settings from are read again.
         self._agents_heard = directory.connect('agents', lambda *_args: self._read_agents())
+        # A project's diagram was drawn or removed: the session's plan may show it by its name.
+        self._diagrams_heard = directory.connect('project-diagrams', self._diagrams_noticed)
         # A skill switched, or a folder's switch for its project's: the Skills panel's list is read again.
         self._skills_heard = [directory.connect(signal, lambda *_args: self.skills_page.again())
                               for signal in ('skills', 'folders')]
@@ -3528,11 +3530,11 @@ class AgentTab(Gtk.Box):
         # An answer to the plan's question (WP-285) is read again too: the session's approval is written before it.
         answers = sum(1 for item in _walk(reader.root) if item.kind == rd.CUSTOM
                       and item.fields.get('name') == ev.PLAN_ANSWERED) if reader is not None else 0
-        # And so is a version of the plan document as it is written (WP-331), and of a named diagram (WP-401).
+        # And so is a version of the plan document as it is written (WP-331), and of a named diagram (WP-401), the project's too (WP-468).
         version = max((int((item.fields.get('content') or {}).get('version') or 0) for item in _walk(reader.root)
                        if item.fields.get('activityType') == run_words.PLAN_DOCUMENT), default=0) if reader is not None else 0
-        drawn = tuple(sorted((str(item.fields['content'].get('name')), item.fields['content'].get('version') or 0)
-                             for item in _walk(reader.root) if item.fields.get('activityType') == run_words.NAMED_DIAGRAM
+        drawn = tuple(sorted((item.fields['activityType'], str(item.fields['content'].get('name')), item.fields['content'].get('version') or 0)
+                             for item in _walk(reader.root) if item.fields.get('activityType') in (run_words.NAMED_DIAGRAM, run_words.PROJECT_DIAGRAM)
                              and isinstance(item.fields.get('content'), dict))) if reader is not None else ()
         key = (session, reader.task_id, self._status(reader) in UNDER_WAY, answers, version, drawn) \
             if session is not None and reader is not None else None
@@ -3569,6 +3571,17 @@ class AgentTab(Gtk.Box):
         else:
             self._read_plan(self._plan_key, document_alone=True)
 
+    def _diagrams_noticed(self, notice: dict):
+        """Diagrams of a project were drawn or removed, by any session or the person (WP-468): what the session's plan shows of them is read again, where it names one of them."""
+        names = (self._plan_read[1] or {}).get('names') or {}
+        shown = {name for each in names.values() for name, found in each.items() if found is None or found.of_project}
+        if self._disposed or self._plan_key is None or notice['projectId'] not in (None, self.project.project_id):
+            return
+        if shown & set(notice['names']) or shown and notice['projectId'] is None:
+            self.session_noticed()
+        if self.rows.plan_window is not None:
+            self.rows.plan_window.renew_names()
+
     def _read_plan(self, key, document_alone=False):
         """`sessions/plan` for the session of `key`, its plan document (`document`) and its named diagrams (`diagrams`), on a
         worker; its answer kept with `key` and drawn, unless another
@@ -3578,7 +3591,7 @@ class AgentTab(Gtk.Box):
             return
         self._plan_asked += 1
         self._plan_reading = True
-        asked, engine = self._plan_asked, self.engine
+        asked, engine, project = self._plan_asked, self.engine, self.project.project_id
         last = self._plan_read[1] if document_alone and isinstance(self._plan_read[1], dict) else {}
 
         def read(result, error):
@@ -3608,9 +3621,9 @@ class AgentTab(Gtk.Box):
             versions = read.get('versions') or []
             stands = next((row for row in versions if not row.get('superseded')), None)
             plan = {**last, **found}
-            names = {'document': named_diagrams.read(engine, key[0], (read.get('document') or {}).get('text')),
+            names = {'document': named_diagrams.read(engine, key[0], (read.get('document') or {}).get('text'), project_id=project),
                      'approved': named_diagrams.read(engine, key[0], plan.get('text'),
-                                                     (plan.get('approval') or {}).get('diagrams'))}
+                                                     (plan.get('approval') or {}).get('diagrams'), project)}
             return {**found, 'names': names, 'document': read.get('document'), 'versions': versions,
                     'cleared': stands is not None and not stands.get('size'), 'clearedBy': read.get('clearedBy'),
                     'diagrams': engine.session_diagrams({'contextId': key[0]}).get('diagrams') or []}
@@ -4581,6 +4594,7 @@ class AgentTab(Gtk.Box):
         if self._agents_heard is not None:
             self._agents_heard()
             self._agents_heard = None
+            self._diagrams_heard()
         for heard in self._skills_heard:
             heard()
         self._skills_heard = []

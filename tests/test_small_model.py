@@ -301,7 +301,7 @@ class CostTests(NewAgentCase):
                       '**Send Notification** (`notify`)', '**Save Note** (`remember`)', '**Find Notes** (`recall`)',
                       '**Forget Note** (`forget`)', '**Create a Skill** (`create_skill`)', '**Export Diagram** (`export_diagram`)', '**Read Resource** (`read_resource`)',
                       '**Read Project Plans** (`project_plans`)', '**Write Project Plan** (`write_project_plan`)',
-                      '**Update Project Tasks** (`update_project_tasks`)'):
+                      '**Update Project Tasks** (`update_project_tasks`)', '**Draw Project Diagram** (`draw_project_diagram`)'):
             self.assertIn(later, text)
         for title, name in re.findall(r'\*\*([^*|]+)\*\* \(`(\w+)`\)', text):
             if name in listed and name != 'shell':

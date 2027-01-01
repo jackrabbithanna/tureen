@@ -610,8 +610,8 @@ class LineTests(Shared, QuestionTests, Case):
         self.assertIn(presets.CREATE_SKILL, [tool['function']['name'] for tool in self.calls[-1]['tools']])
 
     def test_the_plans_of_a_project_are_in_no_client_s_run_that_names_them(self):
-        """WP-466: the agent names the tools, the one that reads and the two that change, and the run's call of each is one of no tool."""
-        names = ['project_plans', 'write_project_plan', 'update_project_tasks']
+        """WP-466, WP-468: the agent names the tools, the one that reads and the three that change, and the run's call of each is one of no tool."""
+        names = ['project_plans', 'write_project_plan', 'update_project_tasks', 'draw_project_diagram']
         self.allow(self.agent(tools=['kit_read', *names]))
         client = self.client()
         self.script += [answering(piece(calls=[{'function': {'name': name, 'arguments': {}}} for name in names]), done()), answers('Done.')]

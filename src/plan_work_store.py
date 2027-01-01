@@ -39,6 +39,7 @@ from .engine.records import OPEN
 from .project_store import AUTOMATIC, DO_TASK, ON_PLAN, REVIEW, SECTIONS, WHOLE, PlanFinished, ProjectError, Work, reviewed, work_of
 from .project_task_store import AGENT, DONE, IN_PROGRESS, TaskDone, TaskOut, TaskRefused, Who, change, follow, hold, hold_again, may_hold, one
 from .store_common import Repository
+from .tools.plan_looks import of_diagram
 from .tools.types import PLAN_GIVEN
 
 # Version 67. A draft's `plan_task_was` is `{text, section}` as JSON, the words of the revision it was opened at.
@@ -90,6 +91,11 @@ _IN_USE = '\n    UNION '.join(f'''SELECT DISTINCT json_extract(e.event, '{given}
     WHERE r.state IN {OPEN} AND r.project_id=(SELECT project_id FROM project_plans WHERE id=?1) AND e.type='{kind}'
         AND instr(e.event, '"{PLAN_GIVEN}"') AND json_extract(e.event, '{given}.plan')=?1 AND json_extract(e.event, '{given}.version') IS NOT NULL'''
                          for kind, given in ((TOOL_CALL_RESULT, _GIVEN), (CUSTOM, _NOTED)))
+# The same of a named diagram of a project (WP-468), by the name its versions are given under (`tools.plan_looks.of_diagram`), ?1, and its id, ?2. A note gives none.
+_DIAGRAM_IN_USE = f'''SELECT DISTINCT json_extract(e.event, '{_GIVEN}.version')
+    FROM runs r JOIN run_events e ON e.session_id=r.session_id AND e.ordinal=r.ordinal
+    WHERE r.state IN {OPEN} AND r.project_id=(SELECT project_id FROM project_diagrams WHERE id=?2) AND e.type='{TOOL_CALL_RESULT}'
+        AND instr(e.event, '"{PLAN_GIVEN}"') AND json_extract(e.event, '{_GIVEN}.plan')=?1 AND json_extract(e.event, '{_GIVEN}.version') IS NOT NULL'''
 # What becomes of a run as it begins: it begins, it asks first, or it ends, its task being done, taken out or of a finished plan.
 BEGINS, ASKS, ENDED_DONE, ENDED_OUT, ENDED_FINISHED = 'begins', 'asks', 'done', 'out', 'finished'
 
@@ -365,6 +371,12 @@ class PlanWorkDatabase(Repository):
         only where the write would remove a version."""
         with self._get_conn() as conn:
             found = [row[0] for row in conn.execute(_IN_USE, (plan_id,))]
+        yield from found
+
+    def diagram_in_use(self, diagram_id: str) -> Iterator[int]:
+        """The same of the versions of a project's named diagram, for `project_diagram_store`'s `write` and `remove`: those runs which are not finished have read or written."""
+        with self._get_conn() as conn:
+            found = [row[0] for row in conn.execute(_DIAGRAM_IN_USE, (of_diagram(diagram_id), diagram_id))]
         yield from found
 
     def was_given(self, session_id: str, plan_id: str) -> bool:

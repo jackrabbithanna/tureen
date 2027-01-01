@@ -578,7 +578,8 @@ def delete_words(project: dict) -> str:
                                                '{n} collections stay in the library.', n)),
             ('notes', lambda n: ngettext('Its {n} note is deleted with it.', 'Its {n} notes are deleted with it.', n)),
             ('rules', lambda n: ngettext('Its {n} approval rule is deleted with it.', 'Its {n} approval rules are deleted with it.', n)),
-            ('plans', lambda n: ngettext('Its {n} plan is deleted with it.', 'Its {n} plans are deleted with it.', n))):
+            ('plans', lambda n: ngettext('Its {n} plan is deleted with it.', 'Its {n} plans are deleted with it.', n)),
+            ('diagrams', lambda n: ngettext('Its {n} diagram is deleted with it.', 'Its {n} diagrams are deleted with it.', n))):
         count = counts.get(name, 0)
         if count:
             words.append(said(count).format(n=count))

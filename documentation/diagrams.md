@@ -120,6 +120,16 @@ The agent decides which of the two fits. You can also ask for one in your own wo
 
 A named diagram belongs to its session, and is deleted with it.
 
+### Diagrams of a project
+
+In a session of a [project](projects.md), an agent can also draw named diagrams that belong to the project, for the plans kept with it: they stay when the session is deleted, and go with the project. The tool is **Draw Project Diagram** (`draw_project_diagram`), under the switch **Project Plans**, and the run's own agent alone has it: no sub-agent, no chat and no recipe.
+
+- **It asks,** as a change of a plan does: see **Project plans** under [Approvals](agents.md#approvals). The card names the diagram, shows what changes in its source, and names the plans that show it, with the version one was approved with.
+- **Nothing is overwritten unseen.** An agent that has not read the newest version whole is refused, and so is one that was not told that you or another agent removed it.
+- **One run makes at most 50,** those it removed counted.
+- **In the timeline,** a line says **Project diagram drawn, version 2: How a report is made**.
+- **One name can be in both places.** A session's plan shows the session's diagram of that name, and the project's where the session has none.
+
 ### Where you see them
 
 - **In the Plan panel,** under the plan, the list **Diagrams** has them all, the one drawn last first. Each has its title, its name and the number of its newest version, such as **report-calls · version 2**, and the sub-agent that drew that version, if one did. **Open** shows it.
@@ -153,7 +163,7 @@ In the **Plan** panel and in [the plan window](planning.md#the-plan-window) you 
 - **In an approved plan,** you see each diagram as it was when you approved the plan. Where there is a newer one, a line under it says so: **As approved: version 2. Version 3 is newer.**
 - **To comment on one,** press **Comment** under it in the plan window. The comment names the diagram and does not quote its source, so it still fits once the diagram is drawn again.
 - **When you save the plan,** the file has the diagram itself, as Mermaid text or as a picture, so the file needs nothing from Tureen: see [Diagrams in a plan](#diagrams-in-a-plan).
-- **If the session has no diagram of that name,** the block stays as text, with **This session has no diagram named report-calls.** under it. The agent is told when it writes such a name.
+- **If neither the session nor its project has a diagram of that name,** the block stays as text, with **This session has no diagram named report-calls.** under it. The agent is told when it writes such a name.
 
 ### Removing one
 

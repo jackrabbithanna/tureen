@@ -56,6 +56,17 @@ def covers_plan_words(name: str) -> str:
              'it writes is kept, and is not approved.').format(name)
 
 
+def covers_diagram_words(name: Optional[str]) -> str:
+    """The same of a yes to a drawing of a project's diagram (WP-468): `name`, of one that was there before the run; None for one the run makes, whose yes
+    covers every other it makes too."""
+    if name is None:
+        # Translators: on the card that asks whether an agent may draw a new diagram of its project.
+        return _('Covers every diagram this run makes, and their later versions: until the run ends, this agent draws them without asking again. Each version '
+                 'it draws is kept.')
+    # Translators: on the card that asks whether an agent may change a diagram of its project; {0} is the diagram's name.
+    return _('Until this run ends, this agent may change the diagram “{0}” without asking again. Each version it draws is kept.').format(name)
+
+
 def rule_words(rule: dict, tool_title: Callable, host_name: Callable, shown: Callable = str,
                server_name: Optional[Callable] = None) -> str:
     """What a rule says: `tool_title(name)` gives a tool's title, and `host_name(id)` a host's name; an outside

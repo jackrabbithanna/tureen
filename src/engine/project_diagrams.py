@@ -60,9 +60,9 @@ class ProjectDiagramCalls(own.Part):
 
     def remove_project_diagram(self, params: Any) -> dict:
         """`projectDiagrams/remove`: remove the diagram of `id`, the person's doing: a version with no source, after which an approval still shows the one it names and no run counts as the one that made it. `{removed, plans}`: whether there was one
-        to remove, and the plans that show it, as the list has them."""
+        to remove, and the plans that show it, as the list has them. A version an unfinished run has read or written is kept, whatever its age."""
         diagram_id, store = own.params('projectDiagrams/remove', self._in(params))['id'], self.project_diagram_store
-        found = self.write(lambda: store.remove(diagram_id))
+        found = self.write(lambda: store.remove(diagram_id, self.plan_work_store.diagram_in_use(diagram_id)))
         if found is None:
             return self._out({'removed': False, 'plans': []})
         self._diagrams_changed(found['project_id'], [found['name']])

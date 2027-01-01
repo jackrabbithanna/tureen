@@ -14,6 +14,9 @@ are the words of the revision before (`as`), and seen only where they were.
 
 **An agent's own plan** is here too, by the same facts (step 25, WP-477): `SESSION`, the session's document, and `STEPS`, its list of steps. `agent.own_plan` says what gives them.
 
+**A diagram of the project** is here too, by the same facts (step 25, WP-468): the pieces of its versions' sources, under a name of its own in place of a plan's id (`of_diagram`).
+A version that removed it has no text, and was seen where anything gave it (`versions`).
+
 **A log an older build wrote** may lack `at` of a section, `place` of a write and `as` of a task: the first two parts of WP-466 wrote none. What lacks what it needs is no look, and
 nothing of it raises."""
 import sys
@@ -30,6 +33,11 @@ ALL, PART, NONE = 'all', 'part', 'none'
 SESSION, STEPS = 'session', 'steps'
 
 Span = Tuple[int, int]
+
+
+def of_diagram(diagram_id: str) -> str:
+    """The name a named diagram of a project goes by here in place of a plan's id, as no plan does."""
+    return f'diagram:{diagram_id}'
 
 
 class _Task(NamedTuple):
@@ -190,4 +198,4 @@ class PlanLooks:
         return PART if any(text[begins:ends].strip() for begins, ends in gaps) else ALL
 
 
-__all__ = ['ALL', 'NONE', 'PART', 'PlanLooks', 'SESSION', 'STEPS', 'place']
+__all__ = ['ALL', 'NONE', 'PART', 'PlanLooks', 'SESSION', 'STEPS', 'of_diagram', 'place']

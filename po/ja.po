@@ -17720,8 +17720,8 @@ msgid "Project Plans"
 msgstr "プロジェクトの計画"
 
 #: src/widgets/plan_page.py
-msgid "The agent can read and change the plans of this project."
-msgstr "エージェントはこのプロジェクトの計画を読み、変更できます。"
+msgid "The agent can read and change the plans of this project, and draw its diagrams."
+msgstr "エージェントはこのプロジェクトの計画を読み、変更し、図を描くことができます。"
 
 #. Translators: a line in an agent's run; {0} is the version's number, {1} the diagram's title.
 #: src/run_words.py
@@ -20556,6 +20556,12 @@ msgid "Its {n} plan is deleted with it."
 msgid_plural "Its {n} plans are deleted with it."
 msgstr[0] "このプロジェクトの計画 {n} 件も一緒に削除されます。"
 
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "Its {n} diagram is deleted with it."
+msgid_plural "Its {n} diagrams are deleted with it."
+msgstr[0] "このプロジェクトの図 {n} 件も一緒に削除されます。"
+
 #: src/widgets/project_dialogs.py
 #, python-brace-format
 msgid "Another project is named “{name}”."
@@ -21654,6 +21660,15 @@ msgstr "実行はこのフォルダーのスキルを提供する前に確認し
 msgid "Until this run ends, this agent may change the document and the tasks of “{0}” without asking again. Each version it writes is kept, and is not approved."
 msgstr "この実行が終わるまで、このエージェントは確認なしで「{0}」の文書とタスクを変更できます。書いた版はすべて保存され、承認済みにはなりません。"
 
+#: src/rule_words.py
+msgid "Covers every diagram this run makes, and their later versions: until the run ends, this agent draws them without asking again. Each version it draws is kept."
+msgstr "この実行が作るすべての図と、その後のバージョンが対象です。実行が終わるまで、このエージェントは確認なしで図を描きます。描いたバージョンはすべて保存されます。"
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "Until this run ends, this agent may change the diagram “{0}” without asking again. Each version it draws is kept."
+msgstr "この実行が終わるまで、このエージェントは確認なしで図「{0}」を変更できます。描いたバージョンはすべて保存されます。"
+
 #: src/run_words.py
 msgid "Write Project Plan"
 msgstr "プロジェクトの計画を書く"
@@ -21661,6 +21676,10 @@ msgstr "プロジェクトの計画を書く"
 #: src/run_words.py
 msgid "Update Project Tasks"
 msgstr "プロジェクトのタスクを更新"
+
+#: src/run_words.py
+msgid "Draw Project Diagram"
+msgstr "プロジェクトの図を描く"
 
 #: src/run_words.py
 #, python-brace-format
@@ -21679,8 +21698,33 @@ msgstr "{0} がプロジェクト計画「{1}」の文書を変更すること�
 
 #: src/run_words.py
 #, python-brace-format
+msgid "Allow {0} to draw a new diagram of the project, “{1}”?"
+msgstr "{0} がプロジェクトの新しい図「{1}」を描くことを許可しますか?"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Allow {0} to remove the diagram “{1}” of the project?"
+msgstr "{0} がプロジェクトの図「{1}」を削除することを許可しますか?"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Allow {0} to change the diagram “{1}” of the project?"
+msgstr "{0} がプロジェクトの図「{1}」を変更することを許可しますか?"
+
+#: src/run_words.py
+#, python-brace-format
 msgid "Project plan “{0}”, version {1}"
 msgstr "プロジェクト計画「{0}」、バージョン {1}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Project diagram removed: {0}"
+msgstr "プロジェクトの図を削除しました: {0}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Project diagram drawn, version {0}: {1}"
+msgstr "プロジェクトの図を描きました、バージョン {0}: {1}"
 
 #: src/run_words.py
 #, python-brace-format
@@ -21717,6 +21761,37 @@ msgstr "冒頭:"
 #, python-brace-format
 msgid "The document is too long to show the change line by line: it has {0} lines now, and would have {1}."
 msgstr "文書が長すぎるため、変更を 1 行ずつ表示できません。現在 {0} 行で、変更後は {1} 行になります。"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "You removed this diagram in version {0}."
+msgstr "この図はバージョン {0} であなたが削除しました。"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Title before: {0}"
+msgstr "以前のタイトル: {0}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Shown in the plan “{0}”."
+msgstr "計画「{0}」に表示されています。"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Shown in the plan “{0}”, which was approved with version {1} of it."
+msgstr "計画「{0}」に表示されています。この計画は図のバージョン {1} とともに承認されました。"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Shown in {0} more plan."
+msgid_plural "Shown in {0} more plans."
+msgstr[0] "ほかに {0} 件の計画に表示されています。"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "The diagram is too long to show the change line by line: it has {0} lines now, and would have {1}."
+msgstr "図が長すぎるため、変更を 1 行ずつ表示できません。現在 {0} 行で、変更後は {1} 行になります。"
 
 #: src/run_words.py
 #, python-brace-format
@@ -21793,8 +21868,8 @@ msgid "Project plans"
 msgstr "プロジェクトの計画"
 
 #: src/settings_policy.py
-msgid "When to ask before an agent changes a plan of its project: the document, or the tasks. Asked once per run, a yes covers the later changes of that plan. Marking a task’s status never asks, and the result of a task the agent did asks only with Ask Every Time."
-msgstr "エージェントがプロジェクトの計画 (文書またはタスク) を変更する前に、いつ確認するか。実行ごとに 1 回確認する場合、許可はその計画の以後の変更にも及びます。タスクの状態の変更では確認せず、エージェントが行ったタスクの結果は「毎回確認」のときだけ確認します。"
+msgid "When to ask before an agent changes a plan of its project: the document, or the tasks. Asked once per run, a yes covers the later changes of that plan. Marking a task’s status never asks, and the result of a task the agent did asks only with Ask Every Time. The same setting asks before an agent draws, changes or removes a diagram of the project: once per run, a yes covers every diagram the run makes, and one that was there before asks for itself."
+msgstr "エージェントがプロジェクトの計画 (文書またはタスク) を変更する前に、いつ確認するか。実行ごとに 1 回確認する場合、許可はその計画の以後の変更にも及びます。タスクの状態の変更では確認せず、エージェントが行ったタスクの結果は「毎回確認」のときだけ確認します。 同じ設定で、エージェントがプロジェクトの図を描く、変更する、または削除する前にも確認します。実行ごとに 1 回確認する場合、許可はその実行が作るすべての図に及び、以前からあった図については個別に確認します。"
 
 #: src/widgets/approval_card.py
 msgid "Show the whole text the agent wrote"

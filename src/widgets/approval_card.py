@@ -40,7 +40,7 @@ from ..engine import reader as rd
 from ..import_words import thinking_line
 from ..asked_together import group_words, option_words
 from ..rule_words import covers_folder, covers_folder_words, risk_words, skill_file_words
-from ..run_words import adding_lines, boxes_of, note_lines, plan_change_lines, plan_change_titles, plan_task_lines
+from ..run_words import adding_lines, boxes_of, diagram_change_lines, note_lines, plan_change_lines, plan_change_titles, plan_task_lines
 from . import timeline as tl
 from .json_view import diff_view, lines_view
 from .ask_question import AskQuestionCard, ask_question
@@ -515,10 +515,12 @@ def note_parts(notes: List[dict]) -> List[Gtk.Widget]:
 
 def plan_parts(fields: dict, call: Optional[dict] = None) -> List[Gtk.Widget]:
     """What the question about a change of a project's plan shows of it (WP-466): of its document the diff, or a new one's beginning, after its headings where that
-    is not all, with **Open** for the whole text the call gives where some of it is not shown; of its tasks a line for each thing that would change."""
+    is not all, with **Open** for the whole text the call gives where some of it is not shown; of its tasks a line for each thing that would change. Of a diagram of the project (WP-468)
+    the same of its source, after its title and the plans that show it."""
     ours = fields.get('metadata') or {}
-    made: List[Gtk.Widget] = [_line(tl.visible_line(line)) for line in plan_change_lines(ours)]
-    found = ours.get('planChange')
+    made: List[Gtk.Widget] = [_line(tl.visible_line(line)) for line in (*plan_change_lines(ours), *diagram_change_lines(ours))]
+    diagram = ours.get('diagramChange')
+    found = ours.get('planChange') if diagram is None else diagram
     if not isinstance(found, dict):
         lines = plan_task_lines(ours)
         return [tl._text('\n'.join(tl.visible_line(line) for line in lines))] if lines else []
@@ -529,23 +531,24 @@ def plan_parts(fields: dict, call: Optional[dict] = None) -> List[Gtk.Widget]:
     if more > 0:
         made.append(more_line(more))
     if long:
-        made.append(diff_view(long) if found.get('diff') else lines_view(long.split('\n'), _('Plan document')))
+        made.append(diff_view(long) if found.get('diff') else lines_view(long.split('\n'), _('Plan document') if diagram is None else _('Diagram')))
     arguments = arguments_of(call)
-    whole = arguments.get('content') or arguments.get('new_text')
+    whole = arguments.get('content' if diagram is None else 'source') or arguments.get('new_text')
     if (more > 0 or found.get('hidden')) and isinstance(whole, str):
         button = Gtk.Button(label=_('Open'), halign=Gtk.Align.START, tooltip_text=_('Show the whole text the agent wrote'))
-        button.connect('clicked', lambda pressed: _open_whole(pressed, whole))
+        tool = 'write_project_plan' if diagram is None else 'draw_project_diagram'
+        button.connect('clicked', lambda pressed: _open_whole(pressed, whole, tool))
         made.append(button)
     return made
 
 
-def _open_whole(button: Gtk.Button, text: str) -> None:
+def _open_whole(button: Gtk.Button, text: str, tool: str) -> None:
     from .tool_view import WholeText  # it draws cards itself
-    WholeText(plan_change_titles()['write_project_plan'], '', lambda _id: text.encode('utf-8', 'surrogatepass'), lambda work: work()).present(button)
+    WholeText(plan_change_titles()[tool], '', lambda _id: text.encode('utf-8', 'surrogatepass'), lambda work: work()).present(button)
 
 
 def _of_plan(ours: dict) -> bool:
-    return isinstance(ours.get('planChange'), dict) or isinstance(ours.get('planTasks'), list)
+    return any(isinstance(ours.get(key), dict) for key in ('planChange', 'diagramChange')) or isinstance(ours.get('planTasks'), list)
 
 
 def os_parts(fields: dict, notes: List[dict], call: Optional[dict] = None) -> List[Gtk.Widget]:

@@ -18013,8 +18013,8 @@ msgid "Project Plans"
 msgstr "Proje planları"
 
 #: src/widgets/plan_page.py
-msgid "The agent can read and change the plans of this project."
-msgstr "Ajan bu projenin planlarını okuyabilir ve değiştirebilir."
+msgid "The agent can read and change the plans of this project, and draw its diagrams."
+msgstr "Ajan bu projenin planlarını okuyabilir, değiştirebilir ve diyagramlarını çizebilir."
 
 #. Translators: a line in an agent's run; {0} is the version's number, {1} the diagram's title.
 #: src/run_words.py
@@ -20897,6 +20897,13 @@ msgid_plural "Its {n} plans are deleted with it."
 msgstr[0] "Projenin {n} planı da onunla birlikte silinir."
 msgstr[1] "Projenin {n} planı da onunla birlikte silinir."
 
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "Its {n} diagram is deleted with it."
+msgid_plural "Its {n} diagrams are deleted with it."
+msgstr[0] "Projenin {n} diyagramı da onunla birlikte silinir."
+msgstr[1] "Projenin {n} diyagramı da onunla birlikte silinir."
+
 #: src/widgets/project_dialogs.py
 #, python-brace-format
 msgid "Another project is named “{name}”."
@@ -22022,6 +22029,15 @@ msgstr "Çalıştırma bu klasörün becerilerini sunmadan önce sorar. Bunlar b
 msgid "Until this run ends, this agent may change the document and the tasks of “{0}” without asking again. Each version it writes is kept, and is not approved."
 msgstr "Bu çalıştırma bitene kadar bu ajan, “{0}” planının belgesini ve görevlerini yeniden sormadan değiştirebilir. Yazdığı her sürüm saklanır ve onaylanmış sayılmaz."
 
+#: src/rule_words.py
+msgid "Covers every diagram this run makes, and their later versions: until the run ends, this agent draws them without asking again. Each version it draws is kept."
+msgstr "Bu çalıştırmanın oluşturduğu her diyagramı ve sonraki sürümlerini kapsar: çalıştırma bitene kadar bu ajan bunları yeniden sormadan çizer. Çizdiği her sürüm saklanır."
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "Until this run ends, this agent may change the diagram “{0}” without asking again. Each version it draws is kept."
+msgstr "Bu çalıştırma bitene kadar bu ajan, “{0}” diyagramını yeniden sormadan değiştirebilir. Çizdiği her sürüm saklanır."
+
 #: src/run_words.py
 msgid "Write Project Plan"
 msgstr "Proje planı yaz"
@@ -22029,6 +22045,10 @@ msgstr "Proje planı yaz"
 #: src/run_words.py
 msgid "Update Project Tasks"
 msgstr "Proje görevlerini güncelle"
+
+#: src/run_words.py
+msgid "Draw Project Diagram"
+msgstr "Proje diyagramı çiz"
 
 #: src/run_words.py
 #, python-brace-format
@@ -22047,8 +22067,33 @@ msgstr "{0} aracının “{1}” proje planının belgesini değiştirmesine izi
 
 #: src/run_words.py
 #, python-brace-format
+msgid "Allow {0} to draw a new diagram of the project, “{1}”?"
+msgstr "{0} aracının projenin yeni bir diyagramını, “{1}”, çizmesine izin verilsin mi?"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Allow {0} to remove the diagram “{1}” of the project?"
+msgstr "{0} aracının projenin “{1}” diyagramını kaldırmasına izin verilsin mi?"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Allow {0} to change the diagram “{1}” of the project?"
+msgstr "{0} aracının projenin “{1}” diyagramını değiştirmesine izin verilsin mi?"
+
+#: src/run_words.py
+#, python-brace-format
 msgid "Project plan “{0}”, version {1}"
 msgstr "“{0}” proje planı, sürüm {1}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Project diagram removed: {0}"
+msgstr "Proje diyagramı kaldırıldı: {0}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Project diagram drawn, version {0}: {1}"
+msgstr "Proje diyagramı çizildi, sürüm {0}: {1}"
 
 #: src/run_words.py
 #, python-brace-format
@@ -22085,6 +22130,38 @@ msgstr "Şöyle başlıyor:"
 #, python-brace-format
 msgid "The document is too long to show the change line by line: it has {0} lines now, and would have {1}."
 msgstr "Belge, değişikliği satır satır göstermek için çok uzun: şimdi {0} satırı var, {1} satırı olacaktı."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "You removed this diagram in version {0}."
+msgstr "Bu diyagramı {0} sürümünde kaldırdınız."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Title before: {0}"
+msgstr "Önceki başlık: {0}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Shown in the plan “{0}”."
+msgstr "“{0}” planında gösteriliyor."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Shown in the plan “{0}”, which was approved with version {1} of it."
+msgstr "Kendisinin {1} sürümüyle onaylanan “{0}” planında gösteriliyor."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Shown in {0} more plan."
+msgid_plural "Shown in {0} more plans."
+msgstr[0] "{0} planda daha gösteriliyor."
+msgstr[1] "{0} planda daha gösteriliyor."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "The diagram is too long to show the change line by line: it has {0} lines now, and would have {1}."
+msgstr "Diyagram, değişikliği satır satır göstermek için çok uzun: şimdi {0} satırı var, {1} satırı olacaktı."
 
 #: src/run_words.py
 #, python-brace-format
@@ -22161,8 +22238,8 @@ msgid "Project plans"
 msgstr "Proje planları"
 
 #: src/settings_policy.py
-msgid "When to ask before an agent changes a plan of its project: the document, or the tasks. Asked once per run, a yes covers the later changes of that plan. Marking a task’s status never asks, and the result of a task the agent did asks only with Ask Every Time."
-msgstr "Bir ajan projesinin bir planını, yani belgeyi ya da görevleri değiştirmeden önce ne zaman sorulacağı. Çalıştırma başına bir kez sorulduğunda evet yanıtı o planın sonraki değişikliklerini de kapsar. Bir görevin durumunu işaretlemek hiç sormaz; ajanın yaptığı bir görevin sonucu yalnızca “Her seferinde sor” ile sorar."
+msgid "When to ask before an agent changes a plan of its project: the document, or the tasks. Asked once per run, a yes covers the later changes of that plan. Marking a task’s status never asks, and the result of a task the agent did asks only with Ask Every Time. The same setting asks before an agent draws, changes or removes a diagram of the project: once per run, a yes covers every diagram the run makes, and one that was there before asks for itself."
+msgstr "Bir ajan projesinin bir planını, yani belgeyi ya da görevleri değiştirmeden önce ne zaman sorulacağı. Çalıştırma başına bir kez sorulduğunda evet yanıtı o planın sonraki değişikliklerini de kapsar. Bir görevin durumunu işaretlemek hiç sormaz; ajanın yaptığı bir görevin sonucu yalnızca “Her seferinde sor” ile sorar. Aynı ayar, bir ajan projenin bir diyagramını çizmeden, değiştirmeden ya da kaldırmadan önce de sorar: çalıştırma başına bir kez sorulduğunda evet yanıtı çalıştırmanın oluşturduğu her diyagramı kapsar, önceden var olan bir diyagram için ayrıca sorulur."
 
 #: src/widgets/approval_card.py
 msgid "Show the whole text the agent wrote"

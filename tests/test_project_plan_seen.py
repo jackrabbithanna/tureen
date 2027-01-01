@@ -615,15 +615,15 @@ class LeftTests(SummaryCase, SeenCase):
     def test_a_result_that_was_trimmed_is_no_look_and_one_given_after_it_is(self):
         real = loop.AgentKind._details
 
-        def details(context, dropped, works=None):
+        def details(kind, context, dropped, works=None):
             """As if the first result that gave something of a plan had been trimmed."""
-            found, latest = real(context, dropped, works)
+            found, latest = real(kind, context, dropped, works)
             first = next((each for each in found['events'] if ((each.get('ours') or {}).get('facts') or {}).get(PLAN_GIVEN)), None)
             if first is None:
                 return found, latest
             event = {**first, 'type': ev.CUSTOM, 'name': ev.TRIMMED, 'sequence': first['sequence'], 'ours': {'results': [{'callId': first['call_id'], 'content': '[Left out.]'}]}}
             return dict(found, events=[*found['events'], event]), latest
-        with patch.object(loop.AgentKind, '_details', staticmethod(details)):
+        with patch.object(loop.AgentKind, '_details', details):
             for looks, taken in (([see()], False), ([see(), see()], True)):
                 self.fresh()
                 said = self.last(*looks, write(plan=1, content='# A\n'))
@@ -634,8 +634,8 @@ class LeftTests(SummaryCase, SeenCase):
         """The facts of the first two parts of WP-466, in the same log."""
         real = loop.AgentKind._details
 
-        def details(context, dropped, works=None):
-            found, latest = real(context, dropped, works)
+        def details(kind, context, dropped, works=None):
+            found, latest = real(kind, context, dropped, works)
             events = json.loads(json.dumps(found['events']))
             for event in events:
                 facts = ((event.get('ours') or {}).get('facts') or {}).get(PLAN_GIVEN) or {}
@@ -645,7 +645,7 @@ class LeftTests(SummaryCase, SeenCase):
                     each.pop('as', None)
             return dict(found, events=events), latest
         store = write(plan=1, section='Store', content=MINE)
-        with patch.object(loop.AgentKind, '_details', staticmethod(details)):
+        with patch.object(loop.AgentKind, '_details', details):
             self.fresh()
             said = self.finished(self.go_on(tasks({'task': 1, 'status': 'in progress'}), ask(plan=1, section='Store'), self.after(self.set(1, text='Reworded'), store),
                                             tasks({'task': 1, 'out': True}), write(plan=1, old_text='Tables.', new_text='Views.'), store, see(), store, END))

@@ -326,8 +326,10 @@ class CompactKind(RunKind):
             rows = [row for row in rows if row['id'] not in unasked]
             return self._look_chat(record, details, found, rows, runs) if rows else Look(details, found, None)
         found = summaries.standing(found, lambda: runs.plan_document_cleared(last['session_id']))
+        db = self.app.storage.db
         details = trimming.of_plans_elsewhere(details, lambda: runs.get_session(last['session_id'])['project_id']
-                                              if presets.told_of_plans(last['request'], rec.profile_of(last['request'])) else None)
+                                              if presets.told_of_plans(last['request'], rec.profile_of(last['request'])) else None,
+                                              lambda: db.plan_work.review(last['id']) is None)
         whole, limit, target = self._whole(details, found, rows, runs)
         now = None
         if record.get('rebuild'):

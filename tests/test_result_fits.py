@@ -35,7 +35,7 @@ from src.mcp.client import Listed
 from src.notes_store import EVERYWHERE, in_folder
 from src.tools import Caller, ToolContext, ToolRegistry, ToolResult
 from src.tools import executor as executor_module
-from src.tools import finding, memory, notify, project_plans
+from src.tools import finding, memory, notify, project_diagram, project_plans
 from src.tools import project_plan_changes as changing
 from src.tools import os as os_tools
 from src.tools import git as git_tools
@@ -549,6 +549,7 @@ TABLE = {
     'project_plans': ('AgentRows', 'a list of 300 sections and a page of 100 tasks at their longest (WP-466)'),
     'write_project_plan': ('AgentRows', 'the tasks and the links at their longest that a version leaves with none (WP-466)'),
     'update_project_tasks': ('AgentRows', 'a hundred tasks at their longest taken in one call (WP-466)'),
+    'draw_project_diagram': ('AgentRows', 'a page of a diagram whose source is at its bound, its title at its longest (WP-468)'),
     'ask_user': ('AgentRows', 'four questions at their longest, each answered in words at their longest (WP-290)'),
     'create_skill': ('AgentRows', 'what the check noted of a skill, 50 findings at their longest (WP-312)'),
     'spawn_agent': ('AgentRows', 'its id and name, and the note on a recipe\'s skills, the most it gives'),
@@ -1144,6 +1145,17 @@ class AgentRows(Rows):
         def wrote(args, ctx):
             return ToolResult(summary=changing.WriteProjectPlan(app)._said(asked(ctx), {'number': 1, 'name': 'é' * 100}, {'version': 2, 'size': 9}, change, left, ctx, None))
         self.both('write_project_plan', [], [call('write_project_plan')], 'kept as version 2', stands=[Stand('write_project_plan', wrote)], reader=False)
+
+    def test_draw_project_diagram(self):
+        found = {'id': 'd', 'version': 10 ** 6, 'title': 'é' * 120, 'size': drawing.MOST_BYTES, 'source': lines(drawing.MOST_CHARACTERS)}
+
+        class Reads(project_diagram.DrawProjectDiagram):
+            def risk(self, args, ctx):  # as in `test_project_plans`
+                return Risk(READ, unasked=True, carried=changing.Asked({'id': 'p', 'name': 'Heron'}, None, 'flow', None, args))
+
+            def _newest(self, project, name):
+                return found
+        self.both('draw_project_diagram', [], [call('draw_project_diagram', {'name': 'flow'})], 'line 0 ', stands=[Reads(self.runtime.context)], reader=False)
 
     def test_update_project_tasks(self):
         app, asked, _text, tasks, _left = self.changed_plan()

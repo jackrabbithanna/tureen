@@ -389,15 +389,15 @@ class LineTests(LongCase):
         self.assertIn(f'{KEPT} 2', said[2])
         real = loop.AgentKind._details
 
-        def details(context, dropped, works=None):
+        def details(kind, context, dropped, works=None):
             """As if the first result, the text, had been trimmed once so `many` were given."""
-            found, latest = real(context, dropped, works)
+            found, latest = real(kind, context, dropped, works)
             given = [each for each in found['events'] if ((each.get('ours') or {}).get('facts') or {}).get(PLAN_GIVEN)]
             if len(given) < many:
                 return found, latest
             event = {**given[0], 'type': ev.CUSTOM, 'name': ev.TRIMMED, 'ours': {'results': [{'callId': given[0]['call_id'], 'content': '[Left out.]'}]}}
             return dict(found, events=[*found['events'], event]), latest
-        with patch.object(loop.AgentKind, '_details', staticmethod(details)):
+        with patch.object(loop.AgentKind, '_details', details):
             many = 2  # the text and the line
             self.fresh(self.text)
             said = self.results(self.run_in(self.long, self.long, mine, END))

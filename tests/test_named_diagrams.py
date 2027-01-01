@@ -410,7 +410,7 @@ class PlanTests(DiagramCase):
                               [piece(calls=[writing(self.BLOCK + 'More.')]), done()], [piece(calls=[writing(there)]), done()],
                               [piece('Done.'), done()])
         said = [event['content'] for event in self.stored_of(task['id'], ev.TOOL_CALL_RESULT)][1:]
-        self.assertTrue(said[0].endswith(f'\n\n{faults.FAULTY}\n{faults.NOT_NAMED.format("gone")}\n{documents.MEND}'), said[0])
+        self.assertTrue(said[0].endswith(f'\n\n{faults.FAULTY}\n{faults.NOT_NAMED.format("gone", "draw_diagram")}\n{documents.MEND}'), said[0])
         self.assertNotIn('gone', said[1] + said[2])
         # A document with neither blocks nor names asks nothing.
         self.assertEqual(faults.words('No block.', '', None, 'Mend.', named=lambda: 1 / 0), '')

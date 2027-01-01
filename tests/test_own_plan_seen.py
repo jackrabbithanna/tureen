@@ -211,14 +211,14 @@ class DocumentTests(Seen, SessionCase, DocumentCase):
         session = self.kept_by_the_store(LONG)
         real = loop.AgentKind._details
 
-        def details(context, dropped, works=None):
+        def details(kind, context, dropped, works=None):
             """As if the first page read had been trimmed."""
-            found, latest = real(context, dropped, works)
+            found, latest = real(kind, context, dropped, works)
             first = next((each for each in found['events'] if each['type'] == ev.TOOL_CALL_RESULT and PLAN_GIVEN in ((each.get('ours') or {}).get('facts') or {})), None)
             if first is not None:
                 found = dict(found, events=[*found['events'], {**first, 'type': ev.CUSTOM, 'name': ev.TRIMMED, 'ours': {'results': [{'callId': first['call_id'], 'content': 'Left out.'}]}}])
             return found, latest
-        with patch.object(loop.AgentKind, '_details', staticmethod(details)):
+        with patch.object(loop.AgentKind, '_details', details):
             task = self.does([reads(offset=at) for at in range(0, len(LONG), 1000)], [writing(NEW)], [reads()], [writing(NEW)], context_id=session)
         refused, kept = self.said(task)
         self.assertRefused(refused)

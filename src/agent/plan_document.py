@@ -209,10 +209,10 @@ class WritePlan(Tool):
         if not row['size']:
             return ToolResult(summary=CLEARED, facts=facts)
         check = getattr(self.context, 'check_diagram', None)
-        named = getattr(self.context, 'named_diagrams', None)
+        named, others = getattr(self.context, 'named_diagrams', None), getattr(self.context, 'project_diagram_names', list)
         faults = diagram_faults.words(
             text, before, check, MEND, cancel,
-            named=(lambda: [row['name'] for row in named()]) if named is not None else None) if check is not None else ''
+            named=(lambda: [*(row['name'] for row in named()), *others()]) if named is not None else None) if check is not None else ''
         return ToolResult(summary='\n\n'.join(part for part in (KEPT.format(row['version']), faults) if part), facts=facts)
 
 

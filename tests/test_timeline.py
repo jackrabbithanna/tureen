@@ -988,12 +988,14 @@ class RowTests(unittest.TestCase):
         self.assertNotIn('\u202e', note.title.get_text())
 
     def test_a_change_of_a_project_s_plan_is_one_line_with_nothing_to_open(self):
-        """WP-466."""
+        """WP-466; and of a diagram of it (WP-468)."""
         timeline = tl.Timeline()  # held: the row keeps it weakly
         note = tl.NoteRow(timeline)
         name = '<b>A</b> & B\u202e'
         for kind, content, words in (('projectPlanDocument', {'version': 5, 'size': 9}, _('Project plan “{0}”, version {1}').format('<b>A</b> & B', 5)),
-                                     ('projectPlanTasks', {'done': 5, 'count': 9}, _('Tasks of “{0}”: {1} done').format('<b>A</b> & B', 5))):
+                                     ('projectPlanTasks', {'done': 5, 'count': 9}, _('Tasks of “{0}”: {1} done').format('<b>A</b> & B', 5)),
+                                     ('projectDiagram', {'version': 2, 'size': 9, 'title': name}, _('Project diagram drawn, version {0}: {1}').format(2, '<b>A</b> & B')),
+                                     ('projectDiagram', {'version': 3, 'size': 0, 'title': name}, _('Project diagram removed: {0}').format('<b>A</b> & B'))):
             note.bind(tl.Row(f't/activity:{kind}-1', tl.NOTE, 't', {'activityType': kind, 'content': {'plan': 'x', 'number': 1, 'name': name, **content}}))
             self.assertEqual(note.title.get_text().replace('⟨U+202E⟩', ''), words)
             self.assertIn('⟨U+202E⟩', note.title.get_text())

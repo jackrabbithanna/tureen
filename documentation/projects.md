@@ -13,6 +13,7 @@ A *project* keeps together what belongs to one piece of work: its sessions, its 
 | **Collections** | Collections of the [knowledge library](knowledge.md), offered first in its chats and named to its agents. A collection can be in several projects |
 | **Notes** | What its agents keep for later sessions of the project |
 | **Approval rules** | What its runs may do without asking, or may never do |
+| **Diagrams** | Named diagrams its agents draw for its plans (see [Diagrams of a project](diagrams.md#diagrams-of-a-project)). An agent [asks once per run](agents.md#approvals) before it draws new ones, and once for each that was there before |
 | **Sessions** | Chats, comparisons, model conversations, decisions, images, and agents' and recipes' sessions. A session is in one project or in none |
 
 A [quick ask](desktop.md#quick-ask) and what a [program outside Tureen](mcp-server.md) does are in no project.
@@ -46,7 +47,7 @@ The list has the project used last first, and says how many of its sessions wait
 
 **Delete…** says what goes and what stays, with how many of each, before anything is deleted:
 
-- **Deleted with it:** its notes and its approval rules, for good, and its description, defaults and instructions. None of them comes to hold everywhere.
+- **Deleted with it:** its notes, its approval rules, its plans and its diagrams, for good, and its description, defaults and instructions. None of them comes to hold everywhere.
 - **Kept:** its sessions and drafts, which are then in no project; its collections, which stay in the library; and everything in its folders. A session keeps the settings and the instructions it took from the project. A draft not sent yet loses the project's instructions, which its tab says when you open it, and keeps the rest; a chat's **System prompt** that you changed is yours and stays.
 
 A project made later under the same name begins with nothing of the old one.

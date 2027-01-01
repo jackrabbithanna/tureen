@@ -211,17 +211,18 @@ class BoundTests(LaterCase):
         return super().open()
 
     def test_ten_runs_in_a_row_at_a_context_of_4096(self):
-        """With little kept for the reply the notes are in full, and with what is kept unasked in short."""
+        """With little kept for the reply the notes are in full, and with what is kept unasked in short. The runs have the tools of a project's
+        plans alone: their definitions take a third of the context."""
         self.db.settings.set(AUTOCOMPACT, True)
         self.kept(4096)
-        for name, output in (('Release', 100), ('\U0001f426\U0001f980 ' * 12, 100), ('Release', None), ('\U0001f426\U0001f980 ' * 12, None)):
+        for name, output in (('Release', 20), ('\U0001f426\U0001f980 ' * 12, 20), ('Release', None), ('\U0001f426\U0001f980 ' * 12, None)):
             with self.subTest(name=name, output=output):
                 self.db.settings.clear(MAX_OUTPUT) if output is None else self.db.settings.set(MAX_OUTPUT, output)
                 self.long(LONG, marked=())
                 self.db.project_plans.change(self.one, name=name)
                 context, values, left = self.on(), [], []
                 for number in range(1, 11):
-                    task = self.ran(context, prompt=f'Do {number}.')
+                    task = self.ran(context, prompt=f'Do {number}.', tools=[PROJECT_PLANS])
                     values.append(self.noted(task))
                     left += self.left(task)
                     self.assertEqual((len(self.calls), self.summaries(task['id']), self.trims(task)), (1, [], []))

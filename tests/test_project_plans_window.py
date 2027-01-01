@@ -62,7 +62,7 @@ class ProjectPlansTests(ProjectWindowCase):
         self.moved(tab, self.one)
         pump_until(switch.get_mapped, timeout=WAIT)
         self.assertEqual((switch.get_title(), switch.get_subtitle(), switch.get_active(), switch.get_use_markup()),
-                         (_('Project Plans'), _('The agent can read and change the plans of this project.'), True, False))
+                         (_('Project Plans'), _('The agent can read and change the plans of this project, and draw its diagrams.'), True, False))
         self.assertEqual(tab.side.counts['tools'].get_text(), count)
         self.assertIn(NAME, self.sent(tab, 'Go on.'))
         # It is between the plan's switches and the question's.

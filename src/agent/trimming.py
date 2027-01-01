@@ -21,7 +21,8 @@ line of a call that did not end well always stays.
 oldest first: the first of them has a line that names each section, with the call that reads one again (`PLAN_WORDS`), and each other a few words (`PLAN_LEFT`), since every call sent needs a result
 of its own. They go where what is left is at most one part in `PLAN_SHARE` of them all. What the tools that change a plan answered is left. What went counts as seen no longer: its facts are not in the
 request (`chat_run.context_of`). The lines stand as they are in every later request of a run that can read that plan again; in one of another project, or that is told of no plans, neither the
-plan's number nor the call would be true, and each is sent as `PLAN_GONE` (`of_plans_elsewhere`).
+plan's number nor the call would be true, and each is sent as `PLAN_GONE` (`of_plans_elsewhere`). What was read of a diagram of the project (WP-468) goes in the same way, its pages together, where the run
+has the tool that reads it (`DIAGRAM_WORDS`), and is sent as `PLAN_GONE` to a run that has it not.
 
 **The record** is a `CUSTOM` event named `events.TRIMMED`, one for each time. Its `value`:
 
@@ -40,8 +41,8 @@ from ..artifact_ids import artifact_url
 from ..chat_run import trimmed_results
 from ..engine import events as ev
 from ..tools.tureen import READ_MOST
-from ..tools.project_plans import reading_call
-from ..tools.types import PLAN_GIVEN, PLAN_READ, PROJECT_PLANS, ToolContext, how_to_read
+from ..tools.project_plans import diagram_call, reading_call
+from ..tools.types import DRAW_PROJECT_DIAGRAM, PLAN_GIVEN, PLAN_READ, PROJECT_PLANS, ToolContext, how_to_read
 from . import context as contexts
 from . import owner as owners
 from . import presets
@@ -57,6 +58,9 @@ WORDS = '[To make room, Tureen left out here what {0} gave, about {1} tokens. It
 # What stands for the first of several old reads of one plan, or for the only one: the plan's number and its version, what was read, and the calls that read it again; and what stands for each other.
 PLAN_WORDS = '[To make room, Tureen left out here what project_plans gave of plan {0}{1}: {2}. To read {3} again: {4}]'
 PLAN_LEFT = '[Left out to make room. project_plans gives it again.]'
+# The same of a diagram of the project: its name, its version and the call.
+DIAGRAM_WORDS = '[To make room, Tureen left out here what draw_project_diagram gave of diagram {0}, version {1}. To read it again: {2}]'
+DIAGRAM_LEFT = '[Left out to make room. draw_project_diagram gives it again.]'
 # What stands for either in a run that cannot read that plan again.
 PLAN_GONE = "[What was read here of a project's plan was left out to make room.]"
 # They are trimmed only where what is sent in their place is at most one part in this many of them all, and the line names this many of them.
@@ -64,12 +68,15 @@ PLAN_SHARE = 2
 READS_NAMED = 12
 # A line cut from a longer one is looked for inside the artifact where it has this many characters, for this many lines.
 PIECE, PIECES = 40, 64
+# The tools whose reads are kept under no handle.
+_READERS = (PROJECT_PLANS, DRAW_PROJECT_DIAGRAM)
 
 
 class PlansRead(NamedTuple):
-    """What of a project's plans may be trimmed: what was read of those of the project `project_id`, in results of at least `least` tokens."""
+    """What of a project's plans may be trimmed: what was read of those of the project `project_id`, and with `diagrams` of its diagrams, in results of at least `least` tokens."""
     project_id: str
     least: int
+    diagrams: bool = False
 
 
 def least_read(result_bytes: int) -> int:
@@ -116,7 +123,7 @@ def find(context, details, found: Optional[summaries.Summary], task_id: str, who
             done.update(call_id for call_id, _content in trimmed_results(event.get('ours')))
     held = {call_id: ours for call_id, ours in held.items()
             if call_id not in done and names.get(call_id) not in (None, *presets.SKILL_TOOLS)}
-    reads = {call_id: read for call_id, read in reads.items() if call_id not in done and names.get(call_id) == PROJECT_PLANS}
+    reads = {call_id: read for call_id, read in reads.items() if call_id not in done and names.get(call_id) == (PROJECT_PLANS if 'diagram' not in read[2] else DRAW_PROJECT_DIAGRAM)}
     if not held and not reads:
         return []
     made = summaries.cut(summaries.without(details, found, owner=owner), found, task_id,
@@ -150,45 +157,54 @@ def find(context, details, found: Optional[summaries.Summary], task_id: str, who
 
 
 def _read_of(ours: dict, plans: PlansRead) -> Optional[tuple]:
-    """(the plan's id, its version, `types.PLAN_READ`) of a result that gave something of a plan of the project `plans` names; None for any other, and for one whose facts lack a part, as those of an
-    older build do."""
+    """(the plan's id, its version, `types.PLAN_READ`) of a result that gave something of a plan of the project `plans` names, or of a diagram of it, by its name there in place of the plan's id; None
+    for any other, and for one whose facts lack a part, as those of an older build do."""
     facts = ours.get('facts')
     if not isinstance(facts, dict):
         return None
     given, read = facts.get(PLAN_GIVEN), facts.get(PLAN_READ)
     if ours.get('ending') != ev.ENDED_OK or not isinstance(given, dict) or not isinstance(read, dict) or given.get('project') != plans.project_id:
         return None
+    if isinstance(read.get('diagram'), str):
+        return (given.get('plan'), given.get('version'), read) if plans.diagrams else None
     if given.get('plan') is None or not isinstance(read.get('what'), str) or not isinstance(read.get('call'), dict) or read.get('number') is None:
         return None
     return given['plan'], given.get('version'), read
 
 
 def _plan_results(version: Optional[int], found: List[Tuple[str, dict, int, dict]], scale: float) -> list:
-    """The results to trim that gave something of one plan in one `version`, oldest first, each its call's id, its message, its tokens and how it is read again; none where too little is won."""
+    """The results to trim that gave something of one plan, or of one diagram, in one `version`, oldest first, each its call's id, its message, its tokens and how it is read again; none where too little is
+    won."""
     results: List[dict] = []
     for place, (call_id, message, tokens, read) in enumerate(found):
-        content = PLAN_LEFT if place else plan_line(version, [each[3] for each in found])
-        results.append({'callId': call_id, 'name': PROJECT_PLANS, 'read': f'{read["what"]} of plan {read["number"]}', 'tokens': tokens,
+        diagram = read.get('diagram')
+        if diagram is not None:
+            content = DIAGRAM_LEFT if place else DIAGRAM_WORDS.format(diagram, version, diagram_call(diagram))
+        else:
+            content = PLAN_LEFT if place else plan_line(version, [each[3] for each in found])
+        results.append({'callId': call_id, 'name': PROJECT_PLANS if diagram is None else DRAW_PROJECT_DIAGRAM,
+                        'read': f'{read["what"]} of plan {read["number"]}' if diagram is None else f'diagram {diagram}', 'tokens': tokens,
                         'left': summaries._size(dict(message, content=content), scale), 'content': content})
     return results if sum(each['left'] for each in results) * PLAN_SHARE <= sum(each['tokens'] for each in results) else []
 
 
-def of_plans_elsewhere(details, project: Callable[[], Optional[str]]) -> dict:
-    """`details` with `PLAN_GONE` in place of the line of each trimmed read of a plan that is not of the project `project()`, which is None where the run that is sent them is told of no
-    plans. It is asked for only where a read of a plan was trimmed."""
+def of_plans_elsewhere(details, project: Callable[[], Optional[str]], diagrams: Callable[[], bool]) -> dict:
+    """`details` with `PLAN_GONE` in place of the line of each trimmed read of a plan or a diagram that is not of the project `project()`, which is None where the run that is sent them is told of no
+    plans; and of each of a diagram where that run has not the tool that reads one, `diagrams()`, as one that reviews a task has not. Each is asked for only where such a read was trimmed."""
     def trimmed(event) -> bool:
         return event['type'] == ev.CUSTOM and event.get('name') == ev.TRIMMED and isinstance(event.get('ours'), dict)
-    went = {each.get('callId') for event in details['events'] if trimmed(event) for each in event['ours'].get('results') or () if each.get('name') == PROJECT_PLANS}
+    went = {each.get('callId'): each['name'] for event in details['events'] if trimmed(event) for each in event['ours'].get('results') or () if each.get('name') in _READERS}
     if not went:
         return details
     here = project()
-    ours = {event['call_id'] for event in details['events'] if event['type'] == ev.TOOL_CALL_RESULT and event['call_id'] in went
-            and here is not None and (((event.get('ours') or {}).get('facts') or {}).get(PLAN_GIVEN) or {}).get('project') == here}
-    if went == ours:
+    read = {name for name in set(went.values()) if here is not None and (name != DRAW_PROJECT_DIAGRAM or diagrams())}
+    ours = {event['call_id'] for event in details['events'] if event['type'] == ev.TOOL_CALL_RESULT and went.get(event['call_id']) in read
+            and (((event.get('ours') or {}).get('facts') or {}).get(PLAN_GIVEN) or {}).get('project') == here}
+    if went.keys() == ours:
         return details
 
     def sent(each: dict) -> dict:
-        return dict(each, content=PLAN_GONE) if each.get('name') == PROJECT_PLANS and each.get('callId') not in ours else each
+        return dict(each, content=PLAN_GONE) if each.get('name') in _READERS and each.get('callId') not in ours else each
     return dict(details, events=[dict(event, ours={**event['ours'], 'results': [sent(each) for each in event['ours'].get('results') or ()]}) if trimmed(event) else event
                                  for event in details['events']])
 

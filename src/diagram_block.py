@@ -520,11 +520,11 @@ class DiagramBlock(Gtk.Box):
     # What its buttons do.
 
     def _open(self) -> None:
-        if self.shown is not None and self.opened is not None:
+        if self.shown is not None and self.opened is not None and not self.shown.of_project:
             self.opened(self.shown.name, self.shown.version)
             return
-        from .widgets.diagram_window import open_diagram
-        open_diagram(self.open, self.source or '', self.title)
+        from .widgets.diagram_window import open_diagram  # one of the project's, in a session's plan, has no window of its versions here (WP-468)
+        open_diagram(self.open, self.source or '', self.shown.title if self.shown is not None else self.title)
 
     def save(self, kind: str) -> None:
         source = self.source or ''

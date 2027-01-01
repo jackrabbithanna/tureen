@@ -205,6 +205,7 @@ class PlanWindow(Adw.Window):
         # What the names of diagrams are in each version read (WP-401), and the versions the approval names.
         self.names: Dict[int, Names] = {}
         self._approved_diagrams: dict = {}
+        self._project: Optional[str] = None  # the one the session is in, whose diagrams a name is looked for among last (WP-468)
         self._naming = 0
         self._trouble = ''  # why the document could not be read
         self._question: Optional[str] = None  # the id of the question on the bar
@@ -422,7 +423,7 @@ class PlanWindow(Adw.Window):
             key = (reader.task_id, reader.root.fields.get('state'),
                    max((_version(item) or 0 for item in items), default=0),
                    sum((item.fields.get('content') or {}).get('version') or 0 for item in items
-                       if item.fields.get('activityType') == run_words.NAMED_DIAGRAM),
+                       if item.fields.get('activityType') in (run_words.NAMED_DIAGRAM, run_words.PROJECT_DIAGRAM)),
                    sum(1 for item in items if item.kind == rd.CUSTOM and item.fields.get('name') == ev.PLAN_ANSWERED))
             if key != self._key:
                 self._key = key
@@ -452,6 +453,7 @@ class PlanWindow(Adw.Window):
                 self.close()  # the session was removed
                 return
             found, self.versions, plan = result
+            self._project = found.get('projectId')
             self._known = asked_now
             self._trouble = ''
             self._plan = plan.get('plan')
@@ -467,7 +469,7 @@ class PlanWindow(Adw.Window):
             self._offer()
             self._draw_banner()
             self._draw_steps()
-            self._renew_names()
+            self.renew_names()
             self._show()
         self.rows.call(read, done)
 
@@ -503,10 +505,10 @@ class PlanWindow(Adw.Window):
 
     def _read_names(self, versions: List[int], done) -> None:
         """What the names in these versions are now: in the approved one as it was approved, else the newest of each."""
-        engine, session, approved = self.engine, self.session_id, self.approved
+        engine, session, approved, project = self.engine, self.session_id, self.approved, self._project
         texts = [(version, self.texts.get(version) or '', self._approved_diagrams if version == approved else None)
                  for version in versions]
-        self.rows.call(lambda: {version: named_diagrams.read(engine, session, text, names)
+        self.rows.call(lambda: {version: named_diagrams.read(engine, session, text, names, project)
                                  for version, text, names in texts}, done)
 
     def _need_names(self, version: int) -> bool:
@@ -535,7 +537,7 @@ class PlanWindow(Adw.Window):
             self._read_names([version], done)
         return False
 
-    def _renew_names(self) -> None:
+    def renew_names(self) -> None:
         """The names read again: a diagram may have a newer version, or the plan be approved now. The document stays where it
         is."""
         self._naming += 1
@@ -661,7 +663,7 @@ class PlanWindow(Adw.Window):
             self.texts[ANSWER] = answer_text(found[1].fields)
             for held in (self.names, self._draws):
                 held.pop(ANSWER, None)  # what was read late of an answer before it
-            self._renew_names()
+            self.renew_names()
         if self._over is None and ANSWER in (self.shown, self.against) and self.newest() is not None:
             self._answer_gone(None)  # the card's button, pressed as the question was answered
 
@@ -708,7 +710,7 @@ class PlanWindow(Adw.Window):
                 self._draw_comments()
                 self._draw_counted()
                 self._offer_pictures()
-        self._renew_names()
+        self.renew_names()
         self._chosen()
 
     # Restoring one.

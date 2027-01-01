@@ -17987,8 +17987,8 @@ msgid "Project Plans"
 msgstr "प्रोजेक्ट की योजनाएँ"
 
 #: src/widgets/plan_page.py
-msgid "The agent can read and change the plans of this project."
-msgstr "एजेंट इस प्रोजेक्ट की योजनाएँ पढ़ और बदल सकता है।"
+msgid "The agent can read and change the plans of this project, and draw its diagrams."
+msgstr "एजेंट इस प्रोजेक्ट की योजनाएँ पढ़ और बदल सकता है, और उसके आरेख बना सकता है।"
 
 #. Translators: a line in an agent's run; {0} is the version's number, {1} the diagram's title.
 #: src/run_words.py
@@ -20871,6 +20871,13 @@ msgid_plural "Its {n} plans are deleted with it."
 msgstr[0] "इसकी {n} योजना इसके साथ हट जाती है।"
 msgstr[1] "इसकी {n} योजनाएँ इसके साथ हट जाती हैं।"
 
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "Its {n} diagram is deleted with it."
+msgid_plural "Its {n} diagrams are deleted with it."
+msgstr[0] "इसका {n} आरेख इसके साथ हट जाता है।"
+msgstr[1] "इसके {n} आरेख इसके साथ हट जाते हैं।"
+
 #: src/widgets/project_dialogs.py
 #, python-brace-format
 msgid "Another project is named “{name}”."
@@ -21994,6 +22001,15 @@ msgstr "रन इस फ़ोल्डर के स्किल देने 
 msgid "Until this run ends, this agent may change the document and the tasks of “{0}” without asking again. Each version it writes is kept, and is not approved."
 msgstr "यह रन समाप्त होने तक यह एजेंट दोबारा पूछे बिना “{0}” का दस्तावेज़ और उसके कार्य बदल सकता है। इसका लिखा हर संस्करण रखा जाता है और स्वीकृत नहीं होता।"
 
+#: src/rule_words.py
+msgid "Covers every diagram this run makes, and their later versions: until the run ends, this agent draws them without asking again. Each version it draws is kept."
+msgstr "इस रन के बनाए हर आरेख और उसके बाद के संस्करणों पर लागू: रन समाप्त होने तक यह एजेंट उन्हें दोबारा पूछे बिना बनाता है। इसका बनाया हर संस्करण रखा जाता है।"
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "Until this run ends, this agent may change the diagram “{0}” without asking again. Each version it draws is kept."
+msgstr "यह रन समाप्त होने तक यह एजेंट दोबारा पूछे बिना आरेख “{0}” बदल सकता है। इसका बनाया हर संस्करण रखा जाता है।"
+
 #: src/run_words.py
 msgid "Write Project Plan"
 msgstr "प्रोजेक्ट की योजना लिखें"
@@ -22001,6 +22017,10 @@ msgstr "प्रोजेक्ट की योजना लिखें"
 #: src/run_words.py
 msgid "Update Project Tasks"
 msgstr "प्रोजेक्ट के कार्य अपडेट करें"
+
+#: src/run_words.py
+msgid "Draw Project Diagram"
+msgstr "प्रोजेक्ट का आरेख बनाएँ"
 
 #: src/run_words.py
 #, python-brace-format
@@ -22019,8 +22039,33 @@ msgstr "{0} को प्रोजेक्ट योजना “{1}” का 
 
 #: src/run_words.py
 #, python-brace-format
+msgid "Allow {0} to draw a new diagram of the project, “{1}”?"
+msgstr "{0} को प्रोजेक्ट का नया आरेख “{1}” बनाने की अनुमति दें?"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Allow {0} to remove the diagram “{1}” of the project?"
+msgstr "{0} को प्रोजेक्ट का आरेख “{1}” हटाने की अनुमति दें?"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Allow {0} to change the diagram “{1}” of the project?"
+msgstr "{0} को प्रोजेक्ट का आरेख “{1}” बदलने की अनुमति दें?"
+
+#: src/run_words.py
+#, python-brace-format
 msgid "Project plan “{0}”, version {1}"
 msgstr "प्रोजेक्ट योजना “{0}”, संस्करण {1}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Project diagram removed: {0}"
+msgstr "प्रोजेक्ट का आरेख हटाया गया: {0}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Project diagram drawn, version {0}: {1}"
+msgstr "प्रोजेक्ट का आरेख बनाया गया, संस्करण {0}: {1}"
 
 #: src/run_words.py
 #, python-brace-format
@@ -22057,6 +22102,38 @@ msgstr "यह ऐसे शुरू होती है:"
 #, python-brace-format
 msgid "The document is too long to show the change line by line: it has {0} lines now, and would have {1}."
 msgstr "दस्तावेज़ इतना लंबा है कि बदलाव पंक्ति दर पंक्ति नहीं दिखाया जा सकता: अभी इसमें {0} पंक्तियाँ हैं, और {1} होंगी।"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "You removed this diagram in version {0}."
+msgstr "आपने यह आरेख संस्करण {0} में हटाया था।"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Title before: {0}"
+msgstr "पहले का शीर्षक: {0}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Shown in the plan “{0}”."
+msgstr "योजना “{0}” में दिखता है।"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Shown in the plan “{0}”, which was approved with version {1} of it."
+msgstr "योजना “{0}” में दिखता है, जो इसके संस्करण {1} के साथ स्वीकृत हुई थी।"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Shown in {0} more plan."
+msgid_plural "Shown in {0} more plans."
+msgstr[0] "{0} और योजना में दिखता है।"
+msgstr[1] "{0} और योजनाओं में दिखता है।"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "The diagram is too long to show the change line by line: it has {0} lines now, and would have {1}."
+msgstr "आरेख इतना लंबा है कि बदलाव पंक्ति दर पंक्ति नहीं दिखाया जा सकता: अभी इसमें {0} पंक्तियाँ हैं, और {1} होंगी।"
 
 #: src/run_words.py
 #, python-brace-format
@@ -22133,8 +22210,8 @@ msgid "Project plans"
 msgstr "प्रोजेक्ट की योजनाएँ"
 
 #: src/settings_policy.py
-msgid "When to ask before an agent changes a plan of its project: the document, or the tasks. Asked once per run, a yes covers the later changes of that plan. Marking a task’s status never asks, and the result of a task the agent did asks only with Ask Every Time."
-msgstr "एजेंट के अपने प्रोजेक्ट की कोई योजना, यानी दस्तावेज़ या कार्य, बदलने से पहले कब पूछें। हर रन में एक बार पूछने पर हाँ उस योजना के बाद के बदलावों पर भी लागू होती है। कार्य की स्थिति चिह्नित करने पर कभी नहीं पूछा जाता, और एजेंट के किए कार्य के परिणाम पर केवल “हर बार पूछें” के साथ पूछा जाता है।"
+msgid "When to ask before an agent changes a plan of its project: the document, or the tasks. Asked once per run, a yes covers the later changes of that plan. Marking a task’s status never asks, and the result of a task the agent did asks only with Ask Every Time. The same setting asks before an agent draws, changes or removes a diagram of the project: once per run, a yes covers every diagram the run makes, and one that was there before asks for itself."
+msgstr "एजेंट के अपने प्रोजेक्ट की कोई योजना, यानी दस्तावेज़ या कार्य, बदलने से पहले कब पूछें। हर रन में एक बार पूछने पर हाँ उस योजना के बाद के बदलावों पर भी लागू होती है। कार्य की स्थिति चिह्नित करने पर कभी नहीं पूछा जाता, और एजेंट के किए कार्य के परिणाम पर केवल “हर बार पूछें” के साथ पूछा जाता है। यही सेटिंग एजेंट के प्रोजेक्ट का कोई आरेख बनाने, बदलने या हटाने से पहले भी पूछती है: हर रन में एक बार पूछने पर हाँ रन के बनाए हर आरेख पर लागू होती है, और जो आरेख पहले से था उसके लिए अलग से पूछा जाता है।"
 
 #: src/widgets/approval_card.py
 msgid "Show the whole text the agent wrote"

@@ -55,6 +55,8 @@ PLAN_DOCUMENT = 'planDocument'
 NAMED_DIAGRAM = 'namedDiagram'
 # The types of the two an agent's change of a project's plan leaves, one of each a plan: of its document, and of its tasks (`tools.project_plan_changes`, WP-466).
 PROJECT_PLAN, PROJECT_TASKS = 'projectPlanDocument', 'projectPlanTasks'
+# And of the one a version of a project's named diagram leaves, one of each a diagram (`tools.project_diagram`, WP-468).
+PROJECT_DIAGRAM = 'projectDiagram'
 # What such a version says it is `from` where Tureen kept a planning run's answer as one (WP-331).
 PLAN_FROM_ANSWER = 'answer'
 # How a note gives a plan that is not given whole, as too long for one result or for the model's context (`agent.own_note`, WP-477): its beginning and the list of its sections, or a line that these stand above (`PLAN_PARTS`), or
@@ -834,8 +836,8 @@ def read_plans_title() -> str:
 
 
 def plan_change_titles() -> dict:
-    """The titles of the two that change them, by their names, which no list of tools gives."""
-    return {'write_project_plan': _('Write Project Plan'), 'update_project_tasks': _('Update Project Tasks')}
+    """The titles of the two that change them and of the one that draws the project's diagrams, by their names, which no list of tools gives."""
+    return {'write_project_plan': _('Write Project Plan'), 'update_project_tasks': _('Update Project Tasks'), 'draw_project_diagram': _('Draw Project Diagram')}
 
 
 def plan_change_question(title: str, name: str, what: str) -> str:
@@ -845,11 +847,24 @@ def plan_change_question(title: str, name: str, what: str) -> str:
     return words.get(what, _('Allow {0} to change the document of the project plan “{1}”?')).format(title, name)
 
 
+def diagram_change_question(title: str, name: str, what: str) -> str:
+    """What the approval of a drawing of a project's diagram `name` asks (WP-468): `what` is `new`, `changed` or `removed`."""
+    # Translators: questions; {0} is the title of a tool, {1} the name of a diagram of a project, such as request-flow.
+    words = {'new': _('Allow {0} to draw a new diagram of the project, “{1}”?'), 'removed': _('Allow {0} to remove the diagram “{1}” of the project?')}
+    return words.get(what, _('Allow {0} to change the diagram “{1}” of the project?')).format(title, name)
+
+
 def project_plan_words(fields: dict) -> Optional[str]:
-    """What a person reads of an agent's change of a project's plan in a run (WP-466), from the activity's fields; None for any other."""
+    """What a person reads of an agent's change of a project's plan (WP-466), or of a diagram of it (WP-468), in a run, from the activity's fields; None for any other."""
     content, kind = fields.get('content'), fields.get('activityType')
-    if kind not in (PROJECT_PLAN, PROJECT_TASKS) or not isinstance(content, dict):
+    if kind not in (PROJECT_PLAN, PROJECT_TASKS, PROJECT_DIAGRAM) or not isinstance(content, dict):
         return None
+    if kind == PROJECT_DIAGRAM:
+        if content.get('size') == 0:
+            # Translators: a line in an agent's run: the agent removed a diagram of its project; {0} is its title.
+            return _('Project diagram removed: {0}').format(content.get('title') or '')
+        # Translators: a line in an agent's run; {0} is the version's number, {1} the title of a diagram of its project.
+        return _('Project diagram drawn, version {0}: {1}').format(content.get('version'), content.get('title') or '')
     name = content.get('name') or ''
     if kind == PROJECT_TASKS:
         done = content.get('done') if isinstance(content.get('done'), int) else 0
@@ -882,6 +897,32 @@ def plan_change_lines(facts: Any) -> list:
         if more:
             lines.append(ngettext('{0} more heading', '{0} more headings', more).format(more))
         lines.append(_('It begins:'))
+    return lines
+
+
+def diagram_change_lines(facts: Any) -> list:
+    """The lines of a question about a project's diagram (WP-468) that stand before its source or its diff, of its facts (`diagramChange`): that the person removed it, where it would be drawn again, its title, and the plans that show it, what was
+    approved with it marked; none for any other question. The window's card and a terminal both show them."""
+    change = facts.get('diagramChange') if isinstance(facts, dict) else None
+    if not isinstance(change, dict):
+        return []
+    lines = []
+    if 'removedIn' in change:
+        # Translators: a line of the question whether an agent may draw a diagram again that the person took out; {0} is the number of a version.
+        lines.append(_('You removed this diagram in version {0}.').format(change['removedIn']))
+    lines.append(_('Title: {0}').format(change.get('title') or ''))
+    if 'was' in change:
+        lines.append(_('Title before: {0}').format(change['was']))
+    for plan in change.get('plans') or ():
+        # Translators: lines of a question about a diagram; {0} is the name of a plan of the project, {1} the number of a version of the diagram.
+        lines.append(_('Shown in the plan “{0}”.').format(plan.get('name')) if plan.get('approved') is None else
+                     _('Shown in the plan “{0}”, which was approved with version {1} of it.').format(plan.get('name'), plan['approved']))
+    more = change.get('morePlans') or 0
+    if more:
+        # Translators: after the plans that show a diagram.
+        lines.append(ngettext('Shown in {0} more plan.', 'Shown in {0} more plans.', more).format(more))
+    if change.get('hidden'):
+        lines.append(_('The diagram is too long to show the change line by line: it has {0} lines now, and would have {1}.').format(change.get('old'), change.get('lines')))
     return lines
 
 

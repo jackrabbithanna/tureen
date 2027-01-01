@@ -18092,8 +18092,8 @@ msgid "Project Plans"
 msgstr "Σχέδια έργου"
 
 #: src/widgets/plan_page.py
-msgid "The agent can read and change the plans of this project."
-msgstr "Ο πράκτορας μπορεί να διαβάζει και να αλλάζει τα σχέδια αυτού του έργου."
+msgid "The agent can read and change the plans of this project, and draw its diagrams."
+msgstr "Ο πράκτορας μπορεί να διαβάζει και να αλλάζει τα σχέδια αυτού του έργου και να σχεδιάζει τα διαγράμματά του."
 
 #. Translators: a line in an agent's run; {0} is the version's number, {1} the diagram's title.
 #: src/run_words.py
@@ -20976,6 +20976,13 @@ msgid_plural "Its {n} plans are deleted with it."
 msgstr[0] "Το {n} σχέδιό του διαγράφεται μαζί του."
 msgstr[1] "Τα {n} σχέδιά του διαγράφονται μαζί του."
 
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "Its {n} diagram is deleted with it."
+msgid_plural "Its {n} diagrams are deleted with it."
+msgstr[0] "Το {n} διάγραμμά του διαγράφεται μαζί του."
+msgstr[1] "Τα {n} διαγράμματά του διαγράφονται μαζί του."
+
 #: src/widgets/project_dialogs.py
 #, python-brace-format
 msgid "Another project is named “{name}”."
@@ -22102,6 +22109,15 @@ msgstr "Μια εκτέλεση ρωτά πριν προσφέρει τις δε
 msgid "Until this run ends, this agent may change the document and the tasks of “{0}” without asking again. Each version it writes is kept, and is not approved."
 msgstr "Μέχρι να τελειώσει αυτή η εκτέλεση, αυτός ο πράκτορας μπορεί να αλλάζει το έγγραφο και τις εργασίες του «{0}» χωρίς να ρωτά ξανά. Κάθε έκδοση που γράφει διατηρείται και δεν είναι εγκεκριμένη."
 
+#: src/rule_words.py
+msgid "Covers every diagram this run makes, and their later versions: until the run ends, this agent draws them without asking again. Each version it draws is kept."
+msgstr "Καλύπτει κάθε διάγραμμα που φτιάχνει αυτή η εκτέλεση και τις επόμενες εκδόσεις του: μέχρι να τελειώσει η εκτέλεση, αυτός ο πράκτορας τα σχεδιάζει χωρίς να ρωτά ξανά. Κάθε έκδοση που σχεδιάζει διατηρείται."
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "Until this run ends, this agent may change the diagram “{0}” without asking again. Each version it draws is kept."
+msgstr "Μέχρι να τελειώσει αυτή η εκτέλεση, αυτός ο πράκτορας μπορεί να αλλάζει το διάγραμμα «{0}» χωρίς να ρωτά ξανά. Κάθε έκδοση που σχεδιάζει διατηρείται."
+
 #: src/run_words.py
 msgid "Write Project Plan"
 msgstr "Σύνταξη σχεδίου έργου"
@@ -22109,6 +22125,10 @@ msgstr "Σύνταξη σχεδίου έργου"
 #: src/run_words.py
 msgid "Update Project Tasks"
 msgstr "Ενημέρωση εργασιών έργου"
+
+#: src/run_words.py
+msgid "Draw Project Diagram"
+msgstr "Σχεδίαση διαγράμματος έργου"
 
 #: src/run_words.py
 #, python-brace-format
@@ -22127,8 +22147,33 @@ msgstr "Να επιτραπεί στο {0} να αλλάξει το έγγραφ
 
 #: src/run_words.py
 #, python-brace-format
+msgid "Allow {0} to draw a new diagram of the project, “{1}”?"
+msgstr "Να επιτραπεί στο {0} να σχεδιάσει ένα νέο διάγραμμα του έργου, «{1}»;"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Allow {0} to remove the diagram “{1}” of the project?"
+msgstr "Να επιτραπεί στο {0} να αφαιρέσει το διάγραμμα «{1}» του έργου;"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Allow {0} to change the diagram “{1}” of the project?"
+msgstr "Να επιτραπεί στο {0} να αλλάξει το διάγραμμα «{1}» του έργου;"
+
+#: src/run_words.py
+#, python-brace-format
 msgid "Project plan “{0}”, version {1}"
 msgstr "Σχέδιο έργου «{0}», έκδοση {1}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Project diagram removed: {0}"
+msgstr "Το διάγραμμα του έργου αφαιρέθηκε: {0}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Project diagram drawn, version {0}: {1}"
+msgstr "Το διάγραμμα του έργου σχεδιάστηκε, έκδοση {0}: {1}"
 
 #: src/run_words.py
 #, python-brace-format
@@ -22165,6 +22210,38 @@ msgstr "Αρχίζει έτσι:"
 #, python-brace-format
 msgid "The document is too long to show the change line by line: it has {0} lines now, and would have {1}."
 msgstr "Το έγγραφο είναι πολύ μεγάλο για να φανεί η αλλαγή γραμμή προς γραμμή: έχει τώρα {0} γραμμές και θα είχε {1}."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "You removed this diagram in version {0}."
+msgstr "Αφαιρέσατε αυτό το διάγραμμα στην έκδοση {0}."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Title before: {0}"
+msgstr "Προηγούμενος τίτλος: {0}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Shown in the plan “{0}”."
+msgstr "Εμφανίζεται στο σχέδιο «{0}»."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Shown in the plan “{0}”, which was approved with version {1} of it."
+msgstr "Εμφανίζεται στο σχέδιο «{0}», που εγκρίθηκε με την έκδοση {1} του."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Shown in {0} more plan."
+msgid_plural "Shown in {0} more plans."
+msgstr[0] "Εμφανίζεται σε {0} ακόμη σχέδιο."
+msgstr[1] "Εμφανίζεται σε {0} ακόμη σχέδια."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "The diagram is too long to show the change line by line: it has {0} lines now, and would have {1}."
+msgstr "Το διάγραμμα είναι πολύ μεγάλο για να φανεί η αλλαγή γραμμή προς γραμμή: έχει τώρα {0} γραμμές και θα είχε {1}."
 
 #: src/run_words.py
 #, python-brace-format
@@ -22241,8 +22318,8 @@ msgid "Project plans"
 msgstr "Σχέδια έργου"
 
 #: src/settings_policy.py
-msgid "When to ask before an agent changes a plan of its project: the document, or the tasks. Asked once per run, a yes covers the later changes of that plan. Marking a task’s status never asks, and the result of a task the agent did asks only with Ask Every Time."
-msgstr "Πότε να ζητείται άδεια προτού ένας πράκτορας αλλάξει ένα σχέδιο του έργου του: το έγγραφο ή τις εργασίες. Με μία ερώτηση ανά εκτέλεση, ένα ναι καλύπτει και τις επόμενες αλλαγές αυτού του σχεδίου. Η σημείωση της κατάστασης μιας εργασίας δεν ρωτά ποτέ, και το αποτέλεσμα μιας εργασίας που έκανε ο πράκτορας ρωτά μόνο με «Ερώτηση κάθε φορά»."
+msgid "When to ask before an agent changes a plan of its project: the document, or the tasks. Asked once per run, a yes covers the later changes of that plan. Marking a task’s status never asks, and the result of a task the agent did asks only with Ask Every Time. The same setting asks before an agent draws, changes or removes a diagram of the project: once per run, a yes covers every diagram the run makes, and one that was there before asks for itself."
+msgstr "Πότε να ζητείται άδεια προτού ένας πράκτορας αλλάξει ένα σχέδιο του έργου του: το έγγραφο ή τις εργασίες. Με μία ερώτηση ανά εκτέλεση, ένα ναι καλύπτει και τις επόμενες αλλαγές αυτού του σχεδίου. Η σημείωση της κατάστασης μιας εργασίας δεν ρωτά ποτέ, και το αποτέλεσμα μιας εργασίας που έκανε ο πράκτορας ρωτά μόνο με «Ερώτηση κάθε φορά». Η ίδια ρύθμιση ρωτά προτού ένας πράκτορας σχεδιάσει, αλλάξει ή αφαιρέσει ένα διάγραμμα του έργου: με μία ερώτηση ανά εκτέλεση, ένα ναι καλύπτει κάθε διάγραμμα που φτιάχνει η εκτέλεση, και για ένα που υπήρχε ήδη γίνεται χωριστή ερώτηση."
 
 #: src/widgets/approval_card.py
 msgid "Show the whole text the agent wrote"

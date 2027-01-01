@@ -112,7 +112,7 @@ from .. import asked_together
 from ..engine import events as ev
 from ..engine import names
 from ..rule_words import covers_folder, covers_folder_words, risk_words, skill_file_words
-from ..run_words import SCRIPTS_BOX, boxes_of, plan_change_lines, plan_task_lines, written_skill
+from ..run_words import SCRIPTS_BOX, boxes_of, diagram_change_lines, plan_change_lines, plan_task_lines, written_skill
 from ..tools import questions
 from . import form, statuses
 from .output import INDENT, MARK, PROGRAM, clean, visible, visible_line, width_of, wrap
@@ -504,9 +504,10 @@ def notes_of(interrupt) -> tuple:
 
 def _is_os(facts: dict) -> bool:
     """Whether a question is an OS tool's that shows its change, its command or its git operation, in place of
-    the call's arguments; or one about a project's plan, that shows what would change of it (WP-466)."""
+    the call's arguments; or one about a project's plan or a diagram of it, that shows what would change of it (WP-466, WP-468)."""
     return (isinstance(facts.get('change'), dict) or isinstance(facts.get('command'), str)
-            or isinstance(facts.get('git'), dict) or isinstance(facts.get('planChange'), dict) or isinstance(facts.get('planTasks'), list))
+            or isinstance(facts.get('git'), dict) or isinstance(facts.get('planChange'), dict) or isinstance(facts.get('planTasks'), list)
+            or isinstance(facts.get('diagramChange'), dict))
 
 
 def counts_words(added: int, removed: int) -> str:
@@ -602,9 +603,9 @@ def os_lines(facts: dict, call: Optional[dict], width: int = WIDTH, room: Option
         whole = int(seconds) if float(seconds).is_integer() else seconds
         item(INDENT, ngettext('Time limit: {0} second', 'Time limit: {0} seconds', int(seconds)).format(whole))
     body: list = []
-    for line in (*plan_change_lines(facts), *plan_task_lines(facts)):
+    for line in (*plan_change_lines(facts), *plan_task_lines(facts), *diagram_change_lines(facts)):
         item(INDENT, visible_line(line))
-    plan = facts.get('planChange')
+    plan = facts.get('planChange') or facts.get('diagramChange')
     if isinstance(plan, dict):
         if isinstance(plan.get('added'), int) and isinstance(plan.get('removed'), int):
             item(INDENT, counts_words(plan['added'], plan['removed']))

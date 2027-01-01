@@ -113,6 +113,7 @@ class SentenceTests(unittest.TestCase):
         self.assertEqual(sentences({**told, 'kind': 'chat'}), [said])
         for count, words in ((0, []), (1, ['Its 1 plan is deleted with it.']), (2, ['Its 2 plans are deleted with it.'])):
             self.assertEqual(delete_words({'name': 'A', 'counts': {'plans': count}}).split('\n')[1:], words)
+            self.assertEqual(delete_words({'name': 'A', 'counts': {'diagrams': count}}).split('\n')[1:], [each.replace('plan', 'diagram') for each in words])  # WP-468
 
 
 class ProjectWindowCase(Held, AgentCase):

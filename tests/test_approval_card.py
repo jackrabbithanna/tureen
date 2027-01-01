@@ -11,7 +11,7 @@ from gi.repository import Gdk, Gtk
 from src.artifact_ids import artifact_url
 from src.engine import events as ev
 from src.engine import reader as rd
-from src.rule_words import risk_words
+from src.rule_words import covers_diagram_words, risk_words
 from src.widgets import timeline as tl
 from src.widgets import tool_view
 from src.widgets.approval_card import ApprovalCard, chosen, executors, expires_words, fact_lines, options_of
@@ -121,7 +121,8 @@ class ApprovalCardTests(unittest.TestCase):
     def plan_card(self, facts, arguments):
         """A card with the question of a change of a project's plan, and its texts."""
         card = self.card()
-        card.draw(approval(message='Allow it?', risk='write', metadata={'asker': 'executor', 'tool': 'write_project_plan', **facts}),
+        message = ' '.join(['Allow it?', *(note['text'] for note in facts.get('notes') or ())])
+        card.draw(approval(message=message, risk='write', metadata={'asker': 'executor', 'tool': 'write_project_plan', **facts}),
                   {'name': 'write_project_plan', 'arguments': json.dumps(arguments)}, {'title': 'Write Project Plan', 'ready': True})
         pump_until(lambda: card.details.get_visible(), WAIT)
         self.assertFalse(card.arguments.get_visible())
@@ -149,6 +150,34 @@ class ApprovalCardTests(unittest.TestCase):
         pump_until(lambda: made and made[0].loaded, WAIT)
         self.assertEqual(made[0].text, whole + '⟨U+202E⟩')
         made[0].force_close()
+
+    def test_a_diagram_of_the_project_is_shown_with_the_plans_that_show_it_and_opens_whole(self):
+        """WP-468."""
+        name = '<b>A</b> & B'
+        plans = {'plans': [{'name': name, 'approved': 2}, {'name': 'Two', 'approved': None}], 'morePlans': 3}
+        source = 'flowchart LR\n' + '  A --> B\n' * 200
+        text = '\n'.join(source.split('\n')[:3])
+        covers = covers_diagram_words(None)
+        card, said = self.plan_card({'diagramChange': {'what': 'new', 'removedIn': 4, 'title': name, 'text': text, 'lines': 201, **plans}, 'covers': True, 'notes': [{'kind': 'info', 'text': covers}]},
+                                    {'name': 'flow', 'title': name, 'source': source})
+        for words in (_('Title: {0}').format(name), _('Shown in the plan “{0}”, which was approved with version {1} of it.').format(name, 2), _('Shown in the plan “{0}”.').format('Two'),
+                      ngettext('Shown in {0} more plan.', 'Shown in {0} more plans.', 3).format(3),
+                      ngettext('{0} more line is not shown.', '{0} more lines are not shown.', 198).format(198), covers):
+            self.assertIn(words, said)
+        self.assertEqual(said[0], _('You removed this diagram in version {0}.').format(4))
+        button, = [widget for widget in all_widgets(card.details) if isinstance(widget, Gtk.Button) and widget.get_label() == _('Open')]
+        made = []
+        keep = tool_view.WholeText.present
+        with patch.object(tool_view.WholeText, 'present', lambda dialog, parent: (made.append(dialog), keep(dialog, parent))):
+            button.emit('clicked')
+        pump_until(lambda: made and made[0].loaded, WAIT)
+        self.assertEqual((made[0].text, made[0].get_title()), (source, _('Draw Project Diagram')))
+        made[0].force_close()
+        diff = f'--- version 1\n+++ as it would be\n@@ -1 +0 @@\n-{name}'
+        card, said = self.plan_card({'diagramChange': {'what': 'removed', 'title': name, 'was': 'Before', 'diff': diff, 'lines': 4, 'added': 0, 'removed': 1, 'plans': []}}, {'name': 'flow', 'source': ''})
+        self.assertEqual(said[:2], [_('Title: {0}').format(name), _('Title before: {0}').format('Before')])
+        self.assertIn(f'-{name}', '\n'.join(said))
+        self.assertFalse([widget for widget in all_widgets(card.details) if isinstance(widget, Gtk.Button)])
 
     def test_a_change_of_a_project_s_tasks_is_a_line_for_each_change(self):
         """WP-466."""

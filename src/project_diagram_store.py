@@ -229,6 +229,18 @@ class ProjectDiagramDatabase(Repository):
             conn.commit()
         return found
 
+    def check_new(self, project_id: str) -> None:
+        """That the project may have one more diagram: it is there and active (`project_store.check_open`), and has room (`TooManyDiagrams`). `write` looks again."""
+        with self._get_conn() as conn:
+            check_open(conn, project_id)
+            if diagrams_there(conn, project_id) >= MOST_DIAGRAMS:
+                raise TooManyDiagrams(project_id)
+
+    def made_by(self, run_id: str) -> int:
+        """How many diagrams count as made by a run (`made_in`), those an agent removed since among them."""
+        with self._get_conn() as conn:
+            return conn.execute('SELECT count(*) FROM project_diagrams WHERE made_in=?', (run_id,)).fetchone()[0]
+
     def remove(self, diagram_id: str, keep: Iterable[int] = (), at: Optional[float] = None) -> Optional[dict]:
         """Remove a diagram, the person's doing, in one transaction: the version that says so, which has no source, and from then on no run made it (`made_in`); None where it is not
         there or was removed already. The versions kept and `keep` are `write`'s."""
@@ -248,6 +260,11 @@ class ProjectDiagramDatabase(Repository):
             found = [_versions(conn, diagram) for diagram in conn.execute(
                 'SELECT * FROM project_diagrams WHERE project_id=? ORDER BY name', (project_id,)).fetchall()]
         return [{**versions[0], 'versions': versions} for versions in found if versions[0]['size']]
+
+    def newest(self, project_id: str, names: Collection[str]) -> Dict[str, int]:
+        """The number of the newest version of each diagram of these names that the project has (`newest_of`)."""
+        with self._get_conn() as conn:
+            return newest_of(conn, project_id, names)
 
     def names(self, project_id: str) -> List[str]:
         """The names of the project's diagrams that are not removed."""

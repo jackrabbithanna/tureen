@@ -152,8 +152,8 @@ PLAN = 'plan'
 PLAN_DOCUMENT = 'planDocument'
 # And of a version of a named diagram (`run_words.NAMED_DIAGRAM`, WP-401).
 NAMED_DIAGRAM = 'namedDiagram'
-# And of the two of an agent's change of a project's plan (`run_words.PROJECT_PLAN`, `PROJECT_TASKS`, WP-466).
-PROJECT_PLAN_CHANGES = ('projectPlanDocument', 'projectPlanTasks')
+# And of the three of an agent's change of a project's plan and its diagrams (`run_words.PROJECT_PLAN`, `PROJECT_TASKS`, WP-466; `PROJECT_DIAGRAM`, WP-468).
+PROJECT_PLAN_CHANGES = ('projectPlanDocument', 'projectPlanTasks', 'projectDiagram')
 # Each piece's type, and the field that names what it belongs to.
 _PIECES = {piece: key for piece, key in ev.CONTENT.values()}
 # What each end closes: its pieces' type.

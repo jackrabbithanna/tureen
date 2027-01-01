@@ -27,7 +27,7 @@ ASKING = ('never', 'once_per_run', 'always')
 HOST_SEARCH_ASKING = 'approval.host_search'
 WINDOW_PROFILES = ('tab', 'agent')
 # When to ask before an agent changes a plan of its project (step 25, WP-466, `Risk.plan`): its document, or its tasks but for
-# their status, which is never asked about. No class of risk stands beside it, and no `--yes` lifts it.
+# their status, which is never asked about; and before it draws a diagram of the project (WP-468). No class of risk stands beside it, and no `--yes` lifts it.
 PROJECT_PLANS_ASKING = 'approval.project_plans'
 # When to ask before a tool writes files; it also says at which trust level a new folder is granted (`engine.folders`).
 WRITE_ASKING = 'approval.write'
@@ -175,7 +175,9 @@ DESCRIPTORS = (
     _approval('project_plans', 'once_per_run', lambda: _('Project plans'),
               lambda: _('When to ask before an agent changes a plan of its project: the document, or the tasks. Asked once per '
                         'run, a yes covers the later changes of that plan. Marking a task’s status never asks, and the result '
-                        'of a task the agent did asks only with Ask Every Time.')),
+                        'of a task the agent did asks only with Ask Every Time. The same setting asks before an agent draws, changes '
+                        'or removes a diagram of the project: once per run, a yes covers every diagram the run makes, and one '
+                        'that was there before asks for itself.')),
     Descriptor('approval.wait_seconds', 'number', 300, integer=True, minimum=1,
                label=lambda: _('Approval wait (seconds)'),
                help=lambda: _('How long a question waits for an answer before the run is interrupted.'),

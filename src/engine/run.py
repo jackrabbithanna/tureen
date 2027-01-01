@@ -580,6 +580,12 @@ class RunContext:
         """The run's session's diagrams that are not removed (`diagram_store.listed`)."""
         return self._run.engine.diagram_store.listed(self.context_id)
 
+    def project_diagram_names(self) -> list:
+        """The names of the diagrams of the project the run's session is in, which its plan document shows where the session has none of the name (WP-468); none for a session in no project."""
+        engine = self._run.engine
+        project_id = (engine.run_store.get_session(self.context_id) or {}).get('project_id')
+        return [] if project_id is None else engine.project_diagram_store.names(project_id)
+
     def plan_document(self, version: Optional[int] = None) -> Optional[dict]:
         """The run's session's plan document with its text, its newest version that is not superseded or the one numbered
         `version` (`RunStore.plan_document`); None for none, or for one cleared."""
