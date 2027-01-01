@@ -49,7 +49,7 @@ class ArtifactStoreTests(unittest.TestCase):
     def draft(self, artifact_ids, session=None):
         draft_id = str(uuid.uuid4())
         with self.db._get_conn() as conn:
-            conn.execute("INSERT INTO drafts VALUES (?, 'chat', ?, '', '{}', '[]', 1, 0, NULL, NULL, 'automatic', 'plan', NULL, NULL, NULL)", (draft_id, session))
+            conn.execute("INSERT INTO drafts VALUES (?, 'chat', ?, '', '{}', '[]', 1, 0, NULL, NULL, 'automatic', 'plan', NULL, NULL, NULL, 0)", (draft_id, session))
             conn.executemany('INSERT INTO draft_artifacts VALUES (?,?,?)',
                              [(draft_id, n, a) for n, a in enumerate(artifact_ids)])
             conn.commit()

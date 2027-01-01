@@ -1603,13 +1603,15 @@ class Executor:
     record's connection, for the host's lists of models as the catalog holds them), `folders` (an
     `AgentFolderDatabase`, for the folders a run may reach) and `skills` (a `SkillDatabase`, for what the person said of
     the skills of a run's list) and `projects` (a `ProjectDatabase`, for the project a run began in, whose approval rules it
-    goes by: `rules_project`). Holds no run's state. `clock` gives the present in the
+    goes by: `rules_project`) and `plan_work` (a `PlanWorkDatabase`, for what a run on a project's plan is for: `review`). Without one,
+    None, every run counts as no review and is held to nothing for it: for an executor with no runs of plans alone, as a test makes; the
+    app's one construction passes it (`app_context`). Holds no run's state. `clock` gives the present in the
     scale of the log's own times (`run_events.at`), for the time a run has worked; a test hands it another."""
 
     def __init__(self, settings, rules, runs, services=None, hosts=None, connection=None, folders=None,
-                 skills=None, projects=None):
+                 skills=None, projects=None, plan_work=None):
         self.settings, self.rules, self.runs, self.services, self.hosts = settings, rules, runs, services, hosts
-        self.connection, self.folders, self.skills, self.projects = connection, folders, skills, projects
+        self.connection, self.folders, self.skills, self.projects, self.plan_work = connection, folders, skills, projects, plan_work
         self.clock: Callable[[], float] = time.time
 
     def rules_project(self, context) -> Optional[dict]:
@@ -1887,7 +1889,7 @@ class Executor:
             path = arguments.get('path') if isinstance(arguments, dict) else None
             if not isinstance(path, str):
                 continue
-            folders = folders or self._folders(context)
+            folders = folders or self.run_folders(context)
             try:
                 path = folders.resolve(path)
             except (paths.PathError, ValueError, OSError):
@@ -2079,7 +2081,7 @@ class Executor:
                                    store_artifact=_storer(context), read_artifact=context.read_artifact,
                                    is_allowed=lambda host_id, model: self._allowed(context, session, host_id, model),
                                    caller=caller, resolve_role=lambda name: self._role(context, session, name, found),
-                                   folders=self._folders(context), works_in_folders=works_in_folders(context),
+                                   folders=self.run_folders(context), works_in_folders=works_in_folders(context),
                                    commands=None if found.planning else self._commands(context, tools),
                                    planning=found.planning,
                                    result_bytes=kept if kept is not None else self._result_bytes(context, caller),
@@ -3635,15 +3637,18 @@ class Executor:
                 most = max(most, found)
         return most
 
-    def _folders(self, context) -> paths.Folders:
-        """The run's folders: its request's working folder and further folders, with the granted folders' trust
-        levels (`paths.run_folders`), and those granted for the run alone (`runGrants`); with no store of folders,
-        none but those."""
-        store = self.folders
-        grants = paths.with_run_grants(store.grants() if store is not None else (), context.request.get('runGrants'))
-        return paths.run_folders(context.request.get('folder'), context.request.get('allowedFolders') or (), grants,
-                                 store.own() if store is not None else (),
-                                 store.workspace() if store is not None else None)
+    def review(self, context) -> Any:
+        """The review of a task of a project's plan that the run is for (`project_store.Work`), as it was stored (`PlanWorkDatabase.review`), for its sub-agents too; for a
+        preview's the one it would be for (`types.beginning`). None for a run that is for none, and for every
+        run where the executor was made without `plan_work`, which has no runs of plans; the app's one construction passes it."""
+        if getattr(context, 'begins', None) is not None:
+            return beginning(context).get('review')
+        return self.plan_work.review(context.task_id) if self.plan_work is not None else None
+
+    def run_folders(self, context) -> paths.Folders:
+        """The run's folders (`paths.folders_of_run`), by its record, the granted folders as they are now and what the run is for: what
+        holds its calls, and what its agent is told of them (`agent.loop.folder_rules`)."""
+        return paths.folders_of_run(context.request, self.folders, self.review(context))
 
 
 __all__ = ['ANSWERED_BY_CLIENT', 'ANSWERED_BY_REQUEST', 'ANSWERED_BY_WINDOW', 'APPROVERS', 'CLIENT_OPTIONS', 'Executor',

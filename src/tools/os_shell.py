@@ -432,7 +432,7 @@ class Shell(Tool):
         if args.get('stdin') is True and ctx.commands is None:
             raise ToolError('stdin keeps a command\'s input open for the command tool, which this run does not have, so '
                             'the command was not run. Run it without stdin.')
-        _git(command)
+        _git(command, _reviews(ctx))
         script = _skills(command, ctx)
         folders, working = _working(ctx)
         mode = self._mode()
@@ -595,7 +595,7 @@ class Shell(Tool):
     def run(self, args, ctx, cancel):
         try:
             risk = ctx.risk if ctx.risk is not None and ctx.risk.command is not None else self.risk(args, ctx)
-            _git(risk.command)
+            _git(risk.command, _reviews(ctx))
             skills = _skills_named(risk.command, ctx)
             folders, working = _working(ctx)
         except ToolError as exc:
@@ -1068,15 +1068,21 @@ def _identity(path: str, folder: bool) -> Optional[tuple]:
     return (found.st_dev, found.st_ino) if fits else None
 
 
-def _git(command: str) -> None:
+def _reviews(ctx: ToolContext) -> bool:
+    """Whether the run reviews a task of a project's plan (`paths.Folders.reviews`)."""
+    return ctx.folders is not None and ctx.folders.reviews
+
+
+def _git(command: str, reviews: bool) -> None:
     """ToolError, in words naming the git tool, for a command line that runs a git a command may not (see the
-    module)."""
+    module). In a run that `reviews`, which the git tool refuses the same, they say that in its place: the two refusals would else send the model from one to the other."""
     refused = commands.git_refused(commands.parse(command))
     if refused is None:
         return
     rule = (f'a command may run git only to read, with these subcommands: {", ".join(commands.GIT_READS)} (and none '
-            f'of the options {", ".join((*commands.GIT_GLOBAL_REFUSED, *commands.GIT_READ_REFUSED))}); to change the '
-            'repository use the git tool: git{operation: …}, for example git{operation: "commit", message: "…"}.')
+            f'of the options {", ".join((*commands.GIT_GLOBAL_REFUSED, *commands.GIT_READ_REFUSED))})'
+            + (f'. {git_tool.REVIEWS}.' if reviews else
+               '; to change the repository use the git tool: git{operation: …}, for example git{operation: "commit", message: "…"}.'))
     if refused == commands.GIT_UNREAD:
         raise ToolError('This command runs git in a way Tureen cannot take apart (a redirection, a substitution, too '
                         'many words), so it is not run: ' + rule)

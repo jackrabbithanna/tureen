@@ -17,7 +17,8 @@ and deletes the notes (`notes_store`), the approval rules (`rule_store`) and the
 `SENT`) is one of the project it is in (`check_plan`), so that moving the session to another project, or out of its own, takes it away in
 the same transaction. A draft with no session has the two likewise, and a run keeps the plan its session worked on as it began (`runs.plan_id`).
 
-**What the work on it is for** (`Work`; `plan_purpose`, one of `PURPOSES`, and `plan_task`, the number of a task of that plan) goes with the plan: taken away
+**What the work on it is for** (`Work`; `plan_purpose`, one of `PURPOSES`, `plan_task`, the number of a task of that plan, and `plan_may_change`, whether the person lets a
+review change files) goes with the plan: taken away
 with it, and the work on the plan as a whole where another is chosen. The columns say nothing where there is no plan (`work_of`). A draft has besides the revision of
 the task as it was opened, and the words of that one where they were still known (`plan_task_revision`, `plan_task_was`). A run's is `plan_work_store`'s.
 
@@ -167,9 +168,11 @@ class VersionGone(ProjectError):
 
 
 class Work(NamedTuple):
-    """What the work on a project plan is for: a `purpose` of `PURPOSES`, and the number of the `task` it is of, None for `ON_PLAN`."""
+    """What the work on a project plan is for: a `purpose` of `PURPOSES`, and the number of the `task` it is of, None for `ON_PLAN`; `may_change`, for a `REVIEW` alone, whether the
+    person lets it change files (May Change Files)."""
     purpose: str = ON_PLAN
     task: Optional[int] = None
+    may_change: bool = False
 
 
 def check_open(conn, project_id: str) -> None:
@@ -222,7 +225,13 @@ def check_work(conn, plan_id: Optional[str], work: Work, kind: str) -> None:
 
 def work_of(row: Any) -> Work:
     """What the row of a session, a draft or a run says its work is for."""
-    return Work(row['plan_purpose'], row['plan_task']) if row['plan_id'] is not None else Work()
+    return Work(row['plan_purpose'], row['plan_task'], bool(row['plan_may_change'])) if row['plan_id'] is not None else Work()
+
+
+def reviewed(row: Any) -> Optional[Work]:
+    """`work_of` a row whose work is the review of a task; None for any other."""
+    work = work_of(row)
+    return work if work.purpose == REVIEW else None
 
 
 def how_worked(old: Any, plan_id: Optional[str], work: Optional[Work]) -> Work:
@@ -472,7 +481,8 @@ class ProjectDatabase(Repository):
             moved = conn.execute(f'''UPDATE sessions SET project_id=?1, plan_id=CASE WHEN project_id IS ?1 THEN plan_id END,
                 plan_sent=CASE WHEN project_id IS ?1 THEN plan_sent ELSE '{AUTOMATIC}' END,
                 plan_purpose=CASE WHEN project_id IS ?1 THEN plan_purpose ELSE '{ON_PLAN}' END,
-                plan_task=CASE WHEN project_id IS ?1 THEN plan_task END WHERE id=?2''', (project_id, session_id)).rowcount > 0
+                plan_task=CASE WHEN project_id IS ?1 THEN plan_task END,
+                plan_may_change=CASE WHEN project_id IS ?1 THEN plan_may_change ELSE 0 END WHERE id=?2''', (project_id, session_id)).rowcount > 0
             conn.commit()
         return moved
 
@@ -482,14 +492,14 @@ class ProjectDatabase(Repository):
         makes it `AUTOMATIC` and the plan as a whole."""
         with self._get_conn() as conn:
             conn.execute('BEGIN IMMEDIATE')
-            found = conn.execute('SELECT kind, project_id, plan_id, plan_sent, plan_purpose, plan_task FROM sessions WHERE id=?', (session_id,)).fetchone()
+            found = conn.execute('SELECT kind, project_id, plan_id, plan_sent, plan_purpose, plan_task, plan_may_change FROM sessions WHERE id=?', (session_id,)).fetchone()
             if found is None:
                 return False
             if plan_id is not None:
                 check_plan(conn, plan_id, found['project_id'])
             work = how_worked(found, plan_id, work)
             check_work(conn, plan_id, work, found['kind'])
-            conn.execute('UPDATE sessions SET plan_id=?, plan_sent=?, plan_purpose=?, plan_task=? WHERE id=?',
+            conn.execute('UPDATE sessions SET plan_id=?, plan_sent=?, plan_purpose=?, plan_task=?, plan_may_change=? WHERE id=?',
                          (plan_id, how_sent(found, plan_id, sent), *work, session_id))
             conn.commit()
         return True
@@ -497,4 +507,4 @@ class ProjectDatabase(Repository):
 
 __all__ = ['APART', 'AUTOMATIC', 'CollectionGone', 'DO_TASK', 'MIGRATION', 'NameTaken', 'NoPlan', 'NotForTask', 'ON_PLAN', 'PURPOSES', 'PlanElsewhere', 'PlanFinished', 'PlanGone',
            'ProjectArchived', 'ProjectBusy', 'ProjectDatabase', 'ProjectError', 'ProjectGone', 'REVIEW', 'SECTIONS', 'SENT', 'TaskGone', 'VersionGone', 'WHOLE',
-           'Work', 'check_open', 'check_plan', 'check_work', 'further', 'how_sent', 'how_worked', 'unfinished', 'work_of']
+           'Work', 'check_open', 'check_plan', 'check_work', 'further', 'how_sent', 'how_worked', 'reviewed', 'unfinished', 'work_of']

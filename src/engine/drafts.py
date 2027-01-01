@@ -63,7 +63,7 @@ class DraftCalls(own.Part):
         it is in its session's). `planId` is the plan of that project it works on, null for none, and `planSent` how that is sent, a window's alone to say (`plan_refusal`, `caller` the server's): refused for a
         plan of another project and one that is gone, and with a `contextId`. Left out, the draft works on the one it did, and on none in another project than it was
         in. `planWork` says what the work on it is for, with the task of the plan and its revision as it was opened: a window's alone too, refused for a task the plan has not and in a draft that is no agent's, and left out as it
-        was on the same plan. So the first message, which makes the session, hands all of it to it."""
+        was on the same plan; of a review, `mayChangeFiles` says whether it may change files, which left out it may not. So the first message, which makes the session, hands all of it to it."""
         params = own.params('drafts/save', self._in(params))
         given = params['draft']
         if given.get('projectId') is not None and 'contextId' in given:

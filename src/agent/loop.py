@@ -214,7 +214,6 @@ from ..providers import (REFUSAL, ProviderError, RequestCancelled, carried_for, 
                          thinking_values)
 from ..records import MODEL_DEFAULT, WireOptions
 from ..project_models import NotAgreed
-from ..project_store import REVIEW
 from ..run_instructions import Prompt
 from ..settings_policy import MAX_MINUTES
 from ..settings_registry import (AUTOCOMPACT, DEFAULT_AGENT_PROMPT, DELEGATING_INSTRUCTIONS, LATER_TASK_INSTRUCTIONS,
@@ -333,6 +332,9 @@ NO_GIT = 'There is no git here: no git tool, and no git for commands.'
 GIT_HOST = ('.git is read-only to commands. Use the git tool for status, diff, log, show, add, commit, branch, switch, '
             'restore and stash; fetch, pull and push are not offered here.')
 NO_GIT_HOST = 'There is no git tool here.'
+# Said in place of `GIT` and `GIT_HOST` in a run that reviews a task of a project's plan, whether it may change files or not: the git tool only reads there.
+GIT_REVIEW = ('.git is read-only to commands. Use the git tool for status, diff, log and show. This run reviews a task, and a review '
+              'stages, commits and pushes nothing.')
 # Said in its place in the Flatpak, whose sandbox shows a folder whole (WP-185).
 GUARDED_FLATPAK = ('A file that may hold keys or passwords (.env, key files and the like) is asked about when read, '
                    'edit or write use it; commands can read it unasked.')
@@ -384,7 +386,8 @@ def folder_rules(folders: paths.Folders, mode: Any, edit: str = EDIT_FORMAT, kep
     their grants), read-only ones said so; reading before editing; the edit format's own part (`edit`); where
     commands run, from the daemon's `mode` and the working folder's network switch (in the Flatpak, none in a
     working folder chosen in the file dialog, WP-186), and with `kept`, the longest a command may run, where the run
-    has the `command` tool, that one still running at its limit is kept (`KEPT`, WP-266); git; files that hold keys.
+    has the `command` tool, that one still running at its limit is kept (`KEPT`, WP-266); git, which a review only reads
+    with (`GIT_REVIEW`); files that hold keys.
     Words a model reads: English."""
     working = folders.working or ''
     grant = folders.where(working).grant if working else None
@@ -406,7 +409,7 @@ def folder_rules(folders: paths.Folders, mode: Any, edit: str = EDIT_FORMAT, kep
         commands += ' ' + KEPT.format(seconds=f'{kept:g}')
     lines += ['A path outside these folders is asked about every time, and may be refused.', FILES, edit,
               NO_SHELL_DIALOG if dialog else refused if refused is not None else commands,
-              *([] if refused is not None else [_git_rules(mode)]),
+              *([] if refused is not None else [_git_rules(mode, folders.reviews)]),
               GUARDED_HIDDEN if hidden else GUARDED_FLATPAK if flat and not dialog else GUARDED]
     return '\n'.join(lines)
 
@@ -426,8 +429,10 @@ def _host_dialog(folders: paths.Folders, mode: Any) -> Optional[str]:
             f'{fault[0]}. Work with the file tools.')
 
 
-def _git_rules(mode: Any) -> str:
-    """What the folder's rules say of git, in the daemon's mode."""
+def _git_rules(mode: Any, reviews: bool) -> str:
+    """What the folder's rules say of git, in the daemon's mode, and for a run that `reviews` a task of a project's plan."""
+    if reviews and presets.has_git(mode):
+        return GIT_REVIEW
     if getattr(mode, 'kind', None) == contain.HOST and getattr(mode, 'mode', None) == contain.CONTAINED:
         return GIT_HOST if presets.has_git(mode) else NO_GIT_HOST
     return GIT if presets.has_git(mode) else NO_GIT
@@ -1208,7 +1213,7 @@ class AgentKind(RunKind):
             return _('A run with tools for files and commands works in a folder, and none was chosen. Choose one of '
                      'the granted folders as its working folder.')
         store = self.app.executor.folders
-        grants = paths.with_run_grants(store.grants(), record.get('runGrants')) if store is not None else []
+        grants = paths.grants_of_run(record, store)
         if not os.path.isabs(folder) or store is None or \
                 paths.Folders(granted=tuple(grants), own=store.own(), workspace=store.workspace()).where(folder).grant \
                 is None:
@@ -1348,7 +1353,7 @@ class AgentKind(RunKind):
             if not isinstance(tool, git_tool.Git) or not {presets.SHELL, presets.COMMAND, presets.GIT}.intersection(
                     self.tool_set(record, context.profile).names()):
                 return None
-            folders = self._run_folders(record)
+            folders = self.app.executor.run_folders(context)
             return (tool, folders) if tool.repository_at(folders) else None
         except Exception:
             log.exception('Whether run %s works in a repository could not be found', context.task_id)
@@ -1468,22 +1473,13 @@ class AgentKind(RunKind):
                                self._collections(context, tools), self._servers(context))
         return WireOptions(system=system, tools=tools.wire_tools() or None)
 
-    def _run_folders(self, record) -> paths.Folders:
-        """The run's folders (`paths.run_folders`), from its record's and the granted folders as they are now, with
-        those granted for the run alone."""
-        store = self.app.executor.folders
-        grants = paths.with_run_grants(store.grants() if store is not None else (), record.get('runGrants'))
-        return paths.run_folders(record.get('folder'), record.get('allowedFolders') or (), grants,
-                                 store.own() if store is not None else (),
-                                 store.workspace() if store is not None else None)
-
     def _folder_rules(self, context, form=blocks.TOOL) -> Optional[str]:
-        """The folder's rules for a run with a working folder (`folder_rules`), from its record's folders and the
-        granted folders as they are now, the edit format's part in the run's `form`; None for a run without one."""
+        """The folder's rules for a run with a working folder (`folder_rules`), from the folders its calls are held to
+        (`Executor.run_folders`), the edit format's part in the run's `form`; None for a run without one."""
         record = context.request
         if not presets.works_in_folders(record):
             return None
-        folders = self._run_folders(record)
+        folders = self.app.executor.run_folders(context)
         kept = None
         if presets.COMMAND in (record.get('tools') or ()):
             # The runner is the daemon's alone (it starts commands through the reaper): asked for here, where a run
@@ -1662,7 +1658,7 @@ class AgentKind(RunKind):
         if not record.get('folder'):
             return None
         try:
-            folders = self._run_folders(record)
+            folders = self.app.executor.run_folders(context)
         except paths.PathError:
             return None
         return instructions.decide(context, self.app.executor.folders, folders)
@@ -1704,10 +1700,8 @@ class AgentKind(RunKind):
         return db.projects.of_run(context.task_id, begins_in(context)) is not None
 
     def _reviews(self, context) -> bool:
-        """Whether the run is for the review of a task of a project's plan."""
-        db = self.app.storage.db
-        work = db.plan_work.of_run(context.task_id)
-        return work is not None and work['purpose'] == REVIEW
+        """Whether the run is for the review of a task of a project's plan; a preview's, whether it would be."""
+        return self.app.executor.review(context) is not None
 
     def _own_tools(self, context, target, agents):
         """The tools of the agent of `context` as a stretch of it begins, asked of the model `target`: its record's, and those the
@@ -1991,7 +1985,7 @@ class AgentKind(RunKind):
         asks_first, folders = [], presets.works_in_folders(context.request)
         if folders:
             try:
-                if instructions.preview(context, self.app.executor.folders, self._run_folders(context.request)):
+                if instructions.preview(context, self.app.executor.folders, self.app.executor.run_folders(context)):
                     asks_first.append(prompts.AGENTS_FILE)
             except paths.PathError:
                 pass  # as `_instructions`: the folder is refused as the run starts
@@ -2345,9 +2339,7 @@ class AgentKind(RunKind):
         if not isinstance(tool, git_tool.Git) or store is None or not record.get('folder'):
             return
         try:
-            folders = paths.run_folders(record.get('folder'), record.get('allowedFolders') or (),
-                                        paths.with_run_grants(store.grants(), record.get('runGrants')), store.own(),
-                                        store.workspace())
+            folders = self.app.executor.run_folders(context)
             dirty = tool.uncommitted(folders)
         except Exception:
             log.exception('Whether the working folder of run %s has uncommitted changes could not be found',

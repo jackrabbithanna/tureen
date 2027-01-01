@@ -110,6 +110,9 @@ about every time with the files it discards; the results of `restore`, `switch` 
 Tureen's revert does not cover what git changed. A typed call is the approval (decision 6); none of the refusals is
 lifted for it.
 
+**In a run that reviews a task of a project's plan** (`paths.Folders.reviews`, step 25, WP-467) every changing operation and every one that
+reaches a remote is refused before anything is started, whatever the folder's trust: also where the person lets the review change files.
+
 **What stays open,** as D15 found it, for git outside the tool: a program in the work tree that the user's own
 configuration (or a hook, a Makefile, a script) names and runs (D15's m13: refused by the tool only where the
 repository's own configuration names it, as a filter or driver; the global configuration is not read by the tool, but
@@ -210,6 +213,8 @@ SOURCE = reading.SOURCE
 READING = ('status', 'diff', 'log', 'show')
 CHANGING = ('add', 'commit', 'branch', 'switch', 'restore', 'stash')
 REACHING = ('fetch', 'pull', 'push')
+# Why none of those runs in a review of a task of a project's plan, for a model: in this tool's refusal and the shell's (`os_shell`).
+REVIEWS = 'This run reviews a task of the project\'s plan, and a review stages, commits and pushes nothing'
 OPERATIONS = READING + CHANGING + REACHING
 # Each operation's own fields, and those it must have.
 FIELDS = {'status': (), 'diff': ('paths', 'staged'), 'log': ('count', 'ref', 'paths'), 'show': ('ref', 'paths'),
@@ -1317,6 +1322,8 @@ class Git(Tool):
     def risk(self, args, ctx):
         fields = asked(args)
         operation = fields['operation']
+        if operation in CHANGING + REACHING and ctx.folders is not None and ctx.folders.reviews:
+            raise ToolError(f'{REVIEWS}, so git {operation} is not run.')
         state = self._state(ctx, operation in CHANGING or operation == 'pull')
         if operation in REACHING and self._host() is not None:
             raise ToolError(reaching_refused(operation))
@@ -1353,7 +1360,7 @@ class Git(Tool):
 
     def _unsafe(self, state: _State) -> list:
         """The folders a git may not come from (see the module)."""
-        made = [grant.path for grant in state.folders.granted if grant.trust != 'read_only']
+        made = [grant.path for grant in state.folders.granted if grant.trust != 'read_only' or grant.held]  # another run may change one held
         if self.folders is not None:
             made += [row['path'] for row in self.folders.folders() if row['trust'] != 'read_only']
         made += list(state.folders.own)

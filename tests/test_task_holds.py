@@ -169,7 +169,7 @@ class UpgradeTests(PlanCase):
         db.close()
         db = self.open()
         self.assertEqual((db.upgraded_from, self.rows(db, 'PRAGMA user_version')), (66, [(database.target_version(),)]))
-        more = {'sessions': ('plan', None), 'runs': ('plan', None), 'drafts': ('plan', None, None, None)}
+        more = {'sessions': ('plan', None, 0), 'runs': ('plan', None, 0), 'drafts': ('plan', None, None, None, 0)}
         for table in tables:
             self.assertEqual(self.rows(db, f'SELECT * FROM {table}'), [row + more.get(table, ()) for row in before[table]], table)
         self.assertEqual((self.rows(db, 'SELECT * FROM run_plan_tasks'), db.plan_work.news('r'), db.plan_work.begin('r').outcome), ([], [], 'begins'))
@@ -195,7 +195,7 @@ class UpgradeTests(PlanCase):
         db = self.open()
         self.assertEqual((db.upgraded_from, self.rows(db, 'PRAGMA user_version')), (67, [(database.target_version(),)]))
         for table, rows in before.items():
-            self.assertEqual(self.rows(db, f'SELECT * FROM {table}'), [row + ((0,) if table == 'run_plan_tasks' else ()) for row in rows], table)
+            self.assertEqual(self.rows(db, f'SELECT * FROM {table}'), [row + ((0,) if table != 'project_tasks' else ()) for row in rows], table)
 
 
 class WorkTests(HoldCase):

@@ -21,7 +21,13 @@ else of the data folder is let in by it.
 **A run's folders** (`run_folders`): its working folder and further allowed folders, each with the trust level of the
 granted folder that holds it, and every granted folder inside one of them with its own. A run's folder that no
 granted folder holds is not inside; with no working folder, nothing is. A command's run may carry folders granted
-for it alone (`with_run_grants`, WP-184): each at `ask`, kept with the run and never in the store.
+for it alone (`with_run_grants`, WP-184): each at `ask`, kept with the run and never in the store. `folders_of_run` is the
+one way they are made from a run's record, for what is held and for what its agent is told of them alike, and `grants_of_run` the
+grants they are made from.
+
+**A run that reviews a task of a project's plan** (step 25, WP-467) is given each of them read-only (`Grant.held`), so that a read-only folder's
+own rules hold it, unless the person lets it change files; then they are as the person gave them. Either way the run is known for a review
+(`Folders.reviews`), which the git tool goes by, whatever the folder's trust.
 
 **Opening what was checked** (`open_checked`, `open_parent`): a resolved path holds no link, so a tool opens it one
 part at a time from `/`, each with `O_NOFOLLOW`: a part that became a link since the check, or a folder that became
@@ -45,8 +51,8 @@ import os
 import pwd
 import stat
 import time
-from dataclasses import dataclass, field
-from typing import Iterable, Mapping, Optional
+from dataclasses import dataclass, field, replace
+from typing import Any, Iterable, Mapping, Optional
 
 from .. import flatpak
 
@@ -108,13 +114,15 @@ class Grant:
     """A folder a run may reach, resolved: its trust level (`TRUST`), the id of the granted folder it comes from
     (`agent_folders`) and whether its contained commands have the network; `bare`, the bare repositories its granted
     folder's record holds (WP-179), protected as a `.git` is; `show_secrets`, whether its contained commands may read
-    the files in it that may hold secrets, which are otherwise covered (WP-191, `tools.contain`)."""
+    the files in it that may hold secrets, which are otherwise covered (WP-191, `tools.contain`). `held`: it is
+    `read_only` to this run alone, which reviews (see the module), and not by the person's choice."""
     path: str
     trust: str
     folder_id: Optional[int] = None
     network: bool = False
     bare: tuple = field(default=(), compare=False)
     show_secrets: bool = False
+    held: bool = False
 
 
 @dataclass(frozen=True)
@@ -300,11 +308,13 @@ def bind_fault(path, home: str, own: Iterable[str]) -> Optional[str]:
 class Folders:
     """The folders of one run, as `ToolContext.folders` carries them: the working folder (None: none), the `Grant`s
     the run may reach, and Tureen's own folders, all resolved; and in the Flatpak its workspace, the one folder in
-    Tureen's own that is not kept out (`workspace_of`; None natively)."""
+    Tureen's own that is not kept out (`workspace_of`; None natively). `reviews`: the run reviews a task of a
+    project's plan (see the module)."""
     working: Optional[str] = None
     granted: tuple = ()
     own: tuple = ()
     workspace: Optional[str] = None
+    reviews: bool = False
 
     def resolve(self, path: str) -> str:
         return resolve(path, self.working)
@@ -366,6 +376,24 @@ def with_run_grants(grants: Iterable[Grant], given) -> list:
         if isinstance(path, str) and os.path.isabs(path) and not any(within(path, grant.path) for grant in made):
             made.append(Grant(path, RUN_TRUST))
     return made
+
+
+def grants_of_run(request: Mapping[str, Any], store: Any) -> list:
+    """The grants the run whose record is `request` goes by: the granted folders' as they are now (`store`, `AgentFolderDatabase`; None
+    for none) and its own (`with_run_grants`)."""
+    return with_run_grants(store.grants() if store is not None else (), request.get('runGrants'))
+
+
+def folders_of_run(request: Mapping[str, Any], store: Any, review: Any = None) -> Folders:
+    """The folders of the run whose record is `request` (see the module), `store` as `grants_of_run` has it. `review` is the review the run is for
+    (`project_store.Work`), None for a run that is for none."""
+    found = run_folders(request.get('folder'), request.get('allowedFolders') or (), grants_of_run(request, store),
+                        store.own() if store is not None else (), store.workspace() if store is not None else None)
+    if review is None:
+        return found
+    granted = found.granted if review.may_change else tuple(
+        grant if grant.trust == TRUST[0] else replace(grant, trust=TRUST[0], held=True) for grant in found.granted)
+    return replace(found, granted=granted, reviews=True)
 
 
 def open_parent(path: str, make: bool = False) -> tuple:

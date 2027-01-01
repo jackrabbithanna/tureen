@@ -2,7 +2,8 @@
 as the person answers what it asks. No widgets, and nothing of the engine's inside. Which plan a session works on and what for is
 `project_store`'s (`Work`), and the hold on a task `project_task_store`'s.
 
-**A run keeps** the plan, the purpose and the task its session had as it was stored (`runs.plan_id`, `plan_purpose`, `plan_task`), whatever becomes of the session; a
+**A run keeps** the plan, the purpose and the task its session had as it was stored (`runs.plan_id`, `plan_purpose`, `plan_task`), and for a review whether it may change
+files (`plan_may_change`), whatever becomes of the session; a
 compact keeps the plan alone. Of each task it holds, and of the one it reviews, it keeps what it goes by (`run_plan_tasks`): the words, the section and whether it was
 done, at a `revision`. `told_revision` and `told_done` are those its agent was last given, which a person's yes leaves as they are: where they are behind, the agent is still to
 be told.
@@ -34,7 +35,7 @@ from typing import Any, Iterable, Iterator, List, NamedTuple, Optional
 
 from .engine.events import TOOL_CALL_RESULT, TUREEN
 from .engine.records import OPEN
-from .project_store import DO_TASK, ON_PLAN, REVIEW, ProjectError, work_of
+from .project_store import DO_TASK, ON_PLAN, REVIEW, ProjectError, Work, reviewed, work_of
 from .project_task_store import AGENT, DONE, IN_PROGRESS, TaskDone, TaskOut, TaskRefused, Who, change, follow, hold, hold_again, one
 from .store_common import Repository
 from .tools.types import PLAN_GIVEN
@@ -66,6 +67,9 @@ CREATE INDEX run_plan_tasks_of_task ON run_plan_tasks(plan_id, number);
 '''
 # Version 68: whether the run began to work on the task, which it was to do; of the runs there are that is not known, and none counts as having.
 BEGAN_MIGRATION = 'ALTER TABLE run_plan_tasks ADD COLUMN began INTEGER NOT NULL DEFAULT 0;'
+# Version 69: whether the person lets a review change files (May Change Files), which nothing there is was asked about. It says something of a review alone (`project_store.Work`).
+MAY_CHANGE_MIGRATION = '\n'.join(f'ALTER TABLE {table} ADD COLUMN plan_may_change INTEGER NOT NULL DEFAULT 0 CHECK(plan_may_change IN (0, 1));'
+                                 for table in ('sessions', 'drafts', 'runs'))
 # Of the run ?1: each task it holds, and the one it reviews, as it is now and as the run goes by it.
 _BOTH = f'''SELECT k.plan_id, k.number, k.revision AS was_revision, k.text AS was_text, k.section AS was_section, k.done AS was_done,
         k.told_revision, k.told_done,
@@ -173,7 +177,7 @@ def start(conn, run_id: str, session_id: str, revision: Optional[int] = None, wa
     """In the transaction that stores a run, once its row is there: have it hold the task it is to do, sent for as it was at `revision`, whose words are `was` (`_sent_by`), and what
     its session had in progress; or keep the one it reviews. Where its task is done and a run of the session began to work on it, the run is made one for the plan that holds nothing. Nothing for a run on no plan. What `hold` refuses, `was` in it, `{text, section}`, None where not known: the
     transaction is not to be kept."""
-    run = conn.execute('SELECT plan_id, plan_purpose, plan_task FROM runs WHERE id=?', (run_id,)).fetchone()
+    run = conn.execute('SELECT plan_id, plan_purpose, plan_task, plan_may_change FROM runs WHERE id=?', (run_id,)).fetchone()
     plan_id, work = run['plan_id'], work_of(run)
     if plan_id is None:
         return
@@ -192,7 +196,7 @@ def start(conn, run_id: str, session_id: str, revision: Optional[int] = None, wa
             hold(conn, plan_id, work.task, session_id, run_id, known)
         except TaskRefused as exc:
             if isinstance(exc, TaskDone) and _began(conn, session_id, plan_id, work.task):
-                conn.execute('UPDATE runs SET plan_purpose=?, plan_task=NULL WHERE id=?', (ON_PLAN, run_id))
+                conn.execute('UPDATE runs SET plan_purpose=?, plan_task=NULL, plan_may_change=0 WHERE id=?', (ON_PLAN, run_id))
                 follow(conn, plan_id, work.task, run_id)
                 conn.execute('UPDATE run_plan_tasks SET told_done=0 WHERE run_id=? AND plan_id=? AND number=?', (run_id, plan_id, work.task))
                 return
@@ -215,7 +219,7 @@ class PlanWorkDatabase(Repository):
         this look's question was answered. A run on the plan as a whole begins, and so does one on no plan."""
         with self._get_conn() as conn:
             conn.execute('BEGIN IMMEDIATE')
-            run = conn.execute(f'''SELECT r.session_id, r.plan_id, r.plan_purpose, r.plan_task, p.finished_at FROM runs r JOIN project_plans p ON p.id=r.plan_id
+            run = conn.execute(f'''SELECT r.session_id, r.plan_id, r.plan_purpose, r.plan_task, r.plan_may_change, p.finished_at FROM runs r JOIN project_plans p ON p.id=r.plan_id
                 WHERE r.id=? AND r.state IN {OPEN}''', (run_id,)).fetchone()
             if run is None:
                 return Begun(BEGINS)  # on no plan, or stopped since
@@ -282,11 +286,17 @@ class PlanWorkDatabase(Repository):
             conn.commit()
 
     def of_run(self, run_id: str) -> Optional[dict]:
-        """The plan a run works on (`plan_id`) with its `project_id`, and what it is for (`purpose`, `task`); None for a run on none."""
+        """The plan a run works on (`plan_id`) with its `project_id`, and what it is for (`purpose`, `task`, `may_change`); None for a run on none."""
         with self._get_conn() as conn:
-            row = conn.execute('''SELECT r.plan_id, r.plan_purpose, r.plan_task, p.project_id FROM runs r JOIN project_plans p ON p.id=r.plan_id
+            row = conn.execute('''SELECT r.plan_id, r.plan_purpose, r.plan_task, r.plan_may_change, p.project_id FROM runs r JOIN project_plans p ON p.id=r.plan_id
                 WHERE r.id=?''', (run_id,)).fetchone()
         return None if row is None else {'plan_id': row['plan_id'], 'project_id': row['project_id'], **work_of(row)._asdict()}
+
+    def review(self, run_id: str) -> Optional[Work]:
+        """What a run reviews, by its own row as it was stored, whatever its session says by now; None for a run that reviews no task."""
+        with self._get_conn() as conn:
+            row = conn.execute('SELECT plan_id, plan_purpose, plan_task, plan_may_change FROM runs WHERE id=?', (run_id,)).fetchone()
+        return None if row is None else reviewed(row)
 
     def in_use(self, plan_id: str) -> Iterator[int]:
         """The versions of a plan's document that runs which are not finished have read of it, one that waits for the person among them: what whoever writes
@@ -303,5 +313,5 @@ class PlanWorkDatabase(Repository):
                 WHERE t.run_id=?''', (run_id,))]
 
 
-__all__ = ['ASKS', 'BEGAN_MIGRATION', 'BEGINS', 'Begun', 'ENDED_DONE', 'ENDED_FINISHED', 'ENDED_OUT', 'MIGRATION', 'PlanWorkDatabase', 'TaskNews', 'agree', 'news', 'seen',
+__all__ = ['ASKS', 'BEGAN_MIGRATION', 'BEGINS', 'Begun', 'ENDED_DONE', 'ENDED_FINISHED', 'ENDED_OUT', 'MAY_CHANGE_MIGRATION', 'MIGRATION', 'PlanWorkDatabase', 'TaskNews', 'agree', 'news', 'seen',
            'start', 'words_at']

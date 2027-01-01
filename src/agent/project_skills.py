@@ -77,7 +77,7 @@ class Project:
         except paths.PathError:
             return None
         given = self.request.get('runGrants')
-        grants = paths.with_run_grants(store.grants() if store is not None else (), given)
+        grants = paths.grants_of_run(self.request, store)
         holders = [grant for grant in grants if paths.within(working, grant.path)]
         if not holders:
             return None

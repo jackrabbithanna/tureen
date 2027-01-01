@@ -84,12 +84,14 @@ def _object(required: dict, optional: Optional[dict] = None) -> dict:
 
 
 # What the work on a project's plan is for: the plan as a whole, one task of it to do, or one to review (`project_store.PURPOSES`, written out as `PLAN_SENT` is);
-# null for none, or as `for` `plan`. A draft's names the task's revision as it was opened too.
+# null for none, or as `for` `plan`. A draft's names the task's revision as it was opened too. `mayChangeFiles`, whether the person lets a review change files, is a
+# review's alone and there where they do: a call that gives it with anything else is refused in words (`project_plans.work_given`), which the form leaves to it.
 PLAN_PURPOSES = ('plan', 'task', 'review')
-_WORK_ON_PLAN, _TASK_NUMBER = _object({'for': {'const': PLAN_PURPOSES[0]}}), {'type': 'integer', 'minimum': 1}
+_MAY_CHANGE, _TASK_NUMBER = {'mayChangeFiles': {'type': 'boolean'}}, {'type': 'integer', 'minimum': 1}
+_WORK_ON_PLAN = _object({'for': {'const': PLAN_PURPOSES[0]}}, _MAY_CHANGE)
 _WORK_ON_TASK = {'for': {'enum': list(PLAN_PURPOSES[1:])}, 'task': _TASK_NUMBER}
-PLAN_WORK = {'oneOf': [{'type': 'null'}, _WORK_ON_PLAN, _object(_WORK_ON_TASK)]}
-DRAFT_WORK = {'oneOf': [{'type': 'null'}, _WORK_ON_PLAN, _object(_WORK_ON_TASK, {'revision': _TASK_NUMBER})]}
+PLAN_WORK = {'oneOf': [{'type': 'null'}, _WORK_ON_PLAN, _object(_WORK_ON_TASK, _MAY_CHANGE)]}
+DRAFT_WORK = {'oneOf': [{'type': 'null'}, _WORK_ON_PLAN, _object(_WORK_ON_TASK, {'revision': _TASK_NUMBER, **_MAY_CHANGE})]}
 TOKENS = dict(COUNT, maximum=rec.TOKENS_MOST)
 # Where a model's list is read from: a chat's, a decision's, an image's or an embedding's.
 MODEL_KINDS = ('chat', 'decision', 'image', 'embedding')
@@ -1824,11 +1826,12 @@ def plan_sent(row: dict) -> str:
 
 
 def plan_work(row: dict) -> Optional[dict]:
-    """What the work of a session or a draft on its project plan is for, from its row: `{for, task?, revision?}`, the `revision` a draft's, that of the task as
-    it was opened; None for one that works on none."""
+    """What the work of a session or a draft on its project plan is for, from its row: `{for, task?, mayChangeFiles?, revision?}`, `mayChangeFiles` true for a
+    review that may and else left out, the `revision` a draft's, that of the task as it was opened; None for one that works on none."""
     if not row['plan_id']:
         return None
     return {'for': row['plan_purpose'], **({'task': row['plan_task']} if row['plan_task'] is not None else {}),
+            **({'mayChangeFiles': True} if row['plan_purpose'] == PLAN_PURPOSES[2] and row['plan_may_change'] else {}),
             **({'revision': row['plan_task_revision']} if row.get('plan_task_revision') is not None else {})}
 
 

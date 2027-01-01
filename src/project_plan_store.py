@@ -360,7 +360,7 @@ class ProjectPlanDatabase(Repository):
             if document is not None:
                 self._write(conn, plan_id, lambda _newest: document['text'], COPIED, session_id, document['run_id'], False, None, (), at)
             copy_steps(conn, plan_id, steps, Who(COPIED, session_id, None, at))
-            conn.execute('UPDATE sessions SET plan_id=?, plan_sent=?, plan_purpose=?, plan_task=? WHERE id=?', (plan_id, AUTOMATIC, *Work(), session_id))
+            conn.execute('UPDATE sessions SET plan_id=?, plan_sent=?, plan_purpose=?, plan_task=?, plan_may_change=? WHERE id=?', (plan_id, AUTOMATIC, *Work(), session_id))
             conn.commit()
         return plan_id, session['plan_id']
 

@@ -456,7 +456,7 @@ class SessionCalls(own.Part):
         one is refused, and so is any for a quick ask's session or an outside client's. `planId` is the plan of its project it works on from its
         next run on, null for none, and `planSent` how that is sent, by a window alone too (`plan_refusal`): refused for a plan of another project than the one it
         is in, or is moved to here, and for one that is gone; a finished one is taken. `planWork` is what the work on it is for: the plan as a whole, null or `for` `plan`, or one
-        `task` of it that is to be done or reviewed, by a window alone too; refused for a task the plan has not, where there is no plan, and in a session that is no agent's. A session moved works on none unless `planId` says so, and one given another plan has it
+        `task` of it that is to be done or reviewed, by a window alone too, and of a review whether it may change files (`mayChangeFiles`), which left out it may not and of anything else is refused; refused for a task the plan has not, where there is no plan, and in a session that is no agent's. A session moved works on none unless `planId` says so, and one given another plan has it
         sent as `automatic`, and works on it as a whole, unless `planSent` and `planWork` do. Returns the
         session. Its settings are changed only by who may (`settings_refusal`, `caller` the server's); otherwise
         nothing is changed."""

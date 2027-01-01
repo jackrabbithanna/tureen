@@ -388,8 +388,8 @@ class RunDatabase(Repository):
 
     def _insert_session(self, conn, session_id, kind, title, origin, settings, at, project_id=None,
                         plan=(None, AUTOMATIC, *Work())):
-        conn.execute('INSERT INTO sessions(id,kind,title,origin,settings,created_at,updated_at,project_id,plan_id,plan_sent,plan_purpose,plan_task) '
-                     'VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
+        conn.execute('INSERT INTO sessions(id,kind,title,origin,settings,created_at,updated_at,project_id,plan_id,plan_sent,plan_purpose,plan_task,plan_may_change) '
+                     'VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)',
                      (session_id, kind, title, origin, _dump(settings or {}), at, at, project_id, *plan))
         self._index_title(conn, session_id)
 
@@ -738,7 +738,7 @@ class RunDatabase(Repository):
             if project_id is not None and not conn.execute('SELECT 1 FROM projects WHERE id=?', (project_id,)).fetchone():
                 conn.rollback()
                 raise ProjectGone(project_id)
-            old = conn.execute('''SELECT revision, project_id, plan_id, plan_sent, plan_purpose, plan_task, plan_task_revision, plan_task_was
+            old = conn.execute('''SELECT revision, project_id, plan_id, plan_sent, plan_purpose, plan_task, plan_may_change, plan_task_revision, plan_task_was
                 FROM drafts WHERE id=?''', (draft['id'],)).fetchone()
             if old and old[0] > draft.get('revision', 0):
                 conn.rollback()
@@ -786,12 +786,13 @@ class RunDatabase(Repository):
         """In a draft's transaction: its row, and its attachments `ids` in order; returns the ids of the files of the
         artifacts it no longer names that are removed, to remove once it commits."""
         conn.execute("""INSERT INTO drafts(id,mode,session_id,text,settings,targets,revision,updated_at,project_id,plan_id,plan_sent,
-                plan_purpose,plan_task,plan_task_revision,plan_task_was)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET mode=excluded.mode,
+                plan_purpose,plan_task,plan_may_change,plan_task_revision,plan_task_was)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET mode=excluded.mode,
             session_id=excluded.session_id, text=excluded.text, settings=excluded.settings,
             targets=excluded.targets, revision=excluded.revision, updated_at=excluded.updated_at,
             project_id=excluded.project_id, plan_id=excluded.plan_id, plan_sent=excluded.plan_sent,
-            plan_purpose=excluded.plan_purpose, plan_task=excluded.plan_task, plan_task_revision=excluded.plan_task_revision,
+            plan_purpose=excluded.plan_purpose, plan_task=excluded.plan_task, plan_may_change=excluded.plan_may_change,
+            plan_task_revision=excluded.plan_task_revision,
             plan_task_was=excluded.plan_task_was""",
                      (draft['id'], draft['mode'], session_id, draft.get('text', ''),
                       _dump(draft.get('settings') or {}), _dump(draft.get('targets') or []),
@@ -870,8 +871,8 @@ class RunDatabase(Repository):
                                    (session_id,)).fetchone()[0]
             try:
                 works = kind != records.COMPACT
-                conn.execute(f"""INSERT INTO runs({RUN_COLUMNS}, project_id, plan_id{', plan_purpose, plan_task' if works else ''})
-                    SELECT ?,?,?,?,'TASK_STATE_SUBMITTED',NULL,1,0,?,NULL,?,?,NULL, project_id, plan_id{', plan_purpose, plan_task' if works else ''}
+                conn.execute(f"""INSERT INTO runs({RUN_COLUMNS}, project_id, plan_id{', plan_purpose, plan_task, plan_may_change' if works else ''})
+                    SELECT ?,?,?,?,'TASK_STATE_SUBMITTED',NULL,1,0,?,NULL,?,?,NULL, project_id, plan_id{', plan_purpose, plan_task, plan_may_change' if works else ''}
                     FROM sessions WHERE id=?""", (run_id, session_id, ordinal, kind, _dump(request), at, at, session_id))
             except sqlite3.IntegrityError:
                 # runs_one_open: a session has at most one run that is not finished.
@@ -908,7 +909,7 @@ class RunDatabase(Repository):
     @staticmethod
     def _plan_of(conn, draft, project_id):
         """The row of `draft`, as `start_run` is given one, where the session made of it is to work on its project plan; else None."""
-        found = conn.execute('''SELECT project_id, plan_id, plan_sent, plan_purpose, plan_task, plan_task_revision, plan_task_was
+        found = conn.execute('''SELECT project_id, plan_id, plan_sent, plan_purpose, plan_task, plan_may_change, plan_task_revision, plan_task_was
             FROM drafts WHERE id=?''', (draft[0],)).fetchone() if draft else None
         return None if found is None or found['plan_id'] is None or found['project_id'] != project_id else found
 

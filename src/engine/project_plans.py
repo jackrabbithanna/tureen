@@ -24,7 +24,7 @@ from ..agent.plan import cleaned
 from ..hidden_text import visible_line
 from ..plan_sections import FOUND, Sections
 from ..project_plan_store import MOST_PLANS, PERSON, NoProject, NothingToCopy, PlanBusy, TooManyPlans, VersionEmpty, VersionGone
-from ..project_store import NoPlan, NotForTask, PlanFinished, PlanGone, ProjectError, ProjectGone, Work
+from ..project_store import REVIEW, NoPlan, NotForTask, PlanFinished, PlanGone, ProjectError, ProjectGone, Work
 from ..project_task_store import (DONE, IN_PROGRESS, MOST_TASKS, PENDING, BadChange, TaskChanged, TaskDone, TaskGone, TaskHeld, TaskMarked, TaskOut,
                                   TooManyTasks, WordsRefused)
 from ..run_store import MOST_DOCUMENT_BYTES, DocumentTooLarge, SessionGone
@@ -40,8 +40,12 @@ STATUS = {steps.PENDING: PENDING, steps.IN_PROGRESS: IN_PROGRESS, steps.COMPLETE
 
 
 def work_given(value: Optional[dict]) -> Work:
-    """What the work on a plan is for as a call gives it (`planWork`), null being the plan as a whole."""
-    return Work(value['for'], value.get('task')) if value else Work()
+    """What the work on a plan is for as a call gives it (`planWork`), null being the plan as a whole. Whether it may change files is said of a review alone, and left out it may not."""
+    if not value:
+        return Work()
+    if 'mayChangeFiles' in value and value['for'] != REVIEW:
+        raise invalid('planWork: mayChangeFiles is said only of a review of a task (for: review)', ('planWork', 'mayChangeFiles'))
+    return Work(value['for'], value.get('task'), value.get('mayChangeFiles', False))
 
 
 class NewerVersion(Exception):

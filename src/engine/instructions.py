@@ -13,6 +13,7 @@ from .. import project_models, project_words
 from ..agent.context import estimate
 from ..agent.preview import Preview
 from ..agent.request import KIND
+from ..project_store import Work, reviewed
 from ..providers import ProviderError, RequestCancelled
 from ..run_instructions import KINDS, MOST_EARLIER, PLANNED, WORKED
 from ..settings_descriptors import MalformedSettings, SettingRefused
@@ -84,6 +85,11 @@ class InstructionCalls(own.Part):
                 raise SessionNotFoundError(f'No session {session_id}', {'contextId': session_id})
         return self._out({**_sent(found), 'parts': _parts(found['parts']), 'earlier': earlier})
 
+    def _would_review(self, session: Optional[dict], draft: Optional[tuple], project_id: Optional[str]) -> Optional[Work]:
+        """The review the next run of `session` would be for, or the first of one made of `draft`, as the message names it (`RunDatabase.start_run`); None for none."""
+        found = session if session is not None else self.run_store.get_draft_row(draft[0]) if draft is not None else None
+        return reviewed(found) if found is not None and found['project_id'] == project_id else None
+
     def instructions_preview(self, params: Any) -> dict:
         """`runs/instructionsPreview`: what an agent's next run would begin with, as things are now, in its parts, with the model it
         would ask first and whether it would plan first. The params are those of the `SendMessage` that would start it, in the
@@ -142,8 +148,8 @@ class InstructionCalls(own.Part):
         late.daemon = True
         late.start()
         try:
-            found = kind.preview(Preview(self, KIND, record, message, context_id, {'settings': settings, 'projectId': project_id},
-                                         cancel, ask))
+            found = kind.preview(Preview(self, KIND, record, message, context_id, {
+                'settings': settings, 'projectId': project_id, 'review': self._would_review(session, sent.draft, project_id)}, cancel, ask))
         except RequestCancelled:
             return self._out({'refused': _('The host did not answer within {0} seconds.').format(round(HOST_SECONDS))})
         except (ValueError, ProviderError, MalformedSettings, SettingRefused) as exc:

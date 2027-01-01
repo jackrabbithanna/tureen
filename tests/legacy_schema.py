@@ -32,10 +32,11 @@ def database_at(path, version, progress=None):
 
 
 def before_project_plans(conn):
-    """Take from a database what versions 65 to 68 add (WP-465): the plans of projects, what works on them and what for, their tasks, and those a run keeps."""
+    """Take from a database what versions 65 to 69 add (WP-465, WP-467): the plans of projects, what works on them and what for, their tasks, and those a run keeps."""
     conn.execute('DROP TABLE run_plan_tasks')
-    for table, columns in (('sessions', ('plan_purpose', 'plan_task')), ('drafts', ('plan_purpose', 'plan_task', 'plan_task_revision', 'plan_task_was')),
-                           ('runs', ('plan_purpose', 'plan_task'))):
+    for table, columns in (('sessions', ('plan_purpose', 'plan_task', 'plan_may_change')),
+                           ('drafts', ('plan_purpose', 'plan_task', 'plan_task_revision', 'plan_task_was', 'plan_may_change')),
+                           ('runs', ('plan_purpose', 'plan_task', 'plan_may_change'))):
         for column in columns:
             conn.execute(f'ALTER TABLE {table} DROP COLUMN {column}')
     conn.execute('DROP TABLE project_tasks')

@@ -716,7 +716,7 @@ def dotted(handle: str, path: str) -> str:
 
 def beginning(context: Any) -> dict:
     """What a preview of a run that is not there says of how it would begin (`agent.preview.Preview.begins`): `settings`, its
-    session's, and `projectId`, its project's id; empty for a run's own context, whose row and session say it."""
+    session's, `projectId`, its project's id, and `review`, the review it would be for (`project_store.Work`), None for none; empty for a run's own context, whose row and session say it."""
     found = getattr(context, 'begins', None)
     return found if isinstance(found, dict) else {}
 

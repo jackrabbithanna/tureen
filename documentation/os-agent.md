@@ -61,6 +61,15 @@ In every folder the file tools list, search and read without asking, a file that
 
 **Remove Folder** ends the agent's work there; the folder's files stay as they are. A run working in it goes on, and what it then does there is asked about every time.
 
+### A run that reviews a task
+
+A run that reviews a task of a [project](projects.md)'s plan changes no file. For it, and for its sub-agents, each of its folders is **Read Only**, whatever its trust level:
+
+- **Files:** writing and editing one is refused, and the agent is told that it is because the run reviews. A command in the sandbox finds the folders read-only. Where commands run outside the sandbox, one that is not on the list of plain reading commands asks every time, and can change your files if you allow it.
+- **May Change Files,** off to begin with, lifts that for a session: its files and commands then go by the trust levels you gave. Only you can switch it, never the agent. A run that is at work or waits goes on as it began, and the next run follows the change.
+- **The git tool** never changes the repository in a review, and never fetches, pulls or pushes, with **May Change Files** on too. Reading the repository works.
+- **What this does not hold:** the tools of [outside MCP servers](mcp-client.md) and the web go by their own settings, as in any run. A path outside the run's folders is asked about, as in any run.
+
 ## A run in a folder
 
 An Agents tab's run works in a folder once a working folder is chosen under its task; with none, it has none of the file tools. **Run** is off while one of them is on and no working folder is chosen, and the line under the task says why and how to go on (see [Starting a run](agents.md#starting-a-run)). A recipe's tab, for a recipe that works in a folder, says **No folder is granted to the agent yet, so this recipe, which works in a folder, cannot run.** or **Choose a working folder: this recipe works in one of the granted folders.** The rest of the tab, the timeline, the approvals, the limits and the history are an agent's run's (see [Agent runs](agents.md)). **Save Task as Recipe…** saves the task as a recipe that works in a folder, to be run again in a folder chosen each time (see [Recipes](recipes.md#a-recipe-that-works-in-a-folder)).

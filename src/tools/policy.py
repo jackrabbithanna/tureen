@@ -32,7 +32,8 @@ terminal's options (`TERMINAL_OPTIONS`), which write no rule.
 no: no setting, rule, `--yes` or earlier answer lets it through, but typing it does. Inside them a read is
 `approval.read`'s (by default, it runs); a write is the folder's trust level's: `read_only` refused, `ask` asked once
 per run for that folder, `trusted` run unasked (`by` `trust`); a `tool` rule's allow is not read for a call that
-names a path, its deny is. `--yes write` lets a write in an `ask` folder run as it lets an outside tool's call past its
+names a path, its deny is. In a run that reviews a task of a project's plan every folder is `read_only` unless the person lets it
+change files (`paths.Grant.held`, WP-467), and the refusal says that. `--yes write` lets a write in an `ask` folder run as it lets an outside tool's call past its
 trust level (`by` `yes`): it is read before either. A write to a protected path is refused, typed or not.
 "Always" and "never" are not offered for a path: no rule kind names one, and a folder's trust level is how the user
 says "always" for it. A tool marks any other call so (`Risk.ask_every`) where it knows what the policy cannot see:
@@ -536,6 +537,8 @@ def _fixed(call: Call, risk: Risk, line: Optional[commands.Line]) -> Optional[Re
             return Refuse(PROTECTED, f'{where.path} is protected: {name} may not change it. '
                                      + ('.git is changed through git alone.' if where.protected == 'git'
                                         else 'It is one of Tureen’s own folders.'))
+        if where.grant is not None and where.grant.held:
+            return Refuse(READ_ONLY, f'This run reviews a task of the project’s plan and changes no file, so {name} may not change {where.path}.')
         if where.grant is not None and where.grant.trust == FOLDER_READ_ONLY:
             return Refuse(READ_ONLY, f'{where.path} is in a folder the user made read-only, so {name} may not '
                                      'change it.')

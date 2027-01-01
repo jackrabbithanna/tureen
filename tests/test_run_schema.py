@@ -17,14 +17,16 @@ COLUMNS = {
                  ('settings', 'TEXT', 1, "'{}'", 0), ('created_at', 'REAL', 1, None, 0), ('updated_at', 'REAL', 1, None, 0),
                  ('plan_approval', 'TEXT', 0, None, 0), ('project_id', 'TEXT', 0, None, 0),
                  ('seen_at', 'REAL', 0, None, 0), ('plan_id', 'TEXT', 0, None, 0), ('plan_sent', 'TEXT', 1, "'automatic'", 0),
-                 ('plan_purpose', 'TEXT', 1, "'plan'", 0), ('plan_task', 'INTEGER', 0, None, 0)],
+                 ('plan_purpose', 'TEXT', 1, "'plan'", 0), ('plan_task', 'INTEGER', 0, None, 0),
+                 ('plan_may_change', 'INTEGER', 1, '0', 0)],
     'runs': [('id', 'TEXT', 0, None, 1), ('session_id', 'TEXT', 1, None, 0), ('ordinal', 'INTEGER', 1, None, 0),
              ('kind', 'TEXT', 1, None, 0), ('state', 'TEXT', 1, None, 0), ('status_message', 'TEXT', 0, None, 0),
              ('generation', 'INTEGER', 1, '1', 0), ('last_sequence', 'INTEGER', 1, '0', 0), ('request', 'TEXT', 1, None, 0),
              ('usage', 'TEXT', 0, None, 0), ('created_at', 'REAL', 1, None, 0), ('updated_at', 'REAL', 1, None, 0),
              ('finished_at', 'REAL', 0, None, 0), ('project_id', 'TEXT', 0, None, 0), ('cost', 'REAL', 0, None, 0),
              ('cost_unknown', 'INTEGER', 0, None, 0), ('on_plan', 'INTEGER', 0, None, 0),
-             ('plan_id', 'TEXT', 0, None, 0), ('plan_purpose', 'TEXT', 1, "'plan'", 0), ('plan_task', 'INTEGER', 0, None, 0)],
+             ('plan_id', 'TEXT', 0, None, 0), ('plan_purpose', 'TEXT', 1, "'plan'", 0), ('plan_task', 'INTEGER', 0, None, 0),
+             ('plan_may_change', 'INTEGER', 1, '0', 0)],
     'run_events': [('session_id', 'TEXT', 1, None, 1), ('ordinal', 'INTEGER', 1, None, 2), ('sequence', 'INTEGER', 1, None, 3),
                    ('stretch_id', 'TEXT', 1, None, 0), ('type', 'TEXT', 1, None, 0), ('at', 'REAL', 1, None, 0),
                    ('event', 'TEXT', 1, None, 0), ('content', 'TEXT', 0, None, 0)],
@@ -45,7 +47,8 @@ COLUMNS = {
                ('revision', 'INTEGER', 1, None, 0), ('updated_at', 'REAL', 1, None, 0),
                ('project_id', 'TEXT', 0, None, 0), ('plan_id', 'TEXT', 0, None, 0), ('plan_sent', 'TEXT', 1, "'automatic'", 0),
                ('plan_purpose', 'TEXT', 1, "'plan'", 0), ('plan_task', 'INTEGER', 0, None, 0),
-               ('plan_task_revision', 'INTEGER', 0, None, 0), ('plan_task_was', 'TEXT', 0, None, 0)],
+               ('plan_task_revision', 'INTEGER', 0, None, 0), ('plan_task_was', 'TEXT', 0, None, 0),
+               ('plan_may_change', 'INTEGER', 1, '0', 0)],
     'draft_artifacts': [('draft_id', 'TEXT', 1, None, 1), ('position', 'INTEGER', 1, None, 2),
                         ('artifact_id', 'TEXT', 1, None, 0)],
     'plan_documents': [('session_id', 'TEXT', 1, None, 1), ('version', 'INTEGER', 1, None, 2), ('run_id', 'TEXT', 1, None, 0),
@@ -221,7 +224,7 @@ class RunSchemaTests(unittest.TestCase):
                 self.add_message(conn, s + '-message', s, s + '-run', 0)
                 conn.execute('INSERT INTO message_artifacts VALUES (?,0,?)', (s + '-message', s + '-made'))
                 conn.execute("INSERT INTO drafts VALUES (?,'chat',?,'unsent','{}','[]',1,1,NULL,NULL,'automatic',"
-                             "'plan',NULL,NULL,NULL)", (s + '-draft', s))
+                             "'plan',NULL,NULL,NULL,0)", (s + '-draft', s))
                 conn.execute('INSERT INTO draft_artifacts VALUES (?,0,?)', (s + '-draft', s + '-attached'))
             conn.commit()
             tables = ('runs', 'run_events', 'run_changes', 'artifacts', 'messages', 'message_artifacts', 'drafts', 'draft_artifacts')
