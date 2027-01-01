@@ -12208,6 +12208,10 @@ msgid "Clients using the current token stop working until they are given the new
 msgstr "Les clients qui utilisent le jeton actuel cessent de fonctionner jusqu’à ce qu’ils reçoivent le nouveau."
 
 #: src/agent/loop.py
+msgid "The run ended after its earlier work was compacted: the model’s context has no room for what the agent has to be told of the project’s plan."
+msgstr "L’exécution s’est terminée après le compactage de son travail précédent : le contexte du modèle n’a pas de place pour ce qui doit être dit à l’agent du plan du projet."
+
+#: src/agent/loop.py
 msgid "The run’s first request was not sent: the model’s context has no room for what the agent has to be told of the project’s plan."
 msgstr "La première requête de l’exécution n’a pas été envoyée : le contexte du modèle n’a pas de place pour ce qui doit être dit à l’agent du plan du projet."
 

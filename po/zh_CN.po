@@ -11906,6 +11906,10 @@ msgid "Clients using the current token stop working until they are given the new
 msgstr "使用当前令牌的客户端将停止工作，直到获得新令牌。"
 
 #: src/agent/loop.py
+msgid "The run ended after its earlier work was compacted: the model’s context has no room for what the agent has to be told of the project’s plan."
+msgstr "此运行在压缩其之前的工作后结束：模型的上下文容纳不下必须告诉智能体的项目计划内容。"
+
+#: src/agent/loop.py
 msgid "The run’s first request was not sent: the model’s context has no room for what the agent has to be told of the project’s plan."
 msgstr "此运行的第一个请求未发送：模型的上下文容纳不下必须告诉智能体的项目计划内容。"
 

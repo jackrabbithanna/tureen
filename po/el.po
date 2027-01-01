@@ -12199,6 +12199,10 @@ msgid "Clients using the current token stop working until they are given the new
 msgstr "Οι πελάτες που χρησιμοποιούν το τρέχον διακριτικό σταματούν να λειτουργούν μέχρι να λάβουν το νέο."
 
 #: src/agent/loop.py
+msgid "The run ended after its earlier work was compacted: the model’s context has no room for what the agent has to be told of the project’s plan."
+msgstr "Η εκτέλεση τελείωσε αφού συμπυκνώθηκε η προηγούμενη εργασία της: το πλαίσιο του μοντέλου δεν έχει χώρο για όσα πρέπει να ειπωθούν στον πράκτορα για το σχέδιο του έργου."
+
+#: src/agent/loop.py
 msgid "The run’s first request was not sent: the model’s context has no room for what the agent has to be told of the project’s plan."
 msgstr "Το πρώτο αίτημα της εκτέλεσης δεν στάλθηκε: το πλαίσιο του μοντέλου δεν έχει χώρο για όσα πρέπει να ειπωθούν στον πράκτορα για το σχέδιο του έργου."
 

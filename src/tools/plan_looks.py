@@ -14,6 +14,8 @@ are the words of the revision before (`as`), and seen only where they were.
 
 **A log an older build wrote** may lack `at` of a section, `place` of a write and `as` of a task: the first two parts of WP-466 wrote none. What lacks what it needs is no look, and
 nothing of it raises."""
+import sys
+from bisect import bisect_right
 from functools import cached_property
 from typing import Dict, Iterable, List, NamedTuple, Optional, Set, Tuple
 
@@ -160,7 +162,15 @@ class PlanLooks:
 
     def pieces(self, plan: str, version: int, start: int, end: int) -> List[Span]:
         """The pieces that were given of what stands from `start` to `end` in a version."""
-        return [(max(begins, start), min(ends, end)) for begins, ends in self._found[0].get(plan, {}).get(version, ()) if begins < end and ends > start]
+        spans = self._found[0].get(plan, {}).get(version, [])
+        made: List[Span] = []
+        for index in range(max(0, bisect_right(spans, (start, sys.maxsize)) - 1), len(spans)):  # they are in their order, and none reaches into the next
+            begins, ends = spans[index]
+            if begins >= end:
+                break
+            if ends > start:
+                made.append((max(begins, start), min(ends, end)))
+        return made
 
     def part(self, plan: str, version: int, text: str, start: int, end: int) -> str:
         """How much was given of what stands from `start` to `end` in the `text` of a version: `ALL`, but for blank lines between two pieces, `PART` or `NONE`."""

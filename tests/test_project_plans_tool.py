@@ -344,12 +344,74 @@ class ReadTests(PageCase):
         self.plan(self.project, text=TEXT, tasks=['One'])
         self.assertIn('Say of which plan', self.refused(section='A'))
         self.assertIn('Give one of section and find in a call', self.refused(plan=1, section='A', find='b'))
-        self.assertIn('Give cursor alone', self.refused(cursor='1.1.w.0.2.aaaa', plan=1))
+        self.assertIn('This cursor is none that', self.refused(cursor='1.1.w.0.2.aaaa', plan=1))
         self.assertIn('has no task 9', self.refused(plan=1, task=9))
         self.assertIn('Give find the words', self.refused(plan=1, find='  '))
         self.assertIn('Say which section', self.refused(plan=1, section='  '))
         self.assertIn('may have 60', self.refused(plan=1, find='x' * 61))
         self.assertIn('One', self.read(plan=1, section='', find='', whole=False, cursor=''))  # as a small model says none
+
+    def cursor_of(self, **arguments):
+        """The cursor of the next page of what is asked for."""
+        return written(self.read(**arguments))[-1]['cursor']
+
+    def other(self, what, name, cursor, **beside):
+        """An argument beside a cursor that asks for something else is refused in words that say which."""
+        self.assertEqual(self.refused(cursor=cursor, **beside),
+                         f'This cursor goes on with {what}, and {name} asks for something else. Give the cursor alone for the next page, or {name} without it.')
+
+    def test_what_stands_beside_a_cursor_and_says_the_same_is_taken(self):
+        """A small model writes the plan, and what it read of it, with each cursor."""
+        long = '# Top\n\n' + 'It begins so.\n\n' * 300 + ''.join(f'## Part {n}\n\n' + f'Line {n} of a heron.\n\n' * (400 if n in (1, 2) else 3) for n in range(60)) + ''.join(
+            '### Tests\n\n' + 'A test.\n\n' * 400 + ''.join(f'#### Under {n} {m}\n\nText.\n\n' for m in range(80)) for n in (1, 2))
+        plan = self.plan(self.project, text=long, tasks=[{'text': f'Task {n} ' + '\u200b' * 480, 'section': {'version': 1, 'name': 'part-1'}} for n in range(30)])
+        self.plan(self.project, 'Other', long)
+        parts = {name: self.cursor_of(plan=1, **asked) for name, asked in (('section', {'section': 'Part 1'}), ('opening', {'section': '#'}), ('whole', {'whole': True}), ('find', {'find': 'heron line'}),
+                                                                          ('task', {'task': 3}))}
+        whats = {name: cursor.split('.')[2][0] for name, cursor in parts.items()}
+        self.assertEqual(whats, {'section': 'o', 'opening': 'b', 'whole': 'w', 'find': 'f', 'task': 'k'})
+        under = next(each['cursor'] for each in written(self.read(plan=1, section='#tests')) if '.o' in each['cursor'])
+        said = self.read(cursor=under)
+        while '.h' not in written(said)[-1]['cursor']:
+            said = self.read(cursor=written(said)[-1]['cursor'])
+        smaller = written(said)[-1]['cursor']
+        every = [each['cursor'] for each in written(self.read(plan=1))]
+        headings, listed = (next(each for each in every if f'.{what}.' in each) for what in 'ht')
+        for cursor, *same in ((parts['section'], {'section': 'Part 1'}, {'section': '#part-1'}, {'section': 'part 1', 'version': 1}), (parts['opening'], {'section': '#'}), (parts['whole'], {'whole': True}),
+                              (parts['find'], {'find': ' heron  line'}), (parts['task'], {'task': 3}), (under, {'section': '#tests'}, {'section': 'Tests'}), (smaller, {'section': '#tests'}, {'section': 'Tests'}),
+                              (headings, {'version': 1}), (listed, {'version': 1})):
+            page = self.read(cursor=cursor)
+            for beside in ({}, *same):
+                for plan_of in ({}, {'plan': 1}, {'plan': '1'}, {'plan': 'release 1.0'}):
+                    with self.subTest(cursor=cursor, beside={**plan_of, **beside}):
+                        self.assertEqual(self.read(cursor=cursor, **plan_of, **beside), page)
+        # What else it asks for.
+        of = 'what was read of plan 1'
+        for cursor, others in ((parts['section'], ({'section': 'Part 2'}, {'section': '#'}, {'section': 'No such'}, {'section': 'Tests'}, {'whole': True}, {'find': 'heron line'}, {'task': 3}, {'finished': True})),
+                               (parts['opening'], ({'section': 'Top'}, {'section': 'Part 1'})), (parts['whole'], ({'section': 'Part 1'}, {'section': '#'})), (parts['find'], ({'find': 'heron'}, {'find': 'x' * 70})),
+                               (parts['task'], ({'task': 4}, {'section': 'Part 1'})), (headings, ({'section': '#'}, {'section': 'Top'}, {'task': 1})), (listed, ({'task': 1}, {'section': 'Part 1'})),
+                               (smaller, ({'section': 'Under 1 1'},))):
+            for beside in (*others, {'plan': 2}, {'plan': 'Other'}, {'plan': 9}, {'version': 2}):
+                name, = beside
+                with self.subTest(cursor=cursor, beside=beside):
+                    self.other(of, name, cursor, **beside)
+                    if name != 'plan':
+                        self.other(of, name, cursor, plan=1, **beside)
+        # An older version's goes on with that version.
+        self.put_text(plan, '# New\n')
+        self.assertEqual(self.read(cursor=parts['whole'], version=1, whole=True), self.read(cursor=parts['whole']))
+        self.other(of, 'version', parts['whole'], version=2)
+
+    def test_what_stands_beside_the_cursor_of_a_list_of_plans(self):
+        plans = [self.plan(self.project, f'{"Name " * 40}{n}', text=None) for n in range(40)]
+        cursor = self.cursor_of()
+        self.other('the list of plans', 'plan', cursor, plan=1)
+        self.other('the list of plans', 'finished', cursor, finished=True)
+        for each in plans:
+            self.db.project_plans.change(each, finished=True)
+        cursor = self.cursor_of(finished=True)
+        self.assertEqual(self.read(cursor=cursor, finished=True), self.read(cursor=cursor))
+        self.other('the list of plans', 'plan', cursor, plan=1, finished=True)
 
     def test_the_lines_found(self):
         self.plan(self.project, text='# A\n\n' + ''.join(f'Line {n} of the <b>HERON</b>.\n' for n in range(70)) + '\n## B\n\nNo bird.\n')

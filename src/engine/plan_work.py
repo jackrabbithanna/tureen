@@ -37,6 +37,8 @@ NOT_RUN, REJECTED = 'taskChanged', 'rejected'
 # What such a program is given of the note of a project's plan a run was given: how long the note is, for which room. Not which plan it is of nor how that is sent, as it is not
 # told that a session works on one (`calls._unplanned`).
 NOTE_TOLD = ('short', 'rows', 'tokens', 'room')
+# The events of a run that say something of that plan: the note, and that earlier ones are sent no more.
+NOTES = (ev.PROJECT_NOTE, ev.PROJECT_NOTES_LEFT)
 # The lines a task's words stand between where a model reads them.
 BEGINS_TASK, ENDS_TASK = '----- task {} of the plan -----', '----- end of task {} of the plan -----'
 _NO_MORE = 'Nothing more is to be done for task {0} unless the user asks for it.'
@@ -145,7 +147,8 @@ def untold(value: Any) -> Any:
     run since a task changed that of any no. That an answer may let a call change something (`CHANGES`) is left out alone: what it is asked with says nothing of a task. The options
     of the question before a run begins, and their ids, stay as they are: an answer needs them, and they hold no word of a task or a plan. A run's
     request record, wherever it stands, is given without the plans its agent was told of; and of the note of a plan a run was given (`events.PROJECT_NOTE`) how long
-    it is alone (`NOTE_TOLD`): neither its words, nor which plan it is of, how that is sent and what the run is for."""
+    it is alone (`NOTE_TOLD`): neither its words, nor which plan it is of, how that is sent and what the run is for; and of earlier notes that are sent no more
+    (`events.PROJECT_NOTES_LEFT`) how many tokens they took."""
     if isinstance(value, list):
         return [untold(item) for item in value]
     if not isinstance(value, dict):
@@ -155,7 +158,7 @@ def untold(value: Any) -> Any:
     if isinstance(mine, dict) and type(mine.get('start')) is int and isinstance(made.get('content'), str):  # words on a done task, in a log of before WP-467
         del made[ev.PLAN_TASK]
         made['content'] = made['content'][:mine['start']].rstrip('\n')
-    if made.get('name') == ev.PROJECT_NOTE:
+    if made.get('name') in NOTES:
         made.update({key: {name: item for name, item in made[key].items() if name in NOTE_TOLD} for key in ('value', 'ours') if isinstance(made.get(key), dict)})
     metadata = made.get('metadata')
     if isinstance(metadata, dict):
@@ -175,8 +178,8 @@ def untold(value: Any) -> Any:
 def untold_details(details: dict) -> dict:
     """What a session's messages are made of (`run_store.context_details`), as such a program is given it: other words in the place of each result that says something of a task, and
     a run's note without what it says of a done one; and no words of the note of a plan, without which that is no message."""
-    if any(event.get('name') == ev.PROJECT_NOTE for event in details['events']):
-        details = {**details, 'events': [untold(event) if event.get('name') == ev.PROJECT_NOTE else event for event in details['events']]}
+    if any(event.get('name') in NOTES for event in details['events']):
+        details = {**details, 'events': [untold(event) if event.get('name') in NOTES else event for event in details['events']]}
     if any(isinstance(event.get('ours'), dict) and 'start' in (event['ours'].get(ev.PLAN_TASK) or {}) for event in details['events'] if event['type'] == ev.CUSTOM):
         events = [{**event, 'ours': untold(event['ours'])} if event['type'] == ev.CUSTOM and isinstance(event.get('ours'), dict) else event for event in details['events']]
         details = {**details, 'events': [event for event in events if not (event.get('name') == ev.PLAN_GIVEN and (event.get('ours') or {}).get('content') == '')]}

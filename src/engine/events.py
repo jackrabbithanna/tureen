@@ -116,12 +116,18 @@ SKILLS_GIVEN = TUREEN + ':skillsGiven'
 # of a project's plan its session is for is done, which `PLAN_TASK` in the value says too. No view shows it.
 PLAN_GIVEN = TUREEN + ':planGiven'
 # The name of the `CUSTOM` event by which an agent's run keeps, once, before its first request, the note of the project's plan it
-# works on (`agent.project_note`, `agent.loop.AgentKind._give_note`, step 25, WP-467): its `value` holds the exact words every request of that run, and of
-# no other, sends after the person's message (`content`); the plan (`planId`, `projectId`, `number`, `version`) and what the run is for (`purpose`, `task`);
-# how the document was to be sent and was (`sent`, `sentAs`); whether the note is in `short`; its `rows`, the `sections` it has by their text, those it
-# names (`named`) and what it `left` out; its `tokens` and the figures of the `room` it was made for; and what it gave, as `tools.types.PLAN_GIVEN` says
-# it. Or, with Project Plans off, the one sentence that a task is done, which is no note of a plan (`doneAlone`, its number). No view shows it.
+# works on (`agent.project_note`, `agent.loop.AgentKind._give_note`, step 25, WP-467), and a second one after a summary of its work: its `value` holds the exact
+# words that each request sends after the person's message (`content`), of that run and of the session's later ones on that plan, as long as it stands
+# (`agent.summary.project_notes`); the plan (`planId`, `projectId`, `number`, `version`) and what the run is for (`purpose`, `task`);
+# how the document was to be sent and was (`sent`, `sentAs`); whether the note is `whole`, or has only what the session had not, and what it then goes by
+# (`restsOn`: earlier `notes` by their runs' ids, and `reads` by their calls'); whether it is in `short`; its `rows`, the `sections` it has by their text, those
+# it names (`named`) and what it `left` out; the hash of the task's section as it was (`taskSection`), given or only named; its `tokens` and the figures of the
+# `room` it was made for; and what it gave, as `tools.types.PLAN_GIVEN` says it. Or, with Project Plans off, the one sentence that a task is done, which is no note of a plan (`doneAlone`, its number). No view shows it.
 PROJECT_NOTE = TUREEN + ':projectNote'
+# The name of the `CUSTOM` event by which an agent's run keeps that the earlier notes of the plan it works on are sent no more, for the room they took (WP-467),
+# written before the request is built again without them and a new note is made: its `value` names the plan (`planId`, `projectId`), the runs whose `notes`
+# those were and the `tokens` they took. Every later request leaves out the same. No view shows it.
+PROJECT_NOTES_LEFT = TUREEN + ':projectNotesLeft'
 # The name of the `CUSTOM` event by which an agent's run keeps the person's answer to its plan's question (`agent.plan_first`,
 # step 12, WP-285): its `value` names the answer that ended planning (`messageId`), what was answered (`choice`:
 # `approved` or `sentBack`) and the words every later request sends after that answer (`content`; none where the

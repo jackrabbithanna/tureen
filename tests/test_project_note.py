@@ -1,15 +1,17 @@
 """The note of a project's plan, put together for the room there is (step 25, WP-467: `agent.project_note`): its rows by what a run is for, each at its edge; the shares; in full, in short and
-not at all; what it measures; and its facts, asked as a tool asks them. Pure: no engine, no store, no model and no display."""
+not at all; what it measures; its facts, asked as a tool asks them; and a later note beside earlier ones, which has what the request has not. Pure: no engine, no store, no model and no
+display."""
 import json
+import time
 import unittest
 
 from src.agent import context as contexts
 from src.agent import project_note
-from src.agent.project_note import Given, Room, make
+from src.agent.project_note import Given, Room, Standing, beside, make
 from src.plan_sections import GONE, LOST, Sections
 from src.project_store import DO_TASK, ON_PLAN, REVIEW, SECTIONS, WHOLE
 from src.project_task_store import Reading
-from src.tools.plan_looks import ALL, NONE, PART, PlanLooks
+from src.tools.plan_looks import ALL, NONE, PART, PlanLooks, place
 from src.tools.plan_rewrite import TOO_LONG, held
 from src.tools.project_plans import FACTS_MOST, OUTSIDE, size
 
@@ -53,6 +55,11 @@ def given(purpose=DO_TASK, text=DOC, tasks=None, marked=(), plan=None, section='
     tasks = [task(5, section=section_of(text, section) if section and text else None)] if tasks is None else tasks
     reading = Reading([each for each in tasks if each['out_at'] is None], [each for each in tasks if each['out_at'] is not None], {}, None if text is None else 5, Sections(text or ''))
     return Given(plan_of(text, **{'marked': marked, **(plan or {})}), reading, purpose, tasks=(() if purpose == ON_PLAN else (5,)) if holds is None else holds, run_id='mine', **fields)
+
+
+def calls(content):
+    """The lines of a note with a call of `project_plans` that has a cursor."""
+    return [line.split('project_plans ')[1] for line in content.split('\n') if 'project_plans {"cursor"' in line]
 
 
 def outside(content):
@@ -182,6 +189,64 @@ class DoneTests(unittest.TestCase):
 
     def test_the_sentence_with_project_plans_off_has_nothing_of_the_plan(self):
         self.assertEqual(project_note.done_alone(7), 'Task 7 of a plan of this project, which this session worked on, is marked done. This run holds no task.')
+
+
+class CallTests(unittest.TestCase):
+    """The call that marks the task, written out."""
+    CALL = ' The call that marks it: update_project_tasks {"plan": 3, "changes": [{"task": 5, "status": "done", "result": "…"}]}\n'
+
+    def test_it_follows_the_order_to_do_it_in_every_form_of_the_note(self):
+        first = make(given(), WIDE, measure)
+        later = beside(at(given(), 5, 5, DOC), WIDE, measure, Standing(PlanLooks([first.facts]), {}, [(first.facts, 'n')], first.tokens))
+        short = make(given(), Room(4096, 6144, -1, 900), measure)
+        again = make(given()._replace(again=True), WIDE, measure)
+        self.assertEqual([note.short for note in (first, later, short, again)], [False, False, True, False])
+        for note in (first, later, short, again):
+            self.assertIn(project_note.TASK_WORDS + self.CALL, note.content)
+
+    def test_it_is_in_no_other_run_s_nor_for_a_task_that_is_done_or_out(self):
+        for made in (given(ON_PLAN), given(REVIEW), given(tasks=[task(5, status='done')]), given(tasks=[task(5, out_at=1.0)])):
+            self.assertNotIn('The call that marks it', make(made, WIDE, measure).content)
+
+
+class LinkTests(unittest.TestCase):
+    """Where the task's section leads, in a note that has no list of the sections."""
+    TEXT = DOC.replace('See [Calls](plan:3#calls).', 'See [Calls](plan:3#calls), [it](plan:3#migration), [Tests](plan:3#testing), [more](plan:4#calls) and [none](plan:3#nothing).')
+    SHORT = Room(4096, 6144, -1, 900)
+
+    def test_a_note_in_short_says_it_after_the_section(self):
+        note = make(given(text=self.TEXT), self.SHORT, measure)
+        self.assertTrue(note.short)
+        self.assertIn(CLOSE + '\nThe task\'s section refers to "Calls" and "Testing". Before you begin, read what it refers to: project_plans {"plan": 3, "section": "#calls"}\n', note.content)
+        self.assertLessEqual(note.tokens, 900)
+
+    def test_one_in_full_has_the_list_for_it_and_where_that_was_left_out_the_same_line(self):
+        full = make(given(text=self.TEXT), WIDE, measure)
+        self.assertEqual((9 in full.rows, 'refers to' in full.content), (True, False))
+        found = set()
+        for own in range(full.tokens, 260, -2):
+            note = make(given(text=self.TEXT), Room(own, 6144, 9000, 9000), measure)
+            if note.short:
+                break
+            self.assertLessEqual(note.tokens, own)
+            listed, said = 'links to these:' in note.content, 'The task\'s section refers to ' in note.content
+            self.assertFalse(listed and said)
+            found.add((listed, said))
+        self.assertIn((False, True), found)
+        self.assertFalse('refers to' in make(given(ON_PLAN, text=self.TEXT), WIDE, measure).content)
+
+    def test_only_as_far_as_there_is_room_and_not_without_the_section(self):
+        text = DOC.replace('See [Calls](plan:3#calls).', ' '.join(f'[x](plan:3#part-{n})' for n in range(40))) + ''.join(f'\n## Part {n}\n\nText.\n' for n in range(40))
+        note = make(given(text=text), Room(4096, 6144, -1, 2000), measure)
+        self.assertRegex(note.content, r'refers to "Part 0", .*"Part 11" and 28 more\. Before you begin')
+        found = set()
+        for room in range(300, 900, 5):
+            note = make(given(text=self.TEXT), Room(4096, 6144, -1, room), measure)
+            if note.content is not None:
+                self.assertLessEqual(note.tokens, room)
+                self.assertFalse('refers to' in note.content and 'Keep each order' not in note.content)
+                found.add(note.content.count('The task\'s section refers to '))
+        self.assertEqual(found, {0, 1})
 
 
 class MessageTests(unittest.TestCase):
@@ -323,7 +388,8 @@ class ShareTests(unittest.TestCase):
         self.assertIn('It has 1 smaller section in it: project_plans {"cursor": "3.5.h0.', note.content)
         note, text = self.note(9000)
         self.assertEqual(self.whole(note, text), PART)
-        self.assertRegex(note.content, r'tokens of it are left\. For the next page: project_plans \{"cursor": "3\.5\.o0\.\d+\.2\.[a-z2-7]{4}"\}')
+        self.assertIn('Its section is "Store". This is the beginning of it:\n' + OPEN, note.content)
+        self.assertRegex(note.content, CLOSE + r'\nThat is not all of the section: ~[\d,]+ tokens more follow\. Before you begin, read them: project_plans \{"cursor": "3\.5\.o0\.\d+\.2\.[a-z2-7]{4}"\}\n')
         self.assertIn('the rest of the section', note.left)
         self.assertGreater(note.tokens, 3500)
 
@@ -348,6 +414,31 @@ class ShareTests(unittest.TestCase):
             note = make(given(text=text, marked=['inner', 'other']), WIDE, measure)
             self.assertIn('"Inner" is above. Before you begin, read "Other": ', note.content)
             self.assertEqual((note.named, 'sections for every agent' in note.left), (('Other',), True))
+
+    def test_a_rule_that_holds_the_task_s_section_is_there_once_and_says_where_that_is(self):
+        text = f'# Release\n\nAll.\n\n## Rules\n\nOurs.\n\n### Store\n\nKeep each order.\n\n### Calls\n\nEach.\n\n## Other\n\n{words(9000)}\n'
+        for marked, said in ((['rules'], '"Rules" is below.'), (['store', 'rules'], '"Store" and "Rules" are below.'), (['rules', 'calls'], '"Rules" and "Calls" are below.')):
+            with self.subTest(marked=marked):
+                note = make(given(text=text, marked=marked), WIDE, measure)
+                self.assertEqual([note.content.count(each) for each in ('Keep each order.', 'Ours.', 'Each.', 'Before you begin', ' above')], [1, 1, 1, 0, 0])
+                self.assertIn('Its section is "Release > Rules > Store", in the text below of "Rules".', note.content)
+                self.assertIn(said, note.content)
+                self.assertEqual((set(note.sections), note.named, self.whole(note, text)), ({'Store', 'Rules'}, (), ALL))
+        # Where it does not fit, the section is there by itself, and the rule is to be read.
+        long = text.replace('Each.', words(5000, 'each'))
+        note = make(given(text=long, marked=['rules']), WIDE, measure)
+        self.assertEqual((note.content.count('Keep each order.'), note.named, self.whole(note, long)), (1, ('Rules',), ALL))
+        self.assertIn('Its section is "Release > Rules > Store":\n', note.content)
+
+    def test_one_whose_text_is_there_in_pieces_is_not_said_to_be_read(self):
+        """The task's section does not fit beside another for every agent, and a smaller one in it is given as it is for every agent too."""
+        text = f'## Store\n\n{words(2450, "own")}\n\n### Inner\n\n{words(700, "inner")}\n\n## Other\n\n{words(850, "other")}\n'
+        for marked, said in ((['inner', 'store', 'other'], '"Inner" is below. "Store" is in this note, in more than one piece. Before you begin, read "Other": '),
+                             (['inner', 'other'], '"Inner" is below. Before you begin, read "Other": ')):
+            note = make(given(text=text, marked=marked), WIDE, measure)
+            self.assertEqual([note.content.count(each) for each in ('own 00000', 'inner 00000', 'other 00000')], [1, 1, 0])
+            self.assertIn(said, note.content)
+            self.assertEqual((self.whole(note, text), note.named, note.left), (ALL, ('Other',), ('sections for every agent',)))
 
     def test_at_no_room_is_one_both_given_and_said_to_be_read(self):
         text = f'## Store\n\n{words(900, "own")}\n\n### Inner\n\n{words(150, "inner")}\n\n## Other\n\n{words(200, "other")}\n'
@@ -375,7 +466,7 @@ class ShareTests(unittest.TestCase):
             whole = looks.part('plan', 5, text, section.start, section.own_end) == ALL
             found.add(whole)
             self.assertEqual('It has 1 smaller section in it: project_plans {"cursor": "3.5.h0.' in note.content, whole, own)
-            self.assertEqual('tokens of it are left. For the next page' in note.content, not whole, own)
+            self.assertEqual('That is not all of the section: ' in note.content, not whole, own)
         self.assertEqual(found, {True, False})
 
     def test_many_long_names_go_as_far_as_a_quarter_of_the_room(self):
@@ -386,6 +477,434 @@ class ShareTests(unittest.TestCase):
         sentence = next(line for line in note.content.split('\n') if line.startswith('This run is subject'))
         self.assertLessEqual(measure(sentence), 1024 + 60)
         self.assertGreater(len(note.named), 5)
+
+
+class AgainTests(unittest.TestCase):
+    """A note made anew in the run's middle, after a summary."""
+
+    def test_it_says_so_and_gives_no_order_to_do_a_task_that_is_done(self):
+        note = make(given()._replace(again=True), WIDE, measure)
+        self.assertIn(f'{project_note.HOLDS_AGAIN}\n{project_note.TASK_WORDS} The call that marks it: update_project_tasks ', note.content)
+        self.assertNotIn(project_note.HOLDS, note.content)
+        for run, said in (('mine', 'This run has marked task 5 done. '), ('another', 'Task 5, which this run was to do, is marked done by now. '), (None, 'Task 5, which this run was')):
+            done = task(5, status='done', section=section_of(DOC, 'store'), marked={'run_id': run, 'by': 'agent'})
+            note = make(given(tasks=[done])._replace(again=True), WIDE, measure)
+            self.assertIn(said, note.content)
+            self.assertIn(project_note.WHAT_IS_LEFT, note.content)
+            self.assertNotIn(project_note.TASK_WORDS, note.content)
+
+    def test_what_changed_since_the_last_note_is_named(self):
+        text = DOC.replace('One column.', 'Two.').replace('## Calls\n\n`orders/list`.\n\n', '') + '\n## Extra\n\nMore.\n'
+        for room, short in ((WIDE, False), (Room(4096, 6144, -1, 900), True)):
+            note = make(at(given(text=text), 7, 5, DOC), room, measure)
+            self.assertEqual((note.short, 12 in note.rows), (short, True))
+            self.assertIn('\n\nVersion 7 of the document is newer than version 5, of which you were told before. Changed since: "Migration". New: "Extra". Taken out: "Calls".\n\n', note.content)
+        self.assertNotIn(12, make(at(given(text=DOC), 5, 5, DOC), WIDE, measure).rows)
+        self.assertIn('told before. No section of it changed since.', make(at(given(text=DOC), 7, 5, DOC), WIDE, measure).content)
+        self.assertIn('That one is no longer kept, so what changed since is not known.', make(at(given(text=DOC), 70, 5, None), WIDE, measure).content)
+
+    def test_twenty_are_named_and_then_how_many_more(self):
+        old = '# Big\n\n' + ''.join(f'## Part {n}\n\nOld {n}.\n\n' for n in range(30))
+        new = '# Big\n\n' + ''.join(f'## Part {n}\n\nNew {n}.\n\n' for n in range(5, 30)) + ''.join(f'## More {n}\n\nAdded.\n\n' for n in range(3))
+        note = make(at(given(text=new, section=None, sent=SECTIONS), 7, 5, old), WIDE, measure)
+        line = next(each for each in note.content.split('\n') if each.startswith('Version 7 of the document is newer'))
+        self.assertRegex(line, r'Changed since: "Part 5", .*"Part 24" and 5 more\. New: 3 sections\. Taken out: 5 sections\.$')
+        few = make(at(given(text=new, section=None, sent=SECTIONS), 7, 5, old), Room(600, 600, 600, 900), measure)
+        self.assertLessEqual(few.tokens, 600)
+        self.assertRegex(few.content, r'Changed since: .* more\. New: 3 sections\.')
+
+    def test_sections_are_found_again_by_their_words_and_their_text(self):
+        def told(old, new):
+            changed, come, gone = project_note._differences(Sections(old), Sections(new))
+            return [Sections(new).all[index].words for index in changed], [Sections(new).all[index].words for index in come], [each.words for each in gone]
+        self.assertEqual(told('# A\n\n## B\n\nx\n\n## C\n\ny\n', '# A2\n\n## B\n\nx\n\n## C\n\nz\n'), (['C'], ['A2'], ['A']))  # another heading above
+        self.assertEqual(told('# A\n\n## T\n\n1\n\n## T\n\n2\n', '# A\n\n## T\n\n2\n\n## T\n\n3\n\n## T\n\n4\n'), (['T'], ['T'], []))  # several alike
+        self.assertEqual(told('Begin.\n\n# A\n', 'Began.\n\n# A\n\nMore.\n'), (['', 'A'], [], []))
+        self.assertEqual(told('# A\n\nx\n', '# A\n\nx\n\n## B\n'), ([], ['B'], []))  # a blank line more is no change
+
+
+def at(made, version, told=None, before=None):
+    """The same plan with its document at `version`, the last note having spoken of `told`, whose text is `before`."""
+    newest = {'version': version}
+    return made._replace(plan={**made.plan, 'newest': newest, 'versions': [{**newest, 'author': 'agent'}]}, reading=made.reading._replace(version=version),
+                         before=None if told is None else (told, before))
+
+
+class LaterTests(unittest.TestCase):
+    """A note beside earlier ones."""
+    LONG = (DOC.replace('Keep each order.', f'Keep each order.\n\n{words(600, "store")}').replace('Every package has tests.', f'Every package has tests.\n\n{words(300, "rule")}')
+            .replace('`orders/list`.', f'`orders/list`.\n\n{words(200, "call")}'))
+
+    def stand(self, *notes, texts=None, more=()):
+        gave = [*(({**note.facts, 'earlier': True}, f'note {number}') for number, note in enumerate(notes)), *more]
+        return Standing(PlanLooks([facts for facts, _source in gave]), texts or {}, gave, sum(note.tokens for note in notes))
+
+    def first(self, made, room=WIDE):
+        note = make(made, room, measure)
+        self.assertFalse(note.short)
+        return note
+
+    def later(self, made, *notes, room=WIDE, texts=None, more=()):
+        """The note beside these; that it is no whole one, and that the document's text is there once in all."""
+        note = beside(made, room, measure, self.stand(*notes, texts=texts, more=more))
+        self.assertIsNotNone(note)
+        self.assertEqual((note.whole, note.short, note.tokens), (False, False, measure(note.content)))
+        self.assertLessEqual(note.tokens, room.full)
+        self.assertIn(project_note.HOLDS_LATER, note.content)
+        self.assertNotIn(project_note.HOLDS, note.content)
+        self.assertFalse({6, 7, 9} & set(note.rows))
+        return note
+
+    def once(self, note, *notes, of=('Keep each order.', 'store 00001', 'Every package has tests.', 'rule 00001')):
+        said = ''.join(each.content for each in (*notes, note))
+        self.assertEqual([said.count(each) for each in of], [1] * len(of))
+
+    def test_nothing_changed_is_one_line_with_rows_1_and_2(self):
+        made = at(given(text=self.LONG, marked=['testing'], others=[(1, 3, 7)]), 5, 5, self.LONG)
+        first = self.first(made)
+        note = self.later(made, first)
+        self.assertEqual((note.rows, note.sections, note.named, note.left, note.rests), ((1, 2, 3, 5, 11), (), (), (), ('note 0',)))
+        self.assertIn('\n\nVersion 5 of the document, of which you were given parts above, still holds.\nIts section is "Release > Store", which you were given above.\n\n', note.content)
+        self.assertIn('"Testing" is above.', note.content)
+        self.assertEqual(note.content.count('-----\n'), 2)  # the task's words alone
+        self.once(note, first)
+        self.assertLess(note.tokens, first.tokens // 2)
+        self.assertEqual(note.task_section, first.task_section)
+        # Of a document that was sent whole.
+        made = at(given(ON_PLAN, marked=['testing']), 5, 5, DOC)
+        first = self.first(made)
+        note = self.later(made, first)
+        self.assertEqual((6 in first.rows, note.rows), (True, (1, 3, 5, 8)))
+        self.assertIn('\n\nVersion 5 of the document, which you were given above, still holds.\n\n', note.content)
+
+    def test_one_section_that_changed_is_given_by_its_own_text(self):
+        first, text = self.first(given(text=self.LONG, marked=['testing'])), self.LONG.replace('One column.', 'Two columns.')
+        note = self.later(at(given(text=text, marked=['testing']), 6, 5, self.LONG), first, texts={5: self.LONG})
+        self.assertEqual((note.sections, 12 in note.rows, note.rests), (('Migration',), True, ('note 0',)))
+        self.assertIn('Changed since: "Migration".', note.content)
+        self.assertIn('"Release > Store", which you were given above but for this, which is new or was changed since:\n' + OPEN + '\n### Migration\n\nTwo columns.\n' + CLOSE, note.content)
+        self.assertEqual(note.content.count(OPEN), 2)
+        self.once(note, first)
+        sections, looks = Sections(text), PlanLooks([first.facts, note.facts])
+        found = sections.named('migration')
+        self.assertEqual(looks.part('plan', 6, text, found.start, found.end), ALL)
+        # One changed that the note would not give is named alone.
+        text = self.LONG.replace('Never change', 'Do not change')
+        note = self.later(at(given(text=text, marked=['testing']), 6, 5, self.LONG), first, texts={5: self.LONG})
+        self.assertEqual(note.sections, ())
+        self.assertIn('Changed since: "Database migrations".', note.content)
+        self.assertNotIn('Do not change', note.content)
+        self.assertIn(project_note.STILL_BUT, note.content)
+
+    def test_most_changed_is_what_a_first_note_has(self):
+        first, text = self.first(given(text=self.LONG)), self.LONG.replace('store ', 'shop ').replace('rule ', 'law ')
+        made = at(given(text=text), 6, 5, self.LONG)
+        note = beside(made, WIDE, measure, self.stand(first, texts={5: self.LONG}))
+        self.assertEqual((note.whole, note.rests), (True, ()))
+        self.assertEqual(note, make(made, WIDE, measure))
+        self.assertIn(project_note.HOLDS, note.content)
+        self.assertIn('Changed since: "Store" and "Testing".', note.content)
+
+    def test_half_is_of_the_tokens_a_first_note_would_give(self):
+        """One section of two that is less than half of them, and one that is more."""
+        def text(one, two):
+            return f'# A\n\n## One\n\n{words(one, "one")}\n\n## Two\n\n{words(two, "two")}\n'
+        for one, whole in ((400, False), (1100, True)):
+            with self.subTest(one=one):
+                old = text(one, 800)
+                made = at(given(ON_PLAN, text=old, tasks=[], sent=WHOLE), 5)
+                new = at(given(ON_PLAN, text=old.replace('one 00000', 'now 00000'), tasks=[], sent=WHOLE), 6, 5, old)
+                note = beside(new, WIDE, measure, self.stand(self.first(made), texts={5: old}))
+                self.assertEqual((note.whole, note.sent, note.content.count('two 00000')), (whole, WHOLE, int(whole)))
+
+    def test_one_taken_out_is_named_and_no_text_is_given(self):
+        first, text = self.first(given(text=self.LONG, marked=['testing'])), self.LONG.replace('### Migration\n\nOne column.\n\n', '')
+        note = self.later(at(given(text=text, marked=['testing']), 6, 5, self.LONG), first, texts={5: self.LONG})
+        self.assertEqual(note.sections, ())
+        self.assertIn('Taken out: "Migration".', note.content)
+        self.assertIn('"Release > Store", which you were given above.', note.content)
+
+    def test_another_task_and_another_purpose(self):
+        first = self.first(given(text=self.LONG, marked=['testing']))
+        note = self.later(at(given(text=self.LONG, marked=['testing'], tasks=[task(5, 'Call it.', section=section_of(self.LONG, 'calls'))]), 5, 5, self.LONG), first)
+        self.assertEqual(note.sections, ('Calls',))
+        self.assertIn('Call it.', note.content)
+        self.assertIn('Its section is "Release > Calls":\n' + OPEN + '\n## Calls\n\n`orders/list`.', note.content)
+        self.once(note, first, of=('store 00001', 'rule 00001', 'call 00001'))
+        done = task(5, status='done', section=section_of(self.LONG, 'store'), done={'version': 5, 'section': 'same'}, result={'text': 'Did it.', 'by': 'agent', 'before': False})
+        note = self.later(at(given(REVIEW, text=self.LONG, marked=['testing'], tasks=[done]), 5, 5, self.LONG), first)
+        self.assertEqual(note.rows, (1, 2, 3, 4, 5))
+        self.assertIn(project_note.REVIEW_WORDS, note.content)
+        self.assertIn('Its section is the same since.\nIts result, written by the session that did task 5:\n' + OPEN + '\nDid it.', note.content)
+        note = self.later(at(given(ON_PLAN, text=self.LONG, marked=['testing'], sent=SECTIONS), 5, 5, self.LONG), first)
+        self.assertEqual(note.rows, (1, 3, 5, 8))
+        self.assertIn(project_note.ON_PLAN_WORDS, note.content)
+        self.once(note, first)
+
+    def test_another_choice_of_what_is_sent(self):
+        first = self.first(given(text=self.LONG, marked=['testing']))
+        made = at(given(text=self.LONG, marked=['testing'], sent=WHOLE), 5, 5, self.LONG)
+        note = self.later(made, first)
+        self.assertEqual((note.sent, note.sections), (WHOLE, ('Calls', 'Database migrations')))
+        self.assertIn(f'\n{project_note.NEW_TEXT}\n{OPEN}\n## Calls', note.content)
+        self.once(note, first, of=('store 00001', 'rule 00001', 'call 00001', 'Never change one', 'What it is for.'))
+        again = self.later(made, first, note)
+        self.assertEqual((again.sent, again.sections, again.rests), (WHOLE, (), ('note 0', 'note 1')))
+        self.assertIn(project_note.STILL_HOLDS.format(5), again.content)
+        # A run that needs one section of it says so of all of it, and goes by all that gave it.
+        one = self.later(at(given(text=self.LONG, marked=['testing']), 5, 5, self.LONG), first, note)
+        self.assertEqual((one.rests, project_note.STILL_HOLDS.format(5) in one.content), (('note 0', 'note 1'), True))
+
+    def test_a_section_marked_since_and_one_unmarked(self):
+        first = self.first(given(text=self.LONG))
+        self.assertNotIn('rule 00001', first.content)
+        note = self.later(at(given(text=self.LONG, marked=['testing']), 5, 5, self.LONG), first)
+        self.assertEqual(note.sections, ('Testing',))
+        self.assertIn('"Testing" is in this note.', note.content)
+        self.once(note, first)
+        again = self.later(at(given(text=self.LONG, marked=['store']), 5, 5, self.LONG), first, note)
+        self.assertEqual((again.sections, again.rests), ((), ('note 0',)))
+        self.assertIn('"Store" is above.', again.content)
+        self.assertNotIn('Testing', again.content)
+
+    def test_a_larger_and_a_smaller_model_and_back(self):
+        """By the room: what a smaller one could only name is given by a larger, and is there for a smaller one again."""
+        text = self.LONG.replace('rule ', 'law ')
+        small = Room(1100, 1600, 3000, 3000)
+        made = at(given(text=text, marked=['testing'], sent=SECTIONS), 5, 5, text)
+        first = self.first(made, small)
+        self.assertEqual(first.named, ('Testing',))
+        large = self.later(made, first)
+        self.assertEqual((large.sections, large.named), (('Testing',), ()))
+        self.once(large, first, of=('store 00001', 'law 00001'))
+        back = beside(made, small._replace(own=4096), measure, self.stand(first, large))
+        self.assertEqual((back.whole, back.sections, back.named), (False, (), ()))
+        self.assertIn('"Testing" is above.', back.content)
+
+    def test_what_takes_more_than_half_of_the_room_is_named_with_its_call(self):
+        text = self.LONG.replace('What it is for.', words(1500, 'opens')).replace('One column.', words(1500, 'column'))
+        room = WIDE._replace(own=4900)
+        first = self.first(given(text=text), room)
+        new = text.replace('column 00003', 'pillar 00003')
+        made = at(given(text=new), 6, 5, text)
+        self.assertEqual(self.later(made, first, room=room, texts={5: text}).sections, ('Migration',))
+        note = self.later(made, first, room=Room(4900, 6144, 2900, 9000), texts={5: text})
+        self.assertEqual(note.sections, ())
+        self.assertIn('Its section is "Release > Store". Read it: project_plans {"plan": 3, "section": "#store"}', note.content)
+        self.assertNotIn('pillar', note.content)
+        made = at(given(ON_PLAN, text=new, sent=WHOLE), 6, 5, text)
+        wide = Room(9000, 9000, 9000, 9000)
+        note = self.later(made, self.first(at(given(ON_PLAN, text=text, sent=WHOLE), 5), wide), room=Room(9000, 9000, 2900, 9000), texts={5: text})
+        self.assertIn('Not given to you before, or changed since: "Migration". Read what you need of it: project_plans {"plan": 3, "section": "#migration"}', note.content)
+        self.assertEqual((note.named, note.sent), (('Migration',), 'automatic'))
+
+    def test_required_reading_is_said_in_every_one(self):
+        text = self.LONG.replace('rule 00000', words(6000, 'law'))
+        made = at(given(text=text, marked=['testing', 'migration']), 5, 5, text)
+        first = self.first(made)
+        self.assertEqual(first.named, ('Testing',))
+        note = self.later(made, first)
+        self.assertEqual((note.sections, note.named, note.left), ((), ('Testing',), ('sections for every agent',)))
+        self.assertIn('"Migration" is above. Before you begin, read "Testing": ', note.content)
+
+    def test_a_part_that_stands_is_not_missing_and_the_rest_has_its_call(self):
+        text = DOC.replace('Keep each order.', words(9000, 'store'))
+        made = at(given(text=text, sent=SECTIONS), 5, 5, text)
+        first = self.first(made)
+        self.assertIn('the rest of the section', first.left)
+        note = self.later(made, first)
+        self.assertEqual((note.sections, note.content.count('store 0')), ((), 0))
+        self.assertRegex(note.content, r'"Release > Store", of which you were given the beginning above\. That is not all of the section: ~[\d,]+ tokens more follow\. Before you begin, read them: '
+                                       r'project_plans \{"cursor": "3\.5\.o1\.\d+\.2\.[a-z2-7]{4}"\}\n')
+        self.assertEqual(calls(note.content)[:2], calls(first.content)[:2])  # the same page
+
+    def test_a_beginning_that_changed_is_no_whole_section(self):
+        """The task's own text does not fit, and a smaller section in it is for every agent: any word of the first changes."""
+        text = f'## Store\n\nShort. {"It says little. " * 30}\n\n{"long words " * 700}\n\n### Inner\n\n{words(600, "inner")}\n\n## Other\n\n{words(9000, "other")}\n'
+        new = text.replace('Short.', 'Brief.')
+        rooms = [Room(own, None, None, 9000) for own in range(2600, 3200, 4)]  # a page is cut before a block that does not fit it, and in one only where that alone is longer
+        cut = [room for room in rooms if 'long words' not in make(given(text=text, marked=['inner'], sent=SECTIONS), room, measure).content]
+        self.assertGreater(len(cut), 9)
+        room = cut[len(cut) // 2]
+        first = self.first(at(given(text=text, marked=['inner'], sent=SECTIONS), 5), room)
+        self.assertEqual([first.content.count(each) for each in ('Short.', 'inner 00000')], [1, 1])
+        note = self.later(at(given(text=new, marked=['inner'], sent=SECTIONS), 6, 5, text), first, room=room, texts={5: text})
+        self.assertNotIn('but for this', note.content)
+        self.assertRegex(note.content, r'Its section is "Store"\. This is the beginning of it:\n' + OPEN + r'\n## Store\n\nBrief\. (?:It says little\. )+\n+' + CLOSE + r'\nThat is not all of the section: ~[\d,]+ tokens')
+        self.assertEqual((note.sections, note.content.count('inner 0')), ((), 0))
+        self.assertEqual(PlanLooks([note.facts]).part('plan', 6, new, 0, Sections(new).named('store').own_end), PART)
+
+    def test_what_is_missing_of_a_section_that_is_not_all_there_says_how_the_rest_is_read(self):
+        text = f'## Store\n\n{words(700, "own")}\n\n### Inner\n\n{words(300, "inner")}\n\n### More\n\n{words(9000, "more")}\n'
+        first = self.first(at(given(text=text, marked=['inner'], sent=SECTIONS), 5))
+        self.assertIn('It has 2 smaller sections in it: ', first.content)
+        note = self.later(at(given(text=text.replace('inner 00000', 'within 00000'), marked=['inner'], sent=SECTIONS), 6, 5, text), first, texts={5: text})
+        self.assertEqual(note.sections, ('Inner',))
+        self.assertIn('Its section is "Store". This of it is new to you, or was changed since you were given it:\n' + OPEN + '\n### Inner\n\nwithin 00000', note.content)
+        self.assertIn(CLOSE + '\nThat is not all of the section. Before you begin, read the rest: project_plans {"plan": 3, "section": "#store"}\n', note.content)
+        note = self.later(at(given(text=text, marked=['inner'], sent=SECTIONS), 5, 5, text), first)
+        self.assertIn('"Store", of which you were given a part above. That is not all of the section. Before you begin, read the rest: project_plans {"plan": 3, "section": "#store"}', note.content)
+
+    def test_an_older_text_that_is_back_is_given_again(self):
+        """Two texts of it stand above then, and the later of them is the wrong one."""
+        six = self.LONG.replace('One column.', 'Two columns.')
+        first = self.first(at(given(text=self.LONG, marked=['testing']), 5))
+        second = self.later(at(given(text=six, marked=['testing']), 6, 5, self.LONG), first, texts={5: self.LONG})
+        made = at(given(text=self.LONG, marked=['testing']), 7, 6, six)
+        third = self.later(made, first, second, texts={5: self.LONG, 6: six})
+        self.assertEqual((third.sections, third.content.count('One column.')), (('Migration',), 1))
+        self.assertIn('Changed since: "Migration".', third.content)
+        self.assertNotIn(project_note.STILL_HOLDS.format(7), third.content)
+        # And from there it stands, as what is read of it now does.
+        self.assertEqual(self.later(at(given(text=self.LONG, marked=['testing']), 7, 7, self.LONG), first, second, third, texts={5: self.LONG, 6: six}).sections, ())
+        section = Sections(self.LONG).named('migration')
+        read = {'plan': 'plan', 'version': 7, 'document': {'from': section.start, 'to': section.end, 'of': len(self.LONG)}}
+        self.assertEqual(self.later(made, first, second, texts={5: self.LONG, 6: six}, more=[(read, 'call 1')]).sections, ())
+
+    def test_a_document_that_was_sent_whole_and_has_lost_a_section(self):
+        """All that it has stands above, and it was never given."""
+        made, less = at(given(ON_PLAN, sent=WHOLE), 5), DOC.replace('## Calls\n\n`orders/list`.\n\n', '')
+        first = self.first(made)
+        note = self.later(at(given(ON_PLAN, text=less, sent=WHOLE), 6, 5, DOC), first, texts={5: DOC})
+        self.assertIn(f'Taken out: "Calls".\n\n{project_note.STILL_BUT}\n', note.content)
+        self.assertNotIn(project_note.STILL_HOLDS.format(6), note.content)
+        again = self.later(at(given(ON_PLAN, text=less, sent=WHOLE), 6, 6, less), first, note, texts={5: DOC})
+        self.assertIn(project_note.STILL_HOLDS.format(6), again.content)
+        # So too as it was before.
+        self.assertIn(project_note.STILL_HOLDS.format(7), self.later(at(given(ON_PLAN, sent=WHOLE), 7, 5, DOC), first, texts={5: DOC}).content)
+
+    def test_sections_that_follow_each_other_are_one_piece(self):
+        new = self.LONG.replace('One column.', 'Two columns.').replace('call 00000', 'say 00000')
+        first = self.first(at(given(ON_PLAN, text=self.LONG, sent=WHOLE), 5))
+        note = self.later(at(given(ON_PLAN, text=new, sent=WHOLE), 6, 5, self.LONG), first, texts={5: self.LONG})
+        self.assertEqual((note.sections, note.content.count(OPEN)), (('Migration', 'Calls'), 1))
+        self.assertIn(OPEN + '\n### Migration\n\nTwo columns.\n\n## Calls\n', note.content)
+        sections = Sections(new)
+        for name in ('migration', 'calls'):
+            self.assertEqual(PlanLooks([note.facts]).part('plan', 6, new, sections.named(name).start, sections.named(name).end), ALL)
+        # A section with all that is in it is noted as one.
+        first = self.first(at(given(ON_PLAN, text=self.LONG, sent=WHOLE), 5))
+        note = self.later(at(given(ON_PLAN, text=self.LONG + '\n## New\n\nA.\n\n### In it\n\nB.\n', sent=WHOLE), 6, 5, self.LONG), first, texts={5: self.LONG})
+        self.assertEqual((note.sections, [each['own'] for each in note.facts['sections']]), (('New',), [False]))
+
+    def test_a_hostile_text_of_the_most_bytes_in_good_time(self):
+        """Thousands of sections with the same text, each of which stands wherever one of them was given."""
+        slowest = 0.0
+        for name, text in (('tests', '# Top\n\nText.\n\n' + '## Tests\n\nThe same.\n\n' * 5000), ('headings', '## a\n\n' * (256 * 1024 // 6))):
+            for now, before in ((text, 5), (text.replace('Text.', 'Other.') + '## Last\n', 4)):
+                facts = {'plan': 'plan', 'version': before, 'document': {'from': 0, 'to': len(text), 'of': len(text)}}
+                stands = Standing(PlanLooks([facts]), {before: text}, [(facts, 'note 0')], 60000)
+                made = at(given(ON_PLAN, text=now, tasks=[], sent=WHOLE), 5, before, text)
+                began = time.monotonic()
+                note = beside(made, Room(150000, 150000, 150000, 150000), measure, stands)
+                took = time.monotonic() - began
+                with self.subTest(name=name, before=before):
+                    self.assertEqual((note.whole, note.rests), (False, ('note 0',)))
+                slowest = max(slowest, took)
+        print(f'\nThe slowest note beside another, of 256 KiB: {slowest:.2f} s')
+        self.assertLess(slowest, 10)
+
+    def test_the_own_text_of_the_task_s_section_changed_and_the_smaller_ones_stand(self):
+        text = self.LONG.replace('One column.', words(700, 'column'))
+        first, new = self.first(given(text=text, marked=['migration', 'testing'])), text.replace('store 00003', 'shop 00003')
+        note = self.later(at(given(text=new, marked=['migration', 'testing']), 6, 5, text), first, texts={5: text})
+        self.assertEqual((note.sections, note.rests), (('Store',), ('note 0',)))
+        self.assertIn('which you were given above but for this, which is new or was changed since:\n' + OPEN + '\n## Store\n', note.content)
+        self.assertIn('"Migration" and "Testing" are above.', note.content)
+        self.assertEqual([note.content.count(each) for each in ('shop 00003', 'column 00001', 'rule 00001', 'That is not all')], [1, 0, 0, 0])
+        # A rule in part above and in part here, and a smaller section that is new.
+        new = text.replace('## Calls', '### After\n\nClean up.\n\n## Calls')
+        note = self.later(at(given(text=new, marked=['store']), 6, 5, text), first, texts={5: text})
+        self.assertEqual(note.sections, ('After',))
+        self.assertIn('"Store" is in part above and in part in this note.', note.content)
+
+    def test_a_section_of_which_nothing_stands_and_not_all_is_given_says_how_the_rest_is_read(self):
+        """A section in the text of one for every agent, of which a smaller one is missing alone."""
+        text = f'# A\n\nOpens.\n\n## Rules\n\n{words(900, "ours")}\n\n### Store\n\nKeep.\n\n### Calls\n\nEach.\n\n## Other\n\n{words(9000, "other")}\n'
+        first, new = self.first(given(text=text, marked=['rules'])), text.replace('Keep.', 'Keep all.')
+        note = self.later(at(given(text=new, marked=['rules']), 6, 5, text), first, texts={5: text})
+        self.assertEqual(note.sections, ('Store',))
+        self.assertIn('Its section is "A > Rules > Store":\n' + OPEN + '\n### Store\n\nKeep all.\n', note.content)
+        self.assertIn('"Rules" is in part above and in part in this note.', note.content)
+
+    def test_reads_and_what_the_agent_wrote_stand_too(self):
+        made = at(given(text=self.LONG, marked=['testing']), 5, 5, self.LONG)
+        first, section = self.first(at(given(text=self.LONG), 5)), Sections(self.LONG).named('testing')
+        read = {'plan': 'plan', 'version': 5, 'document': {'from': section.start, 'to': section.end, 'of': len(self.LONG)}}
+        note = self.later(made, first, more=[(read, 'call 1'), ({'plan': 'other', 'version': 5, 'document': {'from': 0, 'to': 9, 'of': 9}}, 'call 2')])
+        self.assertEqual((note.sections, note.rests), ((), ('note 0', 'call 1')))
+        self.assertIn('"Testing" is above.', note.content)
+        new = self.LONG.replace('rule 00003', 'law 00003')
+        wrote = {'plan': 'plan', 'version': 6, 'wrote': {'form': 'section', 'before': 5, 'place': place(self.LONG, new)}, 'document': {'from': section.start, 'to': section.end, 'of': len(new)}}
+        note = self.later(at(given(text=new, marked=['testing']), 6, 5, self.LONG), first, more=[(wrote, 'call 3')])
+        self.assertEqual((note.sections, note.rests), ((), ('note 0', 'call 3')))
+        self.assertIn('Changed since: "Testing".', note.content)
+
+    def test_text_that_was_moved_or_has_another_heading_above_still_stands(self):
+        first = self.first(given(text=self.LONG, marked=['testing']))
+        moved = self.LONG.replace('# Release\n\nWhat it is for.', '# Release 1\n\nWhat it is.').replace('## Calls', '## Before\n\nNew here.\n\n## Calls')
+        note = self.later(at(given(text=moved, marked=['testing']), 6, 5, self.LONG), first, texts={5: self.LONG})
+        self.assertIn('\nHow its document begins:\n' + OPEN + '\n# Release 1\n\nWhat it is.\n', note.content)
+        self.assertIn('New: "Release 1" and "Before". Taken out: "Release".', note.content)
+
+    def test_a_document_with_no_heading_and_none_at_all(self):
+        text = f'Only text.\n\n{words(300)}\n'
+        first = self.first(given(ON_PLAN, text=text, tasks=[]))
+        self.assertIn(project_note.STILL_HOLDS.format(5), self.later(at(given(ON_PLAN, text=text, tasks=[]), 5, 5, text), first).content)
+        note = beside(at(given(ON_PLAN, text=text.replace('word 00001', 'x'), tasks=[]), 6, 5, text), WIDE, measure, self.stand(first, texts={5: text}))
+        self.assertTrue(note.whole)
+        none = self.first(given(text=None, section=None))
+        note = self.later(given(text=None, section=None), none)
+        self.assertIn('\n\nThe task has no section of its own.\n\n', note.content)
+        self.assertNotIn('of the document', note.content)
+
+    def test_all_together_take_twice_a_note_s_share_at_most_and_none_is_in_short(self):
+        made = at(given(text=self.LONG, marked=['testing']), 5, 5, self.LONG)
+        first = self.first(made)
+        note = self.later(made, first)
+        most = -(-(first.tokens + note.tokens) // 2)
+        for room, there in ((WIDE._replace(own=most), True), (WIDE._replace(own=most - 1), False), (WIDE._replace(left=note.tokens + 40), True), (WIDE._replace(left=200), False),
+                            (WIDE._replace(left=-first.tokens), False), (Room(4096, 6144, -5, -5), False)):
+            with self.subTest(room=room):
+                self.assertEqual(beside(made, room, measure, self.stand(first)) is not None, there)
+
+    def test_with_no_room_for_how_the_tasks_stand_or_what_changed_they_go(self):
+        """An older note says otherwise of both, and nothing would say that this is so no more."""
+        def made(purpose, text, version):
+            return at(given(purpose, text=text, marked=['testing'], tasks=[task(5, section=section_of(text, 'store')), *(task(number) for number in range(6, 9))]), version, 5, self.LONG)
+        first = self.first(made(ON_PLAN, self.LONG, 5))
+        changed = self.LONG.replace('Never change', 'Do not change')
+        for purpose, text, version, row in ((ON_PLAN, self.LONG, 5, 8), (DO_TASK, changed, 6, 12)):
+            new, stands = made(purpose, text, version), self.stand(first, texts={5: self.LONG})
+            rooms = [(left, beside(new, WIDE._replace(left=left), measure, stands)) for left in range(200, 600, 10)]
+            self.assertEqual({row in note.rows for _left, note in rooms if note is not None}, {True})
+            self.assertEqual([note is None for _left, note in rooms], sorted((note is None for _left, note in rooms), reverse=True))
+            self.assertIsNone(rooms[0][1])
+
+    def test_what_stands_makes_a_first_note_want_no_less(self):
+        """What is left of the context is less by the very text that stands."""
+        made = at(given(text=self.LONG, marked=['testing']), 5, 5, self.LONG)
+        first = self.first(made)
+        note = self.later(made, first, room=WIDE._replace(left=first.tokens - 200))
+        self.assertEqual(note.sections, ())
+        more = at(given(text=self.LONG, marked=['testing', 'calls']), 5, 5, self.LONG)
+        self.assertEqual(self.later(more, first, room=WIDE._replace(left=first.tokens - 200)).sections, ('Calls',))
+
+    def test_with_no_figure_known_the_bound_is_twice_what_a_result_then_has(self):
+        made = at(given(text=self.LONG, marked=['testing']), 5, 5, self.LONG)
+        first = make(made, Room(sure=False), measure)
+        self.assertTrue(first.short)
+        note = beside(made, Room(sure=False), measure, self.stand(first))
+        self.assertEqual((note.whole, note.short, note.sections), (False, True, ()))
+        self.assertIn('of which you were given the beginning above. That is not all of the section: ', note.content)
+        self.assertIn('Before you begin, read "Testing"', note.content)
+        self.assertIsNone(beside(made, Room(sure=False), measure, self.stand(first)._replace(tokens=8192 - note.tokens + 1)))
+        self.assertIsNotNone(beside(made, Room(sure=False), measure, self.stand(first)._replace(tokens=8192 - note.tokens)))
+
+    def test_the_same_input_gives_the_same_bytes(self):
+        made = at(given(text=self.LONG, marked=['testing']), 5, 5, self.LONG)
+        stands = self.stand(self.first(made))
+        self.assertEqual(beside(made, WIDE, measure, stands), beside(made, WIDE, measure, stands))
 
 
 class LengthTests(unittest.TestCase):

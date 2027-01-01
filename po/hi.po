@@ -12104,6 +12104,10 @@ msgid "Clients using the current token stop working until they are given the new
 msgstr "मौजूदा टोकन इस्तेमाल करने वाले क्लाइंट तब तक काम नहीं करेंगे जब तक उन्हें नया टोकन न दिया जाए।"
 
 #: src/agent/loop.py
+msgid "The run ended after its earlier work was compacted: the model’s context has no room for what the agent has to be told of the project’s plan."
+msgstr "रन का पहले का काम कॉम्पैक्ट होने के बाद रन समाप्त हो गया: एजेंट को प्रोजेक्ट की योजना के बारे में जो बताना ज़रूरी है, उसके लिए मॉडल के संदर्भ में जगह नहीं है।"
+
+#: src/agent/loop.py
 msgid "The run’s first request was not sent: the model’s context has no room for what the agent has to be told of the project’s plan."
 msgstr "रन का पहला अनुरोध नहीं भेजा गया: एजेंट को प्रोजेक्ट की योजना के बारे में जो बताना ज़रूरी है, उसके लिए मॉडल के संदर्भ में जगह नहीं है।"
 

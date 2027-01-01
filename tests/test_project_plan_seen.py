@@ -615,9 +615,9 @@ class LeftTests(SummaryCase, SeenCase):
     def test_a_result_that_was_trimmed_is_no_look_and_one_given_after_it_is(self):
         real = loop.AgentKind._details
 
-        def details(context, dropped):
+        def details(context, dropped, works=None):
             """As if the first result that gave something of a plan had been trimmed."""
-            found, latest = real(context, dropped)
+            found, latest = real(context, dropped, works)
             first = next((each for each in found['events'] if ((each.get('ours') or {}).get('facts') or {}).get(PLAN_GIVEN)), None)
             if first is None:
                 return found, latest
@@ -634,8 +634,8 @@ class LeftTests(SummaryCase, SeenCase):
         """The facts of the first two parts of WP-466, in the same log."""
         real = loop.AgentKind._details
 
-        def details(context, dropped):
-            found, latest = real(context, dropped)
+        def details(context, dropped, works=None):
+            found, latest = real(context, dropped, works)
             events = json.loads(json.dumps(found['events']))
             for event in events:
                 facts = ((event.get('ours') or {}).get('facts') or {}).get(PLAN_GIVEN) or {}

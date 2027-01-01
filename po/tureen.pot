@@ -676,6 +676,12 @@ msgstr ""
 
 #: src/agent/loop.py
 msgid ""
+"The run ended after its earlier work was compacted: the model’s context has no "
+"room for what the agent has to be told of the project’s plan."
+msgstr ""
+
+#: src/agent/loop.py
+msgid ""
 "The run’s first request was not sent: the model’s context has no room for "
 "what the agent has to be told of the project’s plan."
 msgstr ""

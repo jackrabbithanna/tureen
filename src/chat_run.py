@@ -104,7 +104,7 @@ NOTE = 'tureen:note'
 # The origin `context_of` gives the note of the session's plan a run of an agent was given (`agent.plan.given`,
 # WP-282), followed by the run's id: no message row holds it, and `agent.summary` reads its sequence from its event.
 GIVEN = 'tureen:planGiven:'
-# The origin it gives the note of the project's plan a run works on (`events.PROJECT_NOTE`, WP-467), followed by the run's id.
+# The origin it gives a note of the project's plan a run works on (`events.PROJECT_NOTE`, WP-467), followed by the run's id.
 PROJECT_NOTE = 'tureen:projectNote:'
 # The origin it gives a note of skills Tureen loaded for a run (`events.SKILLS_GIVEN`, WP-300), followed by the run's id,
 # a colon and the event's sequence.
@@ -749,7 +749,7 @@ def _makers(details):
     return maker
 
 
-def context_of(details, run_id=None, origins=None, notes=None, owner=None, gave=None):
+def context_of(details, run_id=None, origins=None, notes=None, owner=None, gave=None, earlier=False):
     """The messages a turn's context is built from, as a model is sent them, from `RunStore.context_details`:
     each a chat message whose `images` are artifact ids yet. Where `origins` is a list, it is given, for each
     message in turn, the uid of the message row it was made from (a result's, for what is added after a result;
@@ -807,9 +807,10 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None, gave=
     last message from the user before the event, and after the plan's note where both follow one message; one whose words are empty
     is none.
 
-    The note of the project's plan the run works on (`events.PROJECT_NOTE`, step 25, WP-467) is such a note too, after the
-    session's plan and before the skills, in the requests of the run `run_id` alone: another run's is never sent. Its origin is
-    `PROJECT_NOTE` and the run's id.
+    The note of the project's plan a run works on (`events.PROJECT_NOTE`, step 25, WP-467) is such a note too, after the
+    session's plan and before the skills, the newest of each run that has several: that of the run `run_id`, and with `earlier` those
+    of the runs before it that `details` holds, from which the loop has left out those that are not to be sent
+    (`agent.summary.project_notes`). Its origin is `PROJECT_NOTE` and the run's id.
 
     The person's answer to a plan's question (`events.PLAN_ANSWERED`, `agent.plan_first`, WP-285) follows the reply
     that ended planning, as what the model was told after it (`notes`) is, after any such words: approved, or sent
@@ -820,8 +821,8 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None, gave=
 
     Where `gave` is a list, it is given what the messages say of a project's plans, in their order (`tools.plan_looks`): for
     each result sent whole, and each note of what a run was given, whose facts have a `types.PLAN_GIVEN`, (the mark of the
-    reply that made the call, None for a note, that), that of an earlier run marked so (`types.EARLIER`). So nothing a summary
-    took in, or that is sent in short, is among them.
+    reply that made the call, None for a note, that, what it came from: the call's id, or the note's origin), that of an earlier run
+    marked so (`types.EARLIER`). So nothing a summary took in, or that is sent in short, is among them.
 
     The context is one agent's (`agent.owner`): `owner`'s, None for the run's first. Only its events are read, and
     only its message rows are sent, each row's owner that of the event that made it (`_makers`): a sub-agent's
@@ -832,7 +833,7 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None, gave=
     calls, results, thinking, unspoken, last, moved = {}, {}, {}, {}, {}, set()
     parts, ends, summary, planned, approvals = {}, {}, None, {}, {}
     looks, planned_looks = {}, {}  # what a message says of a project's plans, by its id; and a run's note, by the run
-    noted: Optional[dict] = None  # the note of the project's plan this run was given
+    noted: dict = {}  # the note of the project's plan a run was given, by the run
     trimmed: dict = {}  # each call whose result is sent in short: the words
     skilled = []  # the notes of skills Tureen loaded: (the run's id, the event's sequence, the words)
     asked, thought = {}, {}  # each run's model as its log last said it (WP-289), and each reply's where it said one
@@ -855,9 +856,8 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None, gave=
                 planned.setdefault(event['run_id'], event['ours']['content'])
                 planned_looks.setdefault(event['run_id'], event['ours'].get(PLAN_GIVEN))
         elif kind == ev.CUSTOM and event.get('name') == ev.PROJECT_NOTE:
-            # Sent in the run it was made for and in no other.
-            if event['run_id'] == run_id and isinstance(event.get('ours'), dict) and isinstance(event['ours'].get('content'), str):
-                noted = noted or event['ours']
+            if (earlier or event['run_id'] == run_id) and isinstance(event.get('ours'), dict) and isinstance(event['ours'].get('content'), str):
+                noted[event['run_id']] = event['ours']
         elif kind == ev.CUSTOM and event.get('name') == ev.SKILLS_GIVEN:
             if isinstance(event.get('ours'), dict) and isinstance(event['ours'].get('content'), str) \
                     and event['ours']['content']:  # empty where Tureen loaded none and says so to the person alone
@@ -997,7 +997,7 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None, gave=
                 message = _tool_message(trimmed.get(call_id, content), started['name'], sent_ids[call_id])
                 given = (result.get('facts') or {}).get(PLAN_GIVEN)
                 if given is not None and call_id not in trimmed:
-                    looks[id(message)] = (ours.get('round'), given if row['run_id'] == run_id else {**given, EARLIER: True})
+                    looks[id(message)] = (ours.get('round'), given if row['run_id'] == run_id else {**given, EARLIER: True}, call_id)
                 image = _viewed(started, result)
                 if image is not None:
                     added.append({'role': 'user', 'content': f'The image {result.get("artifact")}, from {started["name"]}.',
@@ -1031,17 +1031,17 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None, gave=
             origin[id(note)] = GIVEN + row['run_id']
             if planned_looks.get(row['run_id']) is not None:
                 given = planned_looks[row['run_id']]
-                looks[id(note)] = (None, given if row['run_id'] == run_id else {**given, EARLIER: True})
+                looks[id(note)] = (None, given if row['run_id'] == run_id else {**given, EARLIER: True}, GIVEN + row['run_id'])
             order.append(GIVEN + row['run_id'])
-        if role == 'user' and noted is not None and row['run_id'] == run_id:
+        if role == 'user' and row['run_id'] in noted:
             # The note of the project's plan it works on, after that, once.
-            note = {'role': 'user', 'content': noted['content'], NOTE: True}
-            made[PROJECT_NOTE + row['run_id']] = note
-            origin[id(note)] = PROJECT_NOTE + row['run_id']
-            if noted.get(PLAN_GIVEN) is not None:
-                looks[id(note)] = (None, noted[PLAN_GIVEN])
-            order.append(PROJECT_NOTE + row['run_id'])
-            noted = None
+            value, source = noted.pop(row['run_id']), PROJECT_NOTE + row['run_id']
+            note = {'role': 'user', 'content': value['content'], NOTE: True}
+            made[source] = note
+            origin[id(note)] = source
+            if value.get(PLAN_GIVEN) is not None:
+                looks[id(note)] = (None, value[PLAN_GIVEN] if row['run_id'] == run_id else {**value[PLAN_GIVEN], EARLIER: True}, source)
+            order.append(source)
         for sequence, words in loads.get(uid, ()):
             note = {'role': 'user', 'content': words, NOTE: True}
             made[f'{SKILLS_GIVEN}{row["run_id"]}:{sequence}'] = note

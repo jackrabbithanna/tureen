@@ -102,7 +102,7 @@ from gettext import gettext as _
 import json
 import math
 import time
-from typing import Any, Callable, Optional
+from typing import Any, Callable, Dict, List, Optional
 
 from .. import called
 from ..context import estimate_tokens
@@ -319,6 +319,30 @@ def without(details, summary: Optional[Summary], owner=None):
                     and covers(summary.value, event['run_id'], event['sequence']))])
 
 
+def project_notes(details, plan_id: str, project_id: str) -> List[dict]:
+    """Which notes of a project's plan (`events.PROJECT_NOTE`, WP-467) a request of a session has that works on that plan in that project: of the events
+    of `details`, those of them after the last cut, the newest of each run, in their order. A cut is the latest summary of the first agent that holds
+    (`latest`), which takes all of them along, or that older ones were left out for their room (`events.PROJECT_NOTES_LEFT`). By their places
+    in the log, and not by what the summary covers: one made in a run's middle begins at the run's first reply, and the note stands before that.
+
+    The one place that decides it. The sentence on a done task of a run that is told of no plan names none, so it is not among them."""
+    summary = latest(details)
+    found: Dict[str, dict] = {}
+    for event in details['events']:
+        ours = event.get('ours')
+        if event['type'] != ev.CUSTOM or not owners.mine(event, None) or not isinstance(ours, dict):
+            continue
+        if summary is not None and (event['run_id'], event['sequence']) == (summary.task_id, summary.sequence):
+            found.clear()
+        elif event.get('name') in (ev.PROJECT_NOTE, ev.PROJECT_NOTES_LEFT) and (ours.get('planId'), ours.get('projectId')) == (plan_id, project_id):
+            if event['name'] == ev.PROJECT_NOTES_LEFT:
+                found.clear()
+            else:
+                found.pop(event['run_id'], None)
+                found[event['run_id']] = event
+    return list(found.values())
+
+
 def note(text: str, truncated: bool = False, joined: bool = False, plan: Optional[dict] = None,
          plan_text: Optional[str] = None, skills: Optional[dict] = None, document: Optional[dict] = None,
          prefix: str = PREFIX, diagrams: Optional[dict] = None) -> dict:
@@ -446,8 +470,8 @@ def sent(details, task_id: Optional[str], notes=None, given=None, owner=None) ->
     """The messages a request of the agent `owner` in the run `task_id` (None, a run after them all) sends of `details`, as `Sent`, in order;
     `notes`, what the model was told after its replies (`chat_run.context_of`), among them; `given`, what the
     request's host is given of what the replies carried (`providers.carried_for`, one message for each), so that each
-    is measured as it is sent. Not among them is the note of a project's plan the run was given (`chat_run.PROJECT_NOTE`, WP-467): it stays with
-    the run's first message whatever is summarised, no model that writes a summary reads it, and it is counted with what every request holds
+    is measured as it is sent. Not among them is any note of a project's plan (`chat_run.PROJECT_NOTE`, WP-467): no model that writes a summary reads
+    one, all of them go with the summary (`project_notes`), and the run's own, which is made anew then, is counted with what every request holds
     (`agent.loop`)."""
     origins: list = []
     messages = context_of(details, task_id, origins, notes, owner=owner)[0]

@@ -11920,6 +11920,10 @@ msgid "Clients using the current token stop working until they are given the new
 msgstr "現在のトークンを使うクライアントは、新しいトークンを渡されるまで動作しなくなります。"
 
 #: src/agent/loop.py
+msgid "The run ended after its earlier work was compacted: the model’s context has no room for what the agent has to be told of the project’s plan."
+msgstr "これまでの作業を圧縮した後、この実行は終了しました: プロジェクトの計画についてエージェントに伝える必要のある内容が、モデルのコンテキストに収まりません。"
+
+#: src/agent/loop.py
 msgid "The run’s first request was not sent: the model’s context has no room for what the agent has to be told of the project’s plan."
 msgstr "この実行の最初のリクエストは送信されませんでした: プロジェクトの計画についてエージェントに伝える必要のある内容が、モデルのコンテキストに収まりません。"
 

@@ -12122,6 +12122,10 @@ msgid "Clients using the current token stop working until they are given the new
 msgstr "Geçerli belirteci kullanan istemciler, yenisi verilene kadar çalışmaz."
 
 #: src/agent/loop.py
+msgid "The run ended after its earlier work was compacted: the model’s context has no room for what the agent has to be told of the project’s plan."
+msgstr "Çalıştırma, önceki çalışması sıkıştırıldıktan sonra sona erdi: modelin bağlamında, ajana proje planı hakkında söylenmesi gerekenler için yer yok."
+
+#: src/agent/loop.py
 msgid "The run’s first request was not sent: the model’s context has no room for what the agent has to be told of the project’s plan."
 msgstr "Çalıştırmanın ilk isteği gönderilmedi: modelin bağlamında, ajana proje planı hakkında söylenmesi gerekenler için yer yok."
 

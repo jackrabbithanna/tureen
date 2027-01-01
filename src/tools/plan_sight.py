@@ -25,11 +25,13 @@ def opening_of(sections: Sections) -> Tuple[int, int]:
 class Sight:
     """What the agent whose call it is has seen of the plan that `answer` reads: by the request its reply answered, held against the plan as it is now."""
 
-    def __init__(self, answer: Any, looks: Optional[PlanLooks]):
+    def __init__(self, answer: Any, looks: Optional[PlanLooks], texts: Optional[Dict[int, Optional[str]]] = None):
         self.answer, self.plan = answer, answer.plan['id']  # a `project_plans.Answer`
         self.looks: PlanLooks = looks if looks is not None else PlanLooks()
-        self._texts: Dict[int, Optional[str]] = {}
+        self._texts: Dict[int, Optional[str]] = dict(texts or {})  # of the versions looked at, where the answer has no stores to read them from
         self._taken: Dict[int, Sections] = {}
+        self._owns: Dict[int, Dict[str, List[Tuple[int, int]]]] = {}
+        self._seen: Dict[Tuple[str, Optional[int], int], Optional[Tuple[int, int, int]]] = {}  # what `own` found, which goes by nothing else
 
     def _text(self, version: int) -> Optional[str]:
         """The document's text in a version; None for one that is no longer kept, of which nothing can be said."""
@@ -85,6 +87,32 @@ class Sight:
                     return ALL, version
                 found = part if part == PART else found
         return found, None
+
+    def own(self, index: int, most: Optional[int] = None, since: int = 0) -> Optional[Tuple[int, int, int]]:
+        """Where a section's own text, up to the next heading of any size, or the first `most` characters of it, was seen as it is now: (the newest version after `since` in which it was, from
+        where to where in that); None for nowhere. By that text alone, whatever became of the smaller sections in it and of what stands round it."""
+        sections = self.answer.reading.sections
+        said = sections.own(sections.all[index]).rstrip()
+        most = None if most is None or most >= len(said) else most
+        if (said, most, since) not in self._seen:  # a document may have thousands of sections with the same text
+            self._seen[said, most, since] = self._own(said, most, since)
+        return self._seen[said, most, since]
+
+    def _own(self, said: str, most: Optional[int], since: int) -> Optional[Tuple[int, int, int]]:
+        for version in self.looks.versions(self.plan):
+            if version <= since:
+                break  # the newest come first
+            if version not in self._owns:
+                found: Dict[str, List[Tuple[int, int]]] = {}
+                then = self._sections(version)
+                for section in then.all:
+                    found.setdefault(then.own(section).rstrip(), []).append((section.start, section.own_end))
+                self._owns[version] = found
+            for start, end in self._owns[version].get(said, ()):
+                end = min(end, start + len(said) if most is None else start + most)
+                if self._part(version, start, end) == ALL:
+                    return version, start, end
+        return None
 
     def given_before(self, index: int) -> Optional[int]:
         """The newest version of which the agent was given some of a section that has another text now; None for none."""

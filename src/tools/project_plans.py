@@ -13,7 +13,7 @@ hash of its heading (`@12-k7fq`), so that such a name never leads to another sec
 
 **Pages.** No answer is longer than the call may read (`types.result_bytes`), so a page's size goes by the call that asks. A text is cut
 between two of its blocks (`Sections.starts`), and within one only where that alone is longer than a page (`page_cut`); a list between its lines. Each page has the call for the
-next one, written out, with a cursor alone: `plan.version.what.place.page.check`, then the words looked for. `what` is `w` the whole
+next one, written out, with a cursor alone; what a call gives beside it is taken where it says the same (`Answer.go_on`): `plan.version.what.place.page.check`, then the words looked for. `what` is `w` the whole
 document, `b` its opening, `o7` the text of section 7, `h7` the smaller ones in it, `h` the largest of the document, `f` the lines found, `t` the tasks, `k5` task 5,
 `p` the plans and `e` the finished ones, both of plan 0. The check is a hash of the rest with the plan's id, or the project's, so that a cursor that was changed, or
 one of another project's plan, is refused; each part is checked for what it may be besides. A list of tasks or plans has no version: its
@@ -295,9 +295,8 @@ class Answer:
     def answer(self, args: dict) -> ToolResult:
         args = {key: value for key, value in args.items() if value not in ('', False)}  # as a small model says none
         if 'cursor' in args:
-            if len(args) > 1:
-                raise Refused('Give cursor alone: it stands for the plan and for what was read of it.')
-            said = self.go_on(*_read_cursor(args['cursor']))
+            cursor, given = _read_cursor(args.pop('cursor'))
+            said = self.go_on(cursor, given, args)
         else:
             said = self.asked(args)
         return ToolResult(summary=said, facts={PLAN_GIVEN: self.given, **({PLAN_READ: self.read} if self.read is not None else {})} if self.given else None)
@@ -425,15 +424,18 @@ class Answer:
         made = _Cursor(self.number, (self.reading.version or 0) if dated or self.version is not None else 0, what, index, str(place), page, words)
         return reading_call(cursor=made.written(self.plan['id']))
 
-    def go_on(self, cursor: _Cursor, given: str) -> str:
+    def go_on(self, cursor: _Cursor, given: str, beside: dict) -> str:
+        """The next page. What a call gives `beside` the cursor is taken where it asks for what that goes on with, as a small model writes it each time, and else refused."""
         if cursor.plan == 0:
             if cursor.what not in 'pe' or cursor.written(self.project['id']) != given:
                 _no_cursor()
+            self.agrees('the list of plans', [name for name in beside if name != 'finished' or cursor.what != 'e'])
             return self.plans(cursor.what == 'e', cursor)
         self.take(cursor.plan, None, cursor.version or None)
         again = reading_call(plan=self.number)
         if cursor.written(self.plan['id']) != given or cursor.page < 1:
             _no_cursor(again)
+        self.agrees(f'what was read of plan {self.number}', [name for name, value in beside.items() if not self.same(name, value, cursor)])
         what, place, page = cursor.what, cursor.place, cursor.page
         if what == 't':
             self.reads('its sections and tasks')
@@ -459,6 +461,26 @@ class Answer:
         else:
             self.reads_section(cursor.which)
         return self.text(what, cursor.which, int(place), page)
+
+    @staticmethod
+    def agrees(what: str, others: List[str]) -> None:
+        if others:
+            raise Refused(f'This cursor goes on with {what}, and {others[0]} asks for something else. Give the cursor alone for the next page, or {others[0]} without it.')
+
+    def same(self, name: str, value: Any, cursor: _Cursor) -> bool:
+        """Whether an argument asks for what a cursor of this plan goes on with."""
+        if name == 'plan':
+            return self.stores.project_plans.at(self.project['id'], *self.which(value)) == self.plan['id']
+        if name == 'version':
+            return value == (cursor.version or self.reading.version)
+        if name == 'section' and (cursor.what in 'bo' or cursor.what == 'h' and cursor.which is not None):
+            try:
+                return self.found(value) == cursor.which
+            except Refused:  # of several with these words it is that one
+                return cursor.which in self._by_words(' '.join(value.split()))
+        if name == 'find' and cursor.what == 'f':
+            return ' '.join(value.split()) == cursor.words
+        return name == 'task' and cursor.what == 'k' and value == cursor.which or name == 'whole' and cursor.what == 'w'
 
     def plans(self, finished: bool, cursor: Optional[_Cursor] = None) -> str:
         every = self.stores.project_plans.plans(self.project['id'])

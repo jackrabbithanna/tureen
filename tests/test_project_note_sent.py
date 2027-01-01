@@ -1,6 +1,6 @@
 """The note of a project's plan as it is sent (step 25, WP-467: `agent.loop.AgentKind._give_note`, `events.PROJECT_NOTE`, `chat_run.context_of`): where it stands in each request of the
-run it was made for, over a wait, a restart, a second message and a summary, and in no other run's, also where the run waited or was paused before its first request; the room it is made
-for, by each figure; what is trimmed and summarised for it; a run with no room; what it gives counts as seen; the version it names is kept; Is Sent goes with the run; the one
+run it was made for, over a wait, a restart and a second message, also where the run waited or was paused before its first request (what becomes of it in later runs and after a summary is
+`test_project_note_later`'s); the room it is made for, by each figure; what is trimmed and summarised for it; a run with no room; what it gives counts as seen; the version it names is kept; Is Sent goes with the run; the one
 sentence of a run that is told of no plans; who is given none; and what a program an agent started reads of it.
 Scripted models only. No host and no display."""
 import json
@@ -78,9 +78,13 @@ class NoteCase(SummaryCase, SeenCase):
         task = self.sent(params)
         return self.reach(task['id'], *rec.TERMINAL, *rec.WAITING)
 
+    def notes(self, task):
+        """The values of the run's events, in their order: one more after each summary."""
+        return [event['value'] for event in self.stored_of(task['id'], ev.CUSTOM) if event['name'] == ev.PROJECT_NOTE]
+
     def noted(self, task):
-        """The value of the run's event; None for none."""
-        found = [event['value'] for event in self.stored_of(task['id'], ev.CUSTOM) if event['name'] == ev.PROJECT_NOTE]
+        """The value of the run's one event; None for none."""
+        found = self.notes(task)
         self.assertLessEqual(len(found), 1)
         return found[0] if found else None
 
@@ -91,14 +95,14 @@ class NoteCase(SummaryCase, SeenCase):
     def users(self, index=0):
         return [message['content'] for message in self.calls[index]['messages'] if message['role'] == 'user']
 
-    def assertSent(self, task, calls=None, prompt='Do it.'):
-        """Every request of the run has the note's words after its first message, and once; the value."""
-        value = self.noted(task)
+    def assertSent(self, task, calls=None, prompt='Do it.', value=None, earlier=0):
+        """Every request of the run has the note's words after its first message, and once, beside so many `earlier` notes; the value."""
+        value = value or self.noted(task)
         for asked in self.calls if calls is None else calls:
             said = [message['content'] for message in asked['messages'] if message['role'] == 'user']
             first = next(each for each in said if each.startswith(prompt))
             self.assertEqual(first, f'{prompt}\n\n{value["content"]}')
-            self.assertEqual(sum(each.count(BEGINS) for each in said), 1)
+            self.assertEqual(sum(each.count(BEGINS) for each in said), 1 + earlier)
         return value
 
 
@@ -188,25 +192,28 @@ class StandsTests(NoteCase):
         task = self.reach(task['id'], *rec.TERMINAL)
         self.assertEqual((task['status']['state'], self.calls, self.noted(task)), (rec.CANCELED, [], None))
 
-    def test_a_summary_in_the_middle_leaves_it_and_its_writer_is_not_given_it(self):
+    def test_a_summary_in_the_middle_takes_it_a_whole_one_is_made_anew_and_the_writer_is_given_none(self):
         self.db.settings.set(MAX_OUTPUT, 100)
         probe = self.is_done(self.run_on(self.on(), reading(1, size=4000), reading(2, size=4000), reading(3, size=4000), END))
         self.kept(self.between([ours[loop.CONTEXT]['tokens'] for ours in self.ends(probe['id'])], 3))
         task = self.is_done(self.run_on(self.on(), reading(1, size=4000), reading(2, size=4000), reading(3, size=4000), summary(), END))
         self.assertEqual(len(self.summaries(task['id'])), 1)
-        writer, = [asked for asked in self.calls if not asked.get('tools')]
-        self.assertNotIn(BEGINS, json.dumps(writer['messages']))
-        self.assertSent(task, [asked for asked in self.calls if asked is not writer])
+        at, = [index for index, asked in enumerate(self.calls) if not asked.get('tools')]
+        self.assertNotIn(BEGINS, json.dumps(self.calls[at]['messages']))
+        first, second = self.notes(task)
+        self.assertSent(task, self.calls[:at], value=first)
+        self.assertSent(task, self.calls[at + 1:], value=second)
+        self.assertEqual((first['whole'], second['whole'], first['version'], second['version']), (True, True, 1, 1))
 
-    def test_a_later_run_is_given_its_own_and_nothing_of_the_first_s(self):
+    def test_a_later_run_is_given_its_own_beside_the_first_s(self):
         context = self.on()
         first = self.noted(self.is_done(self.run_on(context, END)))
         self.put_text(self.one, TEXT.replace('Tables.', 'Views.'))
         task = self.is_done(self.run_on(context, END, prompt='Go on.'))
-        second = self.assertSent(task, prompt='Go on.')
+        second = self.assertSent(task, prompt='Go on.', earlier=1)
         self.assertEqual((first['version'], second['version']), (1, 2))
-        self.assertIn('Do it.', self.users())
-        self.assertNotIn('Tables.', json.dumps(self.calls[-1]['messages']))
+        self.assertIn(f'Do it.\n\n{first["content"]}', self.users())
+        self.assertNotIn('Tables.', second['content'])
 
     def test_it_is_in_no_estimate_of_a_next_turn(self):
         context = self.on()
@@ -217,7 +224,7 @@ class StandsTests(NoteCase):
 class RoomTests(NoteCase):
     def assertSums(self, room):
         """The four figures are the sums of their parts."""
-        self.assertEqual(room['used'], sum(room[key] for key in ('instructions', 'tools', 'conversation', 'message', 'ownPlan')))
+        self.assertEqual(room['used'], sum(room[key] for key in ('instructions', 'tools', 'conversation', 'notes', 'message', 'ownPlan')))
         limit = room['context']
         self.assertEqual(room['own'], room['result'])
         self.assertEqual(room['both'], max(0, limit * 3 // 16 - room['ownPlan']))
@@ -264,7 +271,7 @@ class RoomTests(NoteCase):
         self.db.project_tasks.change(self.one, [{'text': 'Do the part.', 'section': {'version': 1, 'name': 'part'}}])
         self.kept(32768)
         context, steps = self.on('task', 1), [{'step': words(450, number).strip(), 'status': 'pending'} for number in range(26)]
-        self.is_done(self.run_on(context, [piece(calls=[call(plans.NAME, plan=steps)]), done()], END, tools=(*ON, plans.NAME)))
+        self.is_done(self.run_on(context, [piece(calls=[call(plans.NAME, plan=steps)]), done()], END, tools=('kit_read', plans.NAME)))
         value = self.note_of(context, tools=(*ON, plans.NAME))
         room = value['room']
         self.assertEqual(min(('own', 'both', 'left'), key=lambda each: room[each]), 'both')
@@ -339,14 +346,14 @@ class RoomTests(NoteCase):
         self.script.clear()
 
     def long_one(self):
-        """A session with a long conversation, at a context where the note beside it is in short."""
+        """A session with a long conversation, and what a request of it holds without its notes."""
         self.db.settings.set(MAX_OUTPUT, 200)
         context = self.on()
         self.is_done(self.run_on(context, reading(1, size=9000), reading(2, size=9000), END))
         self.calls.clear()
         self.is_done(self.run_on(context, END))
-        used = self.noted_last['room']['used']
-        return context, used
+        room = self.noted_last['room']
+        return context, room['used'] - room['notes']
 
     def run_on(self, *args, **fields):
         task = super().run_on(*args, **fields)
@@ -484,7 +491,8 @@ class TrimmedTests(NoteCase):
         self.db.settings.set(MAX_OUTPUT, 200)
         context = self.on()
         self.is_done(self.run_on(context, *replies, END, tools=self.TOOLS))
-        return context, self.noted(self.is_done(self.run_on(context, END, tools=self.TOOLS)))['room']['used']
+        room = self.noted(self.is_done(self.run_on(context, END, tools=self.TOOLS)))['room']
+        return context, room['used'] - room['notes']
 
     def trims(self, task):
         return [event['value'] for event in self.stored_of(task['id'], ev.CUSTOM) if event['name'] == ev.TRIMMED]
@@ -642,7 +650,7 @@ class DoneTests(NoteCase):
         with patch.object(loop.AgentKind, '_emit_given', staticmethod(lambda ctx, _value, held: emit(ctx, {'content': old, ev.PLAN_TASK: {'number': 1, 'start': 0}}, held))):
             self.is_done(self.run_on(context, END, prompt='Old.'))
         self.is_done(self.run_on(context, END, prompt='New.'))
-        self.assertIn(f'Old.\n\n{old}', self.users())
+        self.assertTrue(any(each.startswith(f'Old.\n\n{old}\n\n{BEGINS}') for each in self.users()))
 
 
 class WhoTests(NoteCase):
