@@ -45,6 +45,10 @@ class TaskQuestionTests(ChangedCase):
         self.engine.change_plan_tasks({'id': self.plan, 'changes': [{'number': 1, 'revision': self.task()['revision'], 'text': text}]})
 
     def run_waits(self, tab, *replies):
+        # As the person sees it: with the plan's panel in view the tab reads a task somebody reworded. Out of view it does not, and the first message after that is not sent ("Task 1 was changed
+        # since", `test_works_on`), which a test that rewords the task just before met now and then.
+        self.show_panel(tab, 'plan')
+        pump_until(lambda: tab.works_on.get_mapped() and tab.works_on.still() and tab.works_on.revision() == self.task()['revision'], timeout=WAIT)
         self.begin(tab, 'Do it.', *replies, tools=('kit_write',))
         pump_until(lambda: self.newest_task(tab) != self.first, timeout=WAIT)
         task_id = self.newest_task(tab)
