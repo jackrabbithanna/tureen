@@ -27,6 +27,7 @@ from src.engine import records as rec
 from src.main import DESKTOP_ACTIONS, QUICK_ASK, TureenApplication
 from src.providers import OllamaProvider
 from src.runtime import Runtime
+from src.widgets.project_windows import GIVEN
 from src.window import TureenWindow
 from test_chat_view import answer
 from test_decision_view import ANSWER as DECIDED, QUESTIONS
@@ -108,9 +109,9 @@ class DesktopFileTests(unittest.TestCase):
                                  else f'gapplication action {APP_ID} {name}')
         self.assertEqual(self.entry[f'Desktop Action {QUICK_ASK}']['Name'], 'Quick Ask')
         self.assertEqual(names.branch(self.entry[f'Desktop Action {QUICK_ASK}']['Exec'].split()[1:]), names.WINDOW)
-        # Only these and Open's: no action on the bus answers, runs or changes anything (C38); quick ask's opens a
-        # window and sends nothing (WP-209).
-        self.assertEqual({name for name in registered if '-' in name}, {*actions, 'open-session'})
+        # Only these and those that open: no action on the bus answers, runs or changes anything (C38); quick ask's opens a
+        # window and sends nothing (WP-209), and those of a project's plan and diagram open theirs (WP-469).
+        self.assertEqual({name for name in registered if '-' in name}, {*actions, 'open-session', *GIVEN})
 
     def test_the_entry_declares_the_scheme_and_takes_a_link(self):
         main = self.entry['Desktop Entry']
