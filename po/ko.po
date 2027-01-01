@@ -21403,6 +21403,10 @@ msgid "The Project’s Collections"
 msgstr "프로젝트의 컬렉션"
 
 #: src/widgets/what_is_sent.py
+msgid "The Project’s Plans"
+msgstr "프로젝트의 계획"
+
+#: src/widgets/what_is_sent.py
 msgid "Their names, from the project"
 msgstr "이름만, 프로젝트에서"
 

@@ -120,7 +120,7 @@ Most moves are made at once, with **Undo** for a moment. There is no **Undo** fo
 
 A decision or an image moves with no question, since none of this reaches it.
 
-**What a session keeps** from the project it began in is what it copied: its folders, its agent and model, and the instructions. A move changes none of them, and neither does a later change of the project. **What follows the project** a session is in is asked for as each run begins: the notes and the names of the collections. The approval rules are asked for at each call, for the project the run began in.
+**What a session keeps** from the project it began in is what it copied: its folders, its agent and model, and the instructions. A move changes none of them, and neither does a later change of the project. **What follows the project** a session is in is asked for as each run begins: the notes, and the names of the collections and of the plans. The approval rules are asked for at each call, for the project the run began in.
 
 ## What a project gives a new session
 
@@ -128,7 +128,7 @@ A session made in a project, with **New** on its page, **New Session in Project*
 
 | New session | What it takes |
 | --- | --- |
-| **Agent** | The folders, the agent with its settings, and the instructions. Its runs are also sent the project's notes and the names of its collections |
+| **Agent** | The folders, the agent with its settings, and the instructions. Its runs are also sent the project's notes and the names of its collections and of its unfinished plans |
 | **Chat** | The model for chats, and the instructions as its **System prompt**, yours to change from there |
 | **Decision**, **Image** | The model for decisions, or for images |
 | **Comparison**, **model conversation** | Nothing |
@@ -195,6 +195,7 @@ An agent's request begins with what it is told, in a fixed order. What comes fro
 1. **The project's instructions,** at most 8 KiB, written with **Edit…** under **Defaults** on its page. The agent and its sub-agents are sent them. The tab shows them under **Project Instructions** in the **Instructions** panel, to read.
 2. **The notes:** those of the working folder, then the project's under its name, then those of each further folder, then those for everywhere, 4 KiB in all. So a folder with many notes may leave no room for the project's.
 3. **The names of the project's collections,** where **Search Collection** is on. They take at most 1 KiB: of more, the agent is told how many there are, and **List Models**, where it is on, lists them all, the project's first.
+4. **The names of the project's plans** that are not finished, where **Project Plans** is on: of each its number, its name, and whether you approved a version of its document. They take at most 1 KiB: of more, the agent is told how many there are, and can list them all. They are those of the moment the run began. A sub-agent is told them too, where it has **Read Project Plans**. With **Project Plans** off in the [Plan panel](planning.md#the-plan-panel), none are sent.
 
 [**What Is Sent**](agents.md#what-is-sent), at the end of the **Instructions** panel, shows each of these parts with its words and its size, as the last request had them and as the next one would.
 
@@ -253,7 +254,7 @@ When you edit a project's folders, the dialog says under them, before you save, 
 
 What it does not do: it gives neither agent a copy of the folder of its own, and it does not see that two changes, each fine by itself, do not fit together. For that, give them different files, or run them one after the other.
 
-**A session moved while its run works.** The run goes on as part of the project it began in, to its end: with its notes, the names of its collections, its approval rules and its cost. The session's next run is the new project's. Until the run has ended, the first project cannot be [deleted](#deleting).
+**A session moved while its run works.** The run goes on as part of the project it began in, to its end: with its notes, the names of its collections and plans, its approval rules and its cost. The session's next run is the new project's. Until the run has ended, the first project cannot be [deleted](#deleting).
 
 ## From a terminal
 
@@ -289,7 +290,7 @@ What a session sends goes to the host of its model, a hosted company's among the
 
 **Sent with every request**
 
-- **An agent's, and its sub-agents':** the instructions the session took; the project's notes as far as they fit, with the project's name over them; the names of its collections, where the agent may search them; and the paths of the run's folders, where it works in any.
+- **An agent's, and its sub-agents':** the instructions the session took; the project's notes as far as they fit, with the project's name over them; the names of its collections, where the agent may search them; the names of its unfinished plans, where the agent may read them; and the paths of the run's folders, where it works in any.
 - **A recipe's:** the names of the collections and the paths, as for an agent.
 - **A chat's:** its system prompt, which began as the project's instructions.
 - **A decision's or an image's, a comparison's or a model conversation's:** nothing of the project.
@@ -304,7 +305,7 @@ What a session sends goes to the host of its model, a hosted company's among the
 
 - **A project's description.** No request holds it and none of these commands prints it. A command an agent started is not given it by Tureen's background service either. It is kept in Tureen's [database](data-and-upgrades.md#where-tureen-keeps-your-data), as everything here is, and a command that is not contained can read the files you can.
 
-A program outside Tureen that uses Tureen's tools is told of no project, and an agent it starts is sent none of a project's instructions, notes or collections' names.
+A program outside Tureen that uses Tureen's tools is told of no project, and an agent it starts is sent none of a project's instructions, notes, or names of collections and plans.
 
 ## After an upgrade
 

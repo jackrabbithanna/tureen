@@ -71,7 +71,7 @@ tureen run --project "Garden survey" "Sort the notes of this week."
 - **What the session takes:**
   - `chat`: the project's model for chats, and its instructions as the system prompt.
   - `decide` and `image`: its model for decisions, or for images.
-  - `run`: its default agent, its instructions, its folders, its collections' names and its notes, as a new tab in the project does (see [What a project gives a new session](projects.md#what-a-project-gives-a-new-session)).
+  - `run`: its default agent, its instructions, its folders, the names of its collections and unfinished plans, and its notes, as a new tab in the project does (see [What a project gives a new session](projects.md#what-a-project-gives-a-new-session)).
   - `recipe run`: no default, no folder, no instructions and no notes, as a recipe started in the window takes none. Its run has the project's [approval rules](projects.md#approval-rules-of-a-project), and the names of its collections where its tools search them.
 - **What the command names itself wins:** a model over the default one, `--agent` over the default agent, `--folder` over the main folder (the further ones stay), `--system` over a chat's or the agent's instructions, and `--tools` over the default agent's tools. A run is sent the project's own instructions besides, whichever agent it has. A default never has a command ask you less than your settings for commands say; what is left out for that is said on standard error.
 - **Its folders** are asked about on the terminal as [`--folder`](#run)'s is, where no granted folder holds them. A main folder that is not there any more is bad arguments, and a further one is left out; both are said.

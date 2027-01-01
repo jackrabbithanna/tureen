@@ -22310,6 +22310,10 @@ msgid "The Project’s Collections"
 msgstr "مجموعات المشروع"
 
 #: src/widgets/what_is_sent.py
+msgid "The Project’s Plans"
+msgstr "خطط المشروع"
+
+#: src/widgets/what_is_sent.py
 msgid "Their names, from the project"
 msgstr "أسماؤها، من المشروع"
 

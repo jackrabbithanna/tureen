@@ -81,13 +81,13 @@ class PageTests(unittest.TestCase):
                          [titles[name] for name in re.findall(r'self\.(\w+)', order.group(1)) if name in titles])
 
     def test_the_parts_of_a_request_are_in_the_order_they_are_sent(self):
-        given = ('own', 'given', 'kept_notes', 'collections', 'skills')
+        given = ('own', 'given', 'kept_notes', 'collections', 'plans_told', 'skills')
         sent = loop.system_prompt('<agent>', None, [], **{name: f'<{name}>' for name in given})
         self.assertEqual(re.findall(r'<(\w+)>', sent), [*given, 'agent'])
         said = section(PAGE, 'Instructions, notes and collections')
         self.assertIn('after [Your instructions](agents.md#your-instructions) and before the skills', said)
         self.assertEqual(re.findall(r"(?m)^\d\. \*\*(.+?)\*\*", said),
-                         ["The project's instructions,", 'The notes:', "The names of the project's collections,"])
+                         ["The project's instructions,", 'The notes:', "The names of the project's collections,", "The names of the project's plans"])
 
     def test_its_commands_and_options_are_the_parser_s(self):
         root = subcommands(cli.parser('0.0-test'))
@@ -151,6 +151,7 @@ class FigureTests(unittest.TestCase):
                   (f'at most {project_words.MOST_BYTES // 1024} KiB', project_words.MOST_BYTES, 8 * 1024),
                   (f'{notes.BYTES // 1024} KiB in all', notes.BYTES, 4 * 1024),
                   (f'at most {project_words.COLLECTIONS_BYTES // 1024} KiB', project_words.COLLECTIONS_BYTES, 1024),
+                  (f'at most {project_words.PLANS_BYTES // 1024} KiB', project_words.PLANS_BYTES, 1024),
                   (f'takes {MOST} notes', MOST, 200))
 
     def test_the_rest(self):

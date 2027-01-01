@@ -15,8 +15,8 @@ from typing import Any, Callable, Dict, List, Optional
 
 from gi.repository import Adw, GLib, Gtk, Pango
 
-from ..run_instructions import (AGENT, AGENTS_FILE, COLLECTIONS, FOLDER, NOTES, OWN, PLANNED, PLANNING, PROJECT, ROLES, RULES, SERVERS, SKILLS,
-                                SUBAGENTS)
+from ..run_instructions import (AGENT, AGENTS_FILE, COLLECTIONS, FOLDER, NOTES, OWN, PLANNED, PLANNING, PLANS, PROJECT, ROLES, RULES, SERVERS,
+                                SKILLS, SUBAGENTS)
 from ..run_words import when
 from .project_parts import describe, holds_focus
 from .timeline import plain, visible, visible_line
@@ -27,8 +27,8 @@ GATHER_MS = 300
 # The most a part's words take of the panel, in pixels: longer ones scroll.
 TEXT_HEIGHT = 240
 # The directory's notices the preview is made again for: settings, roles and allowed models, approval rules (a plan may be denied),
-# folders, projects, collections, notes, skills, recipes, hosts, what they offer, a model's own settings, and Tureen's tools.
-NOTICES = ('settings', 'roles', 'rules', 'folders', 'projects', 'knowledge', 'notes', 'skills', 'recipes', 'hosts', 'models',
+# folders, projects, their plans, collections, notes, skills, recipes, hosts, what they offer, a model's own settings, and Tureen's tools.
+NOTICES = ('settings', 'roles', 'rules', 'folders', 'projects', 'project-plans', 'knowledge', 'notes', 'skills', 'recipes', 'hosts', 'models',
            'model_settings', 'tools')
 
 # Each part's name, where it comes from, and what its button is called, None for Tureen's own.
@@ -42,6 +42,7 @@ PARTS: Dict[str, tuple] = {
     PROJECT: (lambda: _('Project Instructions'), lambda: _('Taken from the project as the session began'), lambda: _('Open Project')),
     NOTES: (lambda: _('Notes'), lambda: _('Kept from earlier sessions'), lambda: _('Show Memory')),
     COLLECTIONS: (lambda: _('The Project’s Collections'), lambda: _('Their names, from the project'), lambda: _('Open Project')),
+    PLANS: (lambda: _('The Project’s Plans'), lambda: _('Their names, from the project'), lambda: _('Open Project')),
     SKILLS: (lambda: _('Skills'), lambda: _('The skills the run is offered'), lambda: _('Skill Manager')),
     SERVERS: (lambda: _('MCP Servers'), lambda: _('Tools switched off, and servers that did not start'), lambda: _('Show Tools')),
     PLANNING: (lambda: _('Planning'), lambda: _('Until the plan is approved'), lambda: _('Show Instructions')),

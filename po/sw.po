@@ -21793,6 +21793,10 @@ msgid "The Project’s Collections"
 msgstr "Mikusanyiko ya Mradi"
 
 #: src/widgets/what_is_sent.py
+msgid "The Project’s Plans"
+msgstr "Mipango ya Mradi"
+
+#: src/widgets/what_is_sent.py
 msgid "Their names, from the project"
 msgstr "Majina yake, kutoka mradi"
 

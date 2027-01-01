@@ -749,13 +749,16 @@ COMMON: dict = {
     # The collections of the project the run began in (step 23, WP-437, `project_words`), written as the run is stored, where a tool
     # that finds collections is on; left out where the project has none.
     'projectCollections': project_words.reads_collections,
+    # Its plans that are not finished (step 25, WP-467), written then too, where the run's agents are told of them
+    # (`agent.presets.told_of_plans`); left out where there is none. Not for a program an agent started (`plan_work.untold`).
+    'projectPlans': project_words.reads_plans,
     # What each model the run is sent for was as it was sent (step 23, WP-445, `project_models`): its host's id, type and address, and
     # whether it was near and paid. Every stretch, a restart's too, goes by it; left out in a quick ask's and in a run from before.
     project_models.SENT: project_models.sent_reads,
     'keep': lambda v: v in KEEPS, 'askClient': lambda v: v is True, 'quick': lambda v: v is True,
 }
 # What the daemon writes into a request record, and a client may not send.
-DAEMON_FIELDS = ('settings', 'profile', 'typed', 'cacheHourHosts', 'noPlan', 'projectCollections', project_models.SENT)
+DAEMON_FIELDS = ('settings', 'profile', 'typed', 'cacheHourHosts', 'noPlan', 'projectCollections', 'projectPlans', project_models.SENT)
 # What only a client of kind `command` may send (the `cli` profile, `names.CLIENT_KINDS`); from any other the
 # request is refused (`engine`). `runGrants` among them (WP-184): an agent's run's, and that of a recipe that works in
 # a folder (WP-230).
@@ -885,8 +888,8 @@ def request_record(kind: str, **fields) -> dict:
 def check_request(record: Any, from_client: bool = True) -> dict:
     """Refuse a request record that is unknown or malformed; return it if not.
 
-    From a client it may not carry `settings`, `profile`, `typed`, `noPlan`, `cacheHourHosts`, `projectCollections` or `sentFor`: the daemon
-    writes what the run started with. Whether the client may send `canAnswer`, `askWindow`, `yes` and `keep` depends on its kind, which only the engine knows. A chat's, a comparison's or a
+    From a client it may not carry `settings`, `profile`, `typed`, `noPlan`, `cacheHourHosts`, `projectCollections`, `projectPlans` or `sentFor`:
+    the daemon writes what the run started with. Whether the client may send `canAnswer`, `askWindow`, `yes` and `keep` depends on its kind, which only the engine knows. A chat's, a comparison's or a
     conversation's `editor` is client state, kept and echoed, which no reader but its client reads; it may hold no more than
     `EDITOR_BYTES`.
     """

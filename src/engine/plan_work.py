@@ -12,12 +12,13 @@ A task that changed refuses it (`changed`) until the answer says what the person
 **A run whose session's task is done** (`plan_work_store.start`) is for the plan as a whole, and its agent is told so before its first request, at the end of the note a run is
 given as it begins (`events.PLAN_GIVEN`; `given_done`).
 
-**What names a task in an event or an answer** is under the key `events.PLAN_TASK`, which a program an agent started is not given (`untold`)."""
+**What names a task in an event or an answer** is under the key `events.PLAN_TASK`, which a program an agent started is not given (`untold`), nor the names of the
+project's plans in a run's request record (`project_words.PLANS`)."""
 from gettext import gettext as _
 import json
 from typing import Any, Iterable, List, Optional
 
-from .. import task_words
+from .. import project_words, task_words
 from ..hidden_text import visible
 from ..plan_work_store import ASKS, BEGINS, ENDED_FINISHED
 from . import events as ev
@@ -153,12 +154,13 @@ def rewritten(message: dict, entries: List[dict]) -> dict:
 def untold(value: Any) -> Any:
     """What a call or a notice holds, as a program an agent started is given it: nothing under `PLAN_TASK`, other words where such a thing had some, and the code of a call that was not
     run since a task changed that of any no. That an answer may let a call change something (`CHANGES`) is left out alone: what it is asked with says nothing of a task. The options
-    of the question before a run begins, and their ids, stay as they are: an answer needs them, and they hold no word of a task or a plan."""
+    of the question before a run begins, and their ids, stay as they are: an answer needs them, and they hold no word of a task or a plan. A run's
+    request record, wherever it stands, is given without the plans its agent was told of."""
     if isinstance(value, list):
         return [untold(item) for item in value]
     if not isinstance(value, dict):
         return value
-    made = {key: untold(item) for key, item in value.items()}
+    made = {key: untold(item) for key, item in value.items() if key != project_words.PLANS}
     mine = made.get(ev.PLAN_TASK)
     if isinstance(mine, dict) and type(mine.get('start')) is int and isinstance(made.get('content'), str):  # `given_done`
         del made[ev.PLAN_TASK]

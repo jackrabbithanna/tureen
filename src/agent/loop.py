@@ -123,7 +123,8 @@ in a run with memory off, a recipe's (one run as a sub-agent too), or one that s
 
 The collections of the project the run began in (step 23, WP-437, `project_words.collections_block`): their names, after the
 notes, for every agent of the run with `search_collection` on, from the run's record, which the engine wrote them into as the run
-was stored, a recipe's run too. Not in one that serves an outside client.
+was stored, a recipe's run too. Not in one that serves an outside client. And after them its plans that are not finished (step 25,
+WP-467, `project_words.plans_block`), from the record too, for every agent of the run with `project_plans` on.
 
 A project's skills (step 13, WP-302, `agent.project_skills`): decided at the same place, for a run that is offered skills
 and whose model calls tools: by the grant's switch, or a question. A run that asks about both stops once, with both, and a
@@ -468,7 +469,8 @@ def system_prompt(editable: str, roles: Optional[list], allowed: list, folder: O
                   part: Optional[str] = None, project: Optional[str] = None, planning: Optional[str] = None,
                   skills: Optional[str] = None, own: Optional[str] = None,
                   kept_notes: Optional[str] = None, given: Optional[str] = None,
-                  collections: Optional[str] = None, servers: Optional[str] = None) -> Prompt:
+                  collections: Optional[str] = None, servers: Optional[str] = None,
+                  plans_told: Optional[str] = None) -> Prompt:
     """The orchestrator's system prompt, joined of its parts and of nothing else (`run_instructions.Prompt`, which keeps them,
     each with its kind, WP-444): the rules of tools and handles, the words of sub-agents where there are any
     (`part`: `agent.subagents.CHILD` for a sub-agent, `PARENT` for an agent offered `spawn_agent`), the roles with the
@@ -478,7 +480,7 @@ def system_prompt(editable: str, roles: Optional[list], allowed: list, folder: O
     the person's own instructions for every agent (`own`, `agent.own_instructions.block`), those the session took from its
     project as it was made (`given`, `project_words.block`),
     the notes kept from earlier sessions (`kept_notes`, `agent.notes.block`), the names of the project's collections
-    (`collections`, `project_words.collections_block`),
+    (`collections`, `project_words.collections_block`), its plans that are not finished (`plans_told`, `project_words.plans_block`),
     the list of skills where the run is offered any (`skills`, `agent.skill_list.block`),
     the outside servers with tools switched off or left out of the run (`servers`, `tools.switched_off`, WP-456): after what a
     session's runs share, as a switch may change it between two of them, and before what changes within a run,
@@ -494,8 +496,8 @@ def system_prompt(editable: str, roles: Optional[list], allowed: list, folder: O
                   + (', '.join(_model(host, model) for host, model in allowed) if allowed else 'no model') + '.']
         parts.append((prompts.ROLES, '\n'.join(lines)))
     parts += [(prompts.FOLDER, folder), (prompts.AGENTS_FILE, project), (prompts.OWN, own), (prompts.PROJECT, given),
-              (prompts.NOTES, kept_notes), (prompts.COLLECTIONS, collections), (prompts.SKILLS, skills), (prompts.SERVERS, servers),
-              (prompts.PLANNING, planning), (prompts.AGENT, editable.strip())]
+              (prompts.NOTES, kept_notes), (prompts.COLLECTIONS, collections), (prompts.PLANS, plans_told), (prompts.SKILLS, skills),
+              (prompts.SERVERS, servers), (prompts.PLANNING, planning), (prompts.AGENT, editable.strip())]
     return Prompt.of((kind, text) for kind, text in parts if text)
 
 
@@ -1470,7 +1472,7 @@ class AgentKind(RunKind):
                                self._project(context), planning,
                                self._skills(context) if tools.source(skill_tools.LOAD) == skill_tools.SOURCE else None,
                                self._own(context), self._notes(context), self._given(context),
-                               self._collections(context, tools), self._servers(context))
+                               self._collections(context, tools), self._servers(context), self._plans_told(context, tools))
         return WireOptions(system=system, tools=tools.wire_tools() or None)
 
     def _folder_rules(self, context, form=blocks.TOOL) -> Optional[str]:
@@ -1522,6 +1524,14 @@ class AgentKind(RunKind):
                 or rec.started_for(context.request) is not None:
             return None
         return project_words.collections_block(context.request.get(project_words.COLLECTIONS), project_words.LIST in named)
+
+    def _plans_told(self, context, tools) -> Optional[str]:
+        """The plans of the project the run began in that were not finished then (`project_words`), from the run's record, so the same bytes in
+        every request of it, for each agent of a run that is told (`presets.told_of_plans`) with the tool that reads them: a sub-agent
+        too, unless it was started without that tool."""
+        if PROJECT_PLANS not in tools.names() or not presets.told_of_plans(context.request, context.profile):
+            return None
+        return project_words.plans_block(context.request.get(project_words.PLANS))
 
     def _servers(self, context) -> Optional[str]:
         """What the agent is told of outside servers (`tools.switched_off`), from the run's log and the agent's record: a sub-agent

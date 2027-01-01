@@ -61,7 +61,7 @@ from functools import cached_property
 from gettext import gettext as _
 from typing import Any, Callable, Dict, List, NamedTuple, NoReturn, Optional, Tuple
 
-from ..hidden_text import visible, visible_line
+from ..hidden_text import quoted, visible, visible_line
 from ..plan_sections import Section, drawn
 from ..project_store import PlanGone, VersionGone
 from ..project_task_store import DONE, IN_PROGRESS
@@ -115,17 +115,6 @@ def _hash(*parts: Any) -> str:
     """Four characters that stand for the parts."""
     said = json.dumps(parts, ensure_ascii=False).encode('utf-8', 'surrogatepass')
     return base64.b32encode(hashlib.sha256(said).digest())[:4].decode().lower()
-
-
-def quoted(text: str, most: int) -> Tuple[str, bool]:
-    """A text of the plan's in quotes, on one line with nothing in it hidden, in at most `most` bytes; and whether that is all of it."""
-    piece = text[:most]
-    while True:
-        whole = len(piece) == len(text)
-        said = visible_line(json.dumps(piece if whole else piece.rstrip() + '…', ensure_ascii=False))
-        if size(said) <= most or len(piece) <= 1:
-            return said, whole
-        piece = piece[:max(1, min(len(piece) - 1, len(piece) * most // size(said)))]
 
 
 def _safe(text: str) -> str:

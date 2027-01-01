@@ -234,6 +234,14 @@ def tool_names(value: Any) -> Optional[list]:
                                                          else name for name in found))
 
 
+def told_of_plans(record: dict, profile: Any) -> bool:
+    """Whether a run of this request and `profile` is told of the plans of its project (WP-467): an agent's run with their switch, `project_plans`, on,
+    and none an outside MCP client started. A chat and a recipe's run are not. By the run's own list of tools, which is fixed as it is stored. Which agent of
+    the run is told is the loop's to say (`loop.AgentKind._plans_told`)."""
+    return (record.get('kind') == 'agent' and profile != 'mcp' and 'startedFor' not in record
+            and PROJECT_PLANS in (tool_names(record.get('tools')) or ()))
+
+
 def with_document(tools: list) -> list:
     """The tools a run has on, of a list of them that names the plan's switch by `update_plan` alone: `write_plan` and
     `draw_diagram` after it, and the tools that change a project's plans after the one that reads them."""

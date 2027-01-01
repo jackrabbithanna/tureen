@@ -3145,7 +3145,7 @@ class AgentTab(Gtk.Box):
         """Whether there is anywhere to change that part of the instructions now."""
         if kind in (sent_parts.FOLDER, sent_parts.AGENTS_FILE):
             return self.folders.holder(self._folder) is not None
-        return self.project.project_id is not None if kind in (sent_parts.PROJECT, sent_parts.COLLECTIONS) else True
+        return self.project.project_id is not None if kind in (sent_parts.PROJECT, sent_parts.COLLECTIONS, sent_parts.PLANS) else True
 
     def _go_to_sent(self, kind):
         """To where that part of the instructions is changed."""
@@ -3163,7 +3163,7 @@ class AgentTab(Gtk.Box):
         elif kind == sent_parts.SKILLS:
             window.show_skill_manager()
         elif self._sent_leads(kind):
-            if kind in (sent_parts.PROJECT, sent_parts.COLLECTIONS):
+            if kind in (sent_parts.PROJECT, sent_parts.COLLECTIONS, sent_parts.PLANS):
                 window.open_project(self.project.project_id)
             else:
                 window.show_folder(self.folders.holder(self._folder)['id'])

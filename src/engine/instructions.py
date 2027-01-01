@@ -11,6 +11,7 @@ from gi.repository import Gio
 
 from .. import project_models, project_words
 from ..agent.context import estimate
+from ..agent.presets import told_of_plans
 from ..agent.preview import Preview
 from ..agent.request import KIND
 from ..project_store import Work, reviewed
@@ -143,6 +144,10 @@ class InstructionCalls(own.Part):
             told = self.project_store.collections_told(context_id or '', project_id)
             if told is not None:
                 record[project_words.COLLECTIONS] = told
+        if told_of_plans(record, PROFILE):
+            plans_told = self.project_plan_store.plans_told(context_id or '', project_id)
+            if plans_told is not None:
+                record[project_words.PLANS] = plans_told
         cancel = Gio.Cancellable()
         late = threading.Timer(HOST_SECONDS, cancel.cancel)
         late.daemon = True

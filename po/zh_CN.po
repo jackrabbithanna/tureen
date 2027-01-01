@@ -21380,6 +21380,10 @@ msgid "The Project’s Collections"
 msgstr "项目的集合"
 
 #: src/widgets/what_is_sent.py
+msgid "The Project’s Plans"
+msgstr "项目的计划"
+
+#: src/widgets/what_is_sent.py
 msgid "Their names, from the project"
 msgstr "它们的名称，来自项目"
 

@@ -23232,6 +23232,10 @@ msgid "The Project’s Collections"
 msgstr ""
 
 #: src/widgets/what_is_sent.py
+msgid "The Project’s Plans"
+msgstr ""
+
+#: src/widgets/what_is_sent.py
 msgid "Their names, from the project"
 msgstr ""
 

@@ -21939,6 +21939,10 @@ msgid "The Project’s Collections"
 msgstr "Колекції проєкту"
 
 #: src/widgets/what_is_sent.py
+msgid "The Project’s Plans"
+msgstr "Плани проєкту"
+
+#: src/widgets/what_is_sent.py
 msgid "Their names, from the project"
 msgstr "Їхні назви, з проєкту"
 

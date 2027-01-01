@@ -21836,6 +21836,10 @@ msgid "The Project’s Collections"
 msgstr "Οι συλλογές του έργου"
 
 #: src/widgets/what_is_sent.py
+msgid "The Project’s Plans"
+msgstr "Τα σχέδια του έργου"
+
+#: src/widgets/what_is_sent.py
 msgid "Their names, from the project"
 msgstr "Τα ονόματά τους, από το έργο"
 

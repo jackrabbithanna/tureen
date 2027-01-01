@@ -29,9 +29,11 @@ import time
 import uuid
 from typing import Any, Callable, Iterable, List, Optional
 
+from .hidden_text import quoted
 from .plan_sections import links
 from .project_store import AUTOMATIC, PlanFinished, PlanGone, ProjectError, VersionGone, Work, check_open, unfinished
 from .project_task_store import AGENT, COPIED, HOLDS, PERSON, Who, copy_steps, counts, left_without, revisions, since
+from .project_words import PLAN_NAME_BYTES, told_plans
 from .run_store import MOST_DOCUMENT_BYTES, MOST_DOCUMENT_VERSIONS, DocumentTooLarge, SessionGone
 from .store_common import NameTaken, Repository
 
@@ -164,6 +166,16 @@ class ProjectPlanDatabase(Repository):
         with self._get_conn() as conn:
             return [_plan(conn, row) for row in conn.execute(
                 'SELECT * FROM project_plans WHERE project_id=? ORDER BY finished_at IS NOT NULL, number', (project_id,)).fetchall()]
+
+    def plans_told(self, session_id: str, project_id: Optional[str]) -> Optional[dict]:
+        """What a run about to be stored is told of the plans of its project that are not finished (`project_words.told_plans`), by their numbers: of the
+        project its session is in now, or `project_id` where it makes its session; None where that has none. On the writer, as `ProjectDatabase.collections_told`."""
+        with self._get_conn() as conn:
+            row = conn.execute('SELECT project_id FROM sessions WHERE id=?', (session_id,)).fetchone()
+            rows = conn.execute('SELECT number, name, approved_version FROM project_plans WHERE project_id=? AND finished_at IS NULL ORDER BY number',
+                                (row[0] if row is not None else project_id,)).fetchall()
+        return told_plans([{'number': each['number'], 'name': quoted(each['name'], PLAN_NAME_BYTES)[0],
+                            'approved': each['approved_version'] is not None} for each in rows])
 
     def ids(self, project_id: str) -> List[str]:
         """The ids of the project's plans, by their numbers."""

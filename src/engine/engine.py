@@ -37,6 +37,7 @@ from gi.repository import Gio
 from ..artifact_ids import URL_PREFIX, ArtifactError, parse_artifact_url
 from ..history import QUICK
 from .. import chatgpt_reasons, project_models, project_words, quick_model
+from ..agent import presets
 from ..providers import ProviderError, provider_class
 from ..plan_work_store import TaskNews, agree, seen
 from ..project_store import ProjectError
@@ -1977,7 +1978,7 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
         It may name the project its session is made in as well (`projectId` beside them), from a window or a command alone
         (`_check_project`): there and active as the session is made, in the same transaction, else nothing is made. A run
         takes the project its session is in as it is stored (`RunDatabase.start_run`), and its record that project's collections
-        (`projectCollections`, `project_words`).
+        (`projectCollections`, `project_words`) and its plans that are not finished (`projectPlans`).
 
         What the request leaves out the kind may fill from the session's settings (`RunKind.fill`: an agent's tools,
         folders and system prompt), here, before the record is kept: a later stretch and a restart read what the run
@@ -2119,6 +2120,10 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
                 told = self.project_store.collections_told(context_id, sent.project_id)
                 if told is not None:
                     record[project_words.COLLECTIONS] = told  # the record the run made above goes by is this one
+            if refusal is None and presets.told_of_plans(record, profile):
+                plans_told = self.project_plan_store.plans_told(context_id, sent.project_id)
+                if plans_told is not None:
+                    record[project_words.PLANS] = plans_told
             # One transaction: the session when it is new, the run, its changes, the attachments' rows.
             first = rec.task_item(rec.task(task_id, context_id, rec.status(rec.SUBMITTED), 1))
             following = [RunChange(rec.message_update(task_id, context_id, echoed))]
