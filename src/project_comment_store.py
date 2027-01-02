@@ -8,7 +8,8 @@ there no longer, since another window changed, sent or removed them, a new comme
 
 **One that is there word for word** and is not on its way is not added again: a window whose answer was lost with its connection may ask for the same once more.
 
-**One that was sent is marked** with the run and the id of the message it went in (`mark`), before that goes; where the run refuses it the marks are taken off (`unmark`). What becomes of it is worked out as the
+**One that was sent is marked** with the run and the id of the message it went in (`mark`), before that goes; where no agent will read it the marks are taken off (`unmark`): the run refuses it, it comes to wait
+and drops it, or is stopped before it began, for which its message stands in its session too. What becomes of it is worked out as the
 comments are read, from what the store has of both, and kept nowhere else, so that it holds over a restart:
 
     the store has that message         the run read it: it is no comment of the plan's any more, and its row goes (`drop_read`)
@@ -19,14 +20,15 @@ comments are read, from what the store has of both, and kept nowhere else, so th
 **One that a new agent's message carries** is marked likewise, in the transaction that stores its run (`carry`): a tab was opened with that message (Start an Agent With These, WP-472), and until it is sent the comments stay as
 they are. Only those go that are in the message as they are now: one that was changed or removed since has another id, or none, and one that the person took out of the message, or changed in it, did not go: read twice is better than lost.
 
-A message is in the store once its run has written it into its log, which it does as its agent is given it or as its stretch ends (`RunContext.steering`).
+A message is in the store once its run has written it into its log, which it does as its agent is given it or as its stretch ends (`RunContext.steering`). One that a stop cut off between its start and its text is there with no
+text, and was not read.
 
 Callers write on the writer thread."""
 import json
 import time
 from typing import Iterable, List, Optional, Sequence, Tuple
 
-from .engine.records import OPEN
+from .engine.records import OPEN, WAITING
 from .plan_comments import LONGEST, standing
 from .project_store import PlanGone, ProjectError
 from .store_common import Repository
@@ -54,8 +56,8 @@ CREATE INDEX project_plan_comments_of_message ON project_plan_comments(message_i
 CREATE INDEX project_plan_comments_of_run ON project_plan_comments(run_id) WHERE run_id IS NOT NULL;
 '''
 _SAYS = ('version', 'quote', 'heading', 'text', 'diagram', 'named')
-# Whether the message a comment `c` went in was read.
-_READ = 'EXISTS(SELECT 1 FROM messages m WHERE m.uid=c.message_id)'
+# Whether the message a comment `c` went in was read: it has always some text.
+_READ = "EXISTS(SELECT 1 FROM messages m WHERE m.uid=c.message_id AND m.content<>'')"
 
 
 class TooManyComments(ProjectError):
@@ -189,7 +191,7 @@ class ProjectCommentDatabase(Repository):
             conn.commit()
 
     def unmark(self, message_id: str) -> None:
-        """The message did not go: what was to go in it is not sent."""
+        """The message did not go, or nobody will read it: what was to go in it is not sent."""
         with self._get_conn() as conn:
             conn.execute('UPDATE project_plan_comments SET run_id=NULL, message_id=NULL WHERE message_id=?', (message_id,))
             conn.commit()
@@ -199,6 +201,12 @@ class ProjectCommentDatabase(Repository):
         with self._get_conn() as conn:
             return [(row[0], row[1]) for row in conn.execute('''SELECT p.project_id, p.id FROM project_plans p WHERE p.id IN (
                 SELECT plan_id FROM project_plan_comments WHERE message_id=?)''', (message_id,))]
+
+    def dropped(self) -> List[str]:
+        """The ids of the messages in which comments went to a run that waits now and that it did not read. Once the engine that gave it them has ended, it never will."""
+        with self._get_conn() as conn:
+            return [row[0] for row in conn.execute(f'''SELECT DISTINCT c.message_id FROM project_plan_comments c JOIN runs r ON r.id=c.run_id
+                WHERE r.state IN {WAITING} AND NOT {_READ}''')]
 
     def drop_read(self, plan_ids: Iterable[str]) -> None:
         """Take away the rows of those of these plans' comments that were read."""

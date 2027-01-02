@@ -1370,16 +1370,26 @@ class AgentKind(RunKind):
         return registry.tool_set(on, off=[name for name in registered if name not in on])
 
     def run(self, context):
-        """One stretch; what was sent to the run meanwhile is taken before it ends, so that it is in the log. A run with
+        """One stretch; what was sent to the run meanwhile is taken before it ends, a pause too, so that it is in the log. A run with
         the tools of sub-agents on has them for the stretch (`agent.subagents.Agents`): those working when the stretch
         before ended go on first, and each is brought to its end before the stretch's (`Agents.settle`): to its safe
         point where the stretch ends to ask, else stopped."""
         if abandoned(context):
             return context.cancelled()
-        with self.following(context):
-            outcome = self._worked(context)
-        context.steering()
+        try:
+            with self.following(context):
+                outcome = self._worked(context)
+        except Paused:
+            self._take_all(context)  # what was sent as the sub-agents came to rest and git was asked
+            raise
+        self._take_all(context)
         return outcome
+
+    @staticmethod
+    def _take_all(context):
+        """Take what was sent to the run, and what comes as that is written: once it has ended to wait, nothing more is."""
+        while context.steering():
+            pass
 
     def _worked(self, context):
         """The stretch, with the run's sub-agents brought to their end where it has the tools of them (see `run`)."""

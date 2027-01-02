@@ -760,7 +760,16 @@ class _Run:
         `RUN_STARTED`, ahead of its WORKING (the answer that opens it), refused unless the run is at
         `expected`, and where `check`, given that transaction's connection, raises; `then` is called once they are, on the writer. Raises when `RUN_STARTED` is not stored, and then nothing has changed; a result that
         cannot be restated after it leaves the run failed, for the worker to close.
+
+        The message of the first stretch is read by no agent where that is opened only to be closed (not `working`: a run stopped in the queue), nor where the run's session is being deleted, which a worker
+        may find as it opens it. The comments on a plan that went in it are then the plan's again (`Engine.message_dropped`) before it is in the log: where that cannot be kept, this raises too, and the
+        message never is. A session whose deletion began as `RUN_STARTED` was written is found after it.
         """
+        first = not self.stretch_id
+        if first and (not working or self.engine.deleted(self.context_id)):
+            for sent in messages:
+                if sent.get('role') == 'user':
+                    self.engine.message_dropped(sent['id'], self.write_until)
         self._pause.clear()
         self.told = (None, None)
         # Consent precedes the kind's own unsent marker, even when Stop opens this stretch.
@@ -774,9 +783,13 @@ class _Run:
         self._write(ev.run_started(self.context_id, self.stretch_id, self.input), *before, working_change,
                     then=then, expected=expected, check=check)
         self.stretch_open = True
+        gone = first and self.engine.deleted(self.context_id)
         for sent in self.input['messages']:
-            if sent['role'] == 'user':
-                self.engine.message_read(sent['id'])  # comments on a plan may have gone in it (`project_comment_store.carry`)
+            if sent['role'] == 'user':  # comments on a plan may have gone in it (`project_comment_store.carry`)
+                if gone:
+                    self._give_back(sent['id'])
+                else:
+                    self.engine.message_read(sent['id'])
         self._saved.clear()
         self._ends_with.clear()
         for streamed in self._streams.values():
@@ -924,10 +937,12 @@ class _Run:
         self.spent_before = ev.add_usage(self.spent_before, fields.get('usage'))
 
     def end(self, outcome):
-        """Close the stretch as the kind's outcome says; a stretch already closed by a stop is left as it is."""
+        """Close the stretch as the kind's outcome says; a stretch already closed by a stop is left as it is. A message sent and not taken is dropped. Returns the ids of those where the run waits now, for
+        the caller to give back what went in them (`_give_back`) once it has done with the stretch; where the run is over, its state says that they were not read."""
+        dropped: list = []
         with self.lock:
             if self.terminal or (not self.stretch_open and self.fault is None):
-                return
+                return []
             try:
                 self._end(outcome)
             except Stopped:
@@ -939,8 +954,16 @@ class _Run:
             finally:
                 self._pause.clear()
                 with self._hooks_lock:
-                    self._steering, self._hooks, self._subagent_hooks = [], [], {}
+                    dropped, self._steering, self._hooks, self._subagent_hooks = self._steering, [], [], {}
                     self._compact = None
+            return [] if self.terminal else [message['messageId'] for message in dropped]
+
+    def _give_back(self, message_id):
+        """The run read this message in vain, or not at all: the comments on a plan that went in it are the plan's again (`Engine.message_dropped`), and the run goes on where that cannot be kept."""
+        try:
+            self.engine.message_dropped(message_id)
+        except Exception:
+            log.exception('What was sent to the run %s in a message that no agent reads could not be given back', self.task_id)
 
     def _end(self, outcome):
         if self.fault is not None:
@@ -1209,10 +1232,12 @@ class _Run:
             if self.stop.is_set() and not (self._held and outcome is not None):
                 self._after_stop()
                 return
-            self.end(outcome)
+            dropped = self.end(outcome)
             self.first_stretch = self.first_stretch and self._only_asked_to_begin()
         finally:
             self.release_hold()
+        for message_id in dropped:  # last: it writes, and the run may be answered meanwhile
+            self._give_back(message_id)
 
 
 class _Timers:
@@ -1391,6 +1416,7 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
         for state in rec.WAITING:
             for row in self.run_store.runs_in_state(state):
                 self._rearm(row)
+        self._comments_left()
         return self
 
     def stop(self, deadline: Optional[float] = None, interrupted: Optional[str] = None):

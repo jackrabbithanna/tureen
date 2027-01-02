@@ -220,6 +220,7 @@ NOT_MIRRORED = {
     'plan_work_changed': "The engine's own, as a run on a project's plan is made, begins, waits and ends; a client hears of it as one that changed.",
     'plan_version_given': "The engine's own, as a run is given a version of a project's plan; a client hears of it as one that changed.",
     'message_read': "The engine's own, as a run's agent is given a message that was sent to it; a client hears of a plan's comments that were in it as the plan changed.",
+    'message_dropped': "The engine's own, as a run comes to wait with a message it did not take, or is stopped before it began; a client hears of it likewise.",
     'asking': 'What is asked of a project’s models is decided in the engine, and a client has it as an error.',
     'skill_store': 'A view never opens the store.',
     'server_store': 'A view never opens the store.',

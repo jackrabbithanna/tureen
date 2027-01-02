@@ -16,7 +16,8 @@ another has been written since, nothing is, and the refusal says which and whose
 it, and the windows are told only as one comes to be or goes.
 
 **The person's comments** on a plan are kept with it until an agent has read them (`project_comment_store`). They are sent as a message of theirs to a run at work, as `SendMessage` takes it there
-(`projectPlans/sendComments`; `takesMessage` says which run would): on their way until that is in the run's log (`Engine.message_read`), and not sent again where the run ends before. No agent is told
+(`projectPlans/sendComments`; `takesMessage` says which run would): on their way until that is in the run's log (`Engine.message_read`), and not sent again where the run ends before, or comes to
+wait and drops it (`Engine.message_dropped`). No agent is told
 of a comment in another way: no note and no tool says anything of them, and `projectPlans/get`, which gives them to a person, neither gives them to a program an agent started nor looks at them for it.
 
 **A task** is changed from the revision and the state the window showed, and a refusal gives the task as it is now and who made it so, so that both texts can be
@@ -423,7 +424,7 @@ class ProjectPlanCalls(own.Part):
         if read:
             try:
                 self.write(lambda: self.project_comment_store.drop_read([plan_id]))
-            except EngineError:
+            except Exception:  # the store's own error too: the plan is read all the same
                 log.exception('The comments of the plan %s that were read could not be taken away', plan_id)
         return [comment_row(each) for each in found]
 
@@ -435,6 +436,22 @@ class ProjectPlanCalls(own.Part):
                 self.write(lambda: self.project_comment_store.drop_read([plan_id for _project, plan_id in plans]))
             finally:
                 self._tell_plans(plans)
+
+    def message_dropped(self, message_id: str, until: Optional[float] = None) -> None:
+        """A run was sent this message and no agent will read it: the comments on a plan that went in it are not sent, and the windows are told. What the store raises is raised; `until` is as
+        `Engine.write` has it. Never from inside a transaction."""
+        plans = self.project_comment_store.went_in(message_id)
+        if plans:
+            self.write(lambda: self.project_comment_store.unmark(message_id), until)
+            self._tell_plans(plans)
+
+    def _comments_left(self) -> None:
+        """As the engine starts: what went to a run that waits and that it did not read is not sent. A run that waits has dropped it, and the process ended before that was kept."""
+        try:
+            for message_id in self.project_comment_store.dropped():
+                self.message_dropped(message_id)
+        except Exception:
+            log.exception('The comments that runs waiting for an answer did not read could not be taken back')
 
     def _whole_plan(self, plan_id: str, holder=None, to_person: bool = True) -> dict:
         """A plan as `projectPlans/get` gives it to this connection; the plan's own refusal where it is gone. Not `to_person`, without `own.PLAN_FOR_A_PERSON`, none of which is then
@@ -719,7 +736,7 @@ class ProjectPlanCalls(own.Part):
         except Exception:
             try:
                 self.write(lambda: store.unmark(message_id))
-            except EngineError:
+            except Exception:  # the store's own error too: what is raised is why the message did not go
                 log.exception('The comments that did not go to the run %s are not sent, which could not be kept', params['taskId'])
             self._plans_changed(project_id, [plan_id])  # who read them meanwhile has them on their way
             raise

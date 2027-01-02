@@ -58,7 +58,7 @@ NOT_CALLS = {'register', 'kind', 'start', 'stop', 'idle', 'stopped', 'write', 's
              'let_go', 'unkept_ended', 'start_sweeping', 'sweep_activity', 'starter_here', 'may_answer',
              'reachable', 'held_by_questions', 'artifact_held', 'window_reachable', 'answer_as_client',
              'server_moved', 'keep_server_tools', 'look_at_made', 'install_made', 'compact', 'tell_person',
-             'plan_work_changed', 'plan_version_given', 'message_read', 'mode_decided'}
+             'plan_work_changed', 'plan_version_given', 'message_read', 'message_dropped', 'mode_decided'}
 WRITES = {'hosts/status', 'hosts/signIn', 'hosts/finishSignIn',
                 'hosts/giveUpSignIn', 'hosts/signOut', 'hosts/reviewUsage', 'hosts/planUse', 'plans/ending',
                 'plans/prepare', 'plans/answer',

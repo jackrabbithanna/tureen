@@ -674,6 +674,8 @@ class SessionCalls(own.Part):
         until = _when(params['until']) if 'until' in params else None
         ids = self.write(lambda: history.listed_sessions(self.connections, params.get('kinds'), until))
         plans, deleted = self._also_told(self.plan_work_store.plans_of_sessions, ids), []
+        with self._lock:
+            self._deleted.update(ids)  # all at once: as one goes, a run of a later one may leave the queue, whose message no agent will read (`_Run.open_stretch`)
         for context_id in ids:
             try:
                 if self._delete_session(context_id, tell=False):

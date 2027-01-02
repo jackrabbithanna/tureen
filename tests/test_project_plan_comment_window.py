@@ -701,7 +701,7 @@ class StartTests(CommentCase):
         self.assertEqual(self.stored(plan), ['Why not?', 'And when?'])
         self.assertIn('Shorter <b>&', self.chat.call_args.kwargs['messages'][-1]['content'] if self.chat.call_args.kwargs['messages'][-1]['role'] == 'user' else str(self.chat.call_args.kwargs['messages']))
 
-    def test_a_tab_that_is_discarded_loses_none_and_one_stopped_in_the_queue_has_them_in_its_session(self):
+    def test_a_tab_that_is_discarded_loses_none_and_one_stopped_in_the_queue_neither(self):
         plan = self.plan()
         window = self.open(plan, 1)
         self.comments(window, 'One')
@@ -727,10 +727,11 @@ class StartTests(CommentCase):
         title = tab.title
         words = _('On its way to “{session}”, which reads it with its next request.').format(session=title)
         self.has(window, lambda: [row.going.get_text() for row in window.listed.rows] == [words])
-        # As with any that are sent, they are the plan's no more once the message stands in the log of a run, which it does of one that is stopped: the session has them, unanswered.
+        # No agent read them: they are there as before they were sent, though the session has the message too.
         self.click(tab.stop_button)
-        self.has(window, lambda: not window.listed.rows)
-        self.assertEqual(self.stored(plan), [])
+        self.has(window, lambda: [row.going.get_text() for row in window.listed.rows] == [''])
+        self.assertEqual((self.stored(plan), window.comments.unread(), self.reads(plan)['comments']), (['One'], '', [now]))
+        self.offers(window, *STARTS)
         session = tab.strategy.chat_id
         with self.storage.db._get_conn() as conn:
             (said,), = conn.execute("SELECT m.content FROM messages m JOIN runs r ON r.id=m.run_id WHERE r.session_id=? AND m.role='user'", (session,)).fetchall()
