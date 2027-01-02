@@ -13343,6 +13343,38 @@ msgstr ""
 "{most} bytes, por isso não foi conservado."
 
 #: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"A plan may have at most {most} comments that no agent has read, so nothing "
+"was saved. Send or remove some first."
+msgstr ""
+"Um plano pode ter no máximo {most} comentários que nenhum agente leu, por "
+"isso nada foi guardado. Envie ou remova alguns primeiro."
+
+#: src/engine/project_plans.py
+msgid ""
+"This comment is on its way to an agent, so it can be neither changed nor "
+"removed."
+msgstr ""
+"Este comentário está a caminho de um agente, por isso não pode ser alterado "
+"nem removido."
+
+#: src/engine/project_plans.py
+msgid "The comments have changed since, so none was sent. Look at them again."
+msgstr ""
+"Os comentários mudaram entretanto, por isso nenhum foi enviado. Veja-os "
+"novamente."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This comment has {size} characters, and a comment may have at most {most}, "
+"so nothing was saved."
+msgstr ""
+"Este comentário tem {size} caracteres, e um comentário pode ter no máximo "
+"{most}, por isso nada foi guardado."
+
+#: src/engine/project_plans.py
 msgid "The plan was cleared in this version, so it has no text."
 msgstr "O plano foi limpo nesta versão, por isso não tem texto."
 
@@ -18374,6 +18406,7 @@ msgstr "A trabalhar, sem nenhuma tarefa dele:"
 
 #. Translators: a session of an agent and what it does for a plan, as in "“Pages”: reviews task 5".
 #: src/widgets/project_plan_window.py
+#: src/widgets/project_plan_comments.py
 #, python-brace-format
 msgid "“{session}”: {work}"
 msgstr "“{session}”: {work}"
@@ -18402,6 +18435,11 @@ msgid ""
 msgstr ""
 "Um texto que escreveu para uma tarefa não está guardado. Perde-se se fechar "
 "a janela."
+
+#: src/widgets/project_plan_window.py
+msgid "A comment you wrote is not added. It is lost if you close the window."
+msgstr ""
+"Um comentário que escreveu não está adicionado. Perde-se se fechar a janela."
 
 #. Translators: a button in a plan that has no document yet, over its tasks.
 #: src/widgets/project_plan_window.py
@@ -18466,6 +18504,14 @@ msgstr "O seu texto, não guardado"
 #: src/widgets/project_plan_window.py
 msgid "The text you wrote for it and did not save is deleted too."
 msgstr "O texto que escreveu para ele e não guardou também é eliminado."
+
+#. Translators: in the question before a plan is deleted.
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "{n} comment that no agent has read is deleted too."
+msgid_plural "{n} comments that no agent has read are deleted too."
+msgstr[0] "{n} comentário que nenhum agente leu também é eliminado."
+msgstr[1] "{n} comentários que nenhum agente leu também são eliminados."
 
 #: src/widgets/project_plan_window.py
 #, python-brace-format
@@ -19006,6 +19052,7 @@ msgid "Send Back With Comments"
 msgstr "Devolver com comentários"
 
 #: src/widgets/session_plan_window.py
+#: src/widgets/project_plan_window.py
 msgid "Send Comments"
 msgstr "Enviar comentários"
 
@@ -19018,9 +19065,98 @@ msgid "They can be sent once the run goes on or has ended."
 msgstr "Podem ser enviados quando a execução continuar ou terminar."
 
 #: src/widgets/plan_comment_list.py
+#: src/widgets/project_plan_comments.py
 #, python-brace-format
 msgid "The comments could not be sent: {0}"
 msgstr "Não foi possível enviar os comentários: {0}"
+
+#: src/widgets/project_plan_comments.py
+msgid ""
+"There was no answer, so what you wrote may not be kept yet. Try again: it is "
+"kept only once."
+msgstr ""
+"Não houve resposta, por isso o que escreveu pode ainda não estar guardado. "
+"Tente novamente: é guardado uma só vez."
+
+#: src/widgets/project_plan_comments.py
+#, python-brace-format
+msgid "The comment was not removed: {0}"
+msgstr "O comentário não foi removido: {0}"
+
+#: src/widgets/project_plan_comments.py
+msgid ""
+"There was no answer as they were sent, so it is not known yet whether they "
+"arrived."
+msgstr ""
+"Não houve resposta ao enviá-los, por isso ainda não se sabe se chegaram."
+
+#: src/widgets/project_plan_comments.py
+msgid ""
+"This agent takes messages only from where it was started, so the comments "
+"were not sent."
+msgstr ""
+"Este agente só aceita mensagens de onde foi iniciado, por isso os "
+"comentários não foram enviados."
+
+#. Translators: under a comment on a plan that was sent to an agent at work and that it has not read yet; {session} is the title of its session.
+#: src/widgets/project_plan_comments.py
+#, python-brace-format
+msgid "On its way to “{session}”, which reads it with its next request."
+msgstr "A caminho de “{session}”, que o lê com a próxima solicitação."
+
+#. Translators: over the person's comments on a plan, which were sent to an agent and are there again; {session} is the title of its session. And where that session was deleted.
+#: src/widgets/project_plan_comments.py
+#, python-brace-format
+msgid "“{session}” ended before it read them."
+msgstr "“{session}” terminou antes de os ler."
+
+#: src/widgets/project_plan_comments.py
+msgid "The agent they were sent to ended before it read them."
+msgstr "O agente para o qual foram enviados terminou antes de os ler."
+
+#. Translators: a list of the sessions whose agents work on a plan: the person chooses which is sent their comments.
+#: src/widgets/project_plan_comments.py
+msgid "Send To"
+msgstr "Enviar para"
+
+#. Translators: the first line of a list of sessions, while none of them is chosen.
+#: src/widgets/project_plan_comments.py
+msgid "Choose a Session"
+msgstr "Escolha uma sessão"
+
+#. Translators: under the button that sends comments on a plan: to which session, and what its agent does, as in "To “Pages”: reviews task 5".
+#: src/widgets/project_plan_comments.py
+#, python-brace-format
+msgid "To “{session}”: {work}"
+msgstr "Para “{session}”: {work}"
+
+#: src/widgets/project_plan_comments.py
+msgid "The agent you chose takes no message now. Choose again."
+msgstr "O agente que escolheu não aceita mensagens agora. Escolha novamente."
+
+#: src/widgets/project_plan_comments.py
+msgid "No agent is at work on this plan. They are kept with it."
+msgstr "Nenhum agente está a trabalhar neste plano. Ficam guardados com ele."
+
+#: src/widgets/project_plan_comments.py
+msgid "The agents at work on this plan take no message now."
+msgstr "Os agentes que trabalham neste plano não aceitam mensagens agora."
+
+#: src/widgets/project_plan_comments.py
+msgid "They can be sent once the run goes on."
+msgstr "Podem ser enviados quando a execução continuar."
+
+#. Translators: while the person's comments on a plan are being sent to an agent: {session} is the title of its session.
+#: src/widgets/project_plan_comments.py
+#, python-brace-format
+msgid "Sending to “{session}”…"
+msgstr "A enviar para “{session}”…"
+
+#. Translators: after an agent has read the person's comments on a plan: {session} is the title of its session.
+#: src/widgets/project_plan_comments.py
+#, python-brace-format
+msgid "Sent to “{session}”."
+msgstr "Enviados para “{session}”."
 
 #: src/widgets/plan_window.py
 msgid "Comment added"

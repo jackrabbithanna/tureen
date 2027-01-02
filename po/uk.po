@@ -13369,6 +13369,37 @@ msgstr ""
 "{most} байтів, тож його не залишено."
 
 #: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"A plan may have at most {most} comments that no agent has read, so nothing "
+"was saved. Send or remove some first."
+msgstr ""
+"План може мати щонайбільше {most} коментарів, яких не прочитав жоден агент, "
+"тож нічого не збережено. Спершу надішліть або вилучіть деякі."
+
+#: src/engine/project_plans.py
+msgid ""
+"This comment is on its way to an agent, so it can be neither changed nor "
+"removed."
+msgstr ""
+"Цей коментар уже на шляху до агента, тож його не можна ні змінити, ні "
+"вилучити."
+
+#: src/engine/project_plans.py
+msgid "The comments have changed since, so none was sent. Look at them again."
+msgstr ""
+"Коментарі відтоді змінилися, тож жодного не надіслано. Перегляньте їх знову."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This comment has {size} characters, and a comment may have at most {most}, "
+"so nothing was saved."
+msgstr ""
+"Цей коментар має {size} символів, а коментар може мати щонайбільше {most}, "
+"тож нічого не збережено."
+
+#: src/engine/project_plans.py
 msgid "The plan was cleared in this version, so it has no text."
 msgstr "У цій версії план очищено, тож у ній немає тексту."
 
@@ -18450,6 +18481,7 @@ msgstr "Працюють, без жодного його завдання:"
 
 #. Translators: a session of an agent and what it does for a plan, as in "“Pages”: reviews task 5".
 #: src/widgets/project_plan_window.py
+#: src/widgets/project_plan_comments.py
 #, python-brace-format
 msgid "“{session}”: {work}"
 msgstr "«{session}»: {work}"
@@ -18478,6 +18510,12 @@ msgid ""
 msgstr ""
 "Текст, який ви написали для завдання, не збережено. Його буде втрачено, якщо"
 " ви закриєте вікно."
+
+#: src/widgets/project_plan_window.py
+msgid "A comment you wrote is not added. It is lost if you close the window."
+msgstr ""
+"Коментар, який ви написали, не додано. Його буде втрачено, якщо ви закриєте "
+"вікно."
 
 #. Translators: a button in a plan that has no document yet, over its tasks.
 #: src/widgets/project_plan_window.py
@@ -18542,6 +18580,15 @@ msgstr "Ваш текст, не збережено"
 #: src/widgets/project_plan_window.py
 msgid "The text you wrote for it and did not save is deleted too."
 msgstr "Текст, який ви написали для нього й не зберегли, теж буде видалено."
+
+#. Translators: in the question before a plan is deleted.
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "{n} comment that no agent has read is deleted too."
+msgid_plural "{n} comments that no agent has read are deleted too."
+msgstr[0] "Буде також видалено {n} коментар, якого не прочитав жоден агент."
+msgstr[1] "Буде також видалено {n} коментарі, яких не прочитав жоден агент."
+msgstr[2] "Буде також видалено {n} коментарів, яких не прочитав жоден агент."
 
 #: src/widgets/project_plan_window.py
 #, python-brace-format
@@ -19092,6 +19139,7 @@ msgid "Send Back With Comments"
 msgstr "Повернути з коментарями"
 
 #: src/widgets/session_plan_window.py
+#: src/widgets/project_plan_window.py
 msgid "Send Comments"
 msgstr "Надіслати коментарі"
 
@@ -19104,9 +19152,98 @@ msgid "They can be sent once the run goes on or has ended."
 msgstr "Їх можна буде надіслати, коли запуск продовжиться або завершиться."
 
 #: src/widgets/plan_comment_list.py
+#: src/widgets/project_plan_comments.py
 #, python-brace-format
 msgid "The comments could not be sent: {0}"
 msgstr "Не вдалося надіслати коментарі: {0}"
+
+#: src/widgets/project_plan_comments.py
+msgid ""
+"There was no answer, so what you wrote may not be kept yet. Try again: it is "
+"kept only once."
+msgstr ""
+"Відповіді не було, тож написане вами, можливо, ще не збережено. Спробуйте ще "
+"раз: воно зберігається лише один раз."
+
+#: src/widgets/project_plan_comments.py
+#, python-brace-format
+msgid "The comment was not removed: {0}"
+msgstr "Коментар не вилучено: {0}"
+
+#: src/widgets/project_plan_comments.py
+msgid ""
+"There was no answer as they were sent, so it is not known yet whether they "
+"arrived."
+msgstr ""
+"Під час надсилання відповіді не було, тож ще невідомо, чи вони надійшли."
+
+#: src/widgets/project_plan_comments.py
+msgid ""
+"This agent takes messages only from where it was started, so the comments "
+"were not sent."
+msgstr ""
+"Цей агент приймає повідомлення лише звідти, де його запущено, тож коментарі "
+"не надіслано."
+
+#. Translators: under a comment on a plan that was sent to an agent at work and that it has not read yet; {session} is the title of its session.
+#: src/widgets/project_plan_comments.py
+#, python-brace-format
+msgid "On its way to “{session}”, which reads it with its next request."
+msgstr "На шляху до «{session}», де його прочитають з наступним запитом."
+
+#. Translators: over the person's comments on a plan, which were sent to an agent and are there again; {session} is the title of its session. And where that session was deleted.
+#: src/widgets/project_plan_comments.py
+#, python-brace-format
+msgid "“{session}” ended before it read them."
+msgstr "Сеанс «{session}» завершився, перш ніж їх прочитав."
+
+#: src/widgets/project_plan_comments.py
+msgid "The agent they were sent to ended before it read them."
+msgstr "Агент, якому їх надіслано, завершив роботу, перш ніж їх прочитав."
+
+#. Translators: a list of the sessions whose agents work on a plan: the person chooses which is sent their comments.
+#: src/widgets/project_plan_comments.py
+msgid "Send To"
+msgstr "Надіслати до"
+
+#. Translators: the first line of a list of sessions, while none of them is chosen.
+#: src/widgets/project_plan_comments.py
+msgid "Choose a Session"
+msgstr "Виберіть сеанс"
+
+#. Translators: under the button that sends comments on a plan: to which session, and what its agent does, as in "To “Pages”: reviews task 5".
+#: src/widgets/project_plan_comments.py
+#, python-brace-format
+msgid "To “{session}”: {work}"
+msgstr "До «{session}»: {work}"
+
+#: src/widgets/project_plan_comments.py
+msgid "The agent you chose takes no message now. Choose again."
+msgstr "Агент, якого ви вибрали, зараз не приймає повідомлень. Виберіть знову."
+
+#: src/widgets/project_plan_comments.py
+msgid "No agent is at work on this plan. They are kept with it."
+msgstr "Над цим планом не працює жоден агент. Вони зберігаються разом із ним."
+
+#: src/widgets/project_plan_comments.py
+msgid "The agents at work on this plan take no message now."
+msgstr "Агенти, які працюють над цим планом, зараз не приймають повідомлень."
+
+#: src/widgets/project_plan_comments.py
+msgid "They can be sent once the run goes on."
+msgstr "Їх можна буде надіслати, коли запуск продовжиться."
+
+#. Translators: while the person's comments on a plan are being sent to an agent: {session} is the title of its session.
+#: src/widgets/project_plan_comments.py
+#, python-brace-format
+msgid "Sending to “{session}”…"
+msgstr "Надсилання до «{session}»…"
+
+#. Translators: after an agent has read the person's comments on a plan: {session} is the title of its session.
+#: src/widgets/project_plan_comments.py
+#, python-brace-format
+msgid "Sent to “{session}”."
+msgstr "Надіслано до «{session}»."
 
 #: src/widgets/plan_window.py
 msgid "Comment added"

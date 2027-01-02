@@ -261,7 +261,7 @@ A plan that is deleted is no longer worked on, and a tab moved to another projec
 
 A plan of a project opens in a window of its own, beside the main window and with no session open. Press **Open** beside it on [the project's page](#plans-on-the-page), **Open** over **Works On** in the **Plan** panel, **Open** on the timeline's line of an agent's change of the plan, or a link to it in another plan. Each plan has one window. It stays when you close the tab you opened it from, and closes when the plan or its project is deleted.
 
-It shows the document as [the plan window](planning.md#the-plan-window) of a session does, with the same **Contents**, **Version**, **Compare with**, **Restore This Version**, **Copy** and **Save as Markdown…**. A version can be restored at any time, also while a run works on the plan and when the plan is finished. The window takes no comments. A plan with no document shows its [tasks](#the-tasks-in-the-plans-window) in place of it, with **Write a Document** above them.
+It shows the document as [the plan window](planning.md#the-plan-window) of a session does, with the same **Contents**, **Version**, **Compare with**, **Restore This Version**, **Copy** and **Save as Markdown…**. A version can be restored at any time, also while a run works on the plan and when the plan is finished. It takes your [comments](#comments-on-a-project-plan) too. A plan with no document shows its [tasks](#the-tasks-in-the-plans-window) in place of it, with **Write a Document** above them.
 
 - **At the top** always stands which version is shown, which one is the newest and which is approved, and how many agents work on the plan and wait for you.
 - **Who wrote it** stands under that: an agent, with its session and **Show**; you; or a session's plan that became this one. Of an agent's version that was not shown to you on a card first, it says **This version was not shown to you before it was kept.** That happens where you allowed changes without a question.
@@ -292,7 +292,7 @@ After you save or restore a version, the window names the tasks whose section th
 
 - **Rename…**.
 - **Mark as Finished**, or **Reopen**. Agents take no more tasks of a finished plan, add none and write no version of it. Where runs work on it, a question names them first. Those at work may still mark the tasks they hold. Of those in the queue, the ones that are to do a task do not begin; any other begins, but takes no task, adds none and writes no version.
-- **Delete…**, which asks first, names the plans that link to this one, and says where a text you have not saved goes with it. A plan that a run works on is not deleted: the window names the sessions, with **Show**, and offers **Mark as Finished** in its place.
+- **Delete…**, which asks first, names the plans that link to this one, and says where a text you have not saved, or comments no agent has read, go with it. A plan that a run works on is not deleted: the window names the sessions, with **Show**, and offers **Mark as Finished** in its place.
 
 ### The tasks in the plan's window
 
@@ -320,6 +320,30 @@ A task with none of these is still to do, and free.
 - **Somebody else changed it first,** another window or an agent: your change is not made. The window says what is there now and who did it. A text you wrote stays in its field, and the button **Save All the Same** puts it in place of the other. Ctrl+Enter does not.
 - **Done by version 5** in an opened task is the version of the document it was done by. Where its section has changed since, the task says so, and **Compare** shows the section then and now. It also says where the agent was given only a part of the section, or none of it.
 - **Closing the window** while a field holds a text that is not saved asks first, with **Close Without Saving**. Nothing is asked when you quit Tureen, or when the plan is deleted elsewhere.
+
+### Comments on a project plan
+
+You comment on the document as in [a session's plan window](planning.md#comments): on words you select or on a diagram, with **Comment**, or with **Comment on the Whole Plan**. Any version takes comments. While you [write the document yourself](#the-window-of-a-project-plan) you can add none; those there are stay listed, and can be changed, removed and sent.
+
+Comments are kept with the plan until an agent has read them or you remove them, also when you close the window or quit Tureen. No agent is told of them before you send them. A plan may have 200 of them, each of at most 4,000 characters.
+
+**Send Comments** sends all of them as one message to one agent at work on the plan. What stands there says to whom:
+
+| At work on the plan | What you see |
+| --- | --- |
+| One agent that takes a message | The button, and under it the agent's session and what it does, such as **reviews task 5** |
+| Several | A list of them over the button, **Choose a Session**. None is chosen for you, and the button is off until you choose. If the agent you chose takes no message any more, you choose again |
+| Only agents that wait, are paused or are in the queue | The button, off: **They can be sent once the run goes on.** |
+| None | No button: **No agent is at work on this plan. They are kept with it.** |
+
+The agent gets the message between two of its turns, with the plan's name and number, the version and each comment under the words it is on. If it can change the plan, it is asked to answer in the document, and else to answer in its session.
+
+Until the agent has read them, the comments stay in the list, each **On its way to** the session, and cannot be changed, removed or sent again. Comments you write meanwhile you can send on their own. Once the agent has read them they leave the list, and **Sent to** the session stands there with **Show**, until your next comment.
+
+- **If the run ends before it reads them,** because you stop it for example, they are there again as they were, and the window says that the session **ended before it read them.** You can change them and send them to another agent. This holds after a restart of Tureen too.
+- **If they could not be sent,** because the run ended or waits by then, they all stay, and the window says why. The same where one of them was changed or removed in another window since: none is sent, and you look at them again.
+- **If the connection to Tureen's background service is lost** as you add a comment, its words stay in the form. If it is lost as you send them, **Send Comments** is off until Tureen knows whether they are on their way. Neither is then added or sent twice.
+- **Closing the window** with a comment in the form that you have not added asks first. Quitting Tureen does not ask.
 
 **Keeping a note for the project.** In a session of a project, an agent can save a note for it with **Save Note** (`remember`), which asks you every time, and find all of them with **Find Notes** (`recall`). With no working folder, a new note is for the project unless the agent says otherwise. You read and change them under **Memory** in the side pane or in Preferences. A project takes 200 notes, and an archived one no new note from you. The rest is under [Memory](agents.md#memory).
 

@@ -115,7 +115,7 @@ class WorkersTests(WorkerCase):
         found = self.get(self.one)
         self.assertEqual({each['contextId']: each for each in found['workers']}, {
             context_id: {'contextId': context_id, 'title': '<b>A & b</b>' if context_id == chat else 'A', 'state': state, 'for': purpose, 'task': task, 'taskId': runs.get(context_id),
-                         'version': None}
+                         'version': None, 'takesMessage': state == 'working'}
             for context_id, state, purpose, task in ((works, 'working', 'task', 1), (whole, 'working', 'plan', None), (asks, 'waiting', 'review', 2), (pauses, 'paused', 'task', 2),
                                                      (idle, None, 'review', 3), (chat, None, 'plan', None))})
         self.assertEqual(([each['contextId'] in runs for each in found['workers']], found['workersMore'], found['sessions']), ([True] * 4 + [False] * 2, 0, 6))
@@ -125,7 +125,8 @@ class WorkersTests(WorkerCase):
     def test_one_in_the_queue_and_the_last_changed_of_those_not_at_work_first(self):
         first, second = self.on(2), self.on(3)
         run, context_id, go = self.queued()
-        self.assertEqual(self.worker(context_id), {'contextId': context_id, 'title': 'A', 'state': 'queued', 'for': 'task', 'task': 1, 'taskId': run, 'version': None})
+        self.assertEqual(self.worker(context_id), {'contextId': context_id, 'title': 'A', 'state': 'queued', 'for': 'task', 'task': 1, 'taskId': run, 'version': None,
+                                                   'takesMessage': False})
         self.assertEqual([each['contextId'] for each in self.workers()], [context_id, second, first])
         go()
         self.reach(run, rec.COMPLETED)
@@ -136,8 +137,9 @@ class WorkersTests(WorkerCase):
         context_id = self.on(1)
         run, gate = self.at_gate(context_id, read(self.one, 1))
         self.update(context_id, planId=self.two)
-        self.assertEqual(self.worker(context_id), {'contextId': context_id, 'title': 'A', 'state': 'working', 'for': 'task', 'task': 1, 'taskId': run, 'version': 1})
-        self.assertEqual(self.worker(context_id, self.two), {'contextId': context_id, 'title': 'A', 'state': 'working', 'for': 'plan', 'task': None, 'taskId': None, 'version': None})
+        self.assertEqual(self.worker(context_id), {'contextId': context_id, 'title': 'A', 'state': 'working', 'for': 'task', 'task': 1, 'taskId': run, 'version': 1, 'takesMessage': True})
+        self.assertEqual(self.worker(context_id, self.two), {'contextId': context_id, 'title': 'A', 'state': 'working', 'for': 'plan', 'task': None, 'taskId': None, 'version': None,
+                                                             'takesMessage': False})
         gate.open()
         self.reach(run, rec.COMPLETED)
         self.assertEqual((self.workers(), self.worker(context_id, self.two)['state']), ([], 'finished'))
@@ -149,7 +151,8 @@ class WorkersTests(WorkerCase):
         self.assertEqual(self.workers(self.two), [])
         self.engine.write(lambda: self.db.project_tasks.change(self.two, [{'number': 2, 'status': IN_PROGRESS}], AGENT, context_id, run))
         self.assertEqual([self.worker(context_id, plan_id) for plan_id in (self.one, self.two)], [
-            {'contextId': context_id, 'title': 'A', 'state': 'working', 'for': 'task', 'task': task, 'taskId': run, 'version': version} for task, version in ((1, 1), (2, 4))])
+            {'contextId': context_id, 'title': 'A', 'state': 'working', 'for': 'task', 'task': task, 'taskId': run, 'version': version, 'takesMessage': True}
+            for task, version in ((1, 1), (2, 4))])
         gate.open()
 
     def test_fifty_are_given_and_how_many_more_there_are_and_all_that_are_at_work(self):
@@ -610,7 +613,7 @@ class AgentTests(NoteCase):
         made = self.engine.compact_session({'contextId': context_id})
         self.assertEqual((made['state'], entered.wait(WAIT)), ('started', True))
         found, = self.engine.get_project_plan({'id': self.one})['workers']
-        self.assertEqual((found['state'], found['for'], found['task'], found['taskId'], found['version']), ('working', 'review', 2, made['taskId'], None))
+        self.assertEqual((found['state'], found['for'], found['task'], found['taskId'], found['version'], found['takesMessage']), ('working', 'review', 2, made['taskId'], None, False))
         go.set()
         self.reach(made['taskId'], rec.COMPLETED)
         until(lambda: sum(each['method'] == own.PROJECT_PLANS_CHANGED for each in list(notices)) == 3, WAIT)  # made, begun, ended

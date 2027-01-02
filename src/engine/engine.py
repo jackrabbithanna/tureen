@@ -622,6 +622,7 @@ class _Run:
             if text:
                 self.emit(ev.text_message_content(message['messageId'], text))
             self.emit(ev.text_message_end(message['messageId']))
+            self.engine.message_read(message['messageId'])
         return taken
 
     def ask_compact(self, words: Optional[str]):
@@ -1282,6 +1283,7 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
         self.project_plan_store, self.project_task_store = stores.project_plans, stores.project_tasks
         self.plan_work_store, self.project_diagram_store = stores.plan_work, stores.project_diagrams
         self.project_text_store = stores.project_texts
+        self.project_comment_store = stores.project_comments
         # The question before a model a project's default did not mean is used (WP-436).
         self.asking = models_led.Asking(lambda host_id: self.storage.get_host(host_id),
                                         lambda host_id: self.settings_store.is_paid(host_id),
@@ -1634,7 +1636,7 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
         self._released(run)
 
     def plan_work_changed(self, task_id: str):
-        """Tell the windows of the plans the run `task_id` works on or took a task of: as it is made, takes its task, begins, waits, goes on and ends. Never from inside a transaction."""
+        """Tell the windows of the plans the run `task_id` works on, took a task of or was sent comments on that it did not read: as it is made, takes its task, begins, waits, goes on and ends. Never from inside a transaction."""
         try:
             self._tell_plans(self.plan_work_store.plans_of_run(task_id))
         except Exception:
@@ -1649,6 +1651,13 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
                 self._tell_plans([given])
         except Exception:
             log.exception('That the run %s was given a version of a plan could not be told', task_id)
+
+    def message_read(self, message_id: str):
+        """Take away the comments on a project's plan that a run was sent in this message, which is stored in its log, and tell the plan's windows. Never from inside a transaction."""
+        try:
+            self._comments_read(message_id)
+        except Exception:
+            log.exception('That the message %s was read could not be told', message_id)
 
     def _released(self, run: _Run):
         """Close the ChatGPT connections of the run, or keep its first for the session's next (`chatgpt_lines`), and tell its
@@ -2992,7 +3001,35 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
         with self._lock:
             return next((h for h in self._attached if h.plan_listener and plans.window(h)), None)
 
+    def _steers(self, row: dict) -> bool:
+        """Whether the run of `row` is of a kind that takes a message while it works."""
+        kind = self.kind(row['kind'])
+        return kind is None or kind.steers(row['request'])
+
+    def _takes_message(self, task_id: str, state: str, holder=None) -> bool:
+        """Whether a run in this state would take a message of this connection's now (`_steer`): it works, nobody is stopping it, its kind takes one, and it uses no ChatGPT plan by another
+        connection."""
+        if state != rec.WORKING:
+            return False
+        with self._lock:
+            run = self._runs.get(task_id)
+        row = self.run_store.get_run(task_id)
+        if row is None or not self._steers(row):
+            return False
+        if run is None:
+            return True
+        try:
+            self._check_owner(run, holder)
+        except ClientNotPermittedError:
+            return False
+        return not (run.terminal or run.stop.is_set())
+
     def _steer(self, sent, holder=None) -> dict:
+        self._give_message(sent, holder)
+        return self._task(sent.message['taskId'])
+
+    def _give_message(self, sent, holder=None) -> None:
+        """Hand a working run a message, which its agent is given with its next request. Raised, it was not handed over."""
         message = sent.message
         row = self._row(message['taskId'])
         if message.get('contextId', row['session_id']) != row['session_id']:
@@ -3004,7 +3041,7 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
         if any('text' not in part for part in message['parts']):
             raise ContentTypeNotSupportedError('A message to a working run holds text only')
         run = self._run_for(row)
-        if run.kind is not None and not run.kind.steers(row['request']):
+        if not self._steers(row):
             raise UnsupportedOperationError('This kind of run takes no message while it works')
         if (self.run_store.known_messages([message['messageId']]) or message['messageId'] in run.order.messages
                 or message['messageId'] in run.steering_ids()):
@@ -3021,7 +3058,6 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
             self._check_owner(run, holder)
             self._guarded_change(run, RunChange(rec.message_update(row['id'], row['session_id'], message)),
                                  sent.if_generation_match, taken)
-        return self._task(row['id'])
 
     def _guarded_change(self, run, change, expected, then=None):
         try:

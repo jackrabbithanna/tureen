@@ -29,7 +29,8 @@ PLAN_CALLS = sorted(method for method in own.CALLS if method.startswith('project
 SENT = {'list': {'projectId': 'p'}, 'get': {'id': 'x'}, 'put': {'id': 'x', 'name': 'One'}, 'delete': {'id': 'x'}, 'version': {'id': 'x'},
         'write': {'id': 'x', 'text': 'One', 'from': None}, 'restore': {'id': 'x', 'version': 1}, 'approve': {'id': 'x', 'version': 1},
         'takeBack': {'id': 'x'}, 'changeTasks': {'id': 'x', 'changes': [{'text': 'One'}]}, 'copySession': {'contextId': 'x', 'name': 'One'},
-        'text': {'id': 'x'}, 'keepText': {'id': 'x', 'text': 'One', 'from': None, 'revision': None}}
+        'text': {'id': 'x'}, 'keepText': {'id': 'x', 'text': 'One', 'from': None, 'revision': None}, 'changeComments': {'id': 'x', 'remove': [1]},
+        'sendComments': {'id': 'x', 'comments': [1], 'taskId': 'y', 'text': 'Look.'}}
 
 
 class PlanCallCase(ProjectCase):

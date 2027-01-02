@@ -31,7 +31,10 @@ versions, `UNSAVED`, as long as the editor is there. Chosen alone it is the text
 was when that was chosen. Another version chosen leaves it as it is, and the bar says since when a text that is not saved is there, with Edit and Discard…. Nothing else that is done here touches it. It is asked about as the window closes only where it
 could not be kept. Saved, its version is shown; and the tasks whose section it no longer has are named (`plan_editor.TasksLeft`), after a version was restored too.
 
-It takes no comments yet: those are a later package of the step. Every name, title and refusal is another's text, shown as plain text with nothing in it hidden."""
+**The comments** (`project_plan_comments`, WP-471b) are kept with the plan until an agent has read them, and are sent, all of them as one message, to one agent at work on it. They are on a version: none is offered while the editor is there, nor in a
+plan with no document. The list stays beside the editor, as of the version drawn before it, and so does what is said of those that were sent. The window closes once a comment that is being added is answered, and asks where one was written and not added.
+
+Every name, title and refusal is another's text, shown as plain text with nothing in it hidden."""
 from functools import partial
 from gettext import gettext as _, ngettext
 import logging
@@ -40,7 +43,7 @@ from urllib.parse import unquote
 
 from gi.repository import Adw, Gio, GLib, Graphene, Gtk, Pango
 
-from .. import diagram_block, named_diagrams, plan_sections, plan_text, task_states
+from .. import diagram_block, named_diagrams, plan_comments, plan_sections, plan_text, task_states
 from ..engine.errors import ProjectPlanBusyError, ProjectPlanNotFoundError
 from ..markdown_view import Heading, Links, MarkdownView
 from ..named_diagrams import Names
@@ -49,7 +52,7 @@ from . import project_windows
 from .agent_folders import ask
 from .feedback import toast
 from .other_sessions import SessionLine, SessionNames, shown_title
-from .plan_comment_list import emptied, handed_on
+from .plan_comment_list import Beside, emptied, handed_on
 from .plan_editor import FAULT_MOST, PlanEditor, TasksLeft
 from .plan_every_agent import EveryAgent, HeadingRow
 from .plan_sessions import WorkerList
@@ -58,6 +61,7 @@ from .plan_tasks import TaskList
 from .plan_window import INDENT, MOST_HEADINGS, UNSAVED, PlanWindow, Read, _said, _words
 from .project_dialogs import RunsDialog, refusal
 from .project_parts import describe, holds_focus
+from .project_plan_comments import Recipients
 from .timeline import plain, visible_line
 from .versions import version_words
 from .what_is_sent import GATHER_MS
@@ -118,7 +122,7 @@ class ProjectPlanWindow(PlanWindow):
 
     def __init__(self, windows: Any, plan_id: str, version: Optional[int] = None) -> None:
         context = windows.context
-        super().__init__(context.engine, windows.window.get_application(), windows.call, windows.submit, version)
+        super().__init__(context.engine, windows.window.get_application(), windows.call, windows.submit, version, comments=windows.comments_of(plan_id))
         self.windows, self.directory, self.plan_id = windows, context.directory, plan_id
         self.plan: Optional[dict] = None  # as `projectPlans/get` gives it
         self.sections: Dict[int, List[dict]] = {}  # those of each version read, as `projectPlans/version` lists them
@@ -152,6 +156,7 @@ class ProjectPlanWindow(PlanWindow):
         self._checking = 0  # the looks for diagrams of it that cannot be drawn; what the last was of, a text and what its names are, and what it found, None until it is answered
         self._checked_of: Optional[tuple] = None
         self._checked: Optional[List[tuple]] = None
+        self._read_as: Optional[tuple] = None  # the version drawn last, and its text as it was drawn: what the comments are of while the editor is there
         self._left: Optional[tuple] = None  # of a version restored just now, its number and the tasks it left without their section
         self.begin()
         keys = Gtk.ShortcutController(scope=Gtk.ShortcutScope.MANAGED)
@@ -189,6 +194,7 @@ class ProjectPlanWindow(PlanWindow):
 
     def follow(self) -> None:
         self._unconnect = [self.directory.connect('project-plans', self._plans_noticed), self.directory.connect('project-diagrams', self._diagrams_noticed)]
+        self.comments.moved, self.comments.over = self._draw_sending, self.changes_over
 
     def unfollow(self) -> None:
         for disconnect in self._unconnect:
@@ -199,6 +205,7 @@ class ProjectPlanWindow(PlanWindow):
         self._later = self._renaming = 0
         if self.editor is not None:
             self.editor.close(self._gives_up)
+        self.comments.moved = self.comments.over = None
         self.windows.gone(self)
 
     def close(self) -> None:
@@ -220,6 +227,12 @@ class ProjectPlanWindow(PlanWindow):
 
     def _stays(self) -> bool:
         """Whether it does not close yet: what was typed is being kept, with whose answer the closing goes on, or the person is asked."""
+        if self.form.waiting:
+            def answered() -> None:
+                if not self.closed and not self._stays():
+                    self.close()
+            self.form.answered = answered
+            return True
         if self.editor is None or self.editor.keeping.rests:
             return self._asked_to_leave()
 
@@ -240,6 +253,7 @@ class ProjectPlanWindow(PlanWindow):
         """Have the person asked where a text goes with the window: a task's, and one for the document that cannot be kept. Whether one does."""
         text = self._would_lose()
         lost = [words for words, goes in ((_('A text you wrote for a task is not saved. It is lost if you close the window.'), self.tasks.unsaved),
+                                          (_('A comment you wrote is not added. It is lost if you close the window.'), self.form.unsaved),
                                           (_('The text you wrote for the document cannot be kept as it is. It is lost if you close the window.'), text)) if goes]
 
         def leave() -> None:
@@ -286,11 +300,12 @@ class ProjectPlanWindow(PlanWindow):
 
     def still(self) -> bool:
         """Whether nothing is read, asked for or put off."""
-        return self.whole and not (self._later or self._under_way or self._renaming or self._busy or self._reading or self.tasks.busy or self._opening)
+        return self.whole and not (self._later or self._under_way or self._renaming or self._busy or self._reading or self.tasks.busy or self.comments.busy or self._opening)
 
     def sessions_moved(self, session_ids: Collection[str]) -> None:
         """These sessions were renamed, looked at or deleted, or a run of theirs moved."""
         self.tasks.renamed(session_ids)
+        self.recipients.sent.renamed(session_ids)
         if self.plan is not None and not {worker['contextId'] for worker in self.plan['workers']}.isdisjoint(session_ids):
             self._wanted()
 
@@ -314,7 +329,7 @@ class ProjectPlanWindow(PlanWindow):
             super()._failed(error)
 
     def removed(self) -> None:
-        if self.plan is None or self.tasks.unsaved or self.editor is not None and self.editor.unsaved:  # it was gone as it was opened, from a line of a run that wrote it; or a text goes with it
+        if self.plan is None or self.tasks.unsaved or self.form.unsaved or self.editor is not None and self.editor.unsaved:  # it was gone as it was opened, from a line of a run that wrote it; or a text goes with it
             self.windows.window.say(_('This plan was deleted.'))
         self._gives_up = True
         super().removed()
@@ -439,6 +454,7 @@ class ProjectPlanWindow(PlanWindow):
         self.tools.set_visible(bool(self.versions))
         if self.editor is not None:
             self.editor.newest_is(self._row(self.newest()))
+        self.comments.take(self.plan['comments'])
 
     def draw_own(self) -> None:
         self._tell_all()  # a plan may be there no more, or again
@@ -715,7 +731,10 @@ class ProjectPlanWindow(PlanWindow):
         self.call(lambda: self.engine.cancel_task({'id': run_id}), stopped)
 
     def _escape(self) -> None:
-        """Escape does in the editor what Cancel does, and leaves no text behind that is being written in a task: the field is gone to, where a second one gives it up."""
+        """Escape does in the editor what Cancel does, and leaves no text behind that is being written in a task: the field is gone to, where a second one gives it up. In the form of a comment it is that which is given up."""
+        if self.form.get_visible() and holds_focus(self.form):
+            self.form.give_up()
+            return
         if self.editor is not None and self.shown == UNSAVED:
             self.cancel_editing()
             return
@@ -863,6 +882,58 @@ class ProjectPlanWindow(PlanWindow):
                                                             [(each['level'], each['words']) for each in self.sections.get(self.drawn[0], [])])
         return self._paired[1]
 
+    # The comments.
+
+    def beside_sending(self) -> Beside:
+        self.recipients = Recipients(self.session_names, self._draw_sending, self.rest)
+        return self.recipients.beside
+
+    def _takes_comments(self) -> bool:
+        return self.editor is None and super()._takes_comments()
+
+    def _commented(self) -> Optional[tuple]:
+        return super()._commented() if self.editor is None else self._read_as
+
+    def _offer_comments(self) -> None:
+        if not self._takes_comments():
+            for widget in (self.comment, self.listed.whole):
+                handed_on(widget, self.rest())
+        super()._offer_comments()
+        if self._takes_comments() and self.drawn is not None:
+            self._read_as = self.drawn[0], self._drawn_text
+
+    def _comments_moved(self) -> None:
+        """The editor is there now, or is gone."""
+        self._offer_comments()
+        self._draw_comments()
+
+    def _draw_sending(self) -> None:
+        if self.closed or self.plan is None:
+            return
+        there, ready, note = self.recipients.draw(self.plan, self.comments)
+        self.listed.offer(_('Send Comments'), ready, note, there)
+        describe(self.listed.send, note)
+        self._show_comments()
+
+    def _send_comments(self) -> None:
+        """All of them as one message to the agent that is named under the button, on the version they are listed for."""
+        of, to, these = self._commented(), self.recipients.to, self.comments.unsent()
+        if of is not None and to is not None and these and self.plan is not None:
+            version, drawn = of
+            self.comments.send(to, plan_comments.project_message(these, version, drawn, self.plan['number'], self.plan['name']))
+
+    def _go_to_comment(self, each: dict) -> None:
+        """In the text while that is written: where it has the words quoted as they stand there, else the heading they are under."""
+        if not self._writes() or self.editor is None:
+            super()._go_to_comment(each)
+            return
+        at = plan_comments.find(plan_comments.sought(each), self.editor.text()) if each['quote'] else None
+        if at is None:
+            at = next((heading.start for heading in self.editor.headings if heading.words == each['heading']), None) if each['heading'] else None
+        if at is not None:
+            self._uncover()
+            self.editor.go_to(at)
+
     # The text that is written.
 
     def _writes(self) -> bool:
@@ -908,6 +979,7 @@ class ProjectPlanWindow(PlanWindow):
             self._previewing, self.against = False, None
             self._place_tasks()
             self._writer = None  # the keyboard's focus is the editor's
+            self._comments_moved()
             self.show_version(UNSAVED)
             self.editor.view.grab_focus()
         keeping.begin(begin)
@@ -1183,6 +1255,7 @@ class ProjectPlanWindow(PlanWindow):
             self.against = None
         if self.shown == UNSAVED:
             self.shown = self.newest()
+        self._comments_moved()
 
     def cancel_editing(self) -> None:
         """Cancel, and Escape in the editor: asked first where something was written, which is kept unless the person says otherwise."""
@@ -1349,6 +1422,10 @@ class ProjectPlanWindow(PlanWindow):
                 lines.append('\n'.join([_('These plans link to it. Their links stay as words:'), *(f'{each["number"]}. {visible_line(each["name"])}' for each in plan['linkedFrom'])]))
             if plan['unsaved'] is not None or self.editor is not None and self.editor.unsaved:
                 lines.append(_('The text you wrote for it and did not save is deleted too.'))
+            if plan['comments']:
+                count = len(plan['comments'])
+                # Translators: in the question before a plan is deleted.
+                lines.append(ngettext('{n} comment that no agent has read is deleted too.', '{n} comments that no agent has read are deleted too.', count).format(n=count))
             self.question = ask(self, _('Delete “{plan}”?').format(plan=visible_line(plan['name'])), '\n\n'.join(lines), 'delete', _('Delete'), self._delete,
                                 destructive=True, closed=self._answered)
         self._fresh(asked)

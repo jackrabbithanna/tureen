@@ -847,6 +847,9 @@ PLAN_TASK_FROM = {'contextId': ID, 'taskId': ID}
 NAMED_SECTION = {'oneOf': [{'type': 'null'}, _object({'version': PLAN_NUMBER, 'name': NAME})]}
 AFTER = {'oneOf': [{'type': 'null'}, PLAN_NUMBER]}
 NULL_NUMBER = {'oneOf': [{'type': 'null'}, PLAN_NUMBER]}
+# The most comments of a plan that no agent read (`project_comment_store.MOST_COMMENTS`), and what each says.
+PLAN_COMMENTS = 200
+PLAN_COMMENT = {'version': PLAN_NUMBER, 'quote': TEXT, 'heading': TEXT, 'text': {'type': 'string', 'pattern': r'\S'}, 'diagram': FLAG, 'named': FLAG}
 # The most tasks of a plan that the project's page is given (`projectPlans/list`, `overview`).
 PLAN_NEXT = 5
 _TASK = {
@@ -864,10 +867,15 @@ _TASK = {
 _TASK_LAST = {'last': {'oneOf': [{'type': 'null'}, _object({'taskId': ID, 'state': {'enum': ['failed', 'stopped', 'finished']}})]}}
 DEFS.update({
     'ProjectTask': _object(_TASK, _TASK_LAST),
-    # A session that works on a plan: what for, by its run that is not finished (`taskId`), or else as it is set; and the version of the document that run goes by.
+    # A session that works on a plan: what for, by its run that is not finished (`taskId`), or else as it is set; the version of the document that run goes by; and whether that run takes a
+    # message of this window's now (`SendMessage`).
     'ProjectPlanWorker': _object({
         'contextId': ID, 'title': TEXT, 'state': SESSION_STATE, 'for': {'enum': list(PLAN_PURPOSES)}, 'task': {'oneOf': [{'type': 'null'}, PLAN_NUMBER]}, 'taskId': NULL_ID,
-        'version': {'oneOf': [{'type': 'null'}, PLAN_NUMBER]}}),
+        'version': {'oneOf': [{'type': 'null'}, PLAN_NUMBER]}, 'takesMessage': FLAG}),
+    # A comment of the person's on a plan that no agent read. Where it was sent (`sentTo`): the run it went to, that run's session and its title, null where the run was deleted, and whether it
+    # is on its way there, or the run ended and did not read it.
+    'ProjectPlanComment': _object({'id': PLAN_NUMBER, **PLAN_COMMENT, 'at': TIME, 'sentTo': {'oneOf': [{'type': 'null'}, _object({
+        'taskId': ID, 'contextId': NULL_ID, 'title': {'type': ['string', 'null']}, 'onItsWay': FLAG})]}}),
     'ProjectPlanName': _object({'id': ID, 'number': PLAN_NUMBER, 'name': NAME}),
     'ProjectPlanRow': _object(PROJECT_PLAN_ROW),
     'ProjectPlanVersion': _object(PROJECT_PLAN_VERSION, PROJECT_PLAN_FROM),
@@ -880,7 +888,7 @@ DEFS.update({
         'versions': {'type': 'array', 'items': _ref('ProjectPlanVersion')},
         'tasks': {'type': 'array', 'items': _ref('ProjectTask')}, 'tasksOut': {'type': 'array', 'items': _ref('ProjectTask')},
         'workers': {'type': 'array', 'items': _ref('ProjectPlanWorker')}, 'workersMore': COUNT, 'noteShare': {'type': ['integer', 'null'], 'minimum': 1},
-        'unsaved': {'oneOf': [{'type': 'null'}, _object({'from': NULL_NUMBER, 'at': TIME})]}}),
+        'unsaved': {'oneOf': [{'type': 'null'}, _object({'from': NULL_NUMBER, 'at': TIME})]}, 'comments': {'type': 'array', 'items': _ref('ProjectPlanComment')}}),
     # A task that a version written has left without its section.
     'ProjectTaskLeft': _object({'number': PLAN_NUMBER, 'text': TEXT, 'section': KEPT_SECTION, 'state': {'enum': ['gone', 'lost']}}),
     # What the page of a project shows of a plan that is not finished, where it is asked for (`overview`): the agents at work on it, its next tasks, and how many more are not done.
@@ -911,6 +919,16 @@ DEFS.update({
     'projectPlans/text#result': {'oneOf': [{'type': 'null'}, _object({'text': TEXT, 'from': NULL_NUMBER, 'revision': PLAN_NUMBER, 'at': TIME})]},
     'projectPlans/keepText#params': _object({'id': ID, 'text': {'type': ['string', 'null']}, 'from': NULL_NUMBER, 'revision': NULL_NUMBER}),
     'projectPlans/keepText#result': _object({'revision': NULL_NUMBER}),
+    # What the person comments on the plan, before it is sent: each to `change` and to `remove` by the `id` it has now.
+    'projectPlans/changeComments#params': {**_object({'id': ID}, {
+        'add': {'type': 'array', 'maxItems': PLAN_COMMENTS, 'items': _object(PLAN_COMMENT)},
+        'change': {'type': 'array', 'maxItems': PLAN_COMMENTS, 'items': _object({'id': PLAN_NUMBER, **PLAN_COMMENT})},
+        'remove': {'type': 'array', 'maxItems': PLAN_COMMENTS, 'items': PLAN_NUMBER}}), 'minProperties': 2},
+    'projectPlans/changeComments#result': _object({'comments': {'type': 'array', 'items': _ref('ProjectPlanComment')}}),
+    # Those comments, by the `id` each has now, sent to the run `taskId` in one message, `text`.
+    'projectPlans/sendComments#params': _object({'id': ID, 'comments': {'type': 'array', 'minItems': 1, 'maxItems': PLAN_COMMENTS, 'items': PLAN_NUMBER}, 'taskId': ID,
+                                                 'text': {'type': 'string', 'pattern': r'\S'}}),
+    'projectPlans/sendComments#result': _object({'comments': {'type': 'array', 'items': _ref('ProjectPlanComment')}}),
     'projectPlans/restore#params': _object({'id': ID, 'version': PLAN_NUMBER}),
     'projectPlans/restore#result': _object({'version': _ref('ProjectPlanVersion'), 'written': FLAG,
                                                'tasksLeft': {'type': 'array', 'items': _ref('ProjectTaskLeft')}}),
@@ -1758,7 +1776,8 @@ CALLS = {
     'projectPlans/delete': 'delete_project_plan', 'projectPlans/version': 'project_plan_version', 'projectPlans/write': 'write_plan_version',
     'projectPlans/restore': 'restore_plan_version', 'projectPlans/approve': 'approve_plan_version', 'projectPlans/takeBack': 'take_back_plan_version',
     'projectPlans/changeTasks': 'change_plan_tasks', 'projectPlans/copySession': 'copy_session_plan',
-    'projectPlans/text': 'project_plan_text', 'projectPlans/keepText': 'keep_plan_text',
+    'projectPlans/text': 'project_plan_text', 'projectPlans/keepText': 'keep_plan_text', 'projectPlans/changeComments': 'change_plan_comments',
+    'projectPlans/sendComments': 'send_plan_comments',
     'projectDiagrams/list': 'list_project_diagrams', 'projectDiagrams/get': 'get_project_diagram', 'projectDiagrams/remove': 'remove_project_diagram',
     'skills/list': 'list_skills', 'skills/get': 'get_skill', 'skills/update': 'update_skill',
     'skills/remove': 'remove_skill', 'skills/unpack': 'unpack_skills', 'skills/fetch': 'fetch_skills',
@@ -2042,6 +2061,7 @@ class Part:
     project_task_store: Any
     project_diagram_store: Any
     project_text_store: Any
+    project_comment_store: Any
     plan_work_store: Any
     instructions_store: Any
     skill_store: Any

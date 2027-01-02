@@ -8,6 +8,8 @@ They are opened by the main window (`show_plan`, `show_project_diagram`), and fr
 **A diagram** is named by its project and its name, as a plan shows it, or by its id, as a run's line has it. Each read of one says its id, so two windows that were opened at one diagram in the
 two ways are told then: the later closes, and the one that was there shows its version (`ProjectWindows.is_of`).
 
+**The person's comments** on a plan (`project_plan_comments.ProjectPlanComments`) are held here while something of them is asked for or left to do, beyond the plan's window too.
+
 **A text that is not saved** of a plan's document (`plan_keeping.Keeping`) is held here until it is kept, beyond its window: the main window waits for it as it quits, as it does for its drafts."""
 from gettext import gettext as _
 from typing import Any, Callable, Collection, Dict, List, Optional
@@ -42,6 +44,7 @@ class ProjectWindows:
         self.window, self.context = window, window.context
         self.plans: Dict[str, Any] = {}  # each plan's id: its `project_plan_window.ProjectPlanWindow`
         self.diagrams: List[Any] = []  # the `diagram_window.DiagramWindow` of each diagram
+        self.comments: Dict[str, Any] = {}  # by the plan's id, the person's comments on it that no agent has read
         self.texts: Dict[str, Any] = {}  # by the plan's id, what keeps the text that is written for it (`plan_keeping.Keeping`)
 
     def submit(self, work: Callable[[], None]) -> bool:
@@ -105,6 +108,14 @@ class ProjectWindows:
         if plan_id not in self.texts:
             self.texts[plan_id] = Keeping(self.context.engine, plan_id, self.window.text_failed)
         return self.texts[plan_id]
+
+    def comments_of(self, plan_id: str) -> Any:
+        """The person's comments on a plan: those of before, where something of them is left to do."""
+        from .project_plan_comments import ProjectPlanComments
+        self.comments = {each: comments for each, comments in self.comments.items() if each in self.plans or not comments.settled}
+        if plan_id not in self.comments:
+            self.comments[plan_id] = ProjectPlanComments(self.context.engine, plan_id, self.call)
+        return self.comments[plan_id]
 
     def sessions_moved(self, session_ids: Collection[str]) -> None:
         """The engine told of these sessions, a new title of one among it, of which a plan's window hears nothing else."""

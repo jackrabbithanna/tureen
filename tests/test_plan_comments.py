@@ -3,7 +3,7 @@ the words it quotes, and the one message they are sent as, word for word. No wid
 import unittest
 
 from src import plan_comments
-from src.plan_comments import LONGEST, comment, find, kept, message, missing
+from src.plan_comments import LONGEST, comment, find, kept, message, missing, project_message
 from src.records import has_saved_work
 
 DRAWN = 'Tidy\nThe notes are in three places.\nApproach\nRead them,\nthen   sort them.'
@@ -38,6 +38,21 @@ class PlanCommentTests(unittest.TestCase):
         self.assertEqual(message(one, 1, DRAWN, writes=False),
                          'Comments on the plan document, version 1:\n\n1. On the whole plan:\nGo on.')
         self.assertTrue(message(one, 1, DRAWN).endswith('\n\n' + plan_comments.REVISE))
+
+    def test_one_to_a_project_s_plan_says_which_and_holds_its_name_and_every_quote_as_data(self):
+        comments = [comment('three places', 'Approach', 3, 'Which three?\n\nName "them".'), comment('', '', 2, 'Shorter, please.'),
+                    comment('four "odd"\nplaces', 'Risks" on', 2, 'Is this so?'), comment('store', '', 1, 'And back?', diagram=True, named=True)]
+        self.assertEqual(project_message(comments, 3, DRAWN + '\n' + plan_comments.named_text('store'), 4, '<b>The "Store"</b>\u200b'), (
+            'Comments on version 3 of the document of plan 4, "<b>The \\"Store\\"</b>\u27e8U+200B\u27e9":\n\n'
+            '1. On "three places" (under "Approach"):\nWhich three?\n\nName "them".\n\n'
+            '2. On the whole plan:\nShorter, please.\n\n'
+            '3. On "four \\"odd\\" places" (under "Risks\\" on", written on version 2 and not in version 3):\nIs this so?\n\n'
+            '4. On the diagram named "store":\nAnd back?\n\n'
+            'If you can change the plan, answer these in its document with write_project_plan, else answer here.'))
+
+    def test_the_longest_quote_is_whole_in_it(self):
+        for mark in ('\U0001f600', '"'):
+            self.assertNotIn('\u2026', project_message([comment(mark * LONGEST, '', 1, 'x')], 1, '', 1, 'One'))
 
     def test_one_with_no_heading_that_is_no_longer_there_says_that_alone(self):
         self.assertIn('1. On "gone" (written on version 1 and not in version 2):\n',

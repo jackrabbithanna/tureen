@@ -90,7 +90,7 @@ You can comment on the document, and the agent revises it.
 - **On a diagram:** press **Comment** under it. The comment quotes the diagram's source, or the name of a [named diagram](diagrams.md#named-diagrams).
 - **On all of it:** **Comment on the Whole Plan**, in the column.
 
-The comments collect under **Comments (2)** in the column, each with **Edit** and **Remove**. One whose words the version shown no longer has stays, and says **Not in version 3.** They are kept with the session's unsent text until you send them, so closing the window, the tab or Tureen loses none.
+The comments collect under **Comments (2)** in the column, each with **Edit** and **Remove**. One whose words the version shown no longer has stays, and says **Not in version 3.** They are kept with the session's unsent text until you send them, so closing the window, the tab or Tureen loses none. A [project plan](projects.md#comments-on-a-project-plan) takes comments in the same way; they are kept with the plan and go to an agent you choose.
 
 One button sends them all as one message of yours, and says where they go:
 

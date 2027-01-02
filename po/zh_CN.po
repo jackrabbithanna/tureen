@@ -13064,6 +13064,33 @@ msgid ""
 msgstr "此文字有 {size} 字节，而未保存的文字最多保留 {most} 字节，因此未予保留。"
 
 #: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"A plan may have at most {most} comments that no agent has read, so nothing "
+"was saved. Send or remove some first."
+msgstr ""
+"一个计划最多只能有 {most} "
+"条尚无智能体读过的评论，因此未保存任何内容。请先发送或移除一些。"
+
+#: src/engine/project_plans.py
+msgid ""
+"This comment is on its way to an agent, so it can be neither changed nor "
+"removed."
+msgstr "此评论正在发往智能体的途中，因此无法更改或移除。"
+
+#: src/engine/project_plans.py
+msgid "The comments have changed since, so none was sent. Look at them again."
+msgstr "评论在此期间已更改，因此未发送任何评论。请重新查看。"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This comment has {size} characters, and a comment may have at most {most}, "
+"so nothing was saved."
+msgstr ""
+"此评论有 {size} 个字符，而评论最多只能有 {most} 个字符，因此未保存任何内容。"
+
+#: src/engine/project_plans.py
 msgid "The plan was cleared in this version, so it has no text."
 msgstr "计划在此版本中已清除，因此没有文本。"
 
@@ -18005,6 +18032,7 @@ msgstr "正在工作，未持有其任何任务："
 
 #. Translators: a session of an agent and what it does for a plan, as in "“Pages”: reviews task 5".
 #: src/widgets/project_plan_window.py
+#: src/widgets/project_plan_comments.py
 #, python-brace-format
 msgid "“{session}”: {work}"
 msgstr "“{session}”：{work}"
@@ -18029,6 +18057,10 @@ msgid ""
 "A text you wrote for a task is not saved. It is lost if you close the "
 "window."
 msgstr "您为某个任务撰写的文字尚未保存。关闭窗口后将会丢失。"
+
+#: src/widgets/project_plan_window.py
+msgid "A comment you wrote is not added. It is lost if you close the window."
+msgstr "您撰写的一条评论尚未添加。关闭窗口后将会丢失。"
 
 #. Translators: a button in a plan that has no document yet, over its tasks.
 #: src/widgets/project_plan_window.py
@@ -18087,6 +18119,13 @@ msgstr "您的文字，未保存"
 #: src/widgets/project_plan_window.py
 msgid "The text you wrote for it and did not save is deleted too."
 msgstr "您为此计划撰写但未保存的文字也将被删除。"
+
+#. Translators: in the question before a plan is deleted.
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "{n} comment that no agent has read is deleted too."
+msgid_plural "{n} comments that no agent has read are deleted too."
+msgstr[0] "尚无智能体读过的 {n} 条评论也将被删除。"
 
 #: src/widgets/project_plan_window.py
 #, python-brace-format
@@ -18611,6 +18650,7 @@ msgid "Send Back With Comments"
 msgstr "附评论退回"
 
 #: src/widgets/session_plan_window.py
+#: src/widgets/project_plan_window.py
 msgid "Send Comments"
 msgstr "发送评论"
 
@@ -18623,9 +18663,93 @@ msgid "They can be sent once the run goes on or has ended."
 msgstr "运行继续或结束后即可发送。"
 
 #: src/widgets/plan_comment_list.py
+#: src/widgets/project_plan_comments.py
 #, python-brace-format
 msgid "The comments could not be sent: {0}"
 msgstr "无法发送评论：{0}"
+
+#: src/widgets/project_plan_comments.py
+msgid ""
+"There was no answer, so what you wrote may not be kept yet. Try again: it is "
+"kept only once."
+msgstr "没有收到答复，因此您撰写的内容可能尚未保留。请重试：只会保留一次。"
+
+#: src/widgets/project_plan_comments.py
+#, python-brace-format
+msgid "The comment was not removed: {0}"
+msgstr "未能移除评论：{0}"
+
+#: src/widgets/project_plan_comments.py
+msgid ""
+"There was no answer as they were sent, so it is not known yet whether they "
+"arrived."
+msgstr "发送时没有收到答复，因此尚不清楚它们是否已送达。"
+
+#: src/widgets/project_plan_comments.py
+msgid ""
+"This agent takes messages only from where it was started, so the comments "
+"were not sent."
+msgstr "此智能体只接收来自其启动处的消息，因此未发送评论。"
+
+#. Translators: under a comment on a plan that was sent to an agent at work and that it has not read yet; {session} is the title of its session.
+#: src/widgets/project_plan_comments.py
+#, python-brace-format
+msgid "On its way to “{session}”, which reads it with its next request."
+msgstr "正在发往“{session}”，它将在下一个请求中读取。"
+
+#. Translators: over the person's comments on a plan, which were sent to an agent and are there again; {session} is the title of its session. And where that session was deleted.
+#: src/widgets/project_plan_comments.py
+#, python-brace-format
+msgid "“{session}” ended before it read them."
+msgstr "“{session}”在读取之前已结束。"
+
+#: src/widgets/project_plan_comments.py
+msgid "The agent they were sent to ended before it read them."
+msgstr "接收这些评论的智能体在读取之前已结束。"
+
+#. Translators: a list of the sessions whose agents work on a plan: the person chooses which is sent their comments.
+#: src/widgets/project_plan_comments.py
+msgid "Send To"
+msgstr "发送到"
+
+#. Translators: the first line of a list of sessions, while none of them is chosen.
+#: src/widgets/project_plan_comments.py
+msgid "Choose a Session"
+msgstr "选择会话"
+
+#. Translators: under the button that sends comments on a plan: to which session, and what its agent does, as in "To “Pages”: reviews task 5".
+#: src/widgets/project_plan_comments.py
+#, python-brace-format
+msgid "To “{session}”: {work}"
+msgstr "发送到“{session}”：{work}"
+
+#: src/widgets/project_plan_comments.py
+msgid "The agent you chose takes no message now. Choose again."
+msgstr "您选择的智能体现在不接收消息。请重新选择。"
+
+#: src/widgets/project_plan_comments.py
+msgid "No agent is at work on this plan. They are kept with it."
+msgstr "没有智能体正在处理此计划。评论会随计划一起保留。"
+
+#: src/widgets/project_plan_comments.py
+msgid "The agents at work on this plan take no message now."
+msgstr "正在处理此计划的智能体现在不接收消息。"
+
+#: src/widgets/project_plan_comments.py
+msgid "They can be sent once the run goes on."
+msgstr "运行继续后即可发送。"
+
+#. Translators: while the person's comments on a plan are being sent to an agent: {session} is the title of its session.
+#: src/widgets/project_plan_comments.py
+#, python-brace-format
+msgid "Sending to “{session}”…"
+msgstr "正在发送到“{session}”…"
+
+#. Translators: after an agent has read the person's comments on a plan: {session} is the title of its session.
+#: src/widgets/project_plan_comments.py
+#, python-brace-format
+msgid "Sent to “{session}”."
+msgstr "已发送到“{session}”。"
 
 #: src/widgets/plan_window.py
 msgid "Comment added"

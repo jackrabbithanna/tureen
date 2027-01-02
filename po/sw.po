@@ -13338,6 +13338,38 @@ msgstr ""
 "hayajahifadhiwa huwekwa hadi baiti {most}, kwa hiyo hayakuwekwa."
 
 #: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"A plan may have at most {most} comments that no agent has read, so nothing "
+"was saved. Send or remove some first."
+msgstr ""
+"Mpango unaweza kuwa na maoni {most} zaidi ambayo hakuna wakala aliyeyasoma, "
+"kwa hiyo hakuna kilichohifadhiwa. Tuma au ondoa baadhi kwanza."
+
+#: src/engine/project_plans.py
+msgid ""
+"This comment is on its way to an agent, so it can be neither changed nor "
+"removed."
+msgstr ""
+"Maoni haya yako njiani kwenda kwa wakala, kwa hiyo hayawezi kubadilishwa "
+"wala kuondolewa."
+
+#: src/engine/project_plans.py
+msgid "The comments have changed since, so none was sent. Look at them again."
+msgstr ""
+"Maoni yamebadilika tangu wakati huo, kwa hiyo hakuna yaliyotumwa. Yaangalie "
+"tena."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This comment has {size} characters, and a comment may have at most {most}, "
+"so nothing was saved."
+msgstr ""
+"Maoni haya yana herufi {size}, na maoni yanaweza kuwa na herufi {most} "
+"zaidi, kwa hiyo hakuna kilichohifadhiwa."
+
+#: src/engine/project_plans.py
 msgid "The plan was cleared in this version, so it has no text."
 msgstr "Mpango ulifutwa katika toleo hili, kwa hiyo halina maandishi."
 
@@ -18373,6 +18405,7 @@ msgstr "Kazini, bila kazi yake yoyote:"
 
 #. Translators: a session of an agent and what it does for a plan, as in "“Pages”: reviews task 5".
 #: src/widgets/project_plan_window.py
+#: src/widgets/project_plan_comments.py
 #, python-brace-format
 msgid "“{session}”: {work}"
 msgstr "“{session}”: {work}"
@@ -18401,6 +18434,10 @@ msgid ""
 msgstr ""
 "Maandishi uliyoandika kwa ajili ya kazi hayajahifadhiwa. Yatapotea ukifunga "
 "dirisha."
+
+#: src/widgets/project_plan_window.py
+msgid "A comment you wrote is not added. It is lost if you close the window."
+msgstr "Maoni uliyoandika hayajaongezwa. Yatapotea ukifunga dirisha."
 
 #. Translators: a button in a plan that has no document yet, over its tasks.
 #: src/widgets/project_plan_window.py
@@ -18465,6 +18502,14 @@ msgstr "Maandishi yako, hayajahifadhiwa"
 #: src/widgets/project_plan_window.py
 msgid "The text you wrote for it and did not save is deleted too."
 msgstr "Maandishi uliyoandika kwa ajili yake bila kuyahifadhi yanafutwa pia."
+
+#. Translators: in the question before a plan is deleted.
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "{n} comment that no agent has read is deleted too."
+msgid_plural "{n} comments that no agent has read are deleted too."
+msgstr[0] "Maoni {n} ambayo hakuna wakala aliyeyasoma yanafutwa pia."
+msgstr[1] "Maoni {n} ambayo hakuna wakala aliyeyasoma yanafutwa pia."
 
 #: src/widgets/project_plan_window.py
 #, python-brace-format
@@ -19014,6 +19059,7 @@ msgid "Send Back With Comments"
 msgstr "Rudisha kwa maoni"
 
 #: src/widgets/session_plan_window.py
+#: src/widgets/project_plan_window.py
 msgid "Send Comments"
 msgstr "Tuma maoni"
 
@@ -19026,9 +19072,98 @@ msgid "They can be sent once the run goes on or has ended."
 msgstr "Yanaweza kutumwa mara uendeshaji utakapoendelea au kumalizika."
 
 #: src/widgets/plan_comment_list.py
+#: src/widgets/project_plan_comments.py
 #, python-brace-format
 msgid "The comments could not be sent: {0}"
 msgstr "Maoni hayakuweza kutumwa: {0}"
+
+#: src/widgets/project_plan_comments.py
+msgid ""
+"There was no answer, so what you wrote may not be kept yet. Try again: it is "
+"kept only once."
+msgstr ""
+"Hakukuwa na jibu, kwa hiyo huenda ulichoandika bado hakijahifadhiwa. Jaribu "
+"tena: kinahifadhiwa mara moja tu."
+
+#: src/widgets/project_plan_comments.py
+#, python-brace-format
+msgid "The comment was not removed: {0}"
+msgstr "Maoni hayakuondolewa: {0}"
+
+#: src/widgets/project_plan_comments.py
+msgid ""
+"There was no answer as they were sent, so it is not known yet whether they "
+"arrived."
+msgstr "Hakukuwa na jibu yalipotumwa, kwa hiyo bado haijulikani kama yalifika."
+
+#: src/widgets/project_plan_comments.py
+msgid ""
+"This agent takes messages only from where it was started, so the comments "
+"were not sent."
+msgstr ""
+"Wakala huyu hupokea ujumbe kutoka pale alipoanzishwa tu, kwa hiyo maoni "
+"hayakutumwa."
+
+#. Translators: under a comment on a plan that was sent to an agent at work and that it has not read yet; {session} is the title of its session.
+#: src/widgets/project_plan_comments.py
+#, python-brace-format
+msgid "On its way to “{session}”, which reads it with its next request."
+msgstr ""
+"Yako njiani kwenda “{session}”, ambayo itayasoma kwa ombi lake linalofuata."
+
+#. Translators: over the person's comments on a plan, which were sent to an agent and are there again; {session} is the title of its session. And where that session was deleted.
+#: src/widgets/project_plan_comments.py
+#, python-brace-format
+msgid "“{session}” ended before it read them."
+msgstr "“{session}” iliisha kabla ya kuyasoma."
+
+#: src/widgets/project_plan_comments.py
+msgid "The agent they were sent to ended before it read them."
+msgstr "Wakala aliyetumiwa alimaliza kabla ya kuyasoma."
+
+#. Translators: a list of the sessions whose agents work on a plan: the person chooses which is sent their comments.
+#: src/widgets/project_plan_comments.py
+msgid "Send To"
+msgstr "Tuma kwa"
+
+#. Translators: the first line of a list of sessions, while none of them is chosen.
+#: src/widgets/project_plan_comments.py
+msgid "Choose a Session"
+msgstr "Chagua kipindi"
+
+#. Translators: under the button that sends comments on a plan: to which session, and what its agent does, as in "To “Pages”: reviews task 5".
+#: src/widgets/project_plan_comments.py
+#, python-brace-format
+msgid "To “{session}”: {work}"
+msgstr "Kwa “{session}”: {work}"
+
+#: src/widgets/project_plan_comments.py
+msgid "The agent you chose takes no message now. Choose again."
+msgstr "Wakala uliyemchagua hapokei ujumbe sasa. Chagua tena."
+
+#: src/widgets/project_plan_comments.py
+msgid "No agent is at work on this plan. They are kept with it."
+msgstr "Hakuna wakala anayefanyia kazi mpango huu. Yanahifadhiwa pamoja nao."
+
+#: src/widgets/project_plan_comments.py
+msgid "The agents at work on this plan take no message now."
+msgstr "Mawakala wanaofanyia kazi mpango huu hawapokei ujumbe sasa."
+
+#: src/widgets/project_plan_comments.py
+msgid "They can be sent once the run goes on."
+msgstr "Yanaweza kutumwa mara uendeshaji utakapoendelea."
+
+#. Translators: while the person's comments on a plan are being sent to an agent: {session} is the title of its session.
+#: src/widgets/project_plan_comments.py
+#, python-brace-format
+msgid "Sending to “{session}”…"
+msgstr "Yanatumwa kwa “{session}”…"
+
+#. Translators: after an agent has read the person's comments on a plan: {session} is the title of its session.
+#: src/widgets/project_plan_comments.py
+#, python-brace-format
+msgid "Sent to “{session}”."
+msgstr "Yametumwa kwa “{session}”."
 
 #: src/widgets/plan_window.py
 msgid "Comment added"

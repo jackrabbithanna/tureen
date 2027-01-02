@@ -71,14 +71,14 @@ class SessionNames:
 
 class SessionLine(Adw.WrapBox):
     """A sentence that names a session, with Show. `words(title)` gives the sentence, of a title or, for None, of a session
-    not known by name; `session_id` None is a sentence of no session."""
+    not known by name; `session_id` None is a sentence of no session. `more` is its label's."""
 
     def __init__(self, words: Callable[[Optional[str]], str], names: Optional[SessionNames] = None,
-                 session_id: Optional[str] = None, css_classes: tuple = ()) -> None:
+                 session_id: Optional[str] = None, css_classes: tuple = (), **more: Any) -> None:
         super().__init__(child_spacing=12, line_spacing=2)
         self.words = words
         self.label = Gtk.Label(label=words(None), xalign=0, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, selectable=True,
-                               css_classes=list(css_classes))
+                               css_classes=list(css_classes), **more)
         self.show_button = _button(_('Show'), lambda: open_session(session_id) if session_id is not None else None)
         self.show_button.set_visible(False)
         self.append(self.label)

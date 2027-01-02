@@ -267,6 +267,7 @@ src/widgets/make_project_plan.py
 src/widgets/plan_question.py
 src/widgets/plan_window.py
 src/widgets/plan_links.py
+src/widgets/project_plan_comments.py
 src/widgets/plan_editor.py
 src/widgets/session_plan_window.py
 src/widgets/project_plan_window.py

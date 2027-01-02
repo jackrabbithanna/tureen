@@ -13378,6 +13378,38 @@ msgstr ""
 "διατηρείται έως {most} byte, οπότε δεν διατηρήθηκε."
 
 #: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"A plan may have at most {most} comments that no agent has read, so nothing "
+"was saved. Send or remove some first."
+msgstr ""
+"Ένα σχέδιο μπορεί να έχει το πολύ {most} σχόλια που δεν έχει διαβάσει "
+"κανένας πράκτορας, οπότε δεν αποθηκεύτηκε τίποτα. Στείλτε ή αφαιρέστε πρώτα "
+"μερικά."
+
+#: src/engine/project_plans.py
+msgid ""
+"This comment is on its way to an agent, so it can be neither changed nor "
+"removed."
+msgstr ""
+"Αυτό το σχόλιο είναι καθ’ οδόν προς έναν πράκτορα, οπότε δεν μπορεί ούτε να "
+"αλλάξει ούτε να αφαιρεθεί."
+
+#: src/engine/project_plans.py
+msgid "The comments have changed since, so none was sent. Look at them again."
+msgstr ""
+"Τα σχόλια άλλαξαν στο μεταξύ, οπότε δεν στάλθηκε κανένα. Δείτε τα ξανά."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This comment has {size} characters, and a comment may have at most {most}, "
+"so nothing was saved."
+msgstr ""
+"Αυτό το σχόλιο έχει {size} χαρακτήρες και ένα σχόλιο μπορεί να έχει το πολύ "
+"{most}, οπότε δεν αποθηκεύτηκε τίποτα."
+
+#: src/engine/project_plans.py
 msgid "The plan was cleared in this version, so it has no text."
 msgstr "Το σχέδιο εκκαθαρίστηκε σε αυτή την έκδοση, οπότε δεν έχει κείμενο."
 
@@ -18415,6 +18447,7 @@ msgstr "Σε εργασία, χωρίς εργασία του σχεδίου:"
 
 #. Translators: a session of an agent and what it does for a plan, as in "“Pages”: reviews task 5".
 #: src/widgets/project_plan_window.py
+#: src/widgets/project_plan_comments.py
 #, python-brace-format
 msgid "“{session}”: {work}"
 msgstr "«{session}»: {work}"
@@ -18443,6 +18476,11 @@ msgid ""
 msgstr ""
 "Ένα κείμενο που γράψατε για μια εργασία δεν έχει αποθηκευτεί. Χάνεται αν "
 "κλείσετε το παράθυρο."
+
+#: src/widgets/project_plan_window.py
+msgid "A comment you wrote is not added. It is lost if you close the window."
+msgstr ""
+"Ένα σχόλιο που γράψατε δεν έχει προστεθεί. Χάνεται αν κλείσετε το παράθυρο."
 
 #. Translators: a button in a plan that has no document yet, over its tasks.
 #: src/widgets/project_plan_window.py
@@ -18507,6 +18545,15 @@ msgstr "Το κείμενό σας, μη αποθηκευμένο"
 #: src/widgets/project_plan_window.py
 msgid "The text you wrote for it and did not save is deleted too."
 msgstr "Διαγράφεται και το κείμενο που γράψατε για αυτό και δεν αποθηκεύσατε."
+
+#. Translators: in the question before a plan is deleted.
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "{n} comment that no agent has read is deleted too."
+msgid_plural "{n} comments that no agent has read are deleted too."
+msgstr[0] "Διαγράφεται και {n} σχόλιο που δεν έχει διαβάσει κανένας πράκτορας."
+msgstr[1] ""
+"Διαγράφονται και {n} σχόλια που δεν έχει διαβάσει κανένας πράκτορας."
 
 #: src/widgets/project_plan_window.py
 #, python-brace-format
@@ -19058,6 +19105,7 @@ msgid "Send Back With Comments"
 msgstr "Επιστροφή με τα σχόλια"
 
 #: src/widgets/session_plan_window.py
+#: src/widgets/project_plan_window.py
 msgid "Send Comments"
 msgstr "Αποστολή σχολίων"
 
@@ -19070,9 +19118,102 @@ msgid "They can be sent once the run goes on or has ended."
 msgstr "Μπορούν να σταλούν μόλις η εκτέλεση συνεχιστεί ή τελειώσει."
 
 #: src/widgets/plan_comment_list.py
+#: src/widgets/project_plan_comments.py
 #, python-brace-format
 msgid "The comments could not be sent: {0}"
 msgstr "Δεν ήταν δυνατή η αποστολή των σχολίων: {0}"
+
+#: src/widgets/project_plan_comments.py
+msgid ""
+"There was no answer, so what you wrote may not be kept yet. Try again: it is "
+"kept only once."
+msgstr ""
+"Δεν υπήρξε απάντηση, οπότε αυτό που γράψατε ίσως δεν έχει κρατηθεί ακόμη. "
+"Δοκιμάστε ξανά: κρατιέται μόνο μία φορά."
+
+#: src/widgets/project_plan_comments.py
+#, python-brace-format
+msgid "The comment was not removed: {0}"
+msgstr "Το σχόλιο δεν αφαιρέθηκε: {0}"
+
+#: src/widgets/project_plan_comments.py
+msgid ""
+"There was no answer as they were sent, so it is not known yet whether they "
+"arrived."
+msgstr ""
+"Δεν υπήρξε απάντηση κατά την αποστολή τους, οπότε δεν είναι ακόμη γνωστό αν "
+"έφτασαν."
+
+#: src/widgets/project_plan_comments.py
+msgid ""
+"This agent takes messages only from where it was started, so the comments "
+"were not sent."
+msgstr ""
+"Αυτός ο πράκτορας δέχεται μηνύματα μόνο από εκεί όπου ξεκίνησε, οπότε τα "
+"σχόλια δεν στάλθηκαν."
+
+#. Translators: under a comment on a plan that was sent to an agent at work and that it has not read yet; {session} is the title of its session.
+#: src/widgets/project_plan_comments.py
+#, python-brace-format
+msgid "On its way to “{session}”, which reads it with its next request."
+msgstr ""
+"Καθ’ οδόν προς το «{session}», που το διαβάζει με το επόμενο αίτημά του."
+
+#. Translators: over the person's comments on a plan, which were sent to an agent and are there again; {session} is the title of its session. And where that session was deleted.
+#: src/widgets/project_plan_comments.py
+#, python-brace-format
+msgid "“{session}” ended before it read them."
+msgstr "Το «{session}» τελείωσε πριν τα διαβάσει."
+
+#: src/widgets/project_plan_comments.py
+msgid "The agent they were sent to ended before it read them."
+msgstr "Ο πράκτορας στον οποίο στάλθηκαν τελείωσε πριν τα διαβάσει."
+
+#. Translators: a list of the sessions whose agents work on a plan: the person chooses which is sent their comments.
+#: src/widgets/project_plan_comments.py
+msgid "Send To"
+msgstr "Αποστολή σε"
+
+#. Translators: the first line of a list of sessions, while none of them is chosen.
+#: src/widgets/project_plan_comments.py
+msgid "Choose a Session"
+msgstr "Επιλέξτε συνεδρία"
+
+#. Translators: under the button that sends comments on a plan: to which session, and what its agent does, as in "To “Pages”: reviews task 5".
+#: src/widgets/project_plan_comments.py
+#, python-brace-format
+msgid "To “{session}”: {work}"
+msgstr "Προς «{session}»: {work}"
+
+#: src/widgets/project_plan_comments.py
+msgid "The agent you chose takes no message now. Choose again."
+msgstr "Ο πράκτορας που επιλέξατε δεν δέχεται μηνύματα τώρα. Επιλέξτε ξανά."
+
+#: src/widgets/project_plan_comments.py
+msgid "No agent is at work on this plan. They are kept with it."
+msgstr ""
+"Κανένας πράκτορας δεν εργάζεται σε αυτό το σχέδιο. Κρατιούνται μαζί του."
+
+#: src/widgets/project_plan_comments.py
+msgid "The agents at work on this plan take no message now."
+msgstr ""
+"Οι πράκτορες που εργάζονται σε αυτό το σχέδιο δεν δέχονται μηνύματα τώρα."
+
+#: src/widgets/project_plan_comments.py
+msgid "They can be sent once the run goes on."
+msgstr "Μπορούν να σταλούν μόλις η εκτέλεση συνεχιστεί."
+
+#. Translators: while the person's comments on a plan are being sent to an agent: {session} is the title of its session.
+#: src/widgets/project_plan_comments.py
+#, python-brace-format
+msgid "Sending to “{session}”…"
+msgstr "Αποστολή στο «{session}»…"
+
+#. Translators: after an agent has read the person's comments on a plan: {session} is the title of its session.
+#: src/widgets/project_plan_comments.py
+#, python-brace-format
+msgid "Sent to “{session}”."
+msgstr "Στάλθηκαν στο «{session}»."
 
 #: src/widgets/plan_window.py
 msgid "Comment added"

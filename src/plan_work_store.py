@@ -104,7 +104,7 @@ _NEWER = f'''SELECT p.project_id FROM runs r JOIN project_plans p ON p.id=?2
         AND NOT EXISTS (SELECT 1 FROM run_events e WHERE e.session_id=r.session_id AND e.ordinal=r.ordinal AND e.sequence<?3
             AND {_GIVES} AND {_GAVE_PLAN}=?2 AND {_GAVE_VERSION}>=?4)'''
 # Of each plan of the JSON list ?1, the runs at work on it or that hold a task of it: what each is for where it works on this plan, and the first task of it that it holds.
-_AT_WORK = f'''SELECT a.value AS plan_id, r.id AS run_id, r.session_id, r.kind, r.plan_id IS a.value AS own, r.plan_purpose, r.plan_task,
+_AT_WORK = f'''SELECT a.value AS plan_id, r.id AS run_id, r.session_id, r.kind, r.state, r.plan_id IS a.value AS own, r.plan_purpose, r.plan_task,
         (SELECT t.number FROM project_tasks t WHERE t.plan_id=a.value AND t.run_id=r.id ORDER BY t.place, t.number LIMIT 1) AS held
     FROM json_each(?1) a JOIN runs r ON r.plan_id=a.value OR r.id IN (SELECT run_id FROM project_tasks WHERE plan_id=a.value)
     WHERE r.state IN {OPEN}'''
@@ -401,7 +401,7 @@ class PlanWorkDatabase(Repository):
     def workers(self, plan_ids: Iterable[str], at_work_alone: bool = False) -> Dict[str, Tuple[List[dict], int]]:
         """Of each of these plans, (the sessions that work on it, and those whose run that is not finished does or holds a task of it, how many more there are). Each its `session_id`,
         `title` and `state` as `session_states` has it; what it is for (`purpose`, `task`) and its `run_id`, by that run, or else by the session, whose run is then None, as where its run is for
-        another plan; and the highest `version` of the document that the run was given, read or wrote, None for none. A run on another plan that holds a task of this one is for that task, and a
+        another plan; the state of that run itself (`run_state`, None without one); and the highest `version` of the document that the run was given, read or wrote, None for none. A run on another plan that holds a task of this one is for that task, and a
         compact, whose row says nothing of a task, for what its session is. Those with such a run first, and then by their last change, the newest first; `MOST_WORKERS` at most, but every one with a run. With `at_work_alone`
         no others, and 0 more. Of one state, in the caller's transaction or its own; the logs of those runs are gone through once for all the plans, and none where there is no such run."""
         asked = json.dumps(list(plan_ids))
@@ -421,9 +421,11 @@ class PlanWorkDatabase(Repository):
                     if run is not None:
                         says = row if run['kind'] == COMPACT and row['plan_id'] == plan_id else run
                         purpose, task = (says['plan_purpose'], says['plan_task']) if run['own'] else (DO_TASK, run['held'])
-                        at_work.append({'session_id': row['id'], 'title': row['title'], 'purpose': purpose, 'task': task, 'run_id': run['run_id']})
+                        at_work.append({'session_id': row['id'], 'title': row['title'], 'purpose': purpose, 'task': task, 'run_id': run['run_id'],
+                                        'run_state': run['state']})
                     elif row['plan_id'] == plan_id and not at_work_alone:
-                        others.append({'session_id': row['id'], 'title': row['title'], 'purpose': row['plan_purpose'], 'task': row['plan_task'], 'run_id': None})
+                        others.append({'session_id': row['id'], 'title': row['title'], 'purpose': row['plan_purpose'], 'task': row['plan_task'], 'run_id': None,
+                                       'run_state': None})
                 shown = others[:max(0, MOST_WORKERS - len(at_work))]
                 found[plan_id] = [*at_work, *shown], len(others) - len(shown)
             states = states_of(conn, {each['session_id'] for rows, _more in found.values() for each in rows})
@@ -453,18 +455,20 @@ class PlanWorkDatabase(Repository):
                 AND json_extract(event, '$.value.planId')=? LIMIT 1''', (session_id, CUSTOM, plan_id, PROJECT_NOTE, plan_id)).fetchone() is not None
 
     def plans_of_run(self, run_id: str) -> List[tuple]:
-        """(the project's id, the plan's) of each plan the run works on, by its own row, or of which it took a task last, whether it is finished or not."""
+        """(the project's id, the plan's) of each plan the run works on, by its own row, of which it took a task last, or of which it was sent comments it did not read, whether it is finished or not."""
         with self._get_conn() as conn:
             return [tuple(row) for row in conn.execute('''SELECT project_id, id FROM project_plans
-                WHERE id=(SELECT plan_id FROM runs WHERE id=?1) OR id IN (SELECT plan_id FROM project_tasks WHERE run_id=?1) ORDER BY number''', (run_id,))]
+                WHERE id=(SELECT plan_id FROM runs WHERE id=?1) OR id IN (SELECT plan_id FROM project_tasks WHERE run_id=?1)
+                    OR id IN (SELECT plan_id FROM project_plan_comments WHERE run_id=?1) ORDER BY number''', (run_id,))]
 
     def plans_of_sessions(self, session_ids: Iterable[str]) -> List[tuple]:
-        """The same of each plan that one of the sessions works on, or a run of it that is not finished does, or of which one took a task last."""
+        """The same of each plan that one of the sessions works on, or a run of it that is not finished does, of which one took a task last, or of which one was sent comments it did not read."""
         with self._get_conn() as conn:
             return [tuple(row) for row in conn.execute(f'''SELECT project_id, id FROM project_plans WHERE id IN (
                 SELECT plan_id FROM sessions WHERE id IN (SELECT value FROM json_each(?1))
                 UNION SELECT plan_id FROM runs WHERE session_id IN (SELECT value FROM json_each(?1)) AND state IN {OPEN}
-                UNION SELECT plan_id FROM project_tasks WHERE session_id IN (SELECT value FROM json_each(?1))) ORDER BY project_id, number''', (json.dumps(list(session_ids)),))]
+                UNION SELECT plan_id FROM project_tasks WHERE session_id IN (SELECT value FROM json_each(?1))
+                UNION SELECT plan_id FROM project_plan_comments WHERE run_id IN (SELECT id FROM runs WHERE session_id IN (SELECT value FROM json_each(?1)))) ORDER BY project_id, number''', (json.dumps(list(session_ids)),))]
 
 
 __all__ = ['ASKS', 'BEGAN_MIGRATION', 'BEGINS', 'Begun', 'ENDED_DONE', 'ENDED_FINISHED', 'ENDED_OUT', 'MAY_CHANGE_MIGRATION', 'MIGRATION', 'MOST_WORKERS', 'Next', 'PlanWorkDatabase', 'SENT_MIGRATION', 'TaskNews', 'agree', 'news', 'next_of', 'seen',

@@ -13299,6 +13299,38 @@ msgstr ""
 "bayta kadar saklanır, bu yüzden saklanmadı."
 
 #: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"A plan may have at most {most} comments that no agent has read, so nothing "
+"was saved. Send or remove some first."
+msgstr ""
+"Bir planda hiçbir ajanın okumadığı en çok {most} yorum olabilir, bu yüzden "
+"hiçbir şey kaydedilmedi. Önce bazılarını gönderin veya kaldırın."
+
+#: src/engine/project_plans.py
+msgid ""
+"This comment is on its way to an agent, so it can be neither changed nor "
+"removed."
+msgstr ""
+"Bu yorum bir ajana gitmek üzere yolda, bu yüzden değiştirilemez ve "
+"kaldırılamaz."
+
+#: src/engine/project_plans.py
+msgid "The comments have changed since, so none was sent. Look at them again."
+msgstr ""
+"Yorumlar bu arada değişti, bu yüzden hiçbiri gönderilmedi. Onlara yeniden "
+"bakın."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This comment has {size} characters, and a comment may have at most {most}, "
+"so nothing was saved."
+msgstr ""
+"Bu yorum {size} karakter ve bir yorum en çok {most} karakter olabilir, bu "
+"yüzden hiçbir şey kaydedilmedi."
+
+#: src/engine/project_plans.py
 msgid "The plan was cleared in this version, so it has no text."
 msgstr "Plan bu sürümde temizlendi, bu nedenle metni yok."
 
@@ -18335,6 +18367,7 @@ msgstr "Çalışıyor, planın hiçbir görevi olmadan:"
 
 #. Translators: a session of an agent and what it does for a plan, as in "“Pages”: reviews task 5".
 #: src/widgets/project_plan_window.py
+#: src/widgets/project_plan_comments.py
 #, python-brace-format
 msgid "“{session}”: {work}"
 msgstr "“{session}”: {work}"
@@ -18363,6 +18396,10 @@ msgid ""
 msgstr ""
 "Bir görev için yazdığınız metin kaydedilmedi. Pencereyi kapatırsanız "
 "kaybolur."
+
+#: src/widgets/project_plan_window.py
+msgid "A comment you wrote is not added. It is lost if you close the window."
+msgstr "Yazdığınız bir yorum eklenmedi. Pencereyi kapatırsanız kaybolur."
 
 #. Translators: a button in a plan that has no document yet, over its tasks.
 #: src/widgets/project_plan_window.py
@@ -18427,6 +18464,14 @@ msgstr "Metniniz, kaydedilmedi"
 #: src/widgets/project_plan_window.py
 msgid "The text you wrote for it and did not save is deleted too."
 msgstr "Onun için yazıp kaydetmediğiniz metin de silinir."
+
+#. Translators: in the question before a plan is deleted.
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "{n} comment that no agent has read is deleted too."
+msgid_plural "{n} comments that no agent has read are deleted too."
+msgstr[0] "Hiçbir ajanın okumadığı {n} yorum da silinir."
+msgstr[1] "Hiçbir ajanın okumadığı {n} yorum da silinir."
 
 #: src/widgets/project_plan_window.py
 #, python-brace-format
@@ -18969,6 +19014,7 @@ msgid "Send Back With Comments"
 msgstr "Yorumlarla Geri Gönder"
 
 #: src/widgets/session_plan_window.py
+#: src/widgets/project_plan_window.py
 msgid "Send Comments"
 msgstr "Yorumları Gönder"
 
@@ -18981,9 +19027,99 @@ msgid "They can be sent once the run goes on or has ended."
 msgstr "Çalıştırma sürdüğünde veya bittiğinde gönderilebilirler."
 
 #: src/widgets/plan_comment_list.py
+#: src/widgets/project_plan_comments.py
 #, python-brace-format
 msgid "The comments could not be sent: {0}"
 msgstr "Yorumlar gönderilemedi: {0}"
+
+#: src/widgets/project_plan_comments.py
+msgid ""
+"There was no answer, so what you wrote may not be kept yet. Try again: it is "
+"kept only once."
+msgstr ""
+"Yanıt gelmedi, bu yüzden yazdığınız henüz saklanmamış olabilir. Yeniden "
+"deneyin: yalnızca bir kez saklanır."
+
+#: src/widgets/project_plan_comments.py
+#, python-brace-format
+msgid "The comment was not removed: {0}"
+msgstr "Yorum kaldırılmadı: {0}"
+
+#: src/widgets/project_plan_comments.py
+msgid ""
+"There was no answer as they were sent, so it is not known yet whether they "
+"arrived."
+msgstr ""
+"Gönderilirken yanıt gelmedi, bu yüzden ulaşıp ulaşmadıkları henüz "
+"bilinmiyor."
+
+#: src/widgets/project_plan_comments.py
+msgid ""
+"This agent takes messages only from where it was started, so the comments "
+"were not sent."
+msgstr ""
+"Bu ajan yalnızca başlatıldığı yerden ileti alır, bu yüzden yorumlar "
+"gönderilmedi."
+
+#. Translators: under a comment on a plan that was sent to an agent at work and that it has not read yet; {session} is the title of its session.
+#: src/widgets/project_plan_comments.py
+#, python-brace-format
+msgid "On its way to “{session}”, which reads it with its next request."
+msgstr "“{session}” oturumuna gidiyor; sonraki isteğinde okunacak."
+
+#. Translators: over the person's comments on a plan, which were sent to an agent and are there again; {session} is the title of its session. And where that session was deleted.
+#: src/widgets/project_plan_comments.py
+#, python-brace-format
+msgid "“{session}” ended before it read them."
+msgstr "“{session}” onları okumadan sona erdi."
+
+#: src/widgets/project_plan_comments.py
+msgid "The agent they were sent to ended before it read them."
+msgstr "Gönderildikleri ajan onları okumadan sona erdi."
+
+#. Translators: a list of the sessions whose agents work on a plan: the person chooses which is sent their comments.
+#: src/widgets/project_plan_comments.py
+msgid "Send To"
+msgstr "Gönderilecek Oturum"
+
+#. Translators: the first line of a list of sessions, while none of them is chosen.
+#: src/widgets/project_plan_comments.py
+msgid "Choose a Session"
+msgstr "Bir oturum seçin"
+
+#. Translators: under the button that sends comments on a plan: to which session, and what its agent does, as in "To “Pages”: reviews task 5".
+#: src/widgets/project_plan_comments.py
+#, python-brace-format
+msgid "To “{session}”: {work}"
+msgstr "Alıcı “{session}”: {work}"
+
+#: src/widgets/project_plan_comments.py
+msgid "The agent you chose takes no message now. Choose again."
+msgstr "Seçtiğiniz ajan şu anda ileti almıyor. Yeniden seçin."
+
+#: src/widgets/project_plan_comments.py
+msgid "No agent is at work on this plan. They are kept with it."
+msgstr "Bu plan üzerinde çalışan ajan yok. Yorumlar planla birlikte saklanır."
+
+#: src/widgets/project_plan_comments.py
+msgid "The agents at work on this plan take no message now."
+msgstr "Bu plan üzerinde çalışan ajanlar şu anda ileti almıyor."
+
+#: src/widgets/project_plan_comments.py
+msgid "They can be sent once the run goes on."
+msgstr "Çalıştırma sürdüğünde gönderilebilirler."
+
+#. Translators: while the person's comments on a plan are being sent to an agent: {session} is the title of its session.
+#: src/widgets/project_plan_comments.py
+#, python-brace-format
+msgid "Sending to “{session}”…"
+msgstr "“{session}” oturumuna gönderiliyor…"
+
+#. Translators: after an agent has read the person's comments on a plan: {session} is the title of its session.
+#: src/widgets/project_plan_comments.py
+#, python-brace-format
+msgid "Sent to “{session}”."
+msgstr "“{session}” oturumuna gönderildi."
 
 #: src/widgets/plan_window.py
 msgid "Comment added"

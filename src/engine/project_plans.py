@@ -11,6 +11,11 @@ another has been written since, nothing is, and the refusal says which and whose
 **A text that is not saved** is what the person writes in the window's editor, kept for them alone (`project_text_store`): no agent and no note says anything of
 it, and the windows are told only as one comes to be or goes.
 
+**The person's comments** on a plan are kept with it until an agent has read them (`project_comment_store`). They are sent as a message of theirs to a run at work, as `SendMessage` takes it there
+(`projectPlans/sendComments`; `takesMessage` says which run would): on their way until that is in the run's log (`Engine.message_read`), and not sent again where the run ends before. No agent is told
+of a comment in another way: no note and no tool says anything of them, and `projectPlans/get`, which gives them, is refused to every caller but a window, a program an agent started among them
+(`calls.OWN_ACCESS`).
+
 **A task** is changed from the revision and the state the window showed, and a refusal gives the task as it is now and who made it so, so that both texts can be
 shown. Its words and its result are cleaned as a step's of a session's plan are.
 
@@ -19,11 +24,13 @@ out as it is kept. Whether the newest version has it still is worked out as the 
 
 Each change is told to the windows as `notifications/projectPlans/list_changed`, with the project's id and the plans': also where a session begins to
 work on one or no longer does, for another task too (`sessions/update`), or is deleted; where a run that works on one or holds a task of it is made, begins, waits, goes on and ends
-(`Engine.plan_work_changed`), and where such a run was given a newer version of the document than it had (`Engine.plan_version_given`); and where they went with their project.
+(`Engine.plan_work_changed`), and where such a run was given a newer version of the document than it had (`Engine.plan_version_given`); where the run that comments were sent to ended, whatever it
+works on; and where they went with their project.
 With a plan are named those it leads to or that lead to it, where that, its name or whether it is finished changed: the plans `linksTo` and `linkedFrom` are read of. That a
 session was made, renamed or read is the sessions' notice. Which plans are to be told of beside the changed one is asked apart from the change (`_also_told`), so that a fault there fails none."""
 from gettext import gettext as _
 import logging
+import uuid
 from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
 from .. import quick_model
@@ -35,6 +42,7 @@ from ..diagram_store import NAME_MOST
 from ..hidden_text import visible_line
 from ..plan_sections import FOUND, Sections
 from ..plan_work_store import Next
+from ..project_comment_store import MOST_COMMENTS, CommentOnItsWay, CommentsMoved, CommentTooLong, NoSuchVersion, TooManyComments
 from ..project_diagram_store import MOST_DIAGRAMS, DiagramsTaken, NewNameTaken, NoDiagramName, NotInProject, TooManyDiagrams
 from ..project_giving import begins_with
 from ..project_plan_store import MOST_PLANS, PERSON, DiagramsChanged, NoProject, NothingToCopy, OtherApproved, PlanBusy, TooManyPlans, VersionEmpty, VersionGone
@@ -132,10 +140,17 @@ def approval(found: dict) -> dict:
     return {**found, 'at': rec.timestamp(found['at']), 'since': _kinds(found['since'])}
 
 
-def worker_row(found: dict) -> dict:
-    """A session that works on a plan, as `PlanWorkDatabase.workers` gives it."""
+def comment_row(found: dict) -> dict:
+    """A comment of the person's that no agent read, as `ProjectCommentDatabase.all` gives it."""
+    sent = found['sent']
+    return {**{name: found[name] for name in ('id', 'version', 'quote', 'heading', 'text', 'diagram', 'named')}, 'at': rec.timestamp(found['at']),
+            'sentTo': None if sent is None else {'taskId': sent['run_id'], 'contextId': sent['session_id'], 'title': sent['title'], 'onItsWay': sent['on_its_way']}}
+
+
+def worker_row(found: dict, takes_message: bool) -> dict:
+    """A session that works on a plan, as `PlanWorkDatabase.workers` gives it, and whether its run takes a message now."""
     return {'contextId': found['session_id'], 'title': found['title'], 'state': found['state'], 'for': found['purpose'], 'task': found['task'],
-            'taskId': found['run_id'], 'version': found['version']}
+            'taskId': found['run_id'], 'version': found['version'], 'takesMessage': takes_message}
 
 
 def row(found: dict) -> dict:
@@ -258,6 +273,20 @@ def refused(exc: Exception) -> EngineError:
     if isinstance(exc, TextTooLarge):
         return ProjectPlanRefusedError(_('This text is {size} bytes long, and a text that is not saved is kept up to {most} bytes, so it was not kept.').format(
             size=exc.size, most=MOST_TEXT_BYTES), {'field': 'text', 'reason': 'long', 'size': exc.size, 'most': MOST_TEXT_BYTES})
+    if isinstance(exc, TooManyComments):
+        return ProjectPlanRefusedError(_('A plan may have at most {most} comments that no agent has read, so nothing was saved. Send or remove some first.').format(
+            most=MOST_COMMENTS), {'reason': 'manyComments', 'most': MOST_COMMENTS})
+    if isinstance(exc, CommentOnItsWay):
+        return ProjectPlanRefusedError(_('This comment is on its way to an agent, so it can be neither changed nor removed.'), {'reason': 'commentOnItsWay'})
+    if isinstance(exc, CommentsMoved):
+        return ProjectPlanRefusedError(_('The comments have changed since, so none was sent. Look at them again.'), {'reason': 'commentsMoved'})
+    if isinstance(exc, CommentTooLong) and exc.field == 'text':
+        return ProjectPlanRefusedError(_('This comment has {size} characters, and a comment may have at most {most}, so nothing was saved.').format(
+            size=exc.size, most=exc.most), {'field': 'text', 'reason': 'long', 'size': exc.size, 'most': exc.most})
+    if isinstance(exc, CommentTooLong):
+        return invalid(f'{exc.field}: {exc.size} characters, where a comment may have at most {exc.most}', (exc.field,))
+    if isinstance(exc, NoSuchVersion):
+        return invalid(f'version: the plan has no version {exc.version}', ('version',))
     if isinstance(exc, VersionGone):
         return ProjectPlanRefusedError(_('This version is no longer kept.'), {'reason': 'versionGone', 'version': exc.version})
     if isinstance(exc, OtherApproved):
@@ -291,6 +320,8 @@ class ProjectPlanCalls(own.Part):
     """The engine's calls on the plans of a project (`Engine` is made of this)."""
     _sessions_changed: Callable[[list], None]
     _diagrams_changed: Callable[[str, List[str]], None]
+    _takes_message: Callable[..., bool]
+    _give_message: Callable[..., None]
 
     def _init_project_plans(self) -> None:
         self._learned: Dict[Tuple[str, str], Optional[int]] = {}  # by (the host's id, the model), None for not known
@@ -320,8 +351,30 @@ class ProjectPlanCalls(own.Part):
         except REFUSALS as exc:
             raise refused(exc) from None
 
-    def _whole_plan(self, plan_id: str) -> dict:
-        """A plan as `projectPlans/get` gives it; the plan's own refusal where it is gone."""
+    def _worker_rows(self, found: List[dict], holder) -> List[dict]:
+        return [worker_row(each, each['run_id'] is not None and self._takes_message(each['run_id'], each['run_state'], holder)) for each in found]
+
+    def _comments(self, plan_id: str) -> List[dict]:
+        """The plan's comments that no agent read. The rows of those one did go here where they did not as it read them, as the daemon stopped there."""
+        found, read = self.project_comment_store.all(plan_id)
+        if read:
+            try:
+                self.write(lambda: self.project_comment_store.drop_read([plan_id]))
+            except EngineError:
+                log.exception('The comments of the plan %s that were read could not be taken away', plan_id)
+        return [comment_row(each) for each in found]
+
+    def _comments_read(self, message_id: str) -> None:
+        """The message is in its run's log: the comments that went in it go, and the windows are told."""
+        plans = self.project_comment_store.went_in(message_id)
+        if plans:
+            try:
+                self.write(lambda: self.project_comment_store.drop_read([plan_id for _project, plan_id in plans]))
+            finally:
+                self._tell_plans(plans)
+
+    def _whole_plan(self, plan_id: str, holder=None) -> dict:
+        """A plan as `projectPlans/get` gives it to this connection; the plan's own refusal where it is gone."""
         with self.connections.connection() as conn:
             conn.execute('BEGIN')  # one state of the plan, of its newest text and of its tasks
             store = self.project_plan_store
@@ -345,9 +398,10 @@ class ProjectPlanCalls(own.Part):
             made['approved']['changed'] = _kinds(changed)
         return {**made, 'everyAgent': marks, 'linksTo': found['links_to'], 'linkedFrom': found['linked_from'],
                 'versions': [version_row(each) for each in found['versions']], 'tasks': [task_row(each) for each in tasks],
-                'tasksOut': [task_row(each) for each in out], 'workers': [worker_row(each) for each in workers], 'workersMore': more,
+                'tasksOut': [task_row(each) for each in out], 'workers': self._worker_rows(workers, holder), 'workersMore': more,
                 'noteShare': self._note_share(found['project_id']),
-                'unsaved': None if unsaved is None else {'from': unsaved['made_from'], 'at': rec.timestamp(unsaved['at'])}}
+                'unsaved': None if unsaved is None else {'from': unsaved['made_from'], 'at': rec.timestamp(unsaved['at'])},
+                'comments': self._comments(plan_id)}
 
     def _note_share(self, project_id: str) -> Optional[int]:
         """About how many tokens the note of a plan may take for the model a new agent of the project begins with, by the settings it begins with (`agent.context.result_tokens`, which a
@@ -392,7 +446,7 @@ class ProjectPlanCalls(own.Part):
             self._learned.clear()
             self._agents_ended += 1
 
-    def list_project_plans(self, params: Any) -> dict:
+    def list_project_plans(self, params: Any, holder=None) -> dict:
         """`projectPlans/list`: the plans of the project `projectId`, those that are not finished first, by their numbers, without a text: each its
         `id`, `number`, `name`, when it was made, changed and finished (`finishedAt`, null for not), the `newest` version's `{version, at, size}`, null for
         none, the approval (`approved`: `{version, at, diagrams, tasks, since}`, null for none, `since` how many tasks were `added`, `takenOut`, `reworded` or given
@@ -411,11 +465,11 @@ class ProjectPlanCalls(own.Part):
             shown = [found['id'] for found in plans if found['finished_at'] is None] if params.get('overview') else []
             workers = self.plan_work_store.workers(shown, at_work_alone=True) if shown else {}
             tasks = self.project_task_store.next_of(shown, own.PLAN_NEXT) if shown else {}
-        made = {plan_id: {'workers': [worker_row(each) for each in workers[plan_id][0]], 'next': [next_row(each) for each in tasks[plan_id][0]], 'tasksMore': tasks[plan_id][1]}
+        made = {plan_id: {'workers': self._worker_rows(workers[plan_id][0], holder), 'next': [next_row(each) for each in tasks[plan_id][0]], 'tasksMore': tasks[plan_id][1]}
                 for plan_id in shown}
         return self._out({'plans': [{**row(found), **made.get(found['id'], {})} for found in plans]})
 
-    def get_project_plan(self, params: Any) -> dict:
+    def get_project_plan(self, params: Any, holder=None) -> dict:
         """`projectPlans/get`: a plan as the list has it, with its `versions` kept, newest first and without their texts; its sections for every agent
         (`everyAgent`), each as it is kept (`section`) and its `state` in the newest version, `found` with its `name` and `tokens` there, `gone`, or `lost`
         where it can no longer be told apart; and the plans its newest version links to and those that lead to it (`linksTo`, `linkedFrom`);
@@ -425,13 +479,15 @@ class ProjectPlanCalls(own.Part):
         ended (`last`, its `state` `failed`, `stopped` or `finished`, null where there is none).
 
         And who works on it, `workers` and how many more there are (`workersMore`): each session that is to, or whose run that is not finished does or holds a task of it, with its `title`
-        and `state`, what it is `for` and which `task`, by that run (`taskId`), or else, and while it is compacted, by the session, and the highest `version` the run was given, read or wrote; those at work first, all of
-        them. Of an approval also which tasks `changed` since, by their numbers, as `since` counts them. And `noteShare`, about how many tokens the note an agent is given of the plan
-        may take for the model the project begins with, null where that is not known. And `unsaved`, that the person's text for the document is kept and not saved (`projectPlans/text`): `{from, at}`, null for none.
+        and `state`, what it is `for` and which `task`, by that run (`taskId`), or else, and while it is compacted, by the session, and the highest `version` the run was given, read or wrote, and whether that run takes a message now
+        (`takesMessage`, as `SendMessage` of this window's would: not one that waits, is paused or queued, a compact, a recipe's fixed steps or one that uses a ChatGPT plan by another window); those at work first, all of them. Of an approval also which tasks `changed` since, by their numbers, as `since` counts them. And `noteShare`, about how many tokens the note an agent is given of the plan
+        may take for the model the project begins with, null where that is not known. And `unsaved`, that the person's text for the document is kept and not saved (`projectPlans/text`): `{from, at}`, null for none. And
+        `comments`, those of the person's that no agent read, the oldest first (`projectPlans/changeComments`): of one that was sent, `sentTo` which run (`taskId`), its session and the `title` of that,
+        null where the run was deleted, and whether it is `onItsWay` there (`projectPlans/sendComments`), or the run ended and did not read it.
         ProjectPlanNotFoundError where there is none."""
-        return self._out(self._whole_plan(own.params('projectPlans/get', self._in(params))['id']))
+        return self._out(self._whole_plan(own.params('projectPlans/get', self._in(params))['id'], holder))
 
-    def put_project_plan(self, params: Any) -> dict:
+    def put_project_plan(self, params: Any, holder=None) -> dict:
         """`projectPlans/put`: make a plan of the project `projectId`, by `name`; or change the one of `id`: its `name`, whether it is `finished`, and its
         sections for every agent: those to take out, as `projectPlans/get` gave them (`removeEveryAgent`), and then those to add, by their `names` in a
         `version` (`addEveryAgent`). `{plan, created}`. ProjectPlanRefusedError, in words, for a name that does not fit or that another plan of
@@ -445,7 +501,7 @@ class ProjectPlanCalls(own.Part):
             made = plan_id
             added = self._sections_named(plan_id, params['addEveryAgent']) if 'addEveryAgent' in params else lambda _marks: []
             self._write_plan(lambda: store.change(plan_id, params.get('name'), params.get('finished'), added, params.get('removeEveryAgent', ())))
-        plan = self._whole_plan(made)
+        plan = self._whole_plan(made, holder)
         # One that is made may have been linked to by its number before.
         self._plans_changed(plan['projectId'], [made, *(self._also_told(store.linked, made) if plan_id is None or {'name', 'finished'} & set(params) else ())])
         return self._out({'plan': plan, 'created': plan_id is None})
@@ -542,6 +598,48 @@ class ProjectPlanCalls(own.Part):
             self._plans_changed(project_id, [plan_id])
         return self._out({'revision': revision})
 
+    def change_plan_comments(self, params: Any) -> dict:
+        """`projectPlans/changeComments`: the person's comments on the plan that no agent read: those to `add`, those to `change`, each whole and by the `id` it has now, and those to `remove`, by
+        theirs, all in one transaction or none: the `comments` there are then, the oldest first. A comment's `id` is another with each change: of one that was changed, sent or removed since a new
+        one is made, and one to remove that is there no longer is passed over. One that is there word for word is not added again. ProjectPlanRefusedError, in words, for a text that is too long,
+        for more comments than a plan may have, and for one to change or remove that is on its way to an agent."""
+        params = own.params('projectPlans/changeComments', self._in(params))
+        plan_id, store = params['id'], self.project_comment_store
+
+        def whole(each: dict) -> dict:
+            return {**each, **{name: cleaned(each[name]).strip() for name in ('quote', 'heading', 'text')}, 'named': each['diagram'] and each['named']}
+        add, change = ([whole(each) for each in params.get(name, ())] for name in ('add', 'change'))
+        (comments, changed), project_id = self._write_plan(lambda: (store.change(plan_id, add, change, params.get('remove', ())), self.project_plan_store.project_of(plan_id)))
+        if changed:
+            self._plans_changed(project_id, [plan_id])
+        return self._out({'comments': [comment_row(each) for each in comments]})
+
+    def send_plan_comments(self, params: Any, holder=None) -> dict:
+        """`projectPlans/sendComments`: send these `comments`, by the `id` each has now, in one message, whose `text` the window made of them, to the run `taskId`, as a message of this window's to a run
+        that works (`SendMessage`). They are on their way until it is in the run's log, and then no comments of the plan's any more; where the run ends before, they are there as before. The `comments` there
+        are then, as `projectPlans/get` has them. ProjectPlanRefusedError, in words, with nothing sent, where one of them is no longer there or is on its way already; and the refusal of the
+        message where the run takes none, with none of them on its way."""
+        params = own.params('projectPlans/sendComments', self._in(params))
+        plan_id, store, message_id = params['id'], self.project_comment_store, str(uuid.uuid4())
+        sent = rec.read_send(rec.send_params(rec.message(message_id, rec.ROLE_USER, [rec.text_part(params['text'])], task_id=params['taskId'])))
+
+        def mark() -> str:
+            project_id = self.project_plan_store.project_of(plan_id)
+            store.mark(plan_id, params['comments'], params['taskId'], message_id)
+            return project_id
+        project_id = self._write_plan(mark)
+        try:
+            self._give_message(sent, holder)
+        except Exception:
+            try:
+                self.write(lambda: store.unmark(message_id))
+            except EngineError:
+                log.exception('The comments that did not go to the run %s are not sent, which could not be kept', params['taskId'])
+            self._plans_changed(project_id, [plan_id])  # who read them meanwhile has them on their way
+            raise
+        self._plans_changed(project_id, [plan_id])
+        return self._out({'comments': self._comments(plan_id)})
+
     def restore_plan_version(self, params: Any) -> dict:
         """`projectPlans/restore`: write the text of a kept `version` again as the newest, the person's own; as `projectPlans/write` answers. ProjectPlanRefusedError
         where it is not kept or has no text."""
@@ -582,7 +680,7 @@ class ProjectPlanCalls(own.Part):
             self._plans_changed(project_id, [plan_id])
         return self._out({'tasks': [task_row(each) for each in tasks], 'written': written})
 
-    def copy_session_plan(self, params: Any) -> dict:
+    def copy_session_plan(self, params: Any, holder=None) -> dict:
         """`projectPlans/copySession`: make a plan, under a `name`, of the one a session has, in the project the session is in: its plan document is the first
         version, its steps the tasks, the session's named diagrams which the document shows are the project's, and the session works on the plan from then on, its own staying as it is. All of it, or nothing
         (`ProjectPlanDatabase.copy`). The `plan`. `diagrams` says, by the name of a diagram that the project has one of, what becomes of the session's: another name, which the plan's text then has, or null for
@@ -597,7 +695,7 @@ class ProjectPlanCalls(own.Part):
             return runs.plan_document(context_id), [(step['step'], STATUS[step['status']]) for step in (plan or {'plan': []})['plan']]
         plan_id, before, diagrams = self._write_plan(lambda: self.project_plan_store.copy(
             context_id, params['name'], read, lambda names: drawn.among(context_id, names), params.get('diagrams', {})))
-        plan = self._whole_plan(plan_id)
+        plan = self._whole_plan(plan_id, holder)
         self._plans_changed(plan['projectId'], [*([before] if before is not None else []), plan_id, *self._also_told(self.project_plan_store.linked, plan_id)])
         self._diagrams_changed(plan['projectId'], diagrams)
         self._sessions_changed([context_id])
@@ -609,4 +707,4 @@ class ProjectPlanCalls(own.Part):
         return self._out({'plan': row(found)})
 
 
-__all__ = ['ProjectPlanCalls', 'refused', 'row', 'task_row', 'text_row', 'version_row']
+__all__ = ['ProjectPlanCalls', 'comment_row', 'refused', 'row', 'task_row', 'text_row', 'version_row']

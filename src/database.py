@@ -23,6 +23,7 @@ from .mcp_servers import TRUSTED_MIGRATION, McpServerDatabase
 from .notes_store import MIGRATION as NOTES_MIGRATION, NoteDatabase, PROJECT_MIGRATION as PROJECT_NOTES_MIGRATION
 from .origin_store import MIGRATION as ORIGIN_MIGRATION
 from .plan_work_store import BEGAN_MIGRATION, MAY_CHANGE_MIGRATION, MIGRATION as PLAN_WORK_MIGRATION, SENT_MIGRATION, PlanWorkDatabase
+from .project_comment_store import MIGRATION as PROJECT_COMMENTS_MIGRATION, ProjectCommentDatabase
 from .project_diagram_store import MIGRATION as PROJECT_DIAGRAMS_MIGRATION, ProjectDiagramDatabase
 from .project_plan_store import MIGRATION as PROJECT_PLANS_MIGRATION, ProjectPlanDatabase
 from .project_store import MIGRATION as PROJECT_MIGRATION, ProjectDatabase
@@ -169,8 +170,10 @@ MIGRATIONS: List[Union[str, Callable[..., None]]] = [
     SENT_MIGRATION,
     # Version 71: the named diagrams of a project with their versions: none (`project_diagram_store`).
     PROJECT_DIAGRAMS_MIGRATION,
-    # Version 72: the text of a project plan's document that is not saved yet: none (`project_text_store`). The next is version 73.
+    # Version 72: the text of a project plan's document that is not saved yet: none (`project_text_store`).
     PROJECT_TEXTS_MIGRATION,
+    # Version 73: the comments on a project plan's document that no agent has read yet: none (`project_comment_store`). The next is version 74.
+    PROJECT_COMMENTS_MIGRATION,
 ]
 # The last version a release had, 0.21.0's. Versions 17 to 46 were development builds' alone, and are now one step with
 # version 47, whose number stays so that a database at it, as every such build's last made it, opens as it is.
@@ -234,6 +237,7 @@ class DatabaseManager:
         self.project_plans = ProjectPlanDatabase(self.connections)
         self.project_tasks = ProjectTaskDatabase(self.connections)
         self.project_texts = ProjectTextDatabase(self.connections)
+        self.project_comments = ProjectCommentDatabase(self.connections)
         self.project_diagrams = ProjectDiagramDatabase(self.connections)
         self.plan_work = PlanWorkDatabase(self.connections)
         self.instructions = InstructionsDatabase(self.connections)

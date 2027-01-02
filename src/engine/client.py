@@ -158,7 +158,8 @@ MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', '
             # On the plans of a project.
             'list_project_plans', 'get_project_plan', 'put_project_plan', 'delete_project_plan', 'project_plan_version',
             'write_plan_version', 'restore_plan_version', 'approve_plan_version', 'take_back_plan_version',
-            'change_plan_tasks', 'copy_session_plan', 'project_plan_text', 'keep_plan_text',
+            'change_plan_tasks', 'copy_session_plan', 'project_plan_text', 'keep_plan_text', 'change_plan_comments',
+            'send_plan_comments',
             # On the named diagrams of a project.
             'list_project_diagrams', 'get_project_diagram', 'remove_project_diagram',
             # On skills outside a project.
@@ -215,8 +216,10 @@ NOT_MIRRORED = {
     'project_store': 'A view never opens the store.', 'project_plan_store': 'A view never opens the store.',
     'project_task_store': 'A view never opens the store.', 'plan_work_store': 'A view never opens the store.',
     'project_diagram_store': 'A view never opens the store.', 'project_text_store': 'A view never opens the store.',
+    'project_comment_store': 'A view never opens the store.',
     'plan_work_changed': "The engine's own, as a run on a project's plan is made, begins, waits and ends; a client hears of it as one that changed.",
     'plan_version_given': "The engine's own, as a run is given a version of a project's plan; a client hears of it as one that changed.",
+    'message_read': "The engine's own, as a run's agent is given a message that was sent to it; a client hears of a plan's comments that were in it as the plan changed.",
     'asking': 'What is asked of a project’s models is decided in the engine, and a client has it as an error.',
     'skill_store': 'A view never opens the store.',
     'server_store': 'A view never opens the store.',
@@ -276,6 +279,11 @@ NOT_TAKEN = {
     ('answer_plan', 'holder'): "The connection answering its own pending operation.",
     ('ending_plans', 'holder'): "The window whose runs are asked about.",
     ('set_plan_use', 'holder'): "The window whose person chooses.",
+    ('list_project_plans', 'holder'): "The window that asks: whether a run takes a message of its own.",
+    ('get_project_plan', 'holder'): 'The same.',
+    ('put_project_plan', 'holder'): 'The same.',
+    ('copy_session_plan', 'holder'): 'The same.',
+    ('send_plan_comments', 'holder'): "The window that sends them, as of a message (`send`).",
     ('get_project', 'with_notes'): "The server's, by who asks (`calls.may_call`).",
     ('list_projects', 'described'): 'The same.',
     ('send', 'holder'): "The server's, for the connection that sends (`Engine.holder`); a client's connection is "
@@ -715,6 +723,12 @@ class EngineClient:
 
     def keep_plan_text(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('projectPlans/keepText', params, timeout)
+
+    def change_plan_comments(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('projectPlans/changeComments', params, timeout)
+
+    def send_plan_comments(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('projectPlans/sendComments', params, timeout)
 
     # On the named diagrams of a project (`engine.project_diagrams`).
 

@@ -13081,6 +13081,36 @@ msgid ""
 msgstr "このテキストは {size} バイトですが、未保存のテキストを保持できる上限は {most} バイトのため、保持されませんでした。"
 
 #: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"A plan may have at most {most} comments that no agent has read, so nothing "
+"was saved. Send or remove some first."
+msgstr ""
+"計画に置ける、どのエージェントにも読まれていないコメントは最大 {most} "
+"件のため、何も保存されませんでした。先にいくつか送信するか削除してください。"
+
+#: src/engine/project_plans.py
+msgid ""
+"This comment is on its way to an agent, so it can be neither changed nor "
+"removed."
+msgstr "このコメントはエージェントに送信中のため、変更も削除もできません。"
+
+#: src/engine/project_plans.py
+msgid "The comments have changed since, so none was sent. Look at them again."
+msgstr ""
+"その間にコメントが変更されたため、どれも送信されませんでした。もう一度確認"
+"してください。"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This comment has {size} characters, and a comment may have at most {most}, "
+"so nothing was saved."
+msgstr ""
+"このコメントは {size} 文字ですが、コメントは最大 {most} "
+"文字までのため、何も保存されませんでした。"
+
+#: src/engine/project_plans.py
 msgid "The plan was cleared in this version, so it has no text."
 msgstr "このバージョンで計画が消去されたため、テキストがありません。"
 
@@ -18026,6 +18056,7 @@ msgstr "作業中、この計画のタスクなし:"
 
 #. Translators: a session of an agent and what it does for a plan, as in "“Pages”: reviews task 5".
 #: src/widgets/project_plan_window.py
+#: src/widgets/project_plan_comments.py
 #, python-brace-format
 msgid "“{session}”: {work}"
 msgstr "「{session}」: {work}"
@@ -18050,6 +18081,10 @@ msgid ""
 "A text you wrote for a task is not saved. It is lost if you close the "
 "window."
 msgstr "タスクのために書いたテキストが保存されていません。ウィンドウを閉じると失われます。"
+
+#: src/widgets/project_plan_window.py
+msgid "A comment you wrote is not added. It is lost if you close the window."
+msgstr "書いたコメントが追加されていません。ウィンドウを閉じると失われます。"
 
 #. Translators: a button in a plan that has no document yet, over its tasks.
 #: src/widgets/project_plan_window.py
@@ -18108,6 +18143,13 @@ msgstr "あなたのテキスト、未保存"
 #: src/widgets/project_plan_window.py
 msgid "The text you wrote for it and did not save is deleted too."
 msgstr "この計画のために書いて保存していないテキストも削除されます。"
+
+#. Translators: in the question before a plan is deleted.
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "{n} comment that no agent has read is deleted too."
+msgid_plural "{n} comments that no agent has read are deleted too."
+msgstr[0] "どのエージェントにも読まれていない {n} 件のコメントも削除されます。"
 
 #: src/widgets/project_plan_window.py
 #, python-brace-format
@@ -18632,6 +18674,7 @@ msgid "Send Back With Comments"
 msgstr "コメントを添えて差し戻す"
 
 #: src/widgets/session_plan_window.py
+#: src/widgets/project_plan_window.py
 msgid "Send Comments"
 msgstr "コメントを送信"
 
@@ -18644,9 +18687,100 @@ msgid "They can be sent once the run goes on or has ended."
 msgstr "実行が再開または終了すると送信できます。"
 
 #: src/widgets/plan_comment_list.py
+#: src/widgets/project_plan_comments.py
 #, python-brace-format
 msgid "The comments could not be sent: {0}"
 msgstr "コメントを送信できませんでした: {0}"
+
+#: src/widgets/project_plan_comments.py
+msgid ""
+"There was no answer, so what you wrote may not be kept yet. Try again: it is "
+"kept only once."
+msgstr ""
+"応答がなかったため、書いた内容はまだ保持されていない可能性があります。もう一"
+"度お試しください。保持されるのは一度だけです。"
+
+#: src/widgets/project_plan_comments.py
+#, python-brace-format
+msgid "The comment was not removed: {0}"
+msgstr "コメントは削除されませんでした: {0}"
+
+#: src/widgets/project_plan_comments.py
+msgid ""
+"There was no answer as they were sent, so it is not known yet whether they "
+"arrived."
+msgstr "送信時に応答がなかったため、届いたかどうかはまだわかりません。"
+
+#: src/widgets/project_plan_comments.py
+msgid ""
+"This agent takes messages only from where it was started, so the comments "
+"were not sent."
+msgstr ""
+"このエージェントは開始された場所からのメッセージしか受け取らないため、コメ"
+"ントは送信されませんでした。"
+
+#. Translators: under a comment on a plan that was sent to an agent at work and that it has not read yet; {session} is the title of its session.
+#: src/widgets/project_plan_comments.py
+#, python-brace-format
+msgid "On its way to “{session}”, which reads it with its next request."
+msgstr "「{session}」に送信中です。次のリクエストで読まれます。"
+
+#. Translators: over the person's comments on a plan, which were sent to an agent and are there again; {session} is the title of its session. And where that session was deleted.
+#: src/widgets/project_plan_comments.py
+#, python-brace-format
+msgid "“{session}” ended before it read them."
+msgstr "「{session}」は読む前に終了しました。"
+
+#: src/widgets/project_plan_comments.py
+msgid "The agent they were sent to ended before it read them."
+msgstr "送信先のエージェントは読む前に終了しました。"
+
+#. Translators: a list of the sessions whose agents work on a plan: the person chooses which is sent their comments.
+#: src/widgets/project_plan_comments.py
+msgid "Send To"
+msgstr "送信先"
+
+#. Translators: the first line of a list of sessions, while none of them is chosen.
+#: src/widgets/project_plan_comments.py
+msgid "Choose a Session"
+msgstr "セッションを選択"
+
+#. Translators: under the button that sends comments on a plan: to which session, and what its agent does, as in "To “Pages”: reviews task 5".
+#: src/widgets/project_plan_comments.py
+#, python-brace-format
+msgid "To “{session}”: {work}"
+msgstr "送信先「{session}」: {work}"
+
+#: src/widgets/project_plan_comments.py
+msgid "The agent you chose takes no message now. Choose again."
+msgstr ""
+"選択したエージェントは現在メッセージを受け取れません。選び直してください。"
+
+#: src/widgets/project_plan_comments.py
+msgid "No agent is at work on this plan. They are kept with it."
+msgstr ""
+"この計画に取り組んでいるエージェントはいません。コメントは計画とともに保持さ"
+"れます。"
+
+#: src/widgets/project_plan_comments.py
+msgid "The agents at work on this plan take no message now."
+msgstr "この計画に取り組んでいるエージェントは現在メッセージを受け取れません。"
+
+#: src/widgets/project_plan_comments.py
+msgid "They can be sent once the run goes on."
+msgstr "実行が再開すると送信できます。"
+
+#. Translators: while the person's comments on a plan are being sent to an agent: {session} is the title of its session.
+#: src/widgets/project_plan_comments.py
+#, python-brace-format
+msgid "Sending to “{session}”…"
+msgstr "「{session}」に送信しています…"
+
+#. Translators: after an agent has read the person's comments on a plan: {session} is the title of its session.
+#: src/widgets/project_plan_comments.py
+#, python-brace-format
+msgid "Sent to “{session}”."
+msgstr "「{session}」に送信しました。"
 
 #: src/widgets/plan_window.py
 msgid "Comment added"

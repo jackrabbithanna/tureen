@@ -152,7 +152,7 @@ class VersionTests(ProjectPlanWindowCase):
         self.click(tab.works_on.open)
         window = self.shows(one, 1)
         self.assertEqual((window.get_title(), window.get_transient_for(), window.headings[0].words), ('One', None, 'Release'))
-        self.assertFalse(window.comment.get_visible() or window.listed.get_visible())
+        self.assertTrue(window.comment.get_visible() and window.listed.get_visible())
         self.click(tab.works_on.open)
         self.assertIs(self.open(one, 1), window)
         other = self.open(two, 1)

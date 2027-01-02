@@ -349,6 +349,12 @@ class SessionPlanWindow(PlanWindow):
                 ready, note = False, _('They can be sent once the run goes on or has ended.')
         self.listed.offer(words, ready, note)
 
+    def _remove_comment(self, each: dict) -> None:
+        at = next((index for index, row in enumerate(self.listed.rows) if row.comment is each), 0)
+        super()._remove_comment(each)
+        rows = self.listed.rows
+        (rows[min(at, len(rows) - 1)].remove if rows else self.listed.whole).grab_focus()
+
     def _send_comments(self) -> None:
         """All of them as one message of the person's (`plan_comments.message`), on the version drawn: the words the plan is
         sent back with, a message to the run at work, or put into the next task."""

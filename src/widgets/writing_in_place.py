@@ -31,8 +31,8 @@ def said(label: Gtk.Label, words: str) -> None:
 class NamedLine(SessionLine):
     """A line on a session whose title is asked for again as it is told to have another (`Place.renamed`), and not only as the line comes into view."""
 
-    def __init__(self, words: Callable[[Optional[str]], str], names: SessionNames, session_id: Optional[str]) -> None:
-        super().__init__(words, names, session_id, ('caption', 'dim-label'))
+    def __init__(self, words: Callable[[Optional[str]], str], names: SessionNames, session_id: Optional[str], **more) -> None:
+        super().__init__(words, names, session_id, ('caption', 'dim-label'), **more)
         self.names, self.session_id = names, session_id
 
     def ask(self) -> None:

@@ -32,7 +32,8 @@ def database_at(path, version, progress=None):
 
 
 def before_project_plans(conn):
-    """Take from a database what versions 65 to 72 add (WP-465, WP-467, WP-468, WP-471): the plans of projects and their texts that are not saved, what works on them and what for, their tasks, those a run keeps, and the projects' diagrams."""
+    """Take from a database what versions 65 to 73 add (WP-465, WP-467, WP-468, WP-471): the plans of projects and their texts that are not saved and comments that are not sent, what works on them and what for, their tasks, those a run keeps, and the projects' diagrams."""
+    conn.execute('DROP TABLE project_plan_comments')
     conn.execute('DROP TABLE project_plan_texts')
     conn.execute('DROP TABLE project_diagram_versions')
     conn.execute('DROP TABLE project_diagrams')

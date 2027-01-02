@@ -101,6 +101,8 @@ SOME = {
     'projectPlans/restore': {'id': 'x', 'version': 1}, 'projectPlans/approve': {'id': 'x', 'version': 1}, 'projectPlans/takeBack': {'id': 'x'},
     'projectPlans/changeTasks': {'id': 'x', 'changes': [{'text': 'One'}]}, 'projectPlans/copySession': {'contextId': 'x', 'name': 'One'},
     'projectPlans/text': {'id': 'x'}, 'projectPlans/keepText': {'id': 'x', 'text': 'One', 'from': None, 'revision': None},
+    'projectPlans/changeComments': {'id': 'x', 'remove': [1]},
+    'projectPlans/sendComments': {'id': 'x', 'comments': [1], 'taskId': 'y', 'text': 'Look.'},
     'projectDiagrams/list': {'projectId': 'x'}, 'projectDiagrams/get': {'id': 'x'}, 'projectDiagrams/remove': {'id': 'x'},
     # Skills outside a project (`test_skill_calls` makes them work): none of this name in the run's own home folder.
     'skills/list': {'folder': '/nowhere'}, 'skills/get': {'place': 'agents', 'name': 'x'},
@@ -187,7 +189,7 @@ WINDOW_CALLS = {'hosts/status', 'hosts/signIn', 'hosts/finishSignIn',
                 'agents/forClients', 'projects/put', 'projects/delete', 'projects/usedFolders', 'projects/fromFolders',
                 'projectPlans/list', 'projectPlans/get', 'projectPlans/put', 'projectPlans/delete', 'projectPlans/version', 'projectPlans/write',
                 'projectPlans/restore', 'projectPlans/approve', 'projectPlans/takeBack', 'projectPlans/changeTasks', 'projectPlans/copySession',
-                'projectPlans/text', 'projectPlans/keepText',
+                'projectPlans/text', 'projectPlans/keepText', 'projectPlans/changeComments', 'projectPlans/sendComments',
                 'projectDiagrams/list', 'projectDiagrams/get', 'projectDiagrams/remove',
                 'skillsmp/setToken'}
 # These write, and for every session (no `contextId`) only the window may make them; a session's own, any writer.

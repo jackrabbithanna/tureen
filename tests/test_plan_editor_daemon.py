@@ -1,5 +1,6 @@
 """A text of a project's plan that is not saved, and the daemon (step 25, WP-471a): typed while there is no connection it is kept as soon as there is one, by a daemon started anew; after Tureen was quit and
-started again the plan's window says that it is there, and the editor goes on with it; and a quit with no connection waits for it as for a draft. The application as it ships, over `daemon_child.py`, as
+started again the plan's window says that it is there, and the editor goes on with it; and a quit with no connection waits for it as for a draft. And a comment on a plan (WP-471b), there after Tureen was
+quit and started again, and one added while there is no connection, which the form keeps until there is one. The application as it ships, over `daemon_child.py`, as
 `test_window_daemon` starts it. Needs a display."""
 import unittest
 from unittest.mock import patch
@@ -84,6 +85,39 @@ class PlanTextDaemonTests(DaemonCase):
             pump_until(lambda: window._allow_close, timeout=WAIT)
         window = self.window(self.start())
         self.assertEqual(window.context.engine.project_plan_text({'id': plan})['text'], 'One. Not yet kept.')
+        self.quit_now(window)
+
+    def comments(self, shown, text):
+        shown.listed.whole.emit('clicked')
+        pump_until(shown.form.words.get_mapped, timeout=WAIT)
+        shown.form.words.get_buffer().set_text(text)
+        shown.form.add.emit('clicked')
+
+    def test_a_comment_is_there_after_a_restart_and_one_added_with_no_connection_stays_in_the_form_until_there_is_one(self):
+        def listed(shown):
+            return [row.words.get_text() for row in shown.listed.rows]
+        window = self.window(self.start())
+        plan = self.made(window)
+        shown = self.shows(window, plan)
+        self.comments(shown, 'Why?')
+        pump_until(lambda: listed(shown) == ['Why?'] and not shown.form.get_visible(), timeout=WAIT)
+        self.quit_now(window)
+        window = self.window(self.start())
+        shown = self.shows(window, plan)
+        pump_until(lambda: listed(shown) == ['Why?'], timeout=WAIT)
+        with patch.object(window_link, 'ATTEMPTS', (2.5, 0.5, 1.0)):
+            first = self.daemon_pid(window)
+            self.assertTrue(signal_exactly(first, self.base))
+            pump_until(lambda: window.link.banner.get_revealed(), timeout=WAIT)
+            self.comments(shown, 'Meanwhile')
+            pump_until(shown.form.refused.get_visible, timeout=WAIT)
+            self.assertEqual((shown.form.text(), listed(shown)), ('Meanwhile', ['Why?']))
+        pump_until(lambda: not window.link.banner.get_revealed() and shown.still(), timeout=WAIT)
+        self.assertTrue(gone(first))
+        self.assertEqual(shown.form.text(), 'Meanwhile')
+        shown.form.add.emit('clicked')
+        pump_until(lambda: listed(shown) == ['Why?', 'Meanwhile'] and not shown.form.get_visible() and shown.still(), timeout=WAIT)
+        self.assertEqual([each['text'] for each in window.context.engine.get_project_plan({'id': plan})['comments']], ['Why?', 'Meanwhile'])
         self.quit_now(window)
 
 

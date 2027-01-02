@@ -230,7 +230,8 @@ OWN_ACCESS = {
     'projectPlans/list': WINDOW, 'projectPlans/get': WINDOW, 'projectPlans/put': WINDOW, 'projectPlans/delete': WINDOW,
     'projectPlans/version': WINDOW, 'projectPlans/write': WINDOW, 'projectPlans/restore': WINDOW, 'projectPlans/approve': WINDOW,
     'projectPlans/takeBack': WINDOW, 'projectPlans/changeTasks': WINDOW, 'projectPlans/copySession': WINDOW,
-    'projectPlans/text': WINDOW, 'projectPlans/keepText': WINDOW,
+    'projectPlans/text': WINDOW, 'projectPlans/keepText': WINDOW, 'projectPlans/changeComments': WINDOW,
+    'projectPlans/sendComments': WINDOW,
     # So are its named diagrams, which `sessions/diagram` and `sessions/diagrams`, that anyone may read, never give.
     'projectDiagrams/list': WINDOW, 'projectDiagrams/get': WINDOW, 'projectDiagrams/remove': WINDOW,
     # Skills outside a project (step 13): a command may switch one, as `tureen skills on` does, and a marked one not, so
@@ -287,7 +288,8 @@ def _own(engine, name) -> Callable:
 def own_methods(engine, holder_of: Callable = lambda caller: None) -> list:
     """Tureen's own calls: each is the engine's call of `own.CALLS`."""
     held = {'hosts/signIn', 'hosts/giveUpSignIn', 'hosts/finishSignIn', 'sessions/compact', 'plans/prepare', 'plans/answer',
-            'plans/ending', 'hosts/planUse'}
+            'plans/ending', 'hosts/planUse', 'projectPlans/list', 'projectPlans/get', 'projectPlans/put', 'projectPlans/copySession',
+            'projectPlans/sendComments'}
     owned = {'artifacts/write': engine._write_artifact, 'documents/extract': engine._extract,
              'documents/fetch': engine._fetch, 'documents/preview': engine._read_preview,
              'documents/media': engine._document_media, 'documents/discard': engine._discard_preview,

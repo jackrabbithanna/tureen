@@ -51,7 +51,7 @@ from ..markdown_view import Heading, MarkdownView, segment_ends
 from ..named_diagrams import Names
 from .answering import open_questions
 from .feedback import copy_text, toast
-from .plan_comment_list import (CommentForm, CommentList, diagrams, emptied, handed_on, located, on_diagram, pieces, selectable,
+from .plan_comment_list import (Beside, CommentForm, CommentList, diagrams, emptied, handed_on, located, on_diagram, pieces, selectable,
                                 selected, shown_at)
 from .plan_question import plan_question
 from .versions import Choice, newest_of
@@ -327,6 +327,14 @@ class PlanWindow(Adw.Window):
         """What went wrong beside the reading, in words."""
         return []
 
+    def rest(self) -> Gtk.Widget:
+        """What the keyboard's focus goes to where the widget that has it goes."""
+        return self.scrolled
+
+    def beside_sending(self) -> Beside:
+        """What stands round the button that sends the comments."""
+        return Beside()
+
     def _draw_sending(self) -> None:
         """The button that sends the comments: where they go now."""
 
@@ -393,7 +401,7 @@ class PlanWindow(Adw.Window):
         self.contents.connect('row-activated', lambda _box, row: self.go_to(self.headings[row.get_index()]))
         self.headings: List[Heading] = []
         self.own = self.side_parts()
-        self.listed = CommentList(self._go_to_comment, self._edit_comment, self._remove_comment, self._send_comments)
+        self.listed = CommentList(self._go_to_comment, self._edit_comment, self._remove_comment, self._send_comments, self.rest, self.beside_sending())
         for child in (self.contents_title, self.contents, *self.own, self.listed):
             side.append(child)
         # The document: its versions compared in one box, or one drawn whole.
@@ -432,7 +440,7 @@ class PlanWindow(Adw.Window):
         self.failure = _words('error')
         self.failure.set_selectable(True)
         self.failure.set_margin_bottom(6)
-        self.form = CommentForm(lambda: self.scrolled.grab_focus())
+        self.form = CommentForm(lambda: self.rest().grab_focus())
         for child in (self.form, *self.bar_parts(), self.failure):
             bottom.append(child)
         view.add_bottom_bar(bottom)
@@ -915,13 +923,20 @@ class PlanWindow(Adw.Window):
     def _write_comment(self, quote: str, heading: str, diagram: bool = False, named: bool = False) -> None:
         if self.drawn is None or not self._takes_comments():
             return
-        comments, new = self.comments, plan_comments.comment(quote, heading, self.drawn[0], '', diagram, named)
+        new = plan_comments.comment(quote, heading, self.drawn[0], '', diagram, named)
+        self._open_form(new, self.comments.written(new), True)
 
-        def done(text: str) -> None:
-            comments.add({**new, 'text': text.strip()})
-            if self.split.get_collapsed():
-                toast(self.scrolled, _('Comment added'))  # the list is folded away
-        self.form.open(new['quote'], '', done)
+    def _open_form(self, each: dict, save: Callable[[str, Callable[[str], None]], None], new: bool) -> None:
+        """The form with the words of a comment, which `save` keeps (`Comments.written`)."""
+        def done(text: str, taken: Callable[[str], None]) -> None:
+            def told(refused: str) -> None:
+                if self.closed:
+                    return
+                taken(refused)
+                if new and not refused and self.split.get_collapsed():
+                    toast(self.scrolled, _('Comment added'))  # the list is folded away
+            save(text, told)
+        self.form.open(each['quote'], each['text'], done)
 
     def _edit_comment(self, each: Optional[dict]) -> None:
         if self.split.get_collapsed():
@@ -929,13 +944,10 @@ class PlanWindow(Adw.Window):
         if each is None:
             self._write_comment('', '')
         else:
-            self.form.open(each['quote'], each['text'], lambda text: self.comments.edit(each, text))
+            self._open_form(each, self.comments.written(each, each), False)
 
     def _remove_comment(self, each: dict) -> None:
-        at = next((index for index, row in enumerate(self.listed.rows) if row.comment is each), 0)
         self.comments.remove(each)
-        rows = self.listed.rows
-        (rows[min(at, len(rows) - 1)].remove if rows else self.listed.whole).grab_focus()
 
     def _go_to_comment(self, each: dict) -> None:
         """A comment's row: its passage brought into view, or where the version shown has it not, its heading."""
@@ -955,17 +967,35 @@ class PlanWindow(Adw.Window):
         else:
             self._scroll_to(widget)
 
+    def _commented(self) -> Optional[tuple]:
+        """The version the comments are listed for, and its drawn text; None where they are not listed: beside the answer, which is no version."""
+        return (self.drawn[0], self._drawn_text) if self.drawn is not None and self._takes_comments() else None
+
     def _draw_comments(self) -> None:
-        """The comments listed, as the version drawn has their quotes or not; none beside the answer, which is no version."""
-        if self.comments is None or self.closed or self.drawn is None or not self.whole:
+        """The comments listed, as the version they are listed for has their quotes or not."""
+        if self.comments is None or self.closed:
             return
-        if self._takes_comments():
-            self.listed.draw(self.comments.all, self.drawn[0], self._drawn_text)
-        self.listed.set_visible(self._takes_comments() and (self.comment.get_visible() or bool(self.comments.all)))
+        of = self._commented()
+        if of is None and (self.drawn is None or not self.whole):
+            return
+        if of is not None:
+            version, drawn = of
+            self.listed.draw(self.comments.all, version, drawn, self.comments.on_its_way)
         self.listed.whole.set_visible(self.comment.get_visible())
-        self._draw_side()
-        self._draw_failure()
         self._draw_sending()
+        self._show_comments()
+        self._draw_failure()
+
+    def _show_comments(self) -> None:
+        """The box of the comments, while one can be written, there is one, or something is said of those that were sent."""
+        of = self._commented()
+        if self.comments is None or of is None and (self.drawn is None or not self.whole):
+            return
+        shown = of is not None and (self.comment.get_visible() or bool(self.comments.all) or self.listed.says())
+        if not shown:
+            handed_on(self.listed, self.rest())
+        self.listed.set_visible(shown)
+        self._draw_side()
 
     def _uncover(self) -> None:
         """The column folded away where it lies over the document."""
@@ -1140,7 +1170,7 @@ class PlanWindow(Adw.Window):
     def _escape(self) -> None:
         """Escape gives up the comment being written, else closes the window."""
         if self.form.get_visible():
-            self.form.close()
+            self.form.give_up()
         else:
             self.leave()
 
