@@ -2415,6 +2415,32 @@ class AcceptTests(EngineCase):
     def test_a_failure_at_any_step_of_rejecting_a_request_leaves_nothing(self):
         self.check_each_step(rec.request_record('chat', target=rec.target('nowhere', 'm')), rejected=True)
 
+    def test_a_file_of_a_sent_draft_that_cannot_be_removed_ends_no_run(self):
+        """The run is stored by then, and the file is a stray: it goes as the daemon starts again (`ArtifactStore.sweep`)."""
+        store_reads.keep_draft(self.db.runs, dict(id='draft', mode='decision', session_id=None, text='Written', settings={}, targets=[], revision=2),
+                               [(b'\x89PNG\r\n\x1a\n left out', 'image/png')])
+        left, = store_reads.draft_with_files(self.db.runs, 'draft')['files']
+        context, remove = str(uuid.uuid4()), os.unlink
+        self.kinds['tool'].script(context, [[finishing]])
+        picture = rec.raw_part(b'\x89PNG\r\n\x1a\n' + b'a picture', 'image/png', 'photo.png')
+        message = rec.message(str(uuid.uuid4()), rec.ROLE_USER, [rec.text_part('Hi'), picture], context_id=context, metadata=rec.draft_metadata('draft', 2))
+
+        def refused(path, *args, **kwargs):
+            if left['id'] in str(path):
+                raise PermissionError('Not allowed (a test)')
+            return remove(path, *args, **kwargs)
+        with patch('os.unlink', refused), self.assertLogs('src', 'ERROR'):
+            task = self.engine.send(rec.send_params(message, TOOL))
+        self.reach(task['id'], rec.COMPLETED)
+        with self.db._get_conn() as conn:
+            taken, = [row[0] for row in conn.execute('SELECT id FROM artifacts WHERE run_id=?', (task['id'],))]
+        self.assertIn(b'a picture', self.db.artifacts.read(taken))
+        with patch('os.unlink', refused), self.assertLogs('src', 'ERROR'):
+            self.restart()  # which it stops no more than the run
+        self.assertEqual(len(artifact_files(self.db)), 2)
+        self.restart()
+        self.assertEqual(len(artifact_files(self.db)), 1)  # the stray is gone
+
     def test_a_rejected_request_is_stored_whole_in_one_transaction(self):
         before = self.counts()
         task = self.engine.send(rec.send_params(user(), rec.request_record('chat', target=rec.target('nowhere', 'm'))))

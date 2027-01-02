@@ -26,7 +26,7 @@ from src.engine import events as ev
 from src.engine import project_models as models_led
 from src.engine import records as rec
 from src.engine.engine import MAX_RUNNING, Holder
-from src.engine.errors import InvalidParamsError, ProjectModelsError, ProjectRefusedError
+from src.engine.errors import EngineError, InvalidParamsError, ProjectModelsError, ProjectRefusedError
 from src.image_run import send_params as image_params
 from src.providers import LOCAL_SERVER, OllamaProvider, ProviderError, provider_class
 from src.providers.transport import Transport
@@ -314,6 +314,41 @@ class ChatTests(Guarded, LoopCase):
                 self.assertRaises(ProjectModelsError):
             self.engine.count_tokens(self.params(session))
         self.assertEqual((self.hosts, self.left), ([NEAR], []))
+
+    def full(self):
+        """No session's settings can be written, as on a full disk, until the returned call."""
+        def run(sql):
+            with self.db._get_conn() as conn:
+                conn.execute(sql)
+                conn.commit()
+        run("CREATE TRIGGER full BEFORE UPDATE OF settings ON sessions BEGIN SELECT RAISE(ABORT, 'The disk is full (a test)'); END")
+        return lambda: run('DROP TRIGGER full')
+
+    def test_a_yes_that_cannot_be_kept_leaves_nothing_of_the_run_and_the_session_takes_the_next_message(self):
+        session = self.ends(self.params())['contextId']
+        self.host_is()
+        asked = self.refused(self.params(session), (None, 'a41d', 'one'))
+        before, mended = (self.counts(), self.hosts[:]), self.full()
+        with self.assertRaisesRegex(EngineError, 'The disk is full'):
+            self.engine.send(self.params(session, agreed=asked))
+        self.assertEqual((self.counts(), self.hosts), before)
+        mended()
+        self.assertEqual(self.ends(self.params(session, agreed=asked))['status']['state'], rec.COMPLETED)
+
+    def test_a_yes_that_cannot_be_kept_leaves_nothing_of_a_compact_either(self):
+        session = self.ends(self.params())['contextId']
+        self.host_is()
+        with patch.object(Look, 'worth', property(lambda _look: True)):
+            with self.assertRaises(ProjectModelsError) as caught:
+                self.engine.compact_session({'contextId': session})
+            given = {'contextId': session, 'modelsAgreed': project_models.answer(caught.exception.data['models'])}
+            before, mended = self.counts(), self.full()
+            with self.assertRaisesRegex(EngineError, 'The disk is full'):
+                self.engine.compact_session(given)
+            self.assertEqual(self.counts(), before)
+            mended()
+            made = self.engine.compact_session(given)
+        self.reach(made['taskId'], *rec.TERMINAL)
 
 
 class RoleTests(Guarded, SubagentCase):

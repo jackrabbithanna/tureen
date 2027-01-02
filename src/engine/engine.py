@@ -2163,15 +2163,13 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
                 'origin': (QUICK if quick else 'window' if keep == rec.HISTORY
                            else PROFILE_ORIGIN.get(profile, 'window')),
                 'settings': carried, 'project_id': sent.project_id}
-            self.run_store.start_run(context_id, task_id, record['kind'], record, first, at, changes=following,
-                                     artifacts=files, session=new, taken=taken, draft=sent.draft,
-                                     new_only=keep == rec.NOT_KEPT, task_revision=sent.task_revision, carried=sent.carried)
-            if new is None and settled is not None:
-                # After the run is stored: were this not written, the run would find no yes (`RunContext.led`).
-                self.run_store.change_session_settings(context_id, settled)
             # Moved only with a run that starts: a rejected turn changes nothing of where the session is kept.
             moved = (new is None and keep == rec.HISTORY and refusal is None
-                     and self.run_store.move_to_history(context_id))
+                     and (self.run_store.get_session(context_id) or {}).get('origin') == 'cli')
+            self.run_store.start_run(context_id, task_id, record['kind'], record, first, at, changes=following,
+                                     artifacts=files, session=new, taken=taken, draft=sent.draft,
+                                     new_only=keep == rec.NOT_KEPT, task_revision=sent.task_revision, carried=sent.carried,
+                                     settle=settled if new is None else None, to_history=moved)  # with the run, which would else find no yes (`RunContext.led`)
             changes: list = [(1, rec.stamp(first, 1, at), rec.SUBMITTED)]
             changes += [(generation, rec.stamp(change.record, generation, at), change.state)
                         for generation, change in enumerate(following, 2)]
@@ -2659,9 +2657,7 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
 
         def job():
             first = rec.task_item(rec.task(task_id, context_id, rec.status(rec.SUBMITTED), 1))
-            self.run_store.start_run(context_id, task_id, rec.COMPACT, record, first, at)
-            if part:
-                self.run_store.change_session_settings(context_id, functools.partial(_settled, looks))
+            self.run_store.start_run(context_id, task_id, rec.COMPACT, record, first, at, settle=functools.partial(_settled, looks) if part else None)
             feed.change(1, rec.stamp(first, 1, at))
             self._notice(context_id, task_id)
         try:

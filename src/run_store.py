@@ -423,21 +423,23 @@ class RunDatabase(Repository):
         with self._get_conn() as conn:
             conn.execute('BEGIN IMMEDIATE')
             try:
-                row = conn.execute('SELECT settings FROM sessions WHERE id=?', (session_id,)).fetchone()
-                if row is None:
-                    conn.rollback()
-                    return None
-                old = json.loads(row[0])
-                new = change(json.loads(row[0]))
-                if new == old:
-                    conn.rollback()
-                    return False
-                self.settings.check_session(new)
-                conn.execute('UPDATE sessions SET settings=? WHERE id=?', (_dump(new), session_id))
+                changed = self._change_settings(conn, session_id, change)
             except BaseException:
                 conn.rollback()
                 raise
             conn.commit()
+        return changed
+
+    def _change_settings(self, conn, session_id, change):
+        """The same in a caller's transaction."""
+        row = conn.execute('SELECT settings FROM sessions WHERE id=?', (session_id,)).fetchone()
+        if row is None:
+            return None
+        new = change(json.loads(row[0]))
+        if new == json.loads(row[0]):
+            return False
+        self.settings.check_session(new)
+        conn.execute('UPDATE sessions SET settings=? WHERE id=?', (_dump(new), session_id))
         return True
 
     def approve_plan(self, session_id, approval):
@@ -585,10 +587,14 @@ class RunDatabase(Repository):
         """A command's session (origin `cli`), or with `origin` `quick` a quick ask's, becomes one of the history's
         (`window`); any other is left. Returns whether it moved."""
         with self._get_conn() as conn:
-            changed = conn.execute("UPDATE sessions SET origin='window' WHERE id=? AND origin=?",
-                                   (session_id, origin)).rowcount
+            moved = self._move_to_history(conn, session_id, origin)
             conn.commit()
-        return bool(changed)
+        return moved
+
+    @staticmethod
+    def _move_to_history(conn, session_id, origin='cli'):
+        """The same in a caller's transaction."""
+        return conn.execute("UPDATE sessions SET origin='window' WHERE id=? AND origin=?", (session_id, origin)).rowcount > 0
 
     def stale_sessions(self, before, limit, session_id=None):
         """The ids of the activity's sessions last active before `before` (a time), oldest first, `limit` at most, or
@@ -829,7 +835,7 @@ class RunDatabase(Repository):
     # Writing a run.
 
     def start_run(self, session_id, run_id, kind, request, change, at=None, changes=(), artifacts=(), session=None,
-                  taken=(), draft=None, new_only=False, events=(), task_revision=None, carried=()):
+                  taken=(), draft=None, new_only=False, events=(), task_revision=None, carried=(), settle=None, to_history=False):
         """Accept a request, in one transaction: the session's next run, submitted, at generation 1 with its
         first change, stamped 1.
 
@@ -848,7 +854,9 @@ class RunDatabase(Repository):
         newer one stays, as edits made since); an id there is none of is ignored. With `new_only` the run must make
         its session: one of that id already there is refused (`SessionTaken`). `events`, (stretch id, event) each, are its whole
         log, for a run that is over as it is written (a compact's undo), which `changes` then end. `carried` are the ids of the person's comments on a plan that the message was made of: those it does hold are marked as on
-        their way in it (`project_comment_store.carry`), but for a run that is over as it is written. A refusal (`SessionBusy`,
+        their way in it (`project_comment_store.carry`), but for a run that is over as it is written. Of a session that is there already, `settle` changes the settings, as
+        `change_session_settings` takes it, and with `to_history` a command's becomes one of the history's (`move_to_history`): with the run or not at all, since a run that was stored must not be taken for one
+        that was not. A refusal (`SessionBusy`,
         `SessionTaken`) or any other failure leaves nothing: no session, no run, no change, no artifact row, the
         draft as it was.
         """
@@ -896,6 +904,10 @@ class RunDatabase(Repository):
             conn.execute('INSERT INTO run_changes(run_id,generation,at,change) VALUES (?,1,?,?)',
                          (run_id, at, _dump(records.stamp(change, 1, at))))
             conn.execute('UPDATE sessions SET updated_at=? WHERE id=?', (at, session_id))
+            if settle is not None:
+                self._change_settings(conn, session_id, settle)
+            if to_history:
+                self._move_to_history(conn, session_id)
             for file in artifacts:
                 self.artifacts.add(file, run_id=run_id, at=at, conn=conn)
             for artifact_id in taken:

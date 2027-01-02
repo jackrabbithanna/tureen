@@ -25,7 +25,7 @@ from src.cli import statuses
 from src.engine import events as ev
 from src.engine import records as rec
 from src.engine import sessions as sessions_module
-from src.engine.errors import ClientNotPermittedError, InvalidParamsError
+from src.engine.errors import ClientNotPermittedError, EngineError, InvalidParamsError
 from src.settings_registry import KEEP_DAYS, MOST_DAYS, RECORD_COMMANDS
 from test_cli_run import READ_ARGS, RUN_ID, Child, Daemon
 from test_cli_chat import reply_begun
@@ -273,6 +273,21 @@ class KeepTests(Case):
         self.reach(self.started('kit_read', {'key': 'd'}, context_id='from-mcp', keep=rec.HISTORY)['id'],
                    rec.COMPLETED)
         self.assertEqual(self.session('from-mcp')['origin'], 'mcp')
+
+    def test_a_command_s_session_that_cannot_be_moved_there_has_nothing_of_the_run_and_takes_the_next(self):
+        session = self.reach(self.started('kit_read', {'key': 'a'})['id'], rec.COMPLETED)['contextId']
+
+        def run(sql):
+            with self.db._get_conn() as conn:
+                conn.execute(sql)
+                conn.commit()
+        run("CREATE TRIGGER full BEFORE UPDATE OF origin ON sessions BEGIN SELECT RAISE(ABORT, 'The disk is full (a test)'); END")
+        with self.assertRaisesRegex(EngineError, 'The disk is full'):
+            self.started('kit_read', {'key': 'b'}, context_id=session, keep=rec.HISTORY)
+        self.assertEqual((self.db.runs.list_runs(session)[1], self.session(session)['origin']), (1, 'cli'))
+        run('DROP TRIGGER full')
+        self.reach(self.started('kit_read', {'key': 'c'}, context_id=session, keep=rec.HISTORY)['id'], rec.COMPLETED)
+        self.assertEqual(self.session(session)['origin'], 'window')
 
     def test_sessions_update_moves_a_command_s_session_to_the_history_and_refuses_every_other_change_of_origin(self):
         cli = self.reach(self.started('kit_read', {'key': 'a'})['id'], rec.COMPLETED)['contextId']
