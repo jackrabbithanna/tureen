@@ -75,7 +75,7 @@ or with `agent.contain` off, nothing is started. In the Flatpak (WP-185) the che
 through its portal, whatever `agent.contain` says (`tools.portal.check`, in a folder made in the data folder's
 `workspaces`), and its one connection to the portal is closed as the daemon stops; servers there are never contained
 (CF4). The answer is kept on the engine (`Engine.containment`), which
-`folders/list` gives, and logged with bubblewrap's own words on a failure. A change of `agent.contain` decides it again,
+`folders/list` gives and whoever shows it is told of where it is another (`Engine.mode_decided`), and logged with bubblewrap's own words on a failure. A change of `agent.contain` decides it again,
 on a thread of its own; nothing else does (a change of the system, bubblewrap installed say, waits for the next start).
 Whether a stdio MCP server may run in a sandbox (WP-188) is that same check (`Engine.server_containment`), which its
 holder of connections reads at each contained start: with `agent.contain` off, which is the agent's commands' setting
@@ -726,7 +726,7 @@ class Daemon:
             else:
                 log.warning('The setting %s kept changing while the mode of commands was decided; the last decision '
                             'is kept', CONTAIN)
-            engine.containment = found
+            engine.mode_decided(found)
             log.info('Commands: %s%s%s (%s)', found.mode, f', {found.cause}' if found.cause else '',
                      f': {found.detail}' if found.detail else '',
                      'the Flatpak\'s sandbox' if found.kind == contain.FLATPAK_SANDBOX

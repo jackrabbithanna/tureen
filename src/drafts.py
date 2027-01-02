@@ -19,9 +19,11 @@ from .engine.artifacts import read_whole, write_whole
 from .engine.connection import ConnectionClosed
 from .engine.errors import (ArtifactDamagedError, ArtifactMissingError, ArtifactNotFoundError, DraftConflictError,
                             InvalidParamsError, ProjectNotFoundError, ProjectPlanNotFoundError, ProjectPlanRefusedError, SessionNotFoundError)
+from .engine.records import DRAFT_CARRIES, DRAFT_REVIEWS, MOST_CARRIED
 from .image_generation import media_type
 from .records import Draft, has_saved_work
 from .sent_files import PDF, is_pdf, is_pdf_type
+from .task_states import REVIEW
 
 log = logging.getLogger(__name__)
 # In a draft's settings, where each text it holds came from (`attached_text.Served`), by its artifact's id.
@@ -127,9 +129,10 @@ class DraftController:
         # that has no session, since a save that leaves it out clears it.
         self._project_id = None
         # The plan of that project the tab's first run works on, how it is sent and what for (`records.Draft.plan`), chosen before there is a session; None for none. Kept with
-        # the draft, which hands it to the session. `plan_gone` is told, on the main loop, of one a save found deleted (`WorksOn.gone`).
-        self.plan = None
-        self.plan_gone = None
+        # the draft, which hands it to the session. `plan_gone` is told, on the main loop, of one a save found deleted (`WorksOn.gone`), and `task_gone` of a task of it
+        # that the plan has not. `task_was`, of a draft that was read back: the words its task was opened with (`{text, section}`), None where they are not known.
+        self.plan = self.task_was = None
+        self.plan_gone = self.task_gone = None
         self.moved = None  # called when a draft read back brought its project (`ProjectButton.draw`)
         self.project_gone = None  # told, on the main loop, of the project a save found deleted (`ProjectButton.deleted`)
         self.revision = 0
@@ -144,6 +147,8 @@ class DraftController:
         self.roles = {}
         # The id of the project whose instructions the tab has (`project_words.OF`), kept beside them.
         self.words_of = None
+        self.carries = []  # the ids of the comments on a plan that its message was made of, until a run was made with it (`records.DRAFT_CARRIES`)
+        self.reviewed = False  # of a draft that was read back: whether its tab was there to review a task (`records.DRAFT_REVIEWS`), until the tab took that up
         self.source = None
         self.restoring = False
         self.closed = False
@@ -167,7 +172,7 @@ class DraftController:
     def project_id(self, project_id):
         """Another project has other plans: the one chosen goes with the one it is of."""
         if project_id != self._project_id:
-            self._project_id, self.plan = project_id, None
+            self._project_id, self.plan, self.task_was = project_id, None, None
 
     def changed(self, *args):
         if self.restoring or self.closed:
@@ -215,7 +220,8 @@ class DraftController:
             if not self.chosen and self.mode in TAKING:
                 values['settings'][AS_OPENED] = True
             for name, value in ((project_models.PART, self.led), (OWN, list(self.own) if self.own is not None else None),
-                                (ROLES, {role: list(picked) for role, picked in self.roles.items()} or None)):
+                                (ROLES, {role: list(picked) for role, picked in self.roles.items()} or None),
+                                (DRAFT_CARRIES, list(self.carries) or None), (DRAFT_REVIEWS, self._reviews() or None)):
                 values['settings'].pop(name, None)
                 if value is not None:
                     values['settings'][name] = value
@@ -235,15 +241,21 @@ class DraftController:
         self.led = led if project_models.reads(led) else None
         self.own = picked_reads(own)
         self.words_of = settings.get(project_words.OF)
+        carries = settings.get(DRAFT_CARRIES)
+        self.reviewed = self.chat_id is None and settings.get(DRAFT_REVIEWS) is True
+        self.carries = [each for each in carries if type(each) is int and each > 0][:MOST_CARRIED] if isinstance(carries, list) else []
         roles = settings.get(ROLES)
         read = {role: picked_reads(picked) for role, picked in roles.items()} if isinstance(roles, dict) else {}
         self.roles = {role: picked for role, picked in read.items() if role and picked is not None and picked[1]}
         if self.chat_id is None and draft.get('project_id') is not None:
             self.project_id = draft['project_id']
-            self.plan = copy.deepcopy(draft.get('plan'))
+            self.plan, self.task_was = copy.deepcopy(draft.get('plan')), draft.get('task_was')
             if self.moved is not None:
                 self.moved()
         self._written.update(draft.get('written') or {})
+
+    def _reviews(self):
+        return self.chat_id is None and self.plan is not None and (self.plan.get('planWork') or {}).get('for') == REVIEW
 
     def retry(self):
         """Make again what failed (the save-error dialog's Retry), a closed tab's too: its deletes, then a save
@@ -336,11 +348,15 @@ class DraftController:
                 except ProjectNotFoundError:  # deleted since: the draft stays, in no project, as a deletion leaves it
                     self.engine.save_draft({'draft': {**{key: value for key, value in record.items() if key not in PLAN}, 'projectId': None}})
                     GLib.idle_add(self._project_gone, record['projectId'])
-                except (ProjectPlanNotFoundError, ProjectPlanRefusedError):  # its plan was deleted, or is no longer this project's: it stays, on none
+                except (ProjectPlanNotFoundError, ProjectPlanRefusedError) as exc:
                     if record.get('planId') is None:
                         raise
-                    self.engine.save_draft({'draft': {**{key: value for key, value in record.items() if key not in PLAN}, 'planId': None}})
-                    GLib.idle_add(self._plan_gone, record['planId'])
+                    if (exc.data or {}).get('reason') == 'taskGone' and (record.get('planWork') or {}).get('task') is not None:  # the plan has no such task: it works on the plan
+                        self.engine.save_draft({'draft': {**record, 'planWork': None}})
+                        GLib.idle_add(self._task_gone, record['planId'], record['planWork']['task'])
+                    else:  # its plan was deleted, or is no longer this project's: it stays, on none
+                        self.engine.save_draft({'draft': {**{key: value for key, value in record.items() if key not in PLAN}, 'planId': None}})
+                        GLib.idle_add(self._plan_gone, record['planId'])
             except InvalidParamsError:
                 if fresh or not images:
                     raise
@@ -360,6 +376,14 @@ class DraftController:
             self.plan = None
             if self.plan_gone is not None:
                 self.plan_gone(plan_id)
+        return False
+
+    def _task_gone(self, plan_id, number):
+        stands = self.plan if self.chat_id is None else None
+        if stands is not None and stands['planId'] == plan_id and (stands.get('planWork') or {}).get('task') == number:
+            self.plan, self.task_was = {**stands, 'planWork': {'for': 'plan'}}, None
+            if self.task_gone is not None:
+                self.task_gone(number)
         return False
 
     def delete(self, id=None, revision=None, then=None):
@@ -506,7 +530,8 @@ def read_draft(engine, draft_id):
     """A draft as a tab restores it: its text, settings and targets, `chat_id` its session's, `project_id` its project's, and its images as
     base64 (a text as a composer holds it), one whose file is lost left out; `pages`, a PDF's stored count by its base64,
     where the daemon has one;
-    `written`, its images' artifacts for `DraftController.restored`; `plan`, the plan of its project it works on (`Draft.plan`), None for none; or None. The instructions of a project it is not in any more, deleted or
+    `written`, its images' artifacts for `DraftController.restored`; `plan`, the plan of its project it works on (`Draft.plan`), None for none, and `task_was`, the words
+    a task of it was opened with, where they are known; or None. The instructions of a project it is not in any more, deleted or
     left, are not in its settings (`project_words.left_out`), and `left` (`Left`) says so, None for none."""
     found = engine.get_draft({'id': draft_id})
     if found is None:
@@ -527,7 +552,8 @@ def read_draft(engine, draft_id):
         written[hashlib.sha256(image.encode('utf-8')).hexdigest()] = attachment['artifactId']
     return dict(id=found['id'], mode=found['mode'], chat_id=found.get('contextId'), text=found['text'],
                 project_id=found.get('projectId'), settings=settings, targets=found['targets'], revision=found['revision'], images=images,
-                pages=pages, written=written, left=left, plan={key: found.get(key) for key in PLAN} if found.get('planId') is not None else None)
+                pages=pages, written=written, left=left, plan={key: found.get(key) for key in PLAN} if found.get('planId') is not None else None,
+                task_was=found.get('planTaskWas'))
 
 
 def move_draft(engine, draft_id, project_id, back=None):

@@ -774,6 +774,9 @@ class _Run:
         self._write(ev.run_started(self.context_id, self.stretch_id, self.input), *before, working_change,
                     then=then, expected=expected, check=check)
         self.stretch_open = True
+        for sent in self.input['messages']:
+            if sent['role'] == 'user':
+                self.engine.message_read(sent['id'])  # comments on a plan may have gone in it (`project_comment_store.carry`)
         self._saved.clear()
         self._ends_with.clear()
         for streamed in self._streams.values():
@@ -2162,7 +2165,7 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
                 'settings': carried, 'project_id': sent.project_id}
             self.run_store.start_run(context_id, task_id, record['kind'], record, first, at, changes=following,
                                      artifacts=files, session=new, taken=taken, draft=sent.draft,
-                                     new_only=keep == rec.NOT_KEPT, task_revision=sent.task_revision)
+                                     new_only=keep == rec.NOT_KEPT, task_revision=sent.task_revision, carried=sent.carried)
             if new is None and settled is not None:
                 # After the run is stored: were this not written, the run would find no yes (`RunContext.led`).
                 self.run_store.change_session_settings(context_id, settled)
@@ -2332,8 +2335,8 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
 
     @staticmethod
     def _check_says_tasks(caller: Holder, sent: Any):
-        """Refuse what only a window may say of the tasks of a project's plan: which revision of one a message was written for, and what the person chose of one that changed."""
-        for key, said in ((rec.TASK_REVISION, sent.task_revision), (rec.TASKS_AGREED, sent.tasks)):
+        """Refuse what only a window may say of a project's plan: which revision of a task a message was written for, what the person chose of one that changed, and which comments a message carries."""
+        for key, said in ((rec.TASK_REVISION, sent.task_revision), (rec.TASKS_AGREED, sent.tasks), (rec.CARRIED, sent.carried or None)):
             if said is not None and caller.kind != names.WINDOW:
                 raise invalid(f'{key}: only the window may send {key}', ('message', 'metadata', rec.EXT, key))
 

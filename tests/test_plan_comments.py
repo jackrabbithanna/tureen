@@ -3,7 +3,7 @@ the words it quotes, and the one message they are sent as, word for word. No wid
 import unittest
 
 from src import plan_comments
-from src.plan_comments import LONGEST, comment, find, kept, message, missing, project_message
+from src.plan_comments import ANSWER, LONGEST, comment, find, kept, message, missing, project_message, standing
 from src.records import has_saved_work
 
 DRAWN = 'Tidy\nThe notes are in three places.\nApproach\nRead them,\nthen   sort them.'
@@ -57,6 +57,33 @@ class PlanCommentTests(unittest.TestCase):
     def test_one_with_no_heading_that_is_no_longer_there_says_that_alone(self):
         self.assertIn('1. On "gone" (written on version 1 and not in version 2):\n',
                       message([comment('gone', '', 1, 'x')], 2, DRAWN))
+
+    def test_which_of_them_a_message_that_the_person_changed_still_has(self):
+        def stands(comments, change=lambda text: text, of=None):
+            text = change(project_message(comments, 3, DRAWN, 4, 'The "Store"'))
+            left = list(range(len(of or comments)))
+            found = standing(of or comments, text)
+            return [number for number in left if any(each is (of or comments)[number] for each in found)]
+        odd = 'Is\nthis (so)?\n\n- "a" \\d+'
+        several = [comment('three places', 'Approach', 3, 'Why?'), comment('', '', 2, 'Why?'), comment('four  "odd"\nplaces', 'Risks', 2, odd), comment('store', 'Steps', 1, 'Why?', diagram=True, named=True),
+                   comment('flowchart TD\n  A --> B', '', 3, 'Why?', diagram=True), comment('gone', '', 1, 'Why?'), comment('three places', 'Risks', 3, 'Why?')]
+        self.assertEqual(stands(several), list(range(7)))
+        # The same words on another passage, or under another heading, are another comment.
+        for left_out in range(7):
+            with self.subTest(left_out=left_out):
+                rest = [each for number, each in enumerate(several) if number != left_out]
+                self.assertEqual(stands(rest, of=several), [number for number in range(7) if number != left_out])
+        # One whose words are a line of a longer one's, its first, or all up to an empty line.
+        short, long = comment('The notes', '', 3, 'Why?'), comment('The notes', '', 3, 'Why?\n\nAnd when?\nWhy?')
+        self.assertEqual((stands([short, long]), stands([long], of=[short, long]), stands([short], of=[short, long])), ([0, 1], [1], [0]))
+        # Alike in all but the version, each place is for one.
+        alike = [comment('The notes', '', 3, 'Why?'), comment('The notes', '', 2, 'Why?')]
+        self.assertEqual((stands(alike), len(stands(alike[:1], of=alike))), ([0, 1], 1))
+        # What the person wrote before or after, or took away of what ends it, changes none; a comment they changed, or wrote on right after it, is none that was sent.
+        two = [comment('The notes', '', 3, 'One'), comment('', '', 3, 'Two')]
+        for change, left in ((lambda text: 'First of all:\n\n' + text + '\n\nAnd hurry.', [0, 1]), (lambda text: text.replace(ANSWER, ''), [0, 1]), (lambda text: text.replace('Two', 'Two!'), [0]),
+                             (lambda text: text.replace('Two', 'Two\n\nand three'), [0]), (lambda text: text.replace('The notes', 'The note'), [1]), (lambda _text: 'One\n\nTwo', [])):
+            self.assertEqual(stands(two, change), left)
 
     def test_a_quote_of_several_lines_is_kept_as_selected_and_sent_on_one(self):
         one = comment(' Read them,\n then sort them. ', 'Approach', 1, ' Why? \n')

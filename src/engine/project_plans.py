@@ -41,14 +41,14 @@ from ..agent.preview import known_context
 from ..diagram_store import NAME_MOST
 from ..hidden_text import visible_line
 from ..plan_sections import FOUND, Sections
-from ..plan_work_store import Next
+from ..plan_work_store import Next, WorkChanged
 from ..project_comment_store import MOST_COMMENTS, CommentOnItsWay, CommentsMoved, CommentTooLong, NoSuchVersion, TooManyComments
 from ..project_diagram_store import MOST_DIAGRAMS, DiagramsTaken, NewNameTaken, NoDiagramName, NotInProject, TooManyDiagrams
 from ..project_giving import begins_with
 from ..project_plan_store import MOST_PLANS, PERSON, DiagramsChanged, NoProject, NothingToCopy, OtherApproved, PlanBusy, TooManyPlans, VersionEmpty, VersionGone
 from ..project_store import REVIEW, NoPlan, NotForTask, PlanFinished, PlanGone, ProjectError, ProjectGone, Work
 from ..project_task_store import (DONE, IN_PROGRESS, MOST_TASKS, PENDING, BadChange, TaskChanged, TaskDone, TaskGone, TaskHeld, TaskMarked, TaskOut,
-                                  TooManyTasks, WordsRefused)
+                                  TooManyTasks, WordsRefused, one)
 from ..project_text_store import MOST_TEXT_BYTES, TextChanged, TextTooLarge
 from ..run_store import MOST_DOCUMENT_BYTES, DocumentTooLarge, SessionGone
 from ..settings_descriptors import MalformedSettings, SettingRefused
@@ -56,7 +56,7 @@ from ..settings_registry import DEFAULT_MODEL, MAX_RESULT, RESULT_SHARE
 from ..store_common import NameTaken
 from . import own
 from . import records as rec
-from .errors import EngineError, ProjectPlanBusyError, ProjectPlanRefusedError, ProjectRefusedError, SessionNotFoundError, invalid
+from .errors import EngineError, ProjectPlanBusyError, ProjectPlanNotFoundError, ProjectPlanRefusedError, ProjectRefusedError, SessionNotFoundError, invalid
 from .projects import check_words, refused as project_refused, unfinished_runs
 
 log = logging.getLogger(__name__)
@@ -210,6 +210,9 @@ def not_started(exc: Exception) -> EngineError:
     elif isinstance(exc, TaskChanged):
         found = ProjectPlanRefusedError(_('Task {number} was changed since, so nothing was sent.').format(number=exc.task['number']),
                                         {'reason': 'taskChanged', 'task': task_row(exc.task)})
+    elif isinstance(exc, (PlanGone, WorkChanged)):  # it was sent for a task, and its session, or its draft, works on no plan now, or on none of its tasks
+        words = _('What this tab works on was changed meanwhile, so nothing was sent.')
+        return ProjectPlanRefusedError(words, {'reason': 'workChanged'}) if isinstance(exc, WorkChanged) else ProjectPlanNotFoundError(words, {'id': exc.id} if exc.id is not None else {})
     else:
         return refused(exc)
     return ProjectPlanRefusedError(found.message, {**found.data, 'was': exc.was})
@@ -217,9 +220,9 @@ def not_started(exc: Exception) -> EngineError:
 
 def next_work(found: Next) -> dict:
     """What the next run of a session is for, as `sessions/get` says it (`plan_work_store.next_of`): `for`, and of a review `mayChangeFiles` as `planWork` does; the `task` the session
-    works on, as it is now; `done`, that this is done, so that the run is for the plan; and why the run would not be made (`refused`), in words."""
+    works on, as it is now, and what the session's last run for it went by (`was`, `{text, section}`, null where there was none); `done`, that this is done, so that the run is for the plan; and why the run would not be made (`refused`), in words."""
     work, exc = found.work, found.refused
-    made: dict = {'for': work.purpose, **({'mayChangeFiles': True} if work.may_change else {}), **({'task': task_row(found.task)} if found.task is not None else {}),
+    made: dict = {'for': work.purpose, **({'mayChangeFiles': True} if work.may_change else {}), **({'task': task_row(found.task), 'was': found.was} if found.task is not None else {}),
                   **({'done': True} if found.done else {})}
     if exc is not None:
         made['refused'] = _('Task {number} of the plan was taken out.').format(number=exc.task['number']) if isinstance(exc, TaskOut) else refused(exc).message
@@ -454,7 +457,10 @@ class ProjectPlanCalls(own.Part):
 
         With `overview` each that is not finished has besides what the project's page shows of it: the `workers` at work on it, as `projectPlans/get` has them, and no others; `next`, its next tasks,
         `own.PLAN_NEXT` at most and none that is done, those a run holds first, then those in progress that no run holds, then those still to do, each by its place, with the `number`, `text`,
-        `status`, `contextId`, `marked`, `holder` and `last` it has there; and how many more are not done (`tasksMore`). No document is read for it, and no run's log where no agent is at work."""
+        `status`, `contextId`, `marked`, `holder` and `last` it has there; and how many more are not done (`tasksMore`). No document is read for it, and no run's log where no agent is at work.
+
+        With `task`, the `number` of a task of the plan `planId`, that `task` too, as `projectPlans/get` has it, one that was taken out as well: for a tab with no session, whose first run is to
+        do it or review it. Null where the project has no such plan, or that no such task."""
         params = own.params('projectPlans/list', self._in(params))
         project_id = params['projectId']
         with self.connections.connection() as conn:
@@ -465,9 +471,18 @@ class ProjectPlanCalls(own.Part):
             shown = [found['id'] for found in plans if found['finished_at'] is None] if params.get('overview') else []
             workers = self.plan_work_store.workers(shown, at_work_alone=True) if shown else {}
             tasks = self.project_task_store.next_of(shown, own.PLAN_NEXT) if shown else {}
+            asked = params.get('task')
+            named = self._plan_task(conn, asked) if asked is not None and any(found['id'] == asked['planId'] for found in plans) else None
         made = {plan_id: {'workers': self._worker_rows(workers[plan_id][0], holder), 'next': [next_row(each) for each in tasks[plan_id][0]], 'tasksMore': tasks[plan_id][1]}
                 for plan_id in shown}
-        return self._out({'plans': [{**row(found), **made.get(found['id'], {})} for found in plans]})
+        return self._out({'plans': [{**row(found), **made.get(found['id'], {})} for found in plans], **({'task': named} if asked is not None else {})})
+
+    @staticmethod
+    def _plan_task(conn: Any, asked: dict) -> Optional[dict]:
+        try:
+            return task_row(one(conn, asked['planId'], asked['number']))
+        except TaskGone:
+            return None
 
     def get_project_plan(self, params: Any, holder=None) -> dict:
         """`projectPlans/get`: a plan as the list has it, with its `versions` kept, newest first and without their texts; its sections for every agent

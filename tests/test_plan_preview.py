@@ -336,6 +336,9 @@ class NextTests(PreviewCase):
         for marked in (True, False):
             caller = Caller('command', 'command', marked, 1)
             self.assertEqual('nextWork' in calls._unplanned(caller, session), not marked)
+            self.assertEqual(calls._unplanned(caller, {'id': 'd', 'planWork': {}, 'planTaskWas': {}}), {'id': 'd'} if marked else {'id': 'd', 'planWork': {}, 'planTaskWas': {}})
+            kept = {'id': 'd', 'settings': {'system': 'Be brief.', rec.DRAFT_CARRIES: [1], rec.DRAFT_REVIEWS: True}}
+            self.assertEqual(calls._unplanned(caller, kept)['settings'], {'system': 'Be brief.'} if marked else kept['settings'])
         self.assertNotIn('nextWork', self.engine.update_session({'contextId': context, 'title': 'B'}))
         self.assertIsNone(self.next_work(self.ran_plain()))
 

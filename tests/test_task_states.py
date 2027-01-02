@@ -140,6 +140,18 @@ class ChangedTests(unittest.TestCase):
         done = task(status='done', result={'text': 'So.'})
         self.assertEqual(task_states.changed_lines(done, was), [_('It is marked as still to do.'), _('It has no result now.')])
 
+    def test_what_became_of_its_words_and_its_section_since_a_message_was_written_for_them(self):
+        section = {'section': {'words': 'The\u202e store', 'above': ['Plan', 'Parts']}, 'state': 'found', 'name': 'the-store', 'tokens': 3}
+        was, now = task(), task(text='Other', section=section, status='done', revision=4)
+        self.assertEqual(task_states.words_of(was), {'text': 'Task 1', 'section': None})
+        self.assertEqual(task_states.words_of(now), {'text': 'Other', 'section': 'Plan > Parts > The\u202e store'})
+        self.assertEqual(task_states.reworded_lines(task_states.words_of(was), now), [
+            _('It was: {text}').format(text='Task 1'), _('It is now: {text}').format(text='Other'),
+            _('Its section was: {section}').format(section=_('None')), _('Its section is now: {section}').format(section='Plan > Parts > The⟨U+202E⟩ store')])
+        # Marked or given a result, it is as it was; and with what it was not known, it is what it reads.
+        self.assertEqual(task_states.reworded_lines(task_states.words_of(was), task(status='done', revision=7)), [])
+        self.assertEqual(task_states.reworded_lines(None, now), [_('It reads: {text}').format(text='Other')])
+
 
 if __name__ == '__main__':
     unittest.main()

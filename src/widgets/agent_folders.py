@@ -458,6 +458,7 @@ class FolderPicker(Gtk.Box):
         self.working: Optional[str] = None
         self.further: list = []
         self.workspace: Optional[str] = None  # the Flatpak's, as `folders/list` names it; None natively
+        self.containment: Optional[dict] = None  # where commands run, as it says; None until it is read
         self.new_trust = 'ask'  # the level the engine grants a new folder at (`folders/list`'s `newTrust`)
         # The owner's: (the tab's session or None, the tab's own `approval.write` or None).
         self.asking: Callable[[], tuple] = lambda: (None, None)
@@ -611,7 +612,8 @@ class FolderPicker(Gtk.Box):
         self.granted = found['folders']
         self.new_trust = found.get('newTrust', 'ask')
         self.workspace = found.get('workspace')
-        self.tools_note.set_text(workspace_words(found.get('containment')))
+        self.containment = found.get('containment')
+        self.tools_note.set_text(workspace_words(self.containment))
         self._show()
         self.emit('listed')
 

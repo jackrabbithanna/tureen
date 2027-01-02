@@ -14,6 +14,7 @@ from src.agent.saved import SMALL_ID
 from src.drafts import read_draft
 from src.settings_policy import PROJECT_PLANS_ASKING
 from src.tools.project_plan_changes import UPDATE_PROJECT_TASKS
+from src.widgets import task_line
 from src.widgets.project_parts import holds_focus
 from src.widgets.what_is_sent import PARTS, PLAN, plan_lines, unquoted
 from src.widgets.works_on import ALL_OF_IT, NEW, NewPlanDialog
@@ -35,6 +36,7 @@ class WorksOnCase(ProjectWindowCase):
         # The host says how much the model's context holds without having loaded it.
         self.stack.enter_context(provider_patch('show_model', return_value={
             'capabilities': ['completion', 'thinking', 'tools'], 'context_length': 131072, 'parameters': f'num_ctx                        {CONTEXT}'}))
+        self.stack.enter_context(patch.object(task_line, 'READ_SECONDS', 0.0))  # what changed is to be read before Run counts, which `test_task_line` looks at
         self.project = self.put(MARKUP)
 
     def plan(self, name='One', project=None, text=TEXT):
@@ -433,8 +435,9 @@ class TaskTests(WorksOnCase):
             with self.subTest(purpose=purpose):
                 tab = self.on(2, purpose)
                 head = tab.works_on
+                may = [task_line.can_words(False, tab.folders.containment)] if purpose == 'review' else []
                 self.assertEqual((head.task_row.get_title(), self.under(tab), head.task_row.get_use_markup()),
-                                 (title.format(number=2), ['Second <b>&', _('{done} of {count} done').format(done=0, count=3)], False))
+                                 (title.format(number=2), ['Second <b>&', *may, _('{done} of {count} done').format(done=0, count=3)], False))
                 self.assertTrue(head.take_off.grab_focus())
                 head.take_off.emit('clicked')
                 self.still(tab, lambda: not head.take_off.get_visible())
@@ -448,20 +451,16 @@ class TaskTests(WorksOnCase):
         self.still(tab, lambda: 'First, in short' in self.under(tab))
         self.assertIn('First, in short', self.runs(tab)['text'])
 
-    def test_reworded_while_the_panel_is_out_of_view_the_message_is_refused_once_alone(self):
+    def test_reworded_while_the_panel_is_out_of_view_it_is_said_over_the_composer_and_no_message_is_refused(self):
         tab = self.on(1)
         self.show_panel(tab, 'tools')
         self.change(self.one, 1, text='First, in short')
-        self.write(tab, 'Go on.')
-        before = self.newest_run(tab)[0]
-        self.click(tab.run_button)
-        pump_until(lambda: bool(tab.error) and tab.sending is None and self.context.services.idle, timeout=WAIT)
-        self.assertEqual(tab.chat_input.entry.read_draft(), 'Go on.')
-        pump_until(tab.run_button.get_sensitive, timeout=WAIT)
-        self.click(tab.run_button)
-        pump_until(lambda: self.newest_run(tab)[0] > before and not tab.error and tab.sending is None and self.engine.idle, timeout=WAIT)
-        self.settled(tab)
-        self.assertIn('First, in short', self.told(tab)['text'])
+        self.unfold(tab)
+        line = tab.works_on.line
+        pump_until(lambda: line.changes.get_mapped() and tab.works_on.still(), timeout=WAIT)
+        self.assertEqual(line.changed.get_text().split('\n')[1:], [_('It was: {text}').format(text='First'), _('It is now: {text}').format(text='First, in short')])
+        self.assertIn('First, in short', self.runs(tab)['text'])
+        self.assertEqual(tab.error, '')
 
     def test_reworded_during_the_run_the_next_message_is_not_refused(self):
         """By the agent, and by somebody else with the agent told of it; with another panel in view, where the tab reads nothing of it itself."""

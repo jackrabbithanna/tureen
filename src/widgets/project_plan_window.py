@@ -34,16 +34,19 @@ could not be kept. Saved, its version is shown; and the tasks whose section it n
 **The comments** (`project_plan_comments`, WP-471b) are kept with the plan until an agent has read them, and are sent, all of them as one message, to one agent at work on it. They are on a version: none is offered while the editor is there, nor in a
 plan with no document. The list stays beside the editor, as of the version drawn before it, and so does what is said of those that were sent. The window closes once a comment that is being added is answered, and asks where one was written and not added.
 
+**Start Agent…** (WP-472), among the tools and beside Write a Document, opens a new agent's tab on the plan in the main window (`window.new_agent_on_plan`), and so does an opened task with the task (`plan_task_open`). Nothing is started by it. A plan that is
+finished offers the review of a task alone, and one of an archived project nothing (`offers`).
+
 Every name, title and refusal is another's text, shown as plain text with nothing in it hidden."""
 from functools import partial
 from gettext import gettext as _, ngettext
 import logging
-from typing import Any, Callable, Collection, Dict, List, Optional
+from typing import Any, Callable, Collection, Dict, List, Optional, Tuple
 from urllib.parse import unquote
 
 from gi.repository import Adw, Gio, GLib, Graphene, Gtk, Pango
 
-from .. import diagram_block, named_diagrams, plan_comments, plan_sections, plan_text, task_states
+from .. import diagram_block, named_diagrams, plan_comments, plan_messages, plan_sections, plan_text, task_states
 from ..engine.errors import ProjectPlanBusyError, ProjectPlanNotFoundError
 from ..markdown_view import Heading, Links, MarkdownView
 from ..named_diagrams import Names
@@ -57,6 +60,7 @@ from .plan_editor import FAULT_MOST, PlanEditor, TasksLeft
 from .plan_every_agent import EveryAgent, HeadingRow
 from .plan_sessions import WorkerList
 from .plan_task_dialogs import SectionDialog, SinceDialog, section_then_and_now
+from .plan_task_open import start_words
 from .plan_tasks import TaskList
 from .plan_window import INDENT, MOST_HEADINGS, UNSAVED, PlanWindow, Read, _said, _words
 from .project_dialogs import RunsDialog, refusal
@@ -65,7 +69,7 @@ from .project_plan_comments import Recipients
 from .timeline import plain, visible_line
 from .versions import version_words
 from .what_is_sent import GATHER_MS
-from .works_on import PlanNameDialog
+from .works_on import ALL_OF_IT, PlanNameDialog
 
 log = logging.getLogger(__name__)
 
@@ -131,11 +135,13 @@ class ProjectPlanWindow(PlanWindow):
         self._linking = False  # a text that was drawn has one
         self.links = Links(self._read_address, self._open_address, None)
         self._section: Optional[tuple] = None  # a heading to go to, by its name, once its version is drawn: (the version, None for the newest; the name)
+        self._task: Optional[int] = None  # a task to open, by its number, once the plan is read
         self._refused = ''  # why the last thing asked for was not done
         self._busy = False  # a change of the plan is being made
         self._later = self._under_way = 0  # the source of a read that is gathered, and whether one is made
         self._again = False
         self._renaming = 0  # the source of a read of the diagrams that is gathered
+        self._comments_start = False  # the button of the comments starts an agent with them, and sends them to none
         self._authored: Any = None  # the version whose author is drawn
         self._linked: Any = None  # the linked plans drawn
         self.question: Any = None  # the dialog that is open, if one is
@@ -193,7 +199,8 @@ class ProjectPlanWindow(PlanWindow):
         return made
 
     def follow(self) -> None:
-        self._unconnect = [self.directory.connect('project-plans', self._plans_noticed), self.directory.connect('project-diagrams', self._diagrams_noticed)]
+        self._unconnect = [self.directory.connect('project-plans', self._plans_noticed), self.directory.connect('project-diagrams', self._diagrams_noticed),
+                           self.directory.connect('projects', lambda *_args: self._offers_moved())]
         self.comments.moved, self.comments.over = self._draw_sending, self.changes_over
 
     def unfollow(self) -> None:
@@ -365,14 +372,25 @@ class ProjectPlanWindow(PlanWindow):
         # Translators: a button over the document of a project's plan: the person writes on it themselves.
         self.edit_button = Gtk.Button(label=_('Edit'), visible=False)
         self.edit_button.connect('clicked', lambda _button: self.edit())
-        return [self.edit_button]
+        self.start_button = self._start_button()
+        return [self.edit_button, self.start_button]
+
+    def _start_button(self) -> Gtk.Button:
+        button = Gtk.Button(label=start_words(), visible=False)
+        button.connect('clicked', lambda _button: self.start_agent())
+        return button
 
     def page_parts(self) -> List[Gtk.Widget]:
         # Translators: a button in a plan that has no document yet, over its tasks.
-        self.write_button = Gtk.Button(label=_('Write a Document'), halign=Gtk.Align.START, margin_bottom=12, visible=False)
+        self.write_button = Gtk.Button(label=_('Write a Document'), visible=False)
         self.write_button.connect('clicked', lambda _button: self.edit())
+        self.start_here = self._start_button()  # while the tools, which are for a document, are not there
+        self.no_document = Adw.WrapBox(child_spacing=12, line_spacing=6, margin_bottom=12, visible=False)
+        for button in (self.write_button, self.start_here):
+            button.connect('notify::visible', lambda *_args: self.no_document.set_visible(self.write_button.get_visible() or self.start_here.get_visible()))
+            self.no_document.append(button)
         self.tasks_page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, visible=False)
-        return [self.write_button, self.tasks_page]
+        return [self.no_document, self.tasks_page]
 
     def framed(self, document: Gtk.Widget) -> Gtk.Widget:
         """The document or the text that is written, and over both what the editor has to say (`PlanEditor.head`)."""
@@ -467,6 +485,42 @@ class ProjectPlanWindow(PlanWindow):
         self._draw_linked()
         self.left.draw(self.plan)
         self._draw_side()
+        self._draw_starts()
+        self._go_to_task()
+
+    # Starting an agent.
+
+    def offers(self) -> Tuple[bool, bool]:
+        """Whether an agent may be started to work on the plan or to do a task of it, and whether one to review a task."""
+        project = self.directory.project(self.plan['projectId']) if self.plan is not None else None
+        there = project is not None and project['archivedAt'] is None
+        return there and self.plan is not None and self.plan['finishedAt'] is None, there
+
+    def _offers_moved(self) -> None:
+        """The projects are read anew: this one's may be archived now."""
+        if self.plan is not None and not self.closed:
+            self._draw_starts()
+            self._draw_sending()
+            self.tasks.redraw()
+
+    def _draw_starts(self) -> None:
+        offered, tools = self.offers()[0], bool(self.versions)
+        for button, there, rest in ((self.start_button, tools, self.rest()), (self.start_here, not tools, self.tasks.rest())):
+            describe(button, visible_line(self.plan['name']) if self.plan is not None else '')
+            if not (offered and there):
+                handed_on(button, rest)  # by what the window has, which is behind the main one once the button was pressed
+            button.set_visible(offered and there)
+
+    def start_agent(self, purpose: str = task_states.DO_TASK, task: Optional[dict] = None) -> None:
+        """A new agent's tab on the plan, or for a `task` of it as it is shown, to do it or to review it (`task_states.DO_TASK`, `REVIEW`)."""
+        plan = self.plan
+        if plan is None:
+            return
+        if task is None:
+            work, text = ALL_OF_IT, plan_messages.on_plan(plan)
+        else:
+            work, text = {'for': purpose, 'task': task['number']}, (plan_messages.to_review if purpose == task_states.REVIEW else plan_messages.to_do)(plan, task)
+        self.windows.window.new_agent_on_plan(plan, work, text, task)
 
     def settle(self) -> None:
         """A text was read, which the tasks and the marks may have waited for."""
@@ -911,16 +965,35 @@ class ProjectPlanWindow(PlanWindow):
         if self.closed or self.plan is None:
             return
         there, ready, note = self.recipients.draw(self.plan, self.comments)
-        self.listed.offer(_('Send Comments'), ready, note, there)
-        describe(self.listed.send, note)
+        label = _('Send Comments')
+        starts = self._starts_with_comments()
+        if starts != self._comments_start:
+            self._comments_start = starts
+            handed_on(self.listed.send, self.listed.whole if self.listed.whole.get_mapped() else self.rest())  # it does something else now
+        if starts:
+            # Translators: a button under the person's comments on a plan that no agent is at work on: opens a new agent's tab with them as its message.
+            label, there, ready = _('Start an Agent With These'), bool(self.comments.unsent()), self.comments.settled
+            note = _('Opens an agent’s tab with them as its message. They stay here until it is run.') if there else ''
+        self.listed.offer(label, ready, note, there)
+        describe(self.listed.send, visible_line(self.plan['name']) if starts else note)
         self._show_comments()
 
+    def _starts_with_comments(self) -> bool:
+        """Whether the comments are a new agent's to answer: none is at work on the plan, and one may be started."""
+        return self.offers()[0] and self.plan is not None and not any(worker['taskId'] is not None for worker in self.plan['workers'])
+
     def _send_comments(self) -> None:
-        """All of them as one message to the agent that is named under the button, on the version they are listed for."""
+        """All of them as one message, on the version they are listed for: to the agent that is named under the button, or, where none is at work, in a new agent's tab, which carries them as it is run
+        (`project_comment_store.carry`)."""
         of, to, these = self._commented(), self.recipients.to, self.comments.unsent()
-        if of is not None and to is not None and these and self.plan is not None:
-            version, drawn = of
-            self.comments.send(to, plan_comments.project_message(these, version, drawn, self.plan['number'], self.plan['name']))
+        if of is None or not these or self.plan is None:
+            return
+        version, drawn = of
+        text = plan_comments.project_message(these, version, drawn, self.plan['number'], self.plan['name'])
+        if to is not None:
+            self.comments.send(to, text)
+        elif self._starts_with_comments() and self.comments.settled:
+            self.windows.window.new_agent_on_plan(self.plan, ALL_OF_IT, text, comments=sorted(each['id'] for each in these))
 
     def _go_to_comment(self, each: dict) -> None:
         """In the text while that is written: where it has the words quoted as they stand there, else the heading they are under."""
@@ -1344,6 +1417,16 @@ class ProjectPlanWindow(PlanWindow):
         if self.tasks_side.get_visible():
             self.split.set_show_sidebar(True)
         self.tasks.open(number)
+
+    def show_task(self, number: int) -> None:
+        """Open a task in the list, as soon as the plan is read."""
+        self._task = number
+        self._go_to_task()
+
+    def _go_to_task(self) -> None:
+        if self._task is not None and self.plan is not None:
+            number, self._task = self._task, None
+            self._open_task(number)
 
     def _press_save(self) -> bool:
         if self.editor is None or self.shown != UNSAVED or self.question is not None or holds_focus(self.tasks):  # where a task's text may be written

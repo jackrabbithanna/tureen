@@ -12,14 +12,18 @@ drawn again. No position is kept: the words are looked for (`find`), spaces and 
 **The message** (`message`) is the person's and is read by the model: its frame is English and is not translated, the
 person's words stand in it as they were written. Of a project's plan it says which plan (`project_message`), which an agent may
 be at work on in another session than the plan is from, and the plan's name and what is quoted of it are data, in quotes that
-nothing in them ends (`hidden_text.quoted`)."""
+nothing in them ends (`hidden_text.quoted`). Where a new agent's first message was made of them, and the person changed it before it
+was sent, `standing` says which of them it still has."""
 import re
-from typing import Any, Callable, List, Optional
+from typing import Any, Callable, List, Optional, Sequence, Tuple
 
 from .hidden_text import quoted
 
 LONGEST = 600
 ELLIPSIS = '…'
+# What stands after a comment's words in the message: the next one, what ends the message, or nothing.
+_AFTER = r'(?=\s*\Z|\n\n\d+\. On |\n\n{answer})'
+_WRITTEN_ON = r'written on version \d+ and not in version \d+'
 REVISE = 'Revise the plan document with write_plan to answer these comments.'
 # What ends those on a project's plan: true of every agent at work on it, one that reviews and may change nothing among them.
 ANSWER = 'If you can change the plan, answer these in its document with write_project_plan, else answer here.'
@@ -80,17 +84,28 @@ def missing(each: dict, version: int, drawn: str) -> bool:
     return bool(each['quote']) and each['version'] != version and find(sought(each), drawn) is None
 
 
+def _on(each: dict, marked: Callable[[str], str]) -> str:
+    """What a comment is on, as the message says it."""
+    on = marked(folded(each['quote'])) if each['quote'] else 'the whole plan'
+    return f'the diagram {"named " if each.get("named") else ""}{on}' if each.get('diagram') else on
+
+
+def _under(each: dict, marked: Callable[[str], str]) -> str:
+    return f'under {marked(each["heading"])}' if each['heading'] and each['quote'] else ''
+
+
+def _quoted(text: str) -> str:
+    return quoted(text, QUOTE_BYTES)[0]
+
+
 def _listed(comments: List[dict], version: int, drawn: str, marked: Callable[[str], str]) -> List[str]:
     """Each comment with what it is on; `marked` puts a text of the document in quotes."""
     parts = []
     for number, each in enumerate(comments, 1):
-        where = [f'under {marked(each["heading"])}'] if each['heading'] and each['quote'] else []
+        where = [_under(each, marked)] if _under(each, marked) else []
         if missing(each, version, drawn):
             where.append(f'written on version {each["version"]} and not in version {version}')
-        on = marked(folded(each['quote'])) if each['quote'] else 'the whole plan'
-        if each.get('diagram'):
-            on = f'the diagram {"named " if each.get("named") else ""}{on}'
-        parts.append(f'{number}. On {on}{" (" + ", ".join(where) + ")" if where else ""}:\n{each["text"]}')
+        parts.append(f'{number}. On {_on(each, marked)}{" (" + ", ".join(where) + ")" if where else ""}:\n{each["text"]}')
     return parts
 
 
@@ -104,7 +119,24 @@ def message(comments: List[dict], version: int, drawn: str, writes: bool = True)
 def project_message(comments: List[dict], version: int, drawn: str, number: int, name: str) -> str:
     """The same of those on the plan of a project of this `number` and `name`, for whichever agent at work on it they are sent to."""
     return '\n\n'.join([f'Comments on version {version} of the document of plan {number}, {quoted(name, NAME_BYTES)[0]}:',
-                        *_listed(comments, version, drawn, lambda text: quoted(text, QUOTE_BYTES)[0]), ANSWER])
+                        *_listed(comments, version, drawn, _quoted), ANSWER])
 
 
-__all__ = ['ANSWER', 'LONGEST', 'REVISE', 'comment', 'cut', 'find', 'folded', 'kept', 'message', 'missing', 'named_text', 'project_message', 'sought']
+def standing(comments: Sequence[dict], text: str) -> List[dict]:
+    """Those of these comments on a project's plan that stand in `text`, a message `project_message` wrote and the person may have changed since: what each is on and its words together, as they were written there.
+    Each place of it counts for one comment, and the longer words are looked for first, so that a comment is not taken for the beginning of another's. Where the message was changed within or right
+    after one, that one is not among them."""
+    taken: List[Tuple[int, int]] = []
+    found = []
+    for each in sorted(comments, key=lambda each: -len(each['text'])):
+        under = re.escape(_under(each, _quoted))
+        where = rf' \({under}(?:, {_WRITTEN_ON})?\)' if under else rf'(?: \({_WRITTEN_ON}\))?'
+        place = re.compile(rf'^\d+\. On {re.escape(_on(each, _quoted))}{where}:\n{re.escape(each["text"])}{_AFTER.format(answer=re.escape(ANSWER))}', re.MULTILINE)
+        at = next((match.span() for match in place.finditer(text) if all(match.end() <= start or end <= match.start() for start, end in taken)), None)
+        if at is not None:
+            taken.append(at)
+            found.append(each)
+    return found
+
+
+__all__ = ['ANSWER', 'LONGEST', 'REVISE', 'comment', 'cut', 'find', 'folded', 'kept', 'message', 'missing', 'named_text', 'project_message', 'sought', 'standing']

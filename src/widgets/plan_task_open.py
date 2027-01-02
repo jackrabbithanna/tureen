@@ -1,4 +1,5 @@
-"""A task of a project's plan, opened under its row (step 25, WP-469): another wording, its section, its result, what it was done by, and its place in the list (`TaskDetails`). What is pressed is asked of
+"""A task of a project's plan, opened under its row (step 25, WP-469): another wording, its section, its result, what it was done by, and its place in the list (`TaskDetails`). And under the session that works on it, or
+did, **Start Agent…** where no run has it and it is not done, and **Start a Review Agent…** where one has it or it is done, each of which opens a new agent's tab (WP-472); in a plan that is finished the second alone. What is pressed is asked of
 the list (`plan_tasks.TaskList`), which makes one change after the other.
 
 **From what the person was shown.** A text is saved from the revision and the state the task had as the person began to write it (`was`): one changed by somebody else since is refused by the daemon, and the
@@ -12,7 +13,7 @@ from typing import Any, Callable, Collection, List, Optional
 
 from gi.repository import Adw, Gtk
 
-from ..task_states import DONE, TaskState, changed_lines, moved_on
+from ..task_states import DO_TASK, DONE, INTERRUPTED, REVIEW, TaskState, changed_lines, moved_on
 from .plan_comment_list import handed_on
 from .project_parts import describe, holds_focus
 from .timeline import visible, visible_line
@@ -23,6 +24,11 @@ from .writing_in_place import NamedLine, Place, Writing, by_line, said, words_la
 MISSING = object()
 # The shortcuts that move the task of a row, up and down, by which way.
 MOVE_KEYS = {-1: '<Alt>Up', 1: '<Alt>Down'}
+
+
+def start_words() -> str:
+    # Translators: a button at a plan of a project or at a task of it: opens a new agent's tab for it, with the message written out.
+    return _('Start Agent…')
 
 
 class TaskDetails(Gtk.Box):
@@ -56,6 +62,9 @@ class TaskDetails(Gtk.Box):
         self.edit = self._button('', self._edit)
         self.result_form = Writing(_('Result'), self._of, names, self._save_result, lambda: self._close(self.result_form, self.edit))
         self.session = Place()  # the session that works on it, or did, and of one that is done who marked it
+        self.start = self._button(start_words(), lambda: self.tasks.host.start_agent(DO_TASK, self.task))
+        # Translators: a button at a task of a plan: opens a new agent's tab that looks at what was done for the task.
+        self.review = self._button(_('Start a Review Agent…'), lambda: self.tasks.host.start_agent(REVIEW, self.task))
         self.done = words_label()
         self.had = words_label()
         self.compare = self._button(_('Compare'), lambda: self.tasks.host.compare_section(self.task))
@@ -70,7 +79,7 @@ class TaskDetails(Gtk.Box):
         for button in (self.up, self.down, self.out):
             places.append(button)
         for child in (self.reword, self.text_form, self.section_title, self.section_line, self.section_note, self.result_title, self.result, self.result_before, self.result_by,
-                      self.edit, self.result_form, self.session, self.done, self.had, self.compare, places):
+                      self.edit, self.result_form, self.session, self.start, self.review, self.done, self.had, self.compare, places):
             self.append(child)
 
     def _button(self, label: str, pressed: Callable[[], Any]) -> Gtk.Button:
@@ -175,6 +184,9 @@ class TaskDetails(Gtk.Box):
         self.edit.set_label(_('Edit') if result is not None else _('Write a Result'))
         self._offer(self.edit, not self.result_form.get_visible(), self.result_form.view)
         self._draw_done(task, state)
+        there, (does, reviews) = task['outAt'] is None, self.tasks.host.offers()
+        self._offer(self.start, there and does and state.state in (None, INTERRUPTED), self.row)
+        self._offer(self.review, there and reviews and state.state not in (None, INTERRUPTED), self.row)
         # The one that stays is there before the other goes, and takes its focus.
         ways = [(self.up, self.tasks.beside(self.number, -1)), (self.down, self.tasks.beside(self.number, 1))]
         for button, can in sorted(ways, key=lambda way: not way[1]):
@@ -222,4 +234,4 @@ class TaskDetails(Gtk.Box):
         self._offer(self.compare, changed and self.tasks.host.keeps_version(by['version'] if by is not None else None), self.row)
 
 
-__all__ = ['MISSING', 'MOVE_KEYS', 'TaskDetails']
+__all__ = ['MISSING', 'MOVE_KEYS', 'TaskDetails', 'start_words']

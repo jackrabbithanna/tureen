@@ -245,6 +245,7 @@ NOT_MIRRORED = {
                    "`answer_notice`.",
     'version': "The daemon's version, written in the settings file it exports; a client is told it by `initialize`.",
     'containment': "The daemon's start-up check of the commands' mode; a client reads it in `folders/list`.",
+    'mode_decided': "The daemon's, as it has decided that mode; a client's window hears of it as of a change of the granted folders.",
     'server_containment': "The daemon's start-up check of whether stdio MCP servers can run in a sandbox; a client "
                           "reads it in `servers/list`.",
     'window_reachable': "The engine's own, as an outside client's run would ask: whether a person at a window can be "

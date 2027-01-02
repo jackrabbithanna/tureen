@@ -2736,7 +2736,7 @@ msgstr "एक रन उत्तर की प्रतीक्षा मे�
 msgid "Open Tureen to answer it."
 msgstr "उत्तर देने के लिए Tureen खोलें।"
 
-#: src/notifications.py src/window_notices.py src/widgets/attention.py
+#: src/notifications.py src/window_notices.py src/widgets/attention.py src/widgets/task_line.py
 msgid "Open"
 msgstr "खोलें"
 
@@ -13319,7 +13319,7 @@ msgstr ""
 "इस योजना पर काम करने वाले रन समाप्त नहीं हुए हैं, इसलिए इसे अभी हटाया नहीं "
 "जा सकता। इसके बजाय आप इसे समाप्त चिह्नित कर सकते हैं।"
 
-#: src/engine/project_plans.py
+#: src/engine/project_plans.py src/widgets/task_line.py src/widgets/works_on.py
 #, python-brace-format
 msgid "This plan has no task {number}."
 msgstr "इस योजना में कार्य {number} नहीं है।"
@@ -13427,7 +13427,7 @@ msgstr ""
 "इस प्रोजेक्ट में {most} से अधिक आरेख हो जाते, और इससे अधिक नहीं हो सकते, "
 "इसलिए कुछ भी सहेजा नहीं गया। पहले किसी एक को हटाएँ।"
 
-#: src/task_words.py
+#: src/task_words.py src/widgets/task_line.py
 #, python-brace-format
 msgid "Task {number} of the plan was taken out."
 msgstr "योजना का कार्य {number} निकाल दिया गया।"
@@ -13622,19 +13622,19 @@ msgstr "फिर भी चलाएँ?"
 msgid "yes, go on with the new words"
 msgstr "हाँ, नए शब्दों के साथ आगे बढ़ें"
 
-#: src/engine/project_plans.py
+#: src/engine/project_plans.py src/widgets/task_line.py
 #, python-brace-format
 msgid ""
 "The plan {name} is marked as finished, so no agent takes a task of it."
 msgstr ""
 "योजना {name} पर समाप्त का चिह्न है, इसलिए कोई एजेंट इसका कार्य नहीं लेता।"
 
-#: src/engine/project_plans.py
+#: src/engine/project_plans.py src/widgets/task_line.py
 #, python-brace-format
 msgid "Another agent is at work on task {number}, in {title}."
 msgstr "दूसरा एजेंट कार्य {number} पर काम कर रहा है, {title} में।"
 
-#: src/engine/project_plans.py
+#: src/engine/project_plans.py src/widgets/task_line.py
 #, python-brace-format
 msgid "Task {number} is marked done."
 msgstr "कार्य {number} पर पूरा हुआ का चिह्न है।"
@@ -18575,6 +18575,16 @@ msgstr "एजेंट को इसका अनुभाग नहीं द�
 msgid "Take Out"
 msgstr "निकालें"
 
+#. Translators: a button at a plan of a project or at a task of it: opens a new agent’s tab for it, with the message written out.
+#: src/widgets/plan_task_open.py
+msgid "Start Agent…"
+msgstr "एजेंट शुरू करें…"
+
+#. Translators: a button at a task of a plan: opens a new agent’s tab that looks at what was done for the task.
+#: src/widgets/plan_task_open.py
+msgid "Start a Review Agent…"
+msgstr "समीक्षा करने वाला एजेंट शुरू करें…"
+
 #. Translators: under what a person or an agent wrote or changed in a plan: who, and when.
 #: src/widgets/writing_in_place.py
 #, python-brace-format
@@ -18986,6 +18996,15 @@ msgstr "टिप्पणियों के साथ वापस भेज�
 #: src/widgets/project_plan_window.py
 msgid "Send Comments"
 msgstr "टिप्पणियाँ भेजें"
+
+#. Translators: a button under the person’s comments on a plan that no agent is at work on: opens a new agent’s tab with them as its message.
+#: src/widgets/project_plan_window.py
+msgid "Start an Agent With These"
+msgstr "इनके साथ एजेंट शुरू करें"
+
+#: src/widgets/project_plan_window.py
+msgid "Opens an agent’s tab with them as its message. They stay here until it is run."
+msgstr "इन्हें संदेश बनाकर एजेंट का टैब खोलता है। जब तक उसे चलाया नहीं जाता, वे यहीं रहती हैं।"
 
 #: src/widgets/session_plan_window.py
 msgid "Put Comments in the Next Message"
@@ -23334,9 +23353,38 @@ msgid "Sections"
 msgstr "अनुभाग"
 
 #. Translators: a button beside a plan’s task: the agent works on that task no more, but on the plan.
-#: src/widgets/works_on.py
+#: src/widgets/works_on.py src/widgets/task_line.py
 msgid "Take Off"
 msgstr "हटाएँ"
+
+#. Translators: the beginning of a message to an agent, which the person goes on with; {name} is the name of a plan of a project.
+#: src/plan_messages.py
+#, python-brace-format
+msgid "Work on the project plan “{name}”."
+msgstr "प्रोजेक्ट की योजना “{name}” पर काम करो।"
+
+#. Translators: a message to an agent, which the task’s own words follow on lines of their own; {name} is the name of a plan of a project.
+#: src/plan_messages.py
+#, python-brace-format
+msgid "Do task {number} of the project plan “{name}”:"
+msgstr "प्रोजेक्ट की योजना “{name}” का कार्य {number} करो:"
+
+#. Translators: in a message to an agent, after a task’s words: which section of the plan’s document says how it is to be done.
+#: src/plan_messages.py
+#, python-brace-format
+msgid "Its section in the document: “{section}”"
+msgstr "दस्तावेज़ में इसका अनुभाग: “{section}”"
+
+#. Translators: a message to an agent, which the task’s own words follow on lines of their own; {name} is the name of a plan of a project.
+#: src/plan_messages.py
+#, python-brace-format
+msgid "Review task {number} of the project plan “{name}”:"
+msgstr "प्रोजेक्ट की योजना “{name}” के कार्य {number} की समीक्षा करो:"
+
+#. Translators: the end of that message: “its section” and “its result” are the task’s.
+#: src/plan_messages.py
+msgid "Look at what was done for it, by its section and its result, and say what is missing. Change nothing of it yourself."
+msgstr "इसके अनुभाग और इसके परिणाम के अनुसार देखो कि इसके लिए क्या किया गया, और बताओ कि क्या कमी है। इसमें से कुछ भी खुद मत बदलो।"
 
 #: src/widgets/works_on.py
 msgid "New Plan"
@@ -23350,16 +23398,73 @@ msgstr "नई योजना…"
 msgid "Project Plan"
 msgstr "प्रोजेक्ट की योजना"
 
-#: src/widgets/works_on.py
+#: src/widgets/task_line.py
 #, python-brace-format
 msgid "Task {number}"
 msgstr "कार्य {number}"
 
 #. Translators: an agent’s session that looks at how a task of a plan was done, and does not do it.
-#: src/widgets/works_on.py
+#: src/widgets/task_line.py
 #, python-brace-format
 msgid "Reviews task {number}"
 msgstr "कार्य {number} की समीक्षा करता है"
+
+#. Translators: over an agent’s message: which task of which plan of the project it is for, to do it or to review what was done.
+#: src/widgets/task_line.py
+#, python-brace-format
+msgid "Reviews task {number} of “{plan}”"
+msgstr "“{plan}” के कार्य {number} की समीक्षा करता है"
+
+#: src/widgets/task_line.py
+#, python-brace-format
+msgid "Task {number} of “{plan}”"
+msgstr "“{plan}” का कार्य {number}"
+
+#: src/widgets/task_line.py
+msgid "Can change files, as its tools and your rules allow. Its git tool commits nothing."
+msgstr "अपने टूल और आपके नियमों की अनुमति के अनुसार फ़ाइलें बदल सकता है। इसका git टूल कुछ भी कमिट नहीं करता।"
+
+#: src/widgets/task_line.py
+msgid "Changes no file, unless you allow a command that does."
+msgstr "कोई फ़ाइल नहीं बदलता, जब तक आप ऐसा करने वाले कमांड की अनुमति न दें।"
+
+#: src/widgets/task_line.py
+msgid "Can read the project’s folders. Changes no file."
+msgstr "प्रोजेक्ट के फ़ोल्डर पढ़ सकता है। कोई फ़ाइल नहीं बदलता।"
+
+#. Translators: under what an agent that reviews a task may do: {servers} are the names of MCP servers, whose tools may change something all the same.
+#: src/widgets/task_line.py
+#, python-brace-format
+msgid "This agent may also use these outside servers, which are not held by this: {servers}"
+msgstr "यह एजेंट इन बाहरी सर्वरों का उपयोग भी कर सकता है, जिन पर यह रोक लागू नहीं होती: {servers}"
+
+#: src/widgets/task_line.py
+msgid "This tab no longer reviews a task. It works on the plan as any other agent does, and may change files and commit from now on, as its tools and your rules allow."
+msgstr "यह टैब अब किसी कार्य की समीक्षा नहीं करता। यह किसी भी दूसरे एजेंट की तरह योजना पर काम करता है, और अब से अपने टूल और आपके नियमों की अनुमति के अनुसार फ़ाइलें बदल सकता और कमिट कर सकता है।"
+
+#: src/widgets/task_line.py
+msgid "This tab no longer reviews a task. It may change files and commit from now on, as its tools and your rules allow."
+msgstr "यह टैब अब किसी कार्य की समीक्षा नहीं करता। अब से यह अपने टूल और आपके नियमों की अनुमति के अनुसार फ़ाइलें बदल सकता और कमिट कर सकता है।"
+
+#. Translators: a switch: whether an agent that reviews a task may change files.
+#: src/widgets/task_line.py
+msgid "May Change Files"
+msgstr "फ़ाइलें बदल सकता है"
+
+#. Translators: a button, at an agent’s task that is done already: its message stays, and the agent reviews the task instead of doing it.
+#: src/widgets/task_line.py
+msgid "Review It Instead"
+msgstr "इसके बजाय समीक्षा करें"
+
+#. Translators: over an agent’s message for a task of a plan that another agent began and did not finish: {session} is the title of its session.
+#: src/widgets/task_line.py
+#, python-brace-format
+msgid "“{session}” had it last."
+msgstr "यह आखिरी बार “{session}” के पास था।"
+
+#: src/widgets/task_line.py
+msgid "Another agent had it last."
+msgstr "यह आखिरी बार किसी दूसरे एजेंट के पास था।"
 
 #. Translators: how many tasks of a plan are done.
 #: src/widgets/works_on.py
@@ -23382,6 +23487,20 @@ msgid "The plan was deleted. This tab works on none now."
 msgstr "योजना हटा दी गई। यह टैब अब किसी योजना पर काम नहीं करता।"
 
 #: src/widgets/works_on.py
+msgid "This tab works on the plan as a whole now."
+msgstr "यह टैब अब पूरी योजना पर काम करता है।"
+
+#: src/engine/project_plans.py
+#: src/widgets/works_on.py
+msgid "What this tab works on was changed meanwhile, so nothing was sent."
+msgstr "यह टैब जिस पर काम करता है, वह इस बीच बदल दिया गया, इसलिए कुछ नहीं भेजा गया।"
+
+#: src/widgets/works_on.py
+#, python-brace-format
+msgid "Task {number} was changed since this message was written. The next run goes by it as it is now."
+msgstr "यह संदेश लिखे जाने के बाद कार्य {number} बदला गया। अगला रन इसके अभी के रूप के अनुसार चलता है।"
+
+#: src/widgets/task_line.py
 msgid "Project Plans is switched off in this tab, so this agent is not told of the plan."
 msgstr "इस टैब में “प्रोजेक्ट की योजनाएँ” बंद है, इसलिए इस एजेंट को योजना के बारे में नहीं बताया जाता।"
 

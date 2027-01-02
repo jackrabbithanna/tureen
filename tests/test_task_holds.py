@@ -26,7 +26,7 @@ from src.engine import events as ev
 from src.engine import own, plan_work
 from src.engine import records as rec
 from src.engine.engine import Holder
-from src.engine.errors import (ClientNotPermittedError, EngineError, InvalidParamsError, ProjectModelsError, ProjectPlanRefusedError,
+from src.engine.errors import (ClientNotPermittedError, EngineError, InvalidParamsError, ProjectModelsError, ProjectPlanNotFoundError, ProjectPlanRefusedError,
                                ProjectTaskChangedError)
 from src.project_task_store import DONE, IN_PROGRESS, PENDING
 from src.runtime import Runtime
@@ -279,6 +279,72 @@ class WorkTests(HoldCase):
 
 
 class HoldTests(HoldCase):
+    def test_a_run_sent_for_a_task_is_not_made_where_its_session_is_there_for_none_now(self):
+        """A tab that says "Reviews task 1 … Changes no file" starts no run that may change files."""
+        other = self.call('put_project', {'name': 'Other'})['project']['id']
+        for purpose in ('task', 'review'):
+            for change, error, data in (({'planWork': {'for': 'plan'}}, ProjectPlanRefusedError, {'reason': 'workChanged'}), ({'planId': None}, ProjectPlanNotFoundError, {}), ({'projectId': other}, ProjectPlanNotFoundError, {})):
+                with self.subTest(purpose=purpose, change=change):
+                    context_id = self.on(1, purpose)
+                    self.call('update_session', {'contextId': context_id, **change})
+                    before = self.counts()
+                    message = {**user('Go', context_id), 'metadata': {rec.EXT: {rec.TASK_REVISION: self.of(1)['revision']}}}
+                    exc = self.refusal(error, 'send', rec.send_params(message, RECORD))
+                    self.assertEqual((self.counts(), exc.data or {}, exc.message), (before, data, 'What this tab works on was changed meanwhile, so nothing was sent.'))
+                    self.reach(self.begin_in(context_id, [finishing]), rec.COMPLETED)  # one that says it is for none goes on
+        # A new session's goes by what its draft is for.
+        two = self.call('put_project_plan', {'projectId': self.project, 'name': 'Two'})['plan']['id']
+        self.call('change_plan_tasks', {'id': two, 'changes': [{'text': 'Other'}]})
+        self.call('save_draft', {'draft': {'id': 'd', 'mode': 'agent', 'revision': 1, 'text': 'Go', 'projectId': self.project, 'planId': two, 'planWork': {'for': 'review', 'task': 1}}})
+        self.call('delete_project_plan', {'id': two})
+        before = self.counts()
+        message = {**user('Go', 'new'), 'metadata': rec.start_metadata(('d', 1), None, self.project, 1)}
+        self.refusal(ProjectPlanNotFoundError, 'send', rec.send_params(message, RECORD))
+        self.assertEqual((self.counts(), self.session('new'), self.call('get_draft', {'id': 'd'})['text']), (before, None, 'Go'))
+
+    def test_what_the_next_run_is_for_says_the_words_the_last_one_went_by(self):
+        """`nextWork.was`: what a tab says a task was, where it was reworded with the tab closed or before it read the session."""
+        def was(context_id):
+            return self.session(context_id)['nextWork']['was']
+        first, words = {'text': 'First', 'section': 'Plan > Store'}, self.on(1)
+        self.assertIsNone(was(words))  # no run went by any
+        run, context_id, go = self.queued()
+        self.assertEqual(was(context_id), first)
+        self.engine.cancel_task({'id': run})
+        go()
+        self.reach(run, rec.CANCELED)
+        self.change(1, section=None)
+        self.assertEqual((was(context_id), self.session(context_id)['nextWork']['task']['section']), (first, None))
+        self.change(1, text='Otherwise')
+        self.restart()
+        self.assertEqual(was(context_id), first)
+        self.reach(self.begin_in(context_id, [finishing], revision=self.of(1)['revision']), rec.COMPLETED)
+        self.assertEqual(was(context_id), {'text': 'Otherwise', 'section': None})
+        self.assertNotIn('was', self.session(self.on())['nextWork'])
+
+    def test_a_task_with_no_session_is_read_beside_the_plans_and_a_draft_keeps_the_words_it_was_opened_with(self):
+        """What the tab of a draft shows of its task (WP-472): the task as it is now, and the words the message was written for."""
+        def read(number, plan=self.one, project=self.project):
+            return self.call('list_project_plans', {'projectId': project, 'task': {'planId': plan, 'number': number}})['task']
+        other = self.call('put_project', {'name': 'Other'})['project']['id']
+        self.change(2, out=True)
+        for number in (1, 2):
+            self.assertEqual(read(number), self.of(number))
+        self.assertEqual((read(9), read(1, 'gone'), read(1, project=other)), (None, None, None))
+        self.assertNotIn('task', self.call('list_project_plans', {'projectId': self.project}))
+
+        def save(revision, **fields):
+            self.call('save_draft', {'draft': {'id': 'd', 'mode': 'agent', 'revision': revision, 'text': 'Go', 'projectId': self.project, 'planId': self.one, **fields}})
+            return self.call('get_draft', {'id': 'd'})
+        was = {'text': 'First', 'section': 'Plan > Store'}
+        first = self.of(1)['revision']
+        self.assertEqual(save(1, planWork={'for': 'task', 'task': 1, 'revision': first})['planTaskWas'], was)
+        self.change(1, text='Otherwise', section=None)
+        self.assertEqual(self.call('get_draft', {'id': 'd'})['planTaskWas'], was)
+        self.assertEqual(save(2, planWork={'for': 'task', 'task': 1, 'revision': self.of(1)['revision']})['planTaskWas'], {'text': 'Otherwise', 'section': None})
+        self.assertNotIn('planTaskWas', save(3, planWork={'for': 'plan'}))
+        self.assertNotIn('planTaskWas', save(4, planId=None))
+
     def test_of_two_runs_sent_at_the_same_moment_one_holds_the_task_and_the_other_is_not_made(self):
         sessions, gate = [self.on(1), self.on(1)], Gate()
         for context_id in sessions:

@@ -90,6 +90,8 @@ A session that a command made is among the sessions: see [From a terminal](#from
 
 **Open** shows the plan in [its window](#the-window-of-a-project-plan). Open the row itself for what is going on: a bar for how far the plan is, and at most five tasks that are not done. Those an agent has come first, then those that were begun and that no agent has now, then the next ones. Each says how it stands, in the words the plan's window has, and its session, with **Show**. Where the agents at work do not all use the newest version, it says which one this agent uses. An agent at work with none of these tasks, such as one that reviews one that is done, has a line of its own. **and 3 more** opens the window, where you change the tasks.
 
+**Start Agent…**, beside each of these tasks that is free, opens a new agent's tab on it: see [Starting an agent from a plan](#starting-an-agent-from-a-plan).
+
 The first plan with an agent at work is open when you come to the page. What you open and fold stays so until you close the window.
 
 - **New Plan…** asks for a name and opens the plan's window, empty. An archived project takes no new plan.
@@ -244,7 +246,7 @@ A sub-agent is not given the plan.
 An agent's tab in a project has two choices at the top of its [**Plan** panel](planning.md#the-plan-panel). You alone make them, an agent cannot. They can be changed between runs, not while a run is sent, at work or waits for you. Before the first run they are kept with the draft.
 
 - **Open**, over the two, shows the plan in [its window](#the-window-of-a-project-plan), also while a run is at work.
-- **Works On** is the plan: one of those of the project that are not finished, **None**, or **New Plan…**, which asks for a name and makes an empty one; an archived project takes no new one. Under it stands how many of its tasks are done. Where the session is there to do one task, or to review it, that is named with its words, and **Take Off** leaves the session at work on the plan as a whole. A task that is done meanwhile is said to be, and the next run then works on the plan. Where the task was taken out of the plan, the panel says that no run would begin until you take it off.
+- **Works On** is the plan: one of those of the project that are not finished, **None**, or **New Plan…**, which asks for a name and makes an empty one; an archived project takes no new one. Under it stands how many of its tasks are done. Where the session is there to do one task, or to [review it](#reviewing-a-task), that is named with its words, here and [over the message](#starting-an-agent-from-a-plan), and **Take Off** leaves the session at work on the plan as a whole. A task that is done meanwhile is said to be, and the next run then works on the plan. Where the task was taken out of the plan, the panel says that no run would begin until you take it off.
 - **Is Sent** is how much of it:
 
   | | What is sent |
@@ -261,7 +263,7 @@ A plan that is deleted is no longer worked on, and a tab moved to another projec
 
 A plan of a project opens in a window of its own, beside the main window and with no session open. Press **Open** beside it on [the project's page](#plans-on-the-page), **Open** over **Works On** in the **Plan** panel, **Open** on the timeline's line of an agent's change of the plan, or a link to it in another plan. Each plan has one window. It stays when you close the tab you opened it from, and closes when the plan or its project is deleted.
 
-It shows the document as [the plan window](planning.md#the-plan-window) of a session does, with the same **Contents**, **Version**, **Compare with**, **Restore This Version**, **Copy** and **Save as Markdown…**. A version can be restored at any time, also while a run works on the plan and when the plan is finished. It takes your [comments](#comments-on-a-project-plan) too. A plan with no document shows its [tasks](#the-tasks-in-the-plans-window) in place of it, with **Write a Document** above them.
+It shows the document as [the plan window](planning.md#the-plan-window) of a session does, with the same **Contents**, **Version**, **Compare with**, **Restore This Version**, **Copy** and **Save as Markdown…**. A version can be restored at any time, also while a run works on the plan and when the plan is finished. It takes your [comments](#comments-on-a-project-plan) too. A plan with no document shows its [tasks](#the-tasks-in-the-plans-window) in place of it, with **Write a Document** and **Start Agent…** above them.
 
 - **At the top** always stands which version is shown, which one is the newest and which is approved, and how many agents work on the plan and wait for you.
 - **Who wrote it** stands under that: an agent, with its session and **Show**; you; or a session's plan that became this one. Of an agent's version that was not shown to you on a card first, it says **This version was not shown to you before it was kept.** That happens where you allowed changes without a question.
@@ -288,6 +290,8 @@ After you save or restore a version, the window names the tasks whose section th
 
 **Sessions**, in the column, lists who works on the plan: each session's title, its state, what it is there for, such as **does task 5** or **reviews task 5**, and **Show**. Those with no run at work are under a line that opens. Where the agents at work do not all use the newest version, each says which it uses, such as **Using v4**.
 
+**Start Agent…**, over the document, opens a new agent's tab on the plan: see [Starting an agent from a plan](#starting-an-agent-from-a-plan).
+
 **The menu** at the top has:
 
 - **Rename…**.
@@ -302,6 +306,7 @@ After you save or restore a version, the window names the tasks whose section th
 - **Add Task…** puts a new one last, and its field stays open for the next one. Ctrl+Enter saves, Escape gives the text up.
 - **Alt+Up** and **Alt+Down** move the task whose row has the focus, as **Move Up** and **Move Down** in the opened task do.
 - **Open a task** for the rest: **Reword…**; its **Section**, one of the headings of the newest version, with **Go To**; its **Result**, which you can write or change; **Take Out**. Tasks taken out are under **Taken Out**, each with **Bring Back**.
+- **Start Agent…** in an opened task that is free or interrupted opens a new agent's tab to do it. **Start a Review Agent…**, in one that an agent holds or that is done, opens one that [looks at what was done](#reviewing-a-task).
 
 Beside a task stands its state, the session and, where it matters, the version the agent uses:
 
@@ -334,16 +339,56 @@ Comments are kept with the plan until an agent has read them or you remove them,
 | One agent that takes a message | The button, and under it the agent's session and what it does, such as **reviews task 5** |
 | Several | A list of them over the button, **Choose a Session**. None is chosen for you, and the button is off until you choose. If the agent you chose takes no message any more, you choose again |
 | Only agents that wait, are paused or are in the queue | The button, off: **They can be sent once the run goes on.** |
-| None | No button: **No agent is at work on this plan. They are kept with it.** |
+| None | **Start an Agent With These**, which opens a new agent's tab with them as its message. In a finished plan or an archived project no button: **No agent is at work on this plan. They are kept with it.** |
 
 The agent gets the message between two of its turns, with the plan's name and number, the version and each comment under the words it is on. If it can change the plan, it is asked to answer in the document, and else to answer in its session.
 
 Until the agent has read them, the comments stay in the list, each **On its way to** the session, and cannot be changed, removed or sent again. Comments you write meanwhile you can send on their own. Once the agent has read them they leave the list, and **Sent to** the session stands there with **Show**, until your next comment.
 
+**Start an Agent With These** sends nothing yet. The comments stay with the plan until you press **Run** in that tab and its run is made, also over a restart; then those go that the message still has as they were written out in it. One that you took out of the message, or changed in it, stays with the plan. Of one that you changed in the plan meanwhile, the message has the old words, and the changed one stays with the plan. **Discard Draft** in that tab, or closing it, loses none.
+
 - **If the run ends before it reads them,** because you stop it for example, they are there again as they were, and the window says that the session **ended before it read them.** You can change them and send them to another agent. This holds after a restart of Tureen too.
 - **If they could not be sent,** because the run ended or waits by then, they all stay, and the window says why. The same where one of them was changed or removed in another window since: none is sent, and you look at them again.
 - **If the connection to Tureen's background service is lost** as you add a comment, its words stay in the form. If it is lost as you send them, **Send Comments** is off until Tureen knows whether they are on their way. Neither is then added or sent twice.
 - **Closing the window** with a comment in the form that you have not added asks first. Quitting Tureen does not ask.
+
+### Starting an agent from a plan
+
+**Start Agent…** opens a new agent's tab of the project, with its [defaults](#what-a-project-gives-a-new-session), on the plan or on one task of it. The message is written out, and you change it as you like. Nothing is sent and no task is held before you press **Run**. Pressed again, it shows the tab it opened, as long as you changed nothing there. An archived project offers none of this, and a finished plan only a review.
+
+| Where | For |
+| --- | --- |
+| At the top of the plan's window, or beside **Write a Document** | The plan |
+| In an opened task in that window | That task, where it is free or interrupted |
+| Beside a task on [the project's page](#plans-on-the-page) | That task, where it is free |
+
+The message for a task has its words and the name of its section. The section's text is not in it: the agent is [given that](#the-plan-a-session-works-on) as the run begins.
+
+**Over the message** stands what the next run is for, such as **Task 5 of “Release 1.0”**, with the task's words, in a new tab and in a session's. **Open** shows the task in the plan's window. **Take Off** leaves the tab at work on the plan as a whole. Of an interrupted task it says which session had it last, with **Show**. Where **Project Plans** is off in the tab, it says that the agent is not told of the plan.
+
+**One run at a time holds a task.** You can open two tabs for the same one, and the first **Run** has it. Where a run cannot be made, your message stays, and over it stands why:
+
+| | |
+| --- | --- |
+| Another agent is at work on it | In which session, with **Show**. The line goes once the task is free again |
+| It is marked done | By whom. **Review It Instead** makes the tab a review, and leaves the message as it is |
+| It was changed since the message was written, or since the session's last run | Its words, or its section, as they were and as they are now, also where the tab was closed meanwhile. No run goes by words you were not shown: read them, change the message if it has the old ones, and press **Run** |
+| It was taken out, or the plan is finished | That it was, or is. Take the task off to go on with the plan, or choose another plan |
+
+No run begins by itself once the reason is gone: you press **Run** again.
+
+Where the plan was deleted or the task taken off in another window just before you pressed **Run**, nothing is sent either. The tab says so, and what it works on now.
+
+### Reviewing a task
+
+**Start a Review Agent…** opens a tab whose agent looks at what was done for a task, by its section and its result, and says what is missing. Several can review one task, also while another agent does it. A review holds no task.
+
+- **It changes no file,** whatever the agent you chose and the trust level of the folders. Over the message stands **Can read the project’s folders. Changes no file.** Where commands cannot run in a sandbox it says **Changes no file, unless you allow a command that does.**, since each that may do so asks you.
+- **May Change Files**, beside that and off in each new review, lets it change files as its tools and your rules allow. You can switch it before a run and between two, and no agent can. The git tool commits nothing in a review even then. A command you allow outside the sandbox can.
+- **Outside servers** that the agent may use are named there, since none of this holds them: a tool of theirs can change something all the same. Switch them off under **Tools** in the side pane if you do not want that.
+- **Take Off** ends the review. The tab then works on the plan as any other agent does and may change files and commit, and says so once. It says so too where the review ends otherwise: you choose another plan or none, the tab moves to another project, or the plan is deleted.
+
+What holds for files, commands and git in such a run is under [A run that reviews a task](os-agent.md#a-run-that-reviews-a-task).
 
 **Keeping a note for the project.** In a session of a project, an agent can save a note for it with **Save Note** (`remember`), which asks you every time, and find all of them with **Find Notes** (`recall`). With no working folder, a new note is for the project unless the agent says otherwise. You read and change them under **Memory** in the side pane or in Preferences. A project takes 200 notes, and an archived one no new note from you. The rest is under [Memory](agents.md#memory).
 

@@ -92,6 +92,8 @@ _WORK_ON_PLAN = _object({'for': {'const': PLAN_PURPOSES[0]}}, _MAY_CHANGE)
 _WORK_ON_TASK = {'for': {'enum': list(PLAN_PURPOSES[1:])}, 'task': _TASK_NUMBER}
 PLAN_WORK = {'oneOf': [{'type': 'null'}, _WORK_ON_PLAN, _object(_WORK_ON_TASK, _MAY_CHANGE)]}
 DRAFT_WORK = {'oneOf': [{'type': 'null'}, _WORK_ON_PLAN, _object(_WORK_ON_TASK, {'revision': _TASK_NUMBER, **_MAY_CHANGE})]}
+# The words of such a task and the section it had then, its heading behind those above it, null for none (`plan_work_store.words_were`).
+TASK_WORDS = _object({'text': TEXT, 'section': {'type': ['string', 'null']}})
 TOKENS = dict(COUNT, maximum=rec.TOKENS_MOST)
 # Where a model's list is read from: a chat's, a decision's, an image's or an embedding's.
 MODEL_KINDS = ('chat', 'decision', 'image', 'embedding')
@@ -129,7 +131,7 @@ DEFS: dict = {
                         'planApproval': {'oneOf': [{'type': 'null'}, _ref('PlanApproval')]}, 'projectId': NULL_ID,
                         'state': SESSION_STATE}, {'planId': NULL_ID, 'planSent': PLAN_SENT, 'planWork': PLAN_WORK, 'nextWork': _ref('NextWork'), 'ahead': COUNT, 'removedAt': TIME, 'asks': {'type': 'array', 'items': {'type': 'object'}}}),
     # What a session's next run on its project's plan is for (`project_plans.next_work`).
-    'NextWork': _object({'for': {'enum': list(PLAN_PURPOSES)}}, {'mayChangeFiles': {'const': True}, 'task': _ref('ProjectTask'), 'done': {'const': True}, 'refused': {'type': 'string'}}),
+    'NextWork': _object({'for': {'enum': list(PLAN_PURPOSES)}}, {'mayChangeFiles': {'const': True}, 'task': _ref('ProjectTask'), 'was': {'oneOf': [{'type': 'null'}, TASK_WORDS]}, 'done': {'const': True}, 'refused': {'type': 'string'}}),
     # A session's approval of its plan (step 12, WP-285): when, in which run, and which version of the plan document
     # (WP-331; not there for steps approved with no document); its text is `sessions/plan`'s.
     'PlanApproval': _object({'at': TIME, 'taskId': {'oneOf': [{'type': 'null'}, ID]}},
@@ -181,7 +183,7 @@ DEFS: dict = {
                       'settings': {'type': 'object'}, 'targets': {'type': 'array'},
                       'attachments': {'type': 'array', 'items': _ref('Attachment')},
                       'revision': {'type': 'integer', 'minimum': 0}, 'updatedAt': TIME, 'projectId': NULL_ID},
-                     {'contextId': ID, 'planId': NULL_ID, 'planSent': PLAN_SENT, 'planWork': DRAFT_WORK}),
+                     {'contextId': ID, 'planId': NULL_ID, 'planSent': PLAN_SENT, 'planWork': DRAFT_WORK, 'planTaskWas': TASK_WORDS}),
     'DraftIn': _object({'id': ID, 'mode': {'enum': list(DRAFT_MODES)}, 'revision': {'type': 'integer', 'minimum': 0}},
                        {'contextId': ID, 'projectId': NULL_ID, 'planId': NULL_ID, 'planSent': PLAN_SENT, 'planWork': DRAFT_WORK, 'text': {'type': 'string'}, 'settings': {'type': 'object'},
                         'targets': {'type': 'array'}, 'attachments': {'type': 'array', 'items': ID}}),
@@ -895,8 +897,8 @@ DEFS.update({
     'ProjectPlanListed': _object(PROJECT_PLAN_ROW, {
         'workers': {'type': 'array', 'items': _ref('ProjectPlanWorker')}, 'tasksMore': COUNT,
         'next': {'type': 'array', 'maxItems': PLAN_NEXT, 'items': _object({name: _TASK[name] for name in ('number', 'text', 'status', 'contextId', 'marked', 'holder')}, _TASK_LAST)}}),
-    'projectPlans/list#params': _object({'projectId': ID}, {'overview': FLAG}),
-    'projectPlans/list#result': _object({'plans': {'type': 'array', 'items': _ref('ProjectPlanListed')}}),
+    'projectPlans/list#params': _object({'projectId': ID}, {'overview': FLAG, 'task': _object({'planId': ID, 'number': PLAN_NUMBER})}),
+    'projectPlans/list#result': _object({'plans': {'type': 'array', 'items': _ref('ProjectPlanListed')}}, {'task': {'oneOf': [{'type': 'null'}, _ref('ProjectTask')]}}),
     'projectPlans/get#params': _object({'id': ID}),
     'projectPlans/get#result': _ref('ProjectPlan'),
     'projectPlans/put#params': {'oneOf': [

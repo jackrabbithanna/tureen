@@ -2767,7 +2767,7 @@ msgstr "Uendeshaji Unasubiri Jibu"
 msgid "Open Tureen to answer it."
 msgstr "Fungua Tureen ili kulijibu."
 
-#: src/notifications.py src/window_notices.py src/widgets/attention.py
+#: src/notifications.py src/window_notices.py src/widgets/attention.py src/widgets/task_line.py
 msgid "Open"
 msgstr "Fungua"
 
@@ -13381,7 +13381,7 @@ msgstr ""
 "Uendeshaji unaofanyia kazi mpango huu haujaisha, kwa hiyo hauwezi kufutwa "
 "bado. Badala yake unaweza kuuweka alama ya kukamilika."
 
-#: src/engine/project_plans.py
+#: src/engine/project_plans.py src/widgets/task_line.py src/widgets/works_on.py
 #, python-brace-format
 msgid "This plan has no task {number}."
 msgstr "Mpango huu hauna kazi {number}."
@@ -13491,7 +13491,7 @@ msgstr ""
 "Mradi huu ungekuwa na michoro zaidi ya {most}, ambayo ndiyo mingi zaidi "
 "unayoweza kuwa nayo, kwa hiyo hakuna kilichohifadhiwa. Kwanza ondoa mmoja."
 
-#: src/task_words.py
+#: src/task_words.py src/widgets/task_line.py
 #, python-brace-format
 msgid "Task {number} of the plan was taken out."
 msgstr "Kazi {number} ya mpango iliondolewa."
@@ -13687,7 +13687,7 @@ msgstr "Uendeshe Hata Hivyo?"
 msgid "yes, go on with the new words"
 msgstr "ndiyo, endelea na maneno mapya"
 
-#: src/engine/project_plans.py
+#: src/engine/project_plans.py src/widgets/task_line.py
 #, python-brace-format
 msgid ""
 "The plan {name} is marked as finished, so no agent takes a task of it."
@@ -13695,12 +13695,12 @@ msgstr ""
 "Mpango {name} una alama ya kumalizika, kwa hiyo hakuna wakala anayechukua "
 "kazi yake."
 
-#: src/engine/project_plans.py
+#: src/engine/project_plans.py src/widgets/task_line.py
 #, python-brace-format
 msgid "Another agent is at work on task {number}, in {title}."
 msgstr "Wakala mwingine anafanyia kazi {number}, katika {title}."
 
-#: src/engine/project_plans.py
+#: src/engine/project_plans.py src/widgets/task_line.py
 #, python-brace-format
 msgid "Task {number} is marked done."
 msgstr "Kazi {number} ina alama ya kukamilika."
@@ -18648,6 +18648,16 @@ msgstr "Wakala hakupewa sehemu yake."
 msgid "Take Out"
 msgstr "Ondoa"
 
+#. Translators: a button at a plan of a project or at a task of it: opens a new agent’s tab for it, with the message written out.
+#: src/widgets/plan_task_open.py
+msgid "Start Agent…"
+msgstr "Anzisha Wakala…"
+
+#. Translators: a button at a task of a plan: opens a new agent’s tab that looks at what was done for the task.
+#: src/widgets/plan_task_open.py
+msgid "Start a Review Agent…"
+msgstr "Anzisha Wakala wa Ukaguzi…"
+
 #. Translators: under what a person or an agent wrote or changed in a plan: who, and when.
 #: src/widgets/writing_in_place.py
 #, python-brace-format
@@ -19062,6 +19072,15 @@ msgstr "Rudisha kwa maoni"
 #: src/widgets/project_plan_window.py
 msgid "Send Comments"
 msgstr "Tuma maoni"
+
+#. Translators: a button under the person’s comments on a plan that no agent is at work on: opens a new agent’s tab with them as its message.
+#: src/widgets/project_plan_window.py
+msgid "Start an Agent With These"
+msgstr "Anzisha Wakala kwa Haya"
+
+#: src/widgets/project_plan_window.py
+msgid "Opens an agent’s tab with them as its message. They stay here until it is run."
+msgstr "Hufungua kichupo cha wakala chenye maoni haya kama ujumbe. Yanabaki hapa hadi aendeshwe."
 
 #: src/widgets/session_plan_window.py
 msgid "Put Comments in the Next Message"
@@ -23409,9 +23428,38 @@ msgid "Sections"
 msgstr "Sehemu"
 
 #. Translators: a button beside a plan’s task: the agent works on that task no more, but on the plan.
-#: src/widgets/works_on.py
+#: src/widgets/works_on.py src/widgets/task_line.py
 msgid "Take Off"
 msgstr "Ondoa"
+
+#. Translators: the beginning of a message to an agent, which the person goes on with; {name} is the name of a plan of a project.
+#: src/plan_messages.py
+#, python-brace-format
+msgid "Work on the project plan “{name}”."
+msgstr "Fanyia kazi mpango wa mradi “{name}”."
+
+#. Translators: a message to an agent, which the task’s own words follow on lines of their own; {name} is the name of a plan of a project.
+#: src/plan_messages.py
+#, python-brace-format
+msgid "Do task {number} of the project plan “{name}”:"
+msgstr "Fanya kazi {number} ya mpango wa mradi “{name}”:"
+
+#. Translators: in a message to an agent, after a task’s words: which section of the plan’s document says how it is to be done.
+#: src/plan_messages.py
+#, python-brace-format
+msgid "Its section in the document: “{section}”"
+msgstr "Sehemu yake katika hati: “{section}”"
+
+#. Translators: a message to an agent, which the task’s own words follow on lines of their own; {name} is the name of a plan of a project.
+#: src/plan_messages.py
+#, python-brace-format
+msgid "Review task {number} of the project plan “{name}”:"
+msgstr "Kagua kazi {number} ya mpango wa mradi “{name}”:"
+
+#. Translators: the end of that message: “its section” and “its result” are the task’s.
+#: src/plan_messages.py
+msgid "Look at what was done for it, by its section and its result, and say what is missing. Change nothing of it yourself."
+msgstr "Angalia kilichofanywa kwa ajili yake, kwa sehemu yake na matokeo yake, na useme kinachokosekana. Usibadilishe chochote mwenyewe."
 
 #: src/widgets/works_on.py
 msgid "New Plan"
@@ -23425,16 +23473,73 @@ msgstr "Mpango Mpya…"
 msgid "Project Plan"
 msgstr "Mpango wa mradi"
 
-#: src/widgets/works_on.py
+#: src/widgets/task_line.py
 #, python-brace-format
 msgid "Task {number}"
 msgstr "Kazi {number}"
 
 #. Translators: an agent’s session that looks at how a task of a plan was done, and does not do it.
-#: src/widgets/works_on.py
+#: src/widgets/task_line.py
 #, python-brace-format
 msgid "Reviews task {number}"
 msgstr "Inakagua kazi {number}"
+
+#. Translators: over an agent’s message: which task of which plan of the project it is for, to do it or to review what was done.
+#: src/widgets/task_line.py
+#, python-brace-format
+msgid "Reviews task {number} of “{plan}”"
+msgstr "Inakagua kazi {number} ya “{plan}”"
+
+#: src/widgets/task_line.py
+#, python-brace-format
+msgid "Task {number} of “{plan}”"
+msgstr "Kazi {number} ya “{plan}”"
+
+#: src/widgets/task_line.py
+msgid "Can change files, as its tools and your rules allow. Its git tool commits nothing."
+msgstr "Anaweza kubadilisha faili, kadiri zana zake na kanuni zako zinavyoruhusu. Zana yake ya git haiwasilishi chochote (commit)."
+
+#: src/widgets/task_line.py
+msgid "Changes no file, unless you allow a command that does."
+msgstr "Habadilishi faili yoyote, isipokuwa ukiruhusu amri inayofanya hivyo."
+
+#: src/widgets/task_line.py
+msgid "Can read the project’s folders. Changes no file."
+msgstr "Anaweza kusoma folda za mradi. Habadilishi faili yoyote."
+
+#. Translators: under what an agent that reviews a task may do: {servers} are the names of MCP servers, whose tools may change something all the same.
+#: src/widgets/task_line.py
+#, python-brace-format
+msgid "This agent may also use these outside servers, which are not held by this: {servers}"
+msgstr "Wakala huyu anaweza pia kutumia seva hizi za nje, ambazo hazizuiwi na hili: {servers}"
+
+#: src/widgets/task_line.py
+msgid "This tab no longer reviews a task. It works on the plan as any other agent does, and may change files and commit from now on, as its tools and your rules allow."
+msgstr "Kichupo hiki hakikagui tena kazi. Kinafanyia kazi mpango kama wakala mwingine yeyote, na kuanzia sasa kinaweza kubadilisha faili na kuziwasilisha (commit), kadiri zana zake na kanuni zako zinavyoruhusu."
+
+#: src/widgets/task_line.py
+msgid "This tab no longer reviews a task. It may change files and commit from now on, as its tools and your rules allow."
+msgstr "Kichupo hiki hakikagui tena kazi. Kuanzia sasa kinaweza kubadilisha faili na kuziwasilisha (commit), kadiri zana zake na kanuni zako zinavyoruhusu."
+
+#. Translators: a switch: whether an agent that reviews a task may change files.
+#: src/widgets/task_line.py
+msgid "May Change Files"
+msgstr "Anaweza Kubadilisha Faili"
+
+#. Translators: a button, at an agent’s task that is done already: its message stays, and the agent reviews the task instead of doing it.
+#: src/widgets/task_line.py
+msgid "Review It Instead"
+msgstr "Ikague Badala Yake"
+
+#. Translators: over an agent’s message for a task of a plan that another agent began and did not finish: {session} is the title of its session.
+#: src/widgets/task_line.py
+#, python-brace-format
+msgid "“{session}” had it last."
+msgstr "“{session}” ndiyo iliyokuwa nayo mwisho."
+
+#: src/widgets/task_line.py
+msgid "Another agent had it last."
+msgstr "Wakala mwingine ndiye aliyekuwa nayo mwisho."
 
 #. Translators: how many tasks of a plan are done.
 #: src/widgets/works_on.py
@@ -23457,6 +23562,20 @@ msgid "The plan was deleted. This tab works on none now."
 msgstr "Mpango umefutwa. Kichupo hiki sasa hakifanyii kazi mpango wowote."
 
 #: src/widgets/works_on.py
+msgid "This tab works on the plan as a whole now."
+msgstr "Kichupo hiki sasa kinafanyia kazi mpango wote."
+
+#: src/engine/project_plans.py
+#: src/widgets/works_on.py
+msgid "What this tab works on was changed meanwhile, so nothing was sent."
+msgstr "Kile ambacho kichupo hiki kinafanyia kazi kilibadilishwa wakati huo huo, kwa hiyo hakuna kilichotumwa."
+
+#: src/widgets/works_on.py
+#, python-brace-format
+msgid "Task {number} was changed since this message was written. The next run goes by it as it is now."
+msgstr "Kazi {number} imebadilishwa tangu ujumbe huu uandikwe. Uendeshaji unaofuata unaifuata jinsi ilivyo sasa."
+
+#: src/widgets/task_line.py
 msgid "Project Plans is switched off in this tab, so this agent is not told of the plan."
 msgstr "“Mipango ya mradi” imezimwa katika kichupo hiki, kwa hiyo wakala huyu haambiwi kuhusu mpango."
 

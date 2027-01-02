@@ -63,10 +63,10 @@ In every folder the file tools list, search and read without asking, a file that
 
 ### A run that reviews a task
 
-A run that reviews a task of a [project](projects.md)'s plan changes no file. For it, and for its sub-agents, each of its folders is **Read Only**, whatever its trust level:
+A run that [reviews a task](projects.md#reviewing-a-task) of a project's plan changes no file. For it, and for its sub-agents, each of its folders is **Read Only**, whatever its trust level:
 
 - **Files:** writing and editing one is refused, and the agent is told that it is because the run reviews. A command in the sandbox finds the folders read-only. Where commands run outside the sandbox, one that is not on the list of plain reading commands asks every time, and can change your files if you allow it.
-- **May Change Files,** off to begin with, lifts that for a session: its files and commands then go by the trust levels you gave. Only you can switch it, never the agent. A run that is at work or waits goes on as it began, and the next run follows the change.
+- **May Change Files,** over the tab's message and off to begin with, lifts that for a session: its files and commands then go by the trust levels you gave. Only you can switch it, never the agent. A run that is at work or waits goes on as it began, and the next run follows the change.
 - **The git tool** never changes the repository in a review, and never fetches, pulls or pushes, with **May Change Files** on too. Reading the repository works.
 - **What this does not hold:** the tools of [outside MCP servers](mcp-client.md) and the web go by their own settings, as in any run. A path outside the run's folders is asked about, as in any run.
 

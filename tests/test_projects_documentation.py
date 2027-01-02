@@ -48,7 +48,9 @@ QUOTED = (
     'Removed on', 'Keep activity for (days)', 'Record commands', 'Works On', 'Open', 'Approve Document Version', 'Take Approval Back',
     'This version was not shown to you before it was kept.', '(deleted plan)', 'Linked Plans', 'Rename…', 'Mark as Finished', 'Reopen',
     'See', 'For Every Agent', 'Sessions', 'Tasks', 'Add Task…', 'Move Up', 'Move Down', 'Reword…', 'Section', 'Go To', 'Result', 'Take Out', 'Taken Out', 'Bring Back',
-    'Queued', 'Working', 'Waiting for you', 'Paused', 'Interrupted', 'Done', 'Stop Agent', 'Save All the Same', 'Close Without Saving', 'Compare')
+    'Queued', 'Working', 'Waiting for you', 'Paused', 'Interrupted', 'Done', 'Stop Agent', 'Save All the Same', 'Close Without Saving', 'Compare',
+    'Start Agent…', 'Start a Review Agent…', 'Start an Agent With These', 'Take Off', 'Review It Instead', 'May Change Files', 'Can read the project’s folders. Changes no file.',
+    'Changes no file, unless you allow a command that does.')
 MARK = 'QUOLL-DESCRIPTION'
 
 

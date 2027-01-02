@@ -25,6 +25,7 @@ from .engine import events, records
 from .engine.records import OPEN, TERMINAL, supersedes
 from .history import QUICK
 from .plan_work_store import start as start_work, words_at
+from .project_comment_store import carry
 from .project_store import (AUTOMATIC, ProjectError, ProjectGone, Work, check_open, check_plan, check_work, how_sent, how_worked,
                             work_of)
 from .run_derived import DERIVING, READ, SEARCHED, Fold, fold_run
@@ -828,7 +829,7 @@ class RunDatabase(Repository):
     # Writing a run.
 
     def start_run(self, session_id, run_id, kind, request, change, at=None, changes=(), artifacts=(), session=None,
-                  taken=(), draft=None, new_only=False, events=(), task_revision=None):
+                  taken=(), draft=None, new_only=False, events=(), task_revision=None, carried=()):
         """Accept a request, in one transaction: the session's next run, submitted, at generation 1 with its
         first change, stamped 1.
 
@@ -846,7 +847,8 @@ class RunDatabase(Repository):
         written in: the artifacts the run takes leave it, and it is deleted when it is still at that revision (a
         newer one stays, as edits made since); an id there is none of is ignored. With `new_only` the run must make
         its session: one of that id already there is refused (`SessionTaken`). `events`, (stretch id, event) each, are its whole
-        log, for a run that is over as it is written (a compact's undo), which `changes` then end. A refusal (`SessionBusy`,
+        log, for a run that is over as it is written (a compact's undo), which `changes` then end. `carried` are the ids of the person's comments on a plan that the message was made of: those it does hold are marked as on
+        their way in it (`project_comment_store.carry`), but for a run that is over as it is written. A refusal (`SessionBusy`,
         `SessionTaken`) or any other failure leaves nothing: no session, no run, no change, no artifact row, the
         draft as it was.
         """
@@ -888,6 +890,9 @@ class RunDatabase(Repository):
                 if task_revision not in (None, revision):
                     revision, was = task_revision, None
                 start_work(conn, run_id, session_id, revision, was)
+                if carried:
+                    arrives = next(item.record['messageUpdate']['message'] for item in changes if 'messageUpdate' in item.record)
+                    carry(conn, carried, run_id, arrives['messageId'], ''.join(part['text'] for part in arrives['parts'] if 'text' in part))
             conn.execute('INSERT INTO run_changes(run_id,generation,at,change) VALUES (?,1,?,?)',
                          (run_id, at, _dump(records.stamp(change, 1, at))))
             conn.execute('UPDATE sessions SET updated_at=? WHERE id=?', (at, session_id))

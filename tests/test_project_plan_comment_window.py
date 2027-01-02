@@ -15,6 +15,7 @@ from src import plan_comments
 from src.agent.request import send_params
 from src.engine import records as rec
 from src.engine.connection import ConnectionClosed
+from src.engine.engine import MAX_RUNNING
 from src.engine.errors import ClientNotPermittedError, EngineError
 from src.widgets.plan_comment_list import diagrams, selectable
 from src.widgets.plan_window import UNSAVED
@@ -28,6 +29,8 @@ from test_ui import pump_until
 LOST = ConnectionClosed('The connection was lost')
 NO_ANSWER = 'There was no answer, so what you wrote may not be kept yet. Try again: it is kept only once.'
 TO = '“{session}”: {work}'
+# What the button says where no agent is at work: it is for a new one.
+STARTS = (True, True, _('Opens an agent’s tab with them as its message. They stay here until it is run.'))
 NOT_KNOWN = 'There was no answer as they were sent, so it is not known yet whether they arrived.'
 
 
@@ -178,7 +181,7 @@ class KeptTests(CommentCase):
         self.comments(window, 'Shorter.')
         self.assertEqual([(each['quote'], each['heading'], each['diagram'], each['named'], each['version'], each['text']) for each in self.reads(plan)['comments']], [
             ('goes so', 'Plan', False, False, 1, '<b>Why</b> & so?'), ('flow', 'Plan', True, True, 1, 'And back?'), ('', '', False, False, 1, 'Shorter.')])
-        self.offers(window, False, False, _('No agent is at work on this plan. They are kept with it.'))
+        self.offers(window, *STARTS)
         window.leave()
         self.assertTrue(window.closed)
         self.writes(plan, '# Plan\n\nIt goes otherwise.\n')
@@ -389,7 +392,7 @@ class SentTests(CommentCase):
         # Until the next comment.
         self.comments(window, 'More')
         self.assertFalse(window.recipients.sent.get_visible())
-        self.offers(window, False, False, _('No agent is at work on this plan. They are kept with it.'))
+        self.offers(window, *STARTS)
 
     def test_while_they_are_being_sent_the_button_is_off_and_what_is_written_then_is_kept_after(self):
         plan = self.plan()
@@ -533,7 +536,7 @@ class SentTests(CommentCase):
             self.ends(agent)
             self.click(window.listed.send)
             self.has(window, lambda: window.recipients.trouble.get_text().startswith(_('The comments could not be sent: {0}').format('')))
-        self.offers(window, False, False, _('No agent is at work on this plan. They are kept with it.'))  # read again
+        self.offers(window, *STARTS)  # read again
         self.assertEqual((self.stored(plan), self.listed(window), window.recipients.sent.get_visible()), (['One'], ['One'], False))
         self.comments(window, 'Two')
         self.assertFalse(window.recipients.trouble.get_visible())  # the person went on
@@ -555,7 +558,7 @@ class SentTests(CommentCase):
         self.chooses(window, two)
         self.offers(window, True, True, _('To “{session}”: {work}').format(session='Two', work=_('works on the plan')))
         self.ends(two)
-        self.offers(window, False, False, _('No agent is at work on this plan. They are kept with it.'))
+        self.offers(window, *STARTS)
 
     def test_with_no_answer_they_are_neither_sent_twice_nor_lost(self):
         plan = self.plan()
@@ -626,7 +629,7 @@ class SentTests(CommentCase):
             return {'contextId': f's{number}', 'taskId': f'r{number}', 'title': f'Session {number}', 'state': state, 'for': 'plan', 'task': None, 'version': None, 'takesMessage': takes}
         later = _('They can be sent once the run goes on.')
         for states, said in ((('waiting',), (True, False, later)), (('paused', 'queued'), (True, False, later)), (('working', 'waiting'), (True, False, later)),
-                             (('working',), (True, False, _('The agents at work on this plan take no message now.'))), ((), (False, False, _('No agent is at work on this plan. They are kept with it.')))):
+                             (('working',), (True, False, _('The agents at work on this plan take no message now.'))), ((), STARTS)):
             with self.subTest(states=states):
                 window.plan = {**window.plan, 'workers': [worker(number, state) for number, state in enumerate(states)]}
                 window._draw_sending()
@@ -642,6 +645,144 @@ class SentTests(CommentCase):
             sent.assert_not_called()
             window.listed.send.emit('clicked')
             self.assertEqual(sent.call_args.args[0]['taskId'], 'r2')
+
+
+@unittest.skipUnless(Gdk.Display.get_default(), 'GTK tests require a display')
+class StartTests(CommentCase):
+    """Start an Agent With These (WP-472)."""
+
+    def started(self, window):
+        """The tab that two presses of the button open, with nothing sent."""
+        agents = self.main.sections['agents']
+        before = len(agents.tabs())
+        self.offers(window, *STARTS)
+        self.assertEqual(window.listed.send_words.get_text(), _('Start an Agent With These'))
+        for _press in range(2):
+            window.recipients.presses.begins(None)
+            window.listed.send.emit('clicked')
+        self.assertEqual(len(agents.tabs()), before + 1)
+        tab = self.taken(self.main, 'agent')
+        tab.switches.files_switch.set_active(False)
+        tab.agent_switches.switch.set_active(False)
+        self.assertEqual((tab.draft.plan['planId'], tab.draft.plan['planWork'], tab.project.project_id, tab.sending), (window.plan_id, {'for': 'plan'}, self.project, None))
+        return tab
+
+    def runs_it(self, tab):
+        pump_until(tab.run_button.get_sensitive, timeout=WAIT)
+        self.click(tab.run_button)
+        pump_until(lambda: tab.strategy.chat_id is not None and self.engine.idle and tab.sending is None and self.context.services.idle, timeout=WAIT)
+
+    def test_they_stay_with_the_plan_until_that_agent_s_run_is_made_and_one_changed_since_stays(self):
+        plan = self.plan('<b>One</b>')
+        window = self.open(plan, 1)
+        for text in ('Shorter <b>&', 'Why?', 'And when?'):
+            self.comments(window, text)
+        these = self.reads(plan)['comments']
+        tab = self.started(window)
+        text = tab.chat_input.entry.read_draft()
+        self.assertEqual(text, plan_comments.project_message(these, 1, window.drawn[1] if isinstance(window.drawn[1], str) else window._drawn_text, 1, '<b>One</b>'))
+        self.assertEqual(self.stored(plan), ['Shorter <b>&', 'Why?', 'And when?'])
+        # Over a restart: the draft keeps which they are.
+        tab.draft.flush()
+        pump_until(lambda: self.engine.get_draft({'id': tab.draft.id}) is not None, timeout=WAIT)
+        draft_id, section = tab.draft.id, self.main.section_of(tab)
+        section.tab_view.close_page(section.tab_view.get_page(tab))
+        pump_until(lambda: tab not in self.main.tabs() and draft_id in self.main.sections['agents'].history.draft_rows, timeout=WAIT)
+        self.assertEqual(self.stored(plan), ['Shorter <b>&', 'Why?', 'And when?'])
+        # One is written otherwise meanwhile, and one is taken out of the message.
+        self.elsewhere(plan, change=[{**{name: these[1][name] for name in ('id', 'version', 'quote', 'heading', 'diagram', 'named')}, 'text': 'Why not?'}])
+        self.main.open_draft(draft_id)
+        again = self.taken(self.main, 'agent')
+        again.chat_input.entry.restore_draft(text.replace('And when?', ''))
+        self.assertEqual(again.draft.carries, sorted(each['id'] for each in these))
+        self.runs_it(again)
+        self.assertEqual(again.error, '')
+        self.has(window, lambda: self.listed(window) == ['Why not?', 'And when?'])
+        self.assertEqual(self.stored(plan), ['Why not?', 'And when?'])
+        self.assertIn('Shorter <b>&', self.chat.call_args.kwargs['messages'][-1]['content'] if self.chat.call_args.kwargs['messages'][-1]['role'] == 'user' else str(self.chat.call_args.kwargs['messages']))
+
+    def test_a_tab_that_is_discarded_loses_none_and_one_stopped_in_the_queue_has_them_in_its_session(self):
+        plan = self.plan()
+        window = self.open(plan, 1)
+        self.comments(window, 'One')
+        tab = self.started(window)
+        # Changed and changed back it is another, and the tab that has the same message carries that.
+        was, = self.reads(plan)['comments']
+        again = {name: was[name] for name in ('id', 'version', 'quote', 'heading', 'diagram', 'named')}
+        self.elsewhere(plan, change=[{**again, 'text': 'Two'}])
+        self.elsewhere(plan, change=[{**again, 'id': self.reads(plan)['comments'][0]['id'], 'text': 'One'}])
+        now, = self.reads(plan)['comments']
+        self.has(window, lambda: [each['id'] for each in window.comments.unsent()] == [now['id']])
+        window.listed.send.emit('clicked')
+        self.assertEqual((tab.draft.carries, now['id'] != was['id'], tab in self.main.tabs()), ([now['id']], True, True))
+        tab.discard_draft()
+        pump_until(lambda: self.context.services.idle and tab.draft.idle, timeout=WAIT)
+        self.assertEqual(self.stored(plan), ['One'])
+        tab = self.started(window)
+        # Its run is stopped while it waits in the queue.
+        another = self.plan('Another')
+        others = [self.works(another, f'At work {number}') for number in range(MAX_RUNNING)]
+        self.click(tab.run_button)
+        pump_until(lambda: tab.strategy.chat_id is not None and tab.sending is None, timeout=WAIT)
+        title = tab.title
+        words = _('On its way to “{session}”, which reads it with its next request.').format(session=title)
+        self.has(window, lambda: [row.going.get_text() for row in window.listed.rows] == [words])
+        # As with any that are sent, they are the plan's no more once the message stands in the log of a run, which it does of one that is stopped: the session has them, unanswered.
+        self.click(tab.stop_button)
+        self.has(window, lambda: not window.listed.rows)
+        self.assertEqual(self.stored(plan), [])
+        session = tab.strategy.chat_id
+        with self.storage.db._get_conn() as conn:
+            (said,), = conn.execute("SELECT m.content FROM messages m JOIN runs r ON r.id=m.run_id WHERE r.session_id=? AND m.role='user'", (session,)).fetchall()
+        self.assertIn('One', said)
+        for other in others:
+            self.ends(other)
+
+    def test_where_the_first_run_was_refused_they_go_with_the_one_that_is_made_also_after_the_tab_was_closed(self):
+        allowed = self.storage.db.settings.allowed_models('agent')
+        self.storage.db.settings.remove_allowed_model('agent')  # no model is allowed the window's agents
+        plan = self.plan()
+        window = self.open(plan, 1)
+        for text in ('One', 'Two'):
+            self.comments(window, text)
+        tab = self.started(window)
+        pump_until(tab.run_button.get_sensitive, timeout=WAIT)
+        self.click(tab.run_button)
+        pump_until(lambda: tab.strategy.chat_id is not None and tab.sending is None and tab.error and tab.draft.idle and self.context.services.idle, timeout=WAIT)
+        session, text = tab.strategy.chat_id, tab.chat_input.entry.read_draft()
+        self.assertIn('One', text)
+        self.assertEqual((self.stored(plan), self.going(window)), (['One', 'Two'], ['', '']))
+        section = self.main.section_of(tab)
+        section.tab_view.close_page(section.tab_view.get_page(tab))
+        pump_until(lambda: tab not in self.main.tabs(), timeout=WAIT)
+        for model in allowed:
+            self.storage.db.settings.add_allowed_model('agent', model['host_id'], model['model'])
+        self.main.open_session(session)
+        again = self.taken(self.main, 'agent')
+        pump_until(lambda: again.chat_input.entry.read_draft() == text and len(again.draft.carries) == 2, timeout=WAIT)
+        self.runs_it(again)
+        self.has(window, lambda: not window.listed.rows)
+        self.assertEqual((again.error, self.stored(plan), again.draft.carries), ('', [], []))
+        # The next message of the session has none.
+        self.comments(window, 'Three')
+        again.fold(False)
+        again.chat_input.entry.restore_draft(text)
+        self.runs_it(again)
+        self.assertEqual(self.stored(plan), ['Three'])
+
+    def test_not_in_a_finished_plan_and_the_focus_is_not_left_on_the_button_as_it_becomes_another(self):
+        plan = self.plan()
+        agent = self.works(plan)
+        window = self.open(plan, 1)
+        self.comments(window, 'One')
+        self.offers(window, True, True, _('To “{session}”: {work}').format(session='Pages', work=_('works on the plan')))
+        self.assertEqual(window.listed.send_words.get_text(), _('Send Comments'))
+        self.assertTrue(window.listed.send.grab_focus())
+        self.ends(agent)
+        self.offers(window, *STARTS)
+        self.assertFalse(holds_focus(window.listed.send))
+        self.engine.put_project_plan({'id': plan, 'finished': True})
+        self.offers(window, False, False, _('No agent is at work on this plan. They are kept with it.'))
 
 
 @unittest.skipUnless(Gdk.Display.get_default(), 'GTK tests require a display')

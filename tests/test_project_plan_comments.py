@@ -1,15 +1,16 @@
 """The person's comments on a project plan that no agent read (step 25, WP-471b, `project_comment_store`): added, changed and removed, all or nothing, each with an id that is another with each
 change; over a restart, over their bounds, and gone with their plan; a database of version 72 upgraded; and the call on them, in both forms of the engine (`engine_modes`), what the windows
 are told of it, and which agents at work on the plan take a message (`takesMessage`), as sending one to each shows; and the comments sent to one: on their way, read, there again where it ended
-before, over a pause and a restart, and refused. Who may make the calls is `test_project_plan_calls`', and the message they are sent as `test_plan_comments`'. No host and no display; every wait has a
+before, over a pause and a restart, and refused; and those a new agent's first message carries. Who may make the calls is `test_project_plan_calls`', and the message they are sent as `test_plan_comments`'. No host and no display; every wait has a
 deadline."""
+import json
 import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
 import engine_modes
 from engine_kind import WAIT, Gate, until
-from src import database, project_comment_store
+from src import database, plan_comments, project_comment_store
 from src.agent.player import RecipeKind
 from src.agent.request import steer_params
 from src.engine import engine as engine_module
@@ -22,8 +23,8 @@ from src.engine.errors import (ClientNotPermittedError, EngineError, InvalidPara
 from src.plan_comments import LONGEST, comment
 from src.project_comment_store import MOST_CHARACTERS, MOST_COMMENTS, CommentTooLong, NoSuchVersion, TooManyComments
 from src.project_store import PlanGone
-from test_engine import answer, asking, finishing
-from test_project_calls import ProjectCase
+from test_engine import answer, asking, finishing, user
+from test_project_calls import AGENT as RECORD, ProjectCase
 from test_project_plan_calls import PlanCallCase as Calls
 from test_project_plan_store import PlanCase
 from test_recipe_run import prompted, steps
@@ -429,6 +430,89 @@ class SendingTests(SendCase):
             ends.wait_reached()
         self.assertEqual(len(self.rows('SELECT id FROM project_plan_comments')), 1)
         self.assertEqual((self.sent(), self.rows('SELECT id FROM project_plan_comments')), ({}, []))
+
+
+class CarriedTests(SendCase):
+    """Those a new agent's first message was made of (WP-472): kept with the plan until the run is stored, and marked in that transaction."""
+
+    def starts(self, text, ids, *stretches, work=None):
+        """A run that makes its session, of a draft on the plan, whose message carries comments of these ids; its id."""
+        self.drafts = getattr(self, 'drafts', 0) + 1
+        draft, context_id = f'draft{self.drafts}', f'session{self.drafts}'
+        self.call('save_draft', {'draft': {'id': draft, 'mode': 'agent', 'revision': 1, 'text': text, 'projectId': self.project, 'planId': self.one, **({'planWork': work} if work else {})}})
+        self.kinds['agent'].script(context_id, list(stretches))
+        message = {**user(text, context_id), 'metadata': rec.start_metadata((draft, 1), None, self.project, None, ids)}
+        return self.engine.send(rec.send_params(message, RECORD))['id']
+
+    def message(self, *comments):
+        """The message that a new agent's tab is opened with."""
+        return plan_comments.project_message(list(comments), 1, '', 1, 'One')
+
+    def test_they_are_on_their_way_as_the_run_is_stored_and_gone_as_it_begins_but_for_those_that_did_not_go(self):
+        went, other, left = self.said('Shorter.', 'Why?', 'And when?')
+        self.call('change_plan_comments', {'id': self.one, 'change': [{'id': other['id'], **said('Why not?')}]})
+        go = self.busy()
+        notices = engine_modes.heard(self.engine, WAIT)
+        run = self.starts(self.message(went, other) + '\n\nAnd when?', [went['id'], other['id'], left['id'], 99], [finishing])  # the third was taken out of it
+        self.assertEqual(self.sent(), {'Shorter.': (run, True), 'Why not?': None, 'And when?': None})
+        self.assertNotIn(rec.CARRIED, json.dumps(self.stored(run)) + json.dumps(self.task(run)))
+        until(lambda: self.told(notices), WAIT)
+        # Another message that carries one that is on its way leaves that where it is.
+        second = self.starts(self.message(went), [went['id']], [finishing])
+        self.assertEqual(self.sent()['Shorter.'], (run, True))
+        go()
+        for each in (run, second):
+            self.reach(each, rec.COMPLETED)
+        self.assertEqual(self.sent(), {'Why not?': None, 'And when?': None})
+
+    def test_of_two_with_the_same_words_the_one_that_was_taken_out_of_the_message_stays(self):
+        one, two = self.call('change_plan_comments', {'id': self.one, 'add': [said('Why?', 'the orders'), said('Why?', 'the goods')]})['comments']
+        run = self.starts(self.message(two), [one['id'], two['id']], [finishing])
+        self.reach(run, rec.COMPLETED)
+        self.assertEqual([each['quote'] for each in self.get(self.one)['comments']], ['the orders'])
+        short, long = self.said('Shorter.', 'Shorter.\nAnd clearer.')
+        self.reach(self.starts(self.message(long), [short['id'], long['id']], [finishing]), rec.COMPLETED)
+        self.assertEqual([each['text'] for each in self.get(self.one)['comments']], ['Why?', 'Shorter.'])
+
+    def test_once_read_they_are_gone_for_good_also_where_the_session_is_deleted_before_anybody_read_the_plan(self):
+        one, = self.said('One')
+        run = self.starts(self.message(one), [one['id']], [finishing])
+        self.reach(run, rec.COMPLETED)
+        until(lambda: not self.rows('SELECT id FROM project_plan_comments'), WAIT)
+        self.engine.delete_session({'contextId': self.task(run)['contextId']})
+        self.assertEqual(self.sent(), {})
+        # Stopped in the queue, its session has the message too.
+        two, = self.said('Two')
+        go = self.busy()
+        run = self.starts(self.message(two), [two['id']], [finishing])
+        self.engine.cancel_task({'id': run})
+        until(lambda: not self.rows('SELECT id FROM project_plan_comments'), WAIT)
+        go()
+
+    def test_of_a_run_that_is_not_made_none_is_marked(self):
+        one, = self.said('One')
+        gate = Gate()
+        self.addCleanup(gate.open)
+        self.begin_in(self.on(1), [gate, finishing])
+        gate.wait_reached()
+        before = self.counts()
+        with self.assertRaises(ProjectPlanRefusedError) as caught:
+            self.starts(self.message(one), [one['id']], [finishing], work={'for': 'task', 'task': 1})
+        self.assertEqual((caught.exception.data['reason'], self.sent()), ('taskHeld', {'One': None}))
+        self.assertEqual(self.counts()[:1], before[:1])
+
+    def test_what_says_it_is_a_start_of_the_window_s_and_well_formed(self):
+        one, = self.said('One')
+        run, _reads, _ends = self.reading(self.on(2))
+        for ids in ([], [0], ['x'], 'x', [one['id']] * (rec.MOST_CARRIED + 1)):
+            with self.subTest(ids=str(ids)[:20]):
+                self.refusal(InvalidParamsError, 'send', rec.send_params({**user('One'), 'metadata': {rec.EXT: {rec.CARRIED: ids}}}, RECORD))
+        carries = {rec.EXT: {rec.CARRIED: [one['id']]}}
+        self.refusal(InvalidParamsError, 'send', rec.send_params({**user('One'), 'taskId': run, 'metadata': carries}))
+        with self.assertRaises(InvalidParamsError) as caught:
+            self.engine_inside().send(rec.send_params({**user('One'), 'metadata': carries}, RECORD), holder=Holder('command'))
+        self.assertIn(rec.CARRIED, caught.exception.message)
+        self.assertEqual((self.sent(), rec.MOST_CARRIED), ({'One': None}, MOST_COMMENTS))
 
 
 class RestartTests(SendCase):

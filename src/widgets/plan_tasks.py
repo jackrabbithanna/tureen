@@ -13,7 +13,7 @@ before it move on (`task_states.moved_on`). What one answers is drawn at once; t
 dropped, for the same reason. A text being saved is not (`keeps`): it names what it was written from itself.
 
 `host` is the window: `session_names`; `send_changes(changes, done)` and `changes_over()` once none is left; `newest_sections()`, the newest version and its sections' (name, words), None while they are not read;
-`show_section(name)`, `compare_section(task)`, `keeps_version(version)`; and `stop_run(run_id)`."""
+`show_section(name)`, `compare_section(task)`, `keeps_version(version)`; `stop_run(run_id)`; and `offers()`, whether an agent may be started to do a task, and whether to review one, with `start_agent(purpose, task)`."""
 from functools import partial
 from gettext import gettext as _
 from typing import Any, Callable, Collection, Dict, List, NamedTuple, Optional
@@ -49,11 +49,12 @@ class Asked(NamedTuple):
 
 
 class Shown(NamedTuple):
-    """What a row is drawn of: the task, what it is shown as, and what an opened one goes by besides: where it stands, and the newest version with whether its sections are read."""
+    """What a row is drawn of: the task, what it is shown as, and what an opened one goes by besides: where it stands, the newest version with whether its sections are read, and which agents it offers to start."""
     task: dict
     state: TaskState
     stands: tuple
     newest: tuple
+    offers: tuple
 
 
 class Noted(NamedTuple):
@@ -460,13 +461,14 @@ class TaskList(Gtk.Box):
         wanted: List[tuple] = []
         newest = self.plan['newest']['version'] if self.plan['newest'] is not None else None
         sections = newest, self.host.newest_sections(read=False) is not None
+        offers = self.host.offers()
         order = self.listed()
         last = len(order) - 1
         places = {number: (place == 0, place == last) for place, number in enumerate(order)}
         for number in self._order:
             task, row = self.tasks[number], self.row(number)
             if task['outAt'] is None or row is not None and row.writing:  # one whose text is being written stays until that is done
-                wanted.append((('task', number), Shown(task, task_state(self.plan, task), places.get(number, ()), sections)))
+                wanted.append((('task', number), Shown(task, task_state(self.plan, task), places.get(number, ()), sections, offers)))
             noted = self._noted(number, task)
             if noted is not None:
                 wanted.append((('note', number), noted))

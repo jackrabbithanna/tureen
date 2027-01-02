@@ -8,7 +8,7 @@ from gi.repository import Gdk
 
 from src import task_words
 from src.engine import records as rec
-from src.widgets import timeline as tl
+from src.widgets import task_line, timeline as tl
 from src.widgets.task_question import DO_NOT_RUN, RUN
 from test_agent_view import made
 from test_changed_host_window import ChangedCase
@@ -24,6 +24,11 @@ WRITES = (calls(made('kit_write', key='k', lines=['x'])), answer('Written.'))
 
 @unittest.skipUnless(Gdk.Display.get_default(), 'GTK tests require a display')
 class TaskQuestionTests(ChangedCase):
+    def setUp(self):
+        super().setUp()
+        # A press of Run counts as soon as the tab says what was changed between two runs, which these tests do just before (`test_task_line` has the time it takes).
+        self.stack.enter_context(patch.object(task_line, 'READ_SECONDS', 0.0))
+
     def on_task(self, window):
         """An agent's tab whose session is to do a task of a plan, one message sent before."""
         tab = self.alone(window, 'agent')
@@ -45,8 +50,7 @@ class TaskQuestionTests(ChangedCase):
         self.engine.change_plan_tasks({'id': self.plan, 'changes': [{'number': 1, 'revision': self.task()['revision'], 'text': text}]})
 
     def run_waits(self, tab, *replies):
-        # As the person sees it: with the plan's panel in view the tab reads a task somebody reworded. Out of view it does not, and the first message after that is not sent ("Task 1 was changed
-        # since", `test_works_on`), which a test that rewords the task just before met now and then.
+        # As the person sees it: the tab has read what somebody reworded just before, or the message is not sent (`test_task_line`).
         self.show_panel(tab, 'plan')
         pump_until(lambda: tab.works_on.get_mapped() and tab.works_on.still() and tab.works_on.revision() == self.task()['revision'], timeout=WAIT)
         self.begin(tab, 'Do it.', *replies, tools=('kit_write',))

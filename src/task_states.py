@@ -69,13 +69,30 @@ def changed_lines(was: dict, now: dict) -> List[str]:
     sections = [None if each['section'] is None else each['section']['section']['words'] for each in (was, now)]
     result = now['result']['text'] if now['result'] is not None else None
     lines = [
-        *([_('It was: {text}').format(text=visible(was['text'])), _('It is now: {text}').format(text=visible(now['text']))] if was['text'] != now['text'] else []),
-        *([_('Its section was: {section}').format(section=_section(sections[0])), _('Its section is now: {section}').format(section=_section(sections[1]))]
-          if sections[0] != sections[1] else []),
+        *_reworded((was['text'], sections[0]), (now['text'], sections[1])),
         *([status_words(now['status'])] if was['status'] != now['status'] else []),
         *([_('Its result is now: {text}').format(text=visible(result)) if result is not None else _('It has no result now.')]
           if result != (was['result']['text'] if was['result'] is not None else None) else [])]
     return lines or [_('It reads: {text}').format(text=visible(now['text']))]
+
+
+def _reworded(was: tuple, now: tuple) -> List[str]:
+    """What was and what is now of a task's words and of its section, `(text, section)` each, where they are not the same."""
+    return [
+        *([_('It was: {text}').format(text=visible(was[0])), _('It is now: {text}').format(text=visible(now[0]))] if was[0] != now[0] else []),
+        *([_('Its section was: {section}').format(section=_section(was[1])), _('Its section is now: {section}').format(section=_section(now[1]))] if was[1] != now[1] else [])]
+
+
+def words_of(task: dict) -> dict:
+    """A task's words and its section, `{text, section}`, as a send that is refused says those it was for (`was`): the section by its heading's words behind those above it, None for none."""
+    section = task['section']['section'] if task['section'] is not None else None
+    return {'text': task['text'], 'section': ' > '.join([*section['above'], section['words']]) if section is not None else None}
+
+
+def reworded_lines(was: Optional[dict], task: dict) -> List[str]:
+    """What became of a task's words and its section since a message was written for them as they `was` (`words_of`), None where that is not known; none where they are as they were."""
+    now = words_of(task)
+    return [_('It reads: {text}').format(text=visible(now['text']))] if was is None else _reworded((was['text'], was['section']), (now['text'], now['section']))
 
 
 def _section(words: Optional[str]) -> str:
@@ -145,4 +162,5 @@ def not_beginning(plan: dict) -> Set[str]:
     return {worker['taskId'] for worker in plan['workers'] if worker['taskId'] in holding and worker['for'] == DO_TASK and worker['state'] == names.SESSION_QUEUED}
 
 
-__all__ = ['DONE', 'INTERRUPTED', 'TaskState', 'at_work_words', 'changed_lines', 'document_words', 'done_words', 'ended_words', 'moved_on', 'not_beginning', 'status_words', 'task_state', 'using_words', 'versions_used', 'without_task', 'work_words', 'worker_words']
+__all__ = ['DONE', 'INTERRUPTED', 'TaskState', 'at_work_words', 'changed_lines', 'document_words', 'done_words', 'ended_words', 'moved_on', 'not_beginning', 'reworded_lines', 'status_words', 'task_state', 'using_words', 'versions_used', 'without_task',
+           'words_of', 'work_words', 'worker_words']

@@ -40,10 +40,11 @@ from typing import Any, Callable, Dict, List, Optional
 
 from gi.repository import Adw, Gio, GLib, Gtk
 
-from .. import flatpak
+from .. import flatpak, plan_messages
 from ..engine import names, own
 from ..engine.errors import ProjectBusyError
 from ..history import ACTIVITY_KINDS, COMMAND, HISTORY, LISTED
+from ..task_states import DO_TASK
 from ..tools.paths import there
 from . import other_sessions, project_windows
 from .agent_folders import Granting, ask, holder, select_folder
@@ -172,6 +173,9 @@ class ProjectPage(Gtk.Box):
         self.use_in_chat: Callable[[str, dict], None] = lambda _project_id, _collection: None
         # A session of an agent's opened at its plan (`show_plan(session)`, the window's).
         self.show_plan: Callable[[str], Any] = lambda _session_id: None
+        # A new agent's tab on a plan (`new_agent(plan, work, text, task)`, the window's `new_agent_on_plan`).
+        self.new_agent: Callable[[dict, dict, str, dict], Any] = lambda _plan, _work, _text, _task: None
+        self._starting: Optional[tuple] = None  # the plan and the task of it that are read for one
         # Preferences at the project's approval rules (`show_rules(project)`, the window's).
         self.show_rules: Callable[[str], Any] = lambda _project_id: None
         self._rules: Optional[tuple] = None  # how many of the project's rules allow, and how many refuse; None until read
@@ -229,7 +233,8 @@ class ProjectPage(Gtk.Box):
         self.defaults.insert_child_after(about, self.defaults.get_first_child())
         self.attention = Part(_('Needs attention'), step=STATED, ask=self.refresh, rest=self.edit_button)
         self.progress = Part(_('In progress'), step=STATED, ask=self.refresh, rest=self.edit_button)
-        self.plans = PlansPart(other_sessions.SessionNames(self.engine, self.directory.call), self.new_plan, self.make_plan, lambda session_id: self.show_plan(session_id), self.edit_button)
+        self.plans = PlansPart(other_sessions.SessionNames(self.engine, self.directory.call), self.new_plan, self.make_plan, lambda session_id: self.show_plan(session_id), self.start_agent,
+                                self.edit_button)
         self.diagrams = DiagramsPart(self.remove_diagram, self.edit_button)
         self.sessions = Part(_('Recent Sessions'), step=SESSIONS, ask=self.refresh, rest=self.edit_button)
         self.more = self.sessions.more
@@ -478,6 +483,23 @@ class ProjectPage(Gtk.Box):
         if project_id is not None:
             dialog = NewPlanDialog(make)
             self.present(dialog)
+
+    def start_agent(self, plan_id: str, number: int) -> None:
+        """Start Agent… at a task: a new agent's tab for it, the plan read for that, since the list says neither the task's revision nor its section. Pressed again meanwhile it does nothing."""
+        if self._starting is not None:
+            return
+        asked = self._starting = plan_id, number
+
+        def done(plan: Any, error: Any) -> None:
+            if self._starting != asked or self.closed:
+                return
+            self._starting = None
+            task = next((task for key in ('tasks', 'tasksOut') for task in plan[key] if task['number'] == number), None) if error is None else None
+            if error is not None:
+                self.say(error)
+            elif task is not None:
+                self.new_agent(plan, {'for': DO_TASK, 'task': number}, plan_messages.to_do(plan, task), task)
+        self.directory.call(lambda: self.engine.get_project_plan({'id': plan_id}), done)
 
     def make_plan(self, session_id: str) -> None:
         """Make Project Plan: a session's own plan copied to the project."""

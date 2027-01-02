@@ -7,6 +7,7 @@ from typing import Any, Optional
 
 from .. import history
 from ..artifact_ids import check_id
+from ..plan_work_store import words_were
 from ..project_store import AUTOMATIC, ProjectError
 from ..run_store import DraftConflict, QuickSession, SessionGone
 from . import own
@@ -38,7 +39,8 @@ class DraftCalls(own.Part):
     def get_draft(self, params: Any) -> Optional[dict]:
         """`drafts/get`: the draft, its attachments in order (`artifactId`, `mediaType`, and a PDF's stored `pages`
         where there are some), and its own project (`projectId`, null for none and for a session's draft, which is in
-        the session's), with the plan of it that it works on (`planId`, `planSent`, `planWork`); None for none."""
+        the session's), with the plan of it that it works on (`planId`, `planSent`, `planWork`), and of a task of it the words it was opened with (`planTaskWas`, `{text, section}`),
+        where they are known; None for none."""
         params = own.params('drafts/get', self._in(params))
         found = self.run_store.get_draft_row(params['id'])
         if found is None:
@@ -49,7 +51,8 @@ class DraftCalls(own.Part):
                                   **({'pages': found['pages'][artifact_id]} if artifact_id in found['pages'] else {})}
                                  for artifact_id, media_type in found['attachments']],
                  'updatedAt': rec.timestamp(found['updated_at']), 'projectId': found['project_id'],
-                 'planId': found['plan_id'], 'planSent': own.plan_sent(found), 'planWork': own.plan_work(found)}
+                 'planId': found['plan_id'], 'planSent': own.plan_sent(found), 'planWork': own.plan_work(found),
+                 **({'planTaskWas': words_were(found['plan_task_was'])} if found['plan_id'] and found['plan_task_was'] is not None else {})}
         if found['session_id']:
             draft['contextId'] = found['session_id']
         return self._out(draft)

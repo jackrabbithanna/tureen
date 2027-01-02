@@ -288,6 +288,18 @@ class FolderCallTests(FolderCase):
                           for folder in self.engine.list_folders()['folders']},
                          {self.work: ([], False), self.share: ([], True)})
 
+    def test_whoever_shows_the_mode_is_told_where_the_daemon_decided_another(self):
+        told = []
+        subscription = self.engine.listen_changes(told.append)
+        self.addCleanup(self.engine.unsubscribe, subscription)
+        off = contain.Check(contain.ASK_BY_RULE, contain.SWITCHED_OFF, 'Switched off.')
+        for number, (found, count) in enumerate(((contain.Check(contain.CONTAINED), 1), (contain.Check(contain.CONTAINED), 1), (off, 2), (off._replace(), 2), (contain.Check(contain.CONTAINED), 3))):
+            self.engine.mode_decided(found)
+            self.engine.set_setting({'key': 'agent.hide_home', 'value': bool(number % 2)})  # told after it
+            until(lambda: told and told[-1]['method'] == 'notifications/settings/changed', WAIT)
+            self.assertEqual((sum(each['method'] == 'notifications/folders/list_changed' for each in told), self.engine.containment), (count, found))
+            told.append({'method': 'read'})
+
     def test_the_list_gives_the_mode_commands_are_in_once_the_daemon_decided_it(self):
         self.assertNotIn('containment', self.engine.list_folders())
         self.engine.containment = contain.Check(contain.ASK_BY_RULE, contain.SWITCHED_OFF, 'Switched off.', '', 8)

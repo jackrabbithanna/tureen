@@ -1590,6 +1590,7 @@ class ContainTests(unittest.TestCase):
         setting = {'value': True}
         engine = types.SimpleNamespace(containment=None, get_settings=lambda params: {
             'values': {CONTAIN: {'value': setting['value']}}})
+        engine.mode_decided = lambda found: setattr(engine, 'containment', found)
         daemon = daemons.Daemon('/nonexistent-runtime', '/nonexistent-data', '1', 1.0, (), 1.0)
         daemon.runtime = types.SimpleNamespace(engine=engine)  # type: ignore[assignment]
         inside, overlapped, decided = [0], [], []

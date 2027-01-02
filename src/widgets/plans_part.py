@@ -8,6 +8,7 @@
       an agent at work with none of the tasks below                                    [Show]
       5. Measure the header…                                                           [Show]
          Working · Header work · Using v4
+      7. Sign the packages                                                             [Start Agent…]
       and 3 more                                                                       (opens the window)
     > Small fixes
     > Finished (2)                                                                     (each with [Open])
@@ -16,6 +17,8 @@
 **The one changed last comes first** among those that are not finished. Every row is kept by its plan, its task or its session and drawn again in place (`kept_rows`), so that one that moves up keeps the
 keyboard's focus, and what is open stays so. **What is open** is kept for each project as long as the page is there; the first plan with an agent at work is open to begin with. What a plan opens to is made
 as it is opened.
+
+**Start Agent…** beside a task that no agent has or had opens a new agent's tab for it (`start_agent`), which the page has made of the plan as it is then. The plan's own row has none: its window has. Nothing is started by it.
 
 **A task is not changed here,** but in the plan's window. What it is shown as, and the words on who works on a plan, are `task_states`', as there. The session an interrupted task was in is not at work, so
 the plan does not say its title: it is asked for (`SessionNames`).
@@ -33,6 +36,7 @@ from .kept_rows import KeptRows
 from .other_sessions import SessionNames, shown_title
 from .plan_comment_list import handed_on
 from .plan_sessions import WorkerRow
+from .plan_task_open import start_words
 from .plan_tasks import FOLDED_LINES, STATE_ICONS, line_of
 from .project_parts import describe, part_head, plain_label
 from .timeline import visible_line
@@ -64,17 +68,19 @@ def _put(row: Any, title: str, subtitle: str, *buttons: Gtk.Widget) -> None:
 
 
 class TaskRow(Adw.ActionRow):
-    """A task of a plan that is not done: its words, what it is shown as, and Show for the session it is by."""
+    """A task of a plan that is not done: its words, what it is shown as, and Show for the session it is by, or Start Agent… where it is free: `start()` is told of that, and `offers()` says whether it may be."""
 
-    def __init__(self, names: SessionNames) -> None:
+    def __init__(self, names: SessionNames, start: Callable[[], None], offers: Callable[[], bool]) -> None:
         super().__init__(use_markup=False, title_lines=FOLDED_LINES, subtitle_lines=0)
         self.names = names
         self.shown: Optional[Shown] = None
         self._title: Optional[str] = None  # of the session, where the plan does not say it
         self.icon = Gtk.Image(visible=False)
         self.show_button = _button(_('Show'), self._show)
+        self.start_button, self._offers = _button(start_words(), start), offers
         self.add_suffix(self.icon)
         self.add_suffix(self.show_button)
+        self.add_suffix(self.start_button)
         self.connect('map', lambda _row: self._ask())
 
     def _session(self) -> Optional[str]:
@@ -111,7 +117,7 @@ class TaskRow(Adw.ActionRow):
         task, state = self.shown
         session = shown_title(state.title) if state.title is not None else self._title or ''
         words = [state.words, state.ended, session, using_words(state.version)]
-        _put(self, f'{task["number"]}. {line_of(task["text"])}', ' · '.join(each for each in words if each), self.show_button)
+        _put(self, f'{task["number"]}. {line_of(task["text"])}', ' · '.join(each for each in words if each), self.show_button, self.start_button)
         icon = STATE_ICONS.get(state.state or '') if state.state != DONE else None
         if icon is not None:
             self.icon.set_from_icon_name(icon)
@@ -119,6 +125,10 @@ class TaskRow(Adw.ActionRow):
         if state.session_id is None:
             handed_on(self.show_button, self)
         self.show_button.set_visible(state.session_id is not None)
+        free = state.state is None and self._offers()
+        if not free:
+            handed_on(self.start_button, self)
+        self.start_button.set_visible(free)
 
 
 class MoreRow(Adw.ActionRow):
@@ -151,7 +161,8 @@ class OpenPlan(Gtk.Box):
 
     def _make(self, key: tuple) -> Gtk.ListBoxRow:
         what, of = key
-        return WorkerRow(of) if what == 'worker' else TaskRow(self.row.part.names) if what == 'task' else MoreRow(self.row.open)
+        part, plan_id = self.row.part, self.row.plan_id
+        return WorkerRow(of) if what == 'worker' else TaskRow(part.names, lambda: part.start_agent(plan_id, of), lambda: not part.archived) if what == 'task' else MoreRow(self.row.open)
 
     def draw(self, plan: dict) -> None:
         counts = plan['taskCounts']
@@ -234,12 +245,13 @@ def make_words() -> str:
 
 
 class PlansPart(Gtk.Box):
-    """See the module. `new_plan()` asks for a new plan, `make_plan(session)` for one made of a session's own, and `show_plan(session)` opens a session at its plan. `rest` is what the keyboard's focus goes to
+    """See the module. `new_plan()` asks for a new plan, `make_plan(session)` for one made of a session's own, `show_plan(session)` opens a session at its plan, and `start_agent(plan, number)` a new agent's tab for a task. `rest` is what the keyboard's focus goes to
     where no row that stays takes it, a widget of the page that stays."""
 
-    def __init__(self, names: SessionNames, new_plan: Callable[[], Any], make_plan: Callable[[str], Any], show_plan: Callable[[str], Any], rest: Gtk.Widget) -> None:
+    def __init__(self, names: SessionNames, new_plan: Callable[[], Any], make_plan: Callable[[str], Any], show_plan: Callable[[str], Any],
+                 start_agent: Callable[[str, int], Any], rest: Gtk.Widget) -> None:
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=6, visible=False)
-        self.names, self.make_plan, self.show_plan, self.rest = names, make_plan, show_plan, rest
+        self.names, self.make_plan, self.show_plan, self.start_agent, self.rest = names, make_plan, show_plan, start_agent, rest
         self._project: Optional[str] = None
         self._opened: Dict[str, Set[str]] = {}  # of each project that was shown, what is open: the ids of plans, `FINISHED` and `IN_SESSIONS`
         self._given: tuple = ([], [], False)  # what it was drawn of last
@@ -268,6 +280,10 @@ class PlansPart(Gtk.Box):
                 self._draw()
         line.connect('notify::expanded', folded)
         return line, rows
+
+    @property
+    def archived(self) -> bool:
+        return self._given[2]
 
     def is_open(self, what: str) -> bool:
         return what in self._opened.get(self._project or '', ())

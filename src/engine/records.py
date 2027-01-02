@@ -11,7 +11,7 @@ import binascii
 import json
 import re
 from datetime import datetime, timezone
-from typing import Any, Callable, Iterable, NamedTuple, Optional
+from typing import Any, Callable, Iterable, NamedTuple, Optional, Sequence
 
 from .. import project_models, project_words
 from ..settings_descriptors import LAYERS, PROFILES
@@ -363,11 +363,15 @@ def item_generation(item: dict) -> Optional[int]:
 
 # What a client sends: start, steer and answer are all `SendMessage`.
 
-# In the metadata of a message, a window's alone: of one that starts a run in a session that is to do a task of a project's plan, the task's revision as the tab
+# In the metadata of a message, a window's alone: of one that starts a run in a session that is to do a task of a project's plan, or to review one, the task's revision as the tab
 # shows it; of an answer, what the person chose once a task the run works on had changed (`engine.plan_work`): `{run, tasks}`, `run` whether the calls run all the same,
-# and `tasks` each task as they were shown it, `TASK_SEEN` of what `ProjectTaskChangedError` holds.
-TASK_REVISION, TASKS_AGREED = 'planTaskRevision', 'tasksAgreed'
+# and `tasks` each task as they were shown it, `TASK_SEEN` of what `ProjectTaskChangedError` holds; of one that starts a run, the ids of the person's comments on a plan that
+# its text was made of (`project_comment_store.carry`), `MOST_CARRIED` at most.
+TASK_REVISION, TASKS_AGREED, CARRIED, MOST_CARRIED = 'planTaskRevision', 'tasksAgreed', 'planComments', 200
 TASK_SEEN = ('planId', 'number', 'revision', 'done', 'out')
+# In the settings of an agent's draft, which its tab alone writes and reads (`drafts.DraftController`): the ids of the comments on a plan that its message was made of, which the send names (`CARRIED`) until a run
+# was made; and whether the tab was there to review a task. Both tell of a plan (`calls._unplanned`).
+DRAFT_CARRIES, DRAFT_REVIEWS = 'planCommentsCarried', 'planReviewed'
 
 
 class Sent(NamedTuple):
@@ -386,6 +390,7 @@ class Sent(NamedTuple):
     named: bool = False  # the person named the run's model in the command they typed (`project_models.NAMED`)
     task_revision: Optional[int] = None  # the revision of its session's task a start was written for (`TASK_REVISION`)
     tasks: Optional[dict] = None  # what the person chose of the tasks that changed, of an answer (`TASKS_AGREED`)
+    carried: tuple = ()  # the ids of the comments on a plan that a start carries (`CARRIED`)
 
 
 def draft_metadata(draft_id: str, revision: int) -> dict:
@@ -395,10 +400,10 @@ def draft_metadata(draft_id: str, revision: int) -> dict:
 
 
 def start_metadata(draft: Optional[tuple] = None, session_settings: Optional[dict] = None,
-                   project_id: Optional[str] = None, task_revision: Optional[int] = None) -> Optional[dict]:
+                   project_id: Optional[str] = None, task_revision: Optional[int] = None, carried: Sequence[int] = ()) -> Optional[dict]:
     """A starting message's `metadata`: the (id, revision) of the `draft` it was written in, and of the session it makes the
     settings (`sessionSettings`, as `sessions/update` takes a session's `settings`) and the project (`projectId`), and the revision of its session's task it was
-    written for (`TASK_REVISION`), as its tab showed it; None
+    written for (`TASK_REVISION`), as its tab showed it, and the comments on a plan that are `carried` by it (`CARRIED`); None
     for none of them. They are kept out of the request record and dropped from the message the run stores."""
     ours: dict = {}
     if draft is not None:
@@ -409,6 +414,8 @@ def start_metadata(draft: Optional[tuple] = None, session_settings: Optional[dic
         ours['projectId'] = project_id
     if task_revision is not None:
         ours[TASK_REVISION] = task_revision
+    if carried:
+        ours[CARRIED] = list(carried)
     return {EXT: ours} if ours else None
 
 
@@ -467,6 +474,17 @@ def read_task_revision(message: dict) -> Optional[int]:
     if not _whole(named[TASK_REVISION]):
         raise InvalidRequest(f'message/metadata/{EXT}/{TASK_REVISION}: a whole number from 1', ('message', 'metadata', EXT, TASK_REVISION))
     return named[TASK_REVISION]
+
+
+def read_carried(message: dict) -> tuple:
+    """The ids of the comments on a plan that a starting message carries (`CARRIED`); none where it says none, and refused when malformed."""
+    named = ((message.get('metadata') or {}).get(EXT) or {})
+    if not isinstance(named, dict) or CARRIED not in named:
+        return ()
+    found = named[CARRIED]
+    if not isinstance(found, list) or not 0 < len(found) <= MOST_CARRIED or not all(_whole(each) for each in found):
+        raise InvalidRequest(f'message/metadata/{EXT}/{CARRIED}: a list of the ids of comments', ('message', 'metadata', EXT, CARRIED))
+    return tuple(found)
 
 
 def read_tasks_agreed(message: dict) -> Optional[dict]:
@@ -559,7 +577,7 @@ def read_send(params: Any) -> Sent:
             raise InvalidRequest('message: a message that starts a run answers nothing', ('message',))
         return Sent('start', sent, check_request(request), None if match is None else read_int64(match), answers,
                     read_draft(sent), read_session_settings(sent), read_session_project(sent), chosen, agreed, named,
-                    read_task_revision(sent))
+                    read_task_revision(sent), carried=read_carried(sent))
     if read_session_settings(sent) is not None:
         raise InvalidRequest(f'message/metadata/{EXT}/sessionSettings: only a message that starts a run, and makes its '
                              'session, gives the session its settings', ('message', 'metadata', EXT, 'sessionSettings'))
@@ -574,6 +592,8 @@ def read_send(params: Any) -> Sent:
     if read_task_revision(sent) is not None:
         raise InvalidRequest(f'message/metadata/{EXT}/{TASK_REVISION}: only a message that starts a run was written for a task',
                              ('message', 'metadata', EXT, TASK_REVISION))
+    if read_carried(sent):
+        raise InvalidRequest(f'message/metadata/{EXT}/{CARRIED}: only a message that starts a run says it', ('message', 'metadata', EXT, CARRIED))
     tasks = read_tasks_agreed(sent)
     if tasks is not None and use != 'answer':
         raise InvalidRequest(f'message/metadata/{EXT}/{TASKS_AGREED}: only an answer says it', ('message', 'metadata', EXT, TASKS_AGREED))

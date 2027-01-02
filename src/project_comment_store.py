@@ -16,14 +16,18 @@ comments are read, from what the store has of both, and kept nowhere else, so th
     it has not, the run is finished    not sent, as before, and was sent to that run, which ended before it read it
     or deleted
 
+**One that a new agent's message carries** is marked likewise, in the transaction that stores its run (`carry`): a tab was opened with that message (Start an Agent With These, WP-472), and until it is sent the comments stay as
+they are. Only those go that are in the message as they are now: one that was changed or removed since has another id, or none, and one that the person took out of the message, or changed in it, did not go: read twice is better than lost.
+
 A message is in the store once its run has written it into its log, which it does as its agent is given it or as its stretch ends (`RunContext.steering`).
 
 Callers write on the writer thread."""
+import json
 import time
 from typing import Iterable, List, Optional, Sequence, Tuple
 
 from .engine.records import OPEN
-from .plan_comments import LONGEST
+from .plan_comments import LONGEST, standing
 from .project_store import PlanGone, ProjectError
 from .store_common import Repository
 
@@ -80,6 +84,14 @@ class CommentOnItsWay(ProjectError):
 
 class CommentsMoved(ProjectError):
     """Of the comments that are to be sent one is there no longer, or is on its way already: none is marked."""
+
+
+def carry(conn, ids: Sequence[int], run_id: str, message_id: str, text: str) -> None:
+    """In a caller's transaction, in which the run's row is there: keep that those of these comments that `text` still has (`plan_comments.standing`) go to the run in its message of this id, but for one that is on its way
+    already."""
+    found = conn.execute(f'''SELECT c.id, {", ".join(f"c.{name}" for name in _SAYS)} FROM project_plan_comments c LEFT JOIN runs r ON r.id=c.run_id WHERE c.id IN (SELECT value FROM json_each(?)) AND NOT {_READ}
+        AND (r.state IS NULL OR r.state NOT IN {OPEN})''', (json.dumps(list(ids)),)).fetchall()
+    conn.executemany('UPDATE project_plan_comments SET run_id=?, message_id=? WHERE id=?', [(run_id, message_id, each['id']) for each in standing([dict(row) for row in found], text)])
 
 
 class ProjectCommentDatabase(Repository):
@@ -195,4 +207,4 @@ class ProjectCommentDatabase(Repository):
             conn.commit()
 
 
-__all__ = ['MIGRATION', 'MOST_CHARACTERS', 'MOST_COMMENTS', 'CommentOnItsWay', 'CommentTooLong', 'CommentsMoved', 'NoSuchVersion', 'ProjectCommentDatabase', 'TooManyComments']
+__all__ = ['MIGRATION', 'MOST_CHARACTERS', 'MOST_COMMENTS', 'CommentOnItsWay', 'CommentTooLong', 'CommentsMoved', 'NoSuchVersion', 'ProjectCommentDatabase', 'TooManyComments', 'carry']

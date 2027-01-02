@@ -2768,7 +2768,7 @@ msgstr "Запуск чекає відповіді"
 msgid "Open Tureen to answer it."
 msgstr "Відкрийте Tureen, щоб відповісти."
 
-#: src/notifications.py src/window_notices.py src/widgets/attention.py
+#: src/notifications.py src/window_notices.py src/widgets/attention.py src/widgets/task_line.py
 msgid "Open"
 msgstr "Відкрити"
 
@@ -13411,7 +13411,7 @@ msgstr ""
 "Запуски, що працюють над цим планом, ще не завершилися, тому його поки не "
 "можна видалити. Натомість його можна позначити як завершений."
 
-#: src/engine/project_plans.py
+#: src/engine/project_plans.py src/widgets/task_line.py src/widgets/works_on.py
 #, python-brace-format
 msgid "This plan has no task {number}."
 msgstr "Цей план не має завдання {number}."
@@ -13518,7 +13518,7 @@ msgstr ""
 "Цей проєкт мав би понад {most} діаграм, а більше мати не може, тож нічого не "
 "збережено. Спершу вилучіть одну."
 
-#: src/task_words.py
+#: src/task_words.py src/widgets/task_line.py
 #, python-brace-format
 msgid "Task {number} of the plan was taken out."
 msgstr "Завдання {number} плану вилучено."
@@ -13715,7 +13715,7 @@ msgstr "Усе одно виконати?"
 msgid "yes, go on with the new words"
 msgstr "так, продовжити з новим текстом"
 
-#: src/engine/project_plans.py
+#: src/engine/project_plans.py src/widgets/task_line.py
 #, python-brace-format
 msgid ""
 "The plan {name} is marked as finished, so no agent takes a task of it."
@@ -13723,12 +13723,12 @@ msgstr ""
 "План {name} позначено як завершений, тож жоден агент не бере з нього "
 "завдань."
 
-#: src/engine/project_plans.py
+#: src/engine/project_plans.py src/widgets/task_line.py
 #, python-brace-format
 msgid "Another agent is at work on task {number}, in {title}."
 msgstr "Інший агент працює над завданням {number}, у {title}."
 
-#: src/engine/project_plans.py
+#: src/engine/project_plans.py src/widgets/task_line.py
 #, python-brace-format
 msgid "Task {number} is marked done."
 msgstr "Завдання {number} позначено як виконане."
@@ -18724,6 +18724,16 @@ msgstr "Агент не отримав його розділу."
 msgid "Take Out"
 msgstr "Вилучити"
 
+#. Translators: a button at a plan of a project or at a task of it: opens a new agent’s tab for it, with the message written out.
+#: src/widgets/plan_task_open.py
+msgid "Start Agent…"
+msgstr "Запустити агента…"
+
+#. Translators: a button at a task of a plan: opens a new agent’s tab that looks at what was done for the task.
+#: src/widgets/plan_task_open.py
+msgid "Start a Review Agent…"
+msgstr "Запустити агента для перевірки…"
+
 #. Translators: under what a person or an agent wrote or changed in a plan: who, and when.
 #: src/widgets/writing_in_place.py
 #, python-brace-format
@@ -19142,6 +19152,15 @@ msgstr "Повернути з коментарями"
 #: src/widgets/project_plan_window.py
 msgid "Send Comments"
 msgstr "Надіслати коментарі"
+
+#. Translators: a button under the person’s comments on a plan that no agent is at work on: opens a new agent’s tab with them as its message.
+#: src/widgets/project_plan_window.py
+msgid "Start an Agent With These"
+msgstr "Запустити агента з цими"
+
+#: src/widgets/project_plan_window.py
+msgid "Opens an agent’s tab with them as its message. They stay here until it is run."
+msgstr "Відкриває вкладку агента з ними як повідомленням. Вони залишаються тут, доки його не запустять."
 
 #: src/widgets/session_plan_window.py
 msgid "Put Comments in the Next Message"
@@ -23568,9 +23587,38 @@ msgid "Sections"
 msgstr "Розділи"
 
 #. Translators: a button beside a plan’s task: the agent works on that task no more, but on the plan.
-#: src/widgets/works_on.py
+#: src/widgets/works_on.py src/widgets/task_line.py
 msgid "Take Off"
 msgstr "Зняти"
+
+#. Translators: the beginning of a message to an agent, which the person goes on with; {name} is the name of a plan of a project.
+#: src/plan_messages.py
+#, python-brace-format
+msgid "Work on the project plan “{name}”."
+msgstr "Працюй над планом проєкту «{name}»."
+
+#. Translators: a message to an agent, which the task’s own words follow on lines of their own; {name} is the name of a plan of a project.
+#: src/plan_messages.py
+#, python-brace-format
+msgid "Do task {number} of the project plan “{name}”:"
+msgstr "Виконай завдання {number} плану проєкту «{name}»:"
+
+#. Translators: in a message to an agent, after a task’s words: which section of the plan’s document says how it is to be done.
+#: src/plan_messages.py
+#, python-brace-format
+msgid "Its section in the document: “{section}”"
+msgstr "Його розділ у документі: «{section}»"
+
+#. Translators: a message to an agent, which the task’s own words follow on lines of their own; {name} is the name of a plan of a project.
+#: src/plan_messages.py
+#, python-brace-format
+msgid "Review task {number} of the project plan “{name}”:"
+msgstr "Перевір завдання {number} плану проєкту «{name}»:"
+
+#. Translators: the end of that message: “its section” and “its result” are the task’s.
+#: src/plan_messages.py
+msgid "Look at what was done for it, by its section and its result, and say what is missing. Change nothing of it yourself."
+msgstr "Подивися за його розділом і результатом, що для нього зроблено, і скажи, чого бракує. Сам нічого з цього не змінюй."
 
 #: src/widgets/works_on.py
 msgid "New Plan"
@@ -23584,16 +23632,73 @@ msgstr "Новий план…"
 msgid "Project Plan"
 msgstr "План проєкту"
 
-#: src/widgets/works_on.py
+#: src/widgets/task_line.py
 #, python-brace-format
 msgid "Task {number}"
 msgstr "Завдання {number}"
 
 #. Translators: an agent’s session that looks at how a task of a plan was done, and does not do it.
-#: src/widgets/works_on.py
+#: src/widgets/task_line.py
 #, python-brace-format
 msgid "Reviews task {number}"
 msgstr "Перевіряє завдання {number}"
+
+#. Translators: over an agent’s message: which task of which plan of the project it is for, to do it or to review what was done.
+#: src/widgets/task_line.py
+#, python-brace-format
+msgid "Reviews task {number} of “{plan}”"
+msgstr "Перевіряє завдання {number} плану «{plan}»"
+
+#: src/widgets/task_line.py
+#, python-brace-format
+msgid "Task {number} of “{plan}”"
+msgstr "Завдання {number} плану «{plan}»"
+
+#: src/widgets/task_line.py
+msgid "Can change files, as its tools and your rules allow. Its git tool commits nothing."
+msgstr "Може змінювати файли, наскільки дозволяють його інструменти та ваші правила. Його інструмент git нічого не комітить."
+
+#: src/widgets/task_line.py
+msgid "Changes no file, unless you allow a command that does."
+msgstr "Не змінює жодного файлу, якщо ви не дозволите команду, яка це робить."
+
+#: src/widgets/task_line.py
+msgid "Can read the project’s folders. Changes no file."
+msgstr "Може читати теки проєкту. Не змінює жодного файлу."
+
+#. Translators: under what an agent that reviews a task may do: {servers} are the names of MCP servers, whose tools may change something all the same.
+#: src/widgets/task_line.py
+#, python-brace-format
+msgid "This agent may also use these outside servers, which are not held by this: {servers}"
+msgstr "Цей агент може також користуватися цими зовнішніми серверами, на які це не поширюється: {servers}"
+
+#: src/widgets/task_line.py
+msgid "This tab no longer reviews a task. It works on the plan as any other agent does, and may change files and commit from now on, as its tools and your rules allow."
+msgstr "Ця вкладка більше не перевіряє завдання. Вона працює над планом, як будь-який інший агент, і відтепер може змінювати файли та комітити, наскільки дозволяють її інструменти та ваші правила."
+
+#: src/widgets/task_line.py
+msgid "This tab no longer reviews a task. It may change files and commit from now on, as its tools and your rules allow."
+msgstr "Ця вкладка більше не перевіряє завдання. Відтепер вона може змінювати файли та комітити, наскільки дозволяють її інструменти та ваші правила."
+
+#. Translators: a switch: whether an agent that reviews a task may change files.
+#: src/widgets/task_line.py
+msgid "May Change Files"
+msgstr "Може змінювати файли"
+
+#. Translators: a button, at an agent’s task that is done already: its message stays, and the agent reviews the task instead of doing it.
+#: src/widgets/task_line.py
+msgid "Review It Instead"
+msgstr "Натомість перевірити"
+
+#. Translators: over an agent’s message for a task of a plan that another agent began and did not finish: {session} is the title of its session.
+#: src/widgets/task_line.py
+#, python-brace-format
+msgid "“{session}” had it last."
+msgstr "Востаннє ним займався сеанс «{session}»."
+
+#: src/widgets/task_line.py
+msgid "Another agent had it last."
+msgstr "Востаннє ним займався інший агент."
 
 #. Translators: how many tasks of a plan are done.
 #: src/widgets/works_on.py
@@ -23616,6 +23721,20 @@ msgid "The plan was deleted. This tab works on none now."
 msgstr "План видалено. Ця вкладка тепер не працює над жодним."
 
 #: src/widgets/works_on.py
+msgid "This tab works on the plan as a whole now."
+msgstr "Ця вкладка тепер працює над планом загалом."
+
+#: src/engine/project_plans.py
+#: src/widgets/works_on.py
+msgid "What this tab works on was changed meanwhile, so nothing was sent."
+msgstr "Те, над чим працює ця вкладка, тим часом змінили, тому нічого не надіслано."
+
+#: src/widgets/works_on.py
+#, python-brace-format
+msgid "Task {number} was changed since this message was written. The next run goes by it as it is now."
+msgstr "Завдання {number} змінили після того, як це повідомлення було написане. Наступний запуск виконуватиметься за ним у його теперішньому вигляді."
+
+#: src/widgets/task_line.py
 msgid "Project Plans is switched off in this tab, so this agent is not told of the plan."
 msgstr "«Плани проєкту» вимкнено в цій вкладці, тому цьому агентові не повідомляють про план."
 

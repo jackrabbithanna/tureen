@@ -76,8 +76,8 @@ class ProjectWindows:
             project_id, diagram_id, name, version = given
             self.show_diagram({'id': diagram_id} if diagram_id else {'projectId': project_id}, name, version or None)
 
-    def show_plan(self, plan_id: str, version: Optional[int] = None, section: Optional[str] = None) -> Any:
-        """The window of a plan: the one open, raised, or a new one. Returns it."""
+    def show_plan(self, plan_id: str, version: Optional[int] = None, section: Optional[str] = None, task: Optional[int] = None) -> Any:
+        """The window of a plan: the one open, raised, or a new one; at a `task` of it, by its number. Returns it."""
         window = self.plans.get(plan_id)
         if window is None:
             from .project_plan_window import ProjectPlanWindow
@@ -86,6 +86,8 @@ class ProjectWindows:
             window.show_version(version)
         if section:
             window.show_section(section, version)
+        if task is not None:
+            window.show_task(task)
         window.present()
         return window
 

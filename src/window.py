@@ -99,6 +99,7 @@ class TureenWindow(Adw.ApplicationWindow):
         self.projects_view = ProjectsView(self.context)
         self.projects_view.page.new_session = self.new_in_project
         self.projects_view.page.use_in_chat = self.use_in_project
+        self.projects_view.page.new_agent = self.new_agent_on_plan
         self.projects_view.page.show_plan = lambda session_id: self.open_session(session_id, 'plan')
         self.projects_view.page.show_rules = self.show_project_rules
         self.section_stack.add_titled_with_icon(self.projects_view, 'projects', _('Projects'), PROJECTS_ICON)
@@ -900,9 +901,9 @@ class TureenWindow(Adw.ApplicationWindow):
             self.activity.open_session(session_id)
         return self.activity
 
-    def show_plan(self, plan_id, version=None, section=None):
-        """Open the window of a project's plan, or present the one open, at a `version` of its document and the heading named `section`. Returns it."""
-        return self.project_windows.show_plan(plan_id, version, section)
+    def show_plan(self, plan_id, version=None, section=None, task=None):
+        """Open the window of a project's plan, or present the one open, at a `version` of its document and the heading named `section`, or at a `task`, by its number. Returns it."""
+        return self.project_windows.show_plan(plan_id, version, section, task)
 
     def show_project_diagram(self, where, name, version=None):
         """The same of a project's diagram: `where` is its `projectId`, or its `id`."""
@@ -1013,6 +1014,20 @@ class TureenWindow(Adw.ApplicationWindow):
          'decision': self.new_decision_tab, 'image': self.new_image_tab, 'agent': self.new_agent_tab}[mode](
              project_id=project_id)
         tab.project.giving.begin(project_id)
+        return tab
+
+    def new_agent_on_plan(self, plan, work, text, task=None, comments=()):
+        """A new agent's tab of the project of this `plan` (`projectPlans/get`), as New makes one there, to work on it: for this `work`, as the calls say it (`planWork`), with the `task` of it as the person was shown
+        it, and the message `text` written out, where that is made of the person's `comments` on the plan with the ids of those. Nothing is sent. Where a tab opened for the same has not been touched, that one is shown. This window comes to the front."""
+        begun = plan['id'], work, text
+        tab = next((tab for tab in self.sections['agents'].tabs() if getattr(tab, 'begun_with', None) == begun and tab.untouched()), None)
+        if tab is not None:
+            tab.carries(comments)
+            self.select_tab(tab)
+        else:
+            tab = self.new_in_project('agent', plan['projectId'])
+            tab.begin_on(plan, work, text, task, comments)
+        self.present()
         return tab
 
     def use_in_project(self, project_id, collection):

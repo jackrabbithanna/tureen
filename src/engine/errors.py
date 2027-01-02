@@ -295,7 +295,8 @@ class ToolTrustRefusedError(EngineError):
 
 
 class ProjectPlanNotFoundError(EngineError):
-    """Tureen: no plan of a project of that id (step 25, WP-465); `data` names it."""
+    """Tureen: no plan of a project of that id (step 25, WP-465); `data` names it, but where a run was sent for a task of one and its
+    session works on none now."""
     code, name = -32085, 'ProjectPlanNotFoundError'
 
 
@@ -305,7 +306,7 @@ class ProjectPlanRefusedError(EngineError):
     session or a draft that is to work on a plan of another project than its own; `data.field` names where, for a name that does not fit too. Of a task: `taskChanged`,
     `taskMarked` and `taskOut` (`task`, as it is now), `taskGone` (`number`),
     and for a run that is not made besides `taskHeld`, `taskDone` (`task`) and `finished`, of the plan (`id`, `name`), with `was` the words the message was sent for, `{revision, text, section}` or null, beside
-    `taskChanged` and `taskOut`; `manyTasks` (`most`), and `empty` or `long` (`number`, null for a new one; `size` and `most`, in
+    `taskChanged` and `taskOut`, and `workChanged`, where it was sent for a task and its session is there for none now; `manyTasks` (`most`), and `empty` or `long` (`number`, null for a new one; `size` and `most`, in
     characters). Of a session's plan that is to be copied: `noProject` and `noPlan`."""
     code, name = -32086, 'ProjectPlanRefusedError'
 

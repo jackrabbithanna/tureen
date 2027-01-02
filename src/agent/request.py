@@ -1,7 +1,7 @@
 """What a client sends to start an agent's run, or a recipe's: its request record and message. Pure, and light enough
 for the window to import: nothing of the executor, the providers or the stores."""
 import uuid
-from typing import Iterable, Optional
+from typing import Iterable, Optional, Sequence
 
 from ..engine import events as ev
 from ..engine import records as rec
@@ -36,12 +36,14 @@ def request_record(target: Optional[dict] = None, system: Optional[str] = None, 
 
 
 def request_message(prompt: str, context_id=None, message_id=None, draft: Optional[tuple] = None,
-                    session_settings: Optional[dict] = None, project_id: Optional[str] = None, task_revision: Optional[int] = None) -> dict:
+                    session_settings: Optional[dict] = None, project_id: Optional[str] = None, task_revision: Optional[int] = None,
+                    carried: Sequence[int] = ()) -> dict:
     """The message that starts an agent's run: the task, in the user's words; `draft`, the (id, revision) of the
     draft it was written in, which the run consumes; `session_settings`, the settings of the session it makes,
-    and `project_id` the project it is put in; `task_revision`, of its session's task of a project's plan, as its tab shows it."""
+    and `project_id` the project it is put in; `task_revision`, of its session's task of a project's plan, as its tab shows it; `carried`, the ids of the
+    comments on a plan that it was made of."""
     return rec.message(message_id or str(uuid.uuid4()), rec.ROLE_USER, [rec.text_part(prompt)], context_id=context_id,
-                       metadata=rec.start_metadata(draft, session_settings, project_id, task_revision))
+                       metadata=rec.start_metadata(draft, session_settings, project_id, task_revision, carried))
 
 
 def send_params(prompt: str, target: Optional[dict] = None, system: Optional[str] = None, thinking=None,
@@ -51,12 +53,12 @@ def send_params(prompt: str, target: Optional[dict] = None, system: Optional[str
                 agent_recipes: Optional[Iterable[str]] = None, skills: Optional[dict] = None,
                 load_skills: Optional[Iterable[str]] = None, speed: Optional[str] = None,
                 verbosity: Optional[str] = None, memory: Optional[dict] = None,
-                project_id: Optional[str] = None, task_revision: Optional[int] = None) -> dict:
+                project_id: Optional[str] = None, task_revision: Optional[int] = None, carried: Sequence[int] = ()) -> dict:
     """`SendMessage` params that start an agent on `prompt` in the session `context_id`, or in a new one; one that
     makes its session may give it its settings (`session_settings`, as `sessions/update` takes them), the session
-    layer of its first run, and its project (`project_id`). `task_revision`: see `request_message`."""
+    layer of its first run, and its project (`project_id`). `task_revision` and `carried`: see `request_message`."""
     return rec.send_params(request_message(prompt, context_id, draft=draft, session_settings=session_settings,
-                                           project_id=project_id, task_revision=task_revision),
+                                           project_id=project_id, task_revision=task_revision, carried=carried),
                            request_record(target, system, thinking, tools, folder, allowed_folders, agent_recipes,
                                           skills, load_skills, speed, verbosity, memory))
 

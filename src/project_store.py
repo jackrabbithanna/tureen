@@ -120,9 +120,9 @@ class CollectionGone(ProjectError):
 
 
 class PlanGone(ProjectError):
-    """No project plan of that id: `id`."""
+    """No project plan of that id: `id`, None where a run was sent for a task of one and its session works on none now (`plan_work_store.start`)."""
 
-    def __init__(self, plan_id: str):
+    def __init__(self, plan_id: Optional[str]):
         super().__init__(plan_id)
         self.id = plan_id
 
