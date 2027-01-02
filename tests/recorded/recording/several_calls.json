@@ -1,0 +1,635 @@
+{
+ "requests": [
+  {"kept": 0},
+  {"kept": 1},
+  {
+   "to": "http://127.0.0.1:11434",
+   "method": "POST",
+   "path": "/api/chat",
+   "headers": {"Content-Type": "application/json"},
+   "body": {
+    "model": "heron:7b",
+    "messages": [{"kept": 546}, {"role": "user", "content": "See to the pages."}],
+    "stream": true,
+    "tools": {"kept": 163},
+    "options": {"num_predict": 8192}
+   },
+   "answered": 200
+  },
+  {"kept": 320},
+  {
+   "to": "http://127.0.0.1:11434",
+   "method": "POST",
+   "path": "/api/chat",
+   "headers": {"Content-Type": "application/json"},
+   "body": {
+    "model": "heron:7b",
+    "messages": {
+     "as before": 2,
+     "then": [
+      {
+       "role": "assistant",
+       "content": "Three things.",
+       "tool_calls": [
+        {"function": {"name": "read", "arguments": {"path": "heron.txt"}}},
+        {"kept": 1434},
+        {"function": {"name": "shell", "arguments": {"command": "rm heron.txt"}}}
+       ]
+      },
+      {"kept": 733},
+      {"role": "tool", "content": {"kept": 1435}, "tool_name": "write"},
+      {"role": "tool", "content": {"kept": 1436}, "tool_name": "shell"}
+     ]
+    },
+    "stream": true,
+    "tools": {"kept": 163},
+    "options": {"num_predict": 16384}
+   },
+   "answered": 200
+  }
+ ],
+ "calls": [
+  {
+   "client": "window",
+   "calls": [
+    {"kept": 17},
+    {
+     "method": "SendMessage",
+     "params": {
+      "message": {"messageId": "<id 1>", "role": "ROLE_USER", "parts": [{"text": "See to the pages."}]},
+      "configuration": {"returnImmediately": true},
+      "metadata": {"kept": 748}
+     },
+     "answer": {"kept": 20}
+    },
+    {
+     "method": "SendMessage",
+     "params": {"message": {"kept": 1437}, "configuration": {"returnImmediately": true, "ifGenerationMatch": "4"}},
+     "answer": {"kept": 1399}
+    }
+   ]
+  }
+ ],
+ "events": [
+  [
+   {"notice": "notifications/event", "taskId": "<id 2>", "sequence": 1, "event": {"kept": 1439}},
+   {"kept": 454},
+   {"kept": 456},
+   {"kept": 459},
+   {"kept": 460},
+   {"kept": 860},
+   {"kept": 1440},
+   {"notice": "notifications/event", "taskId": "<id 2>", "event": {"type": "TEXT_MESSAGE_CONTENT", "messageId": "<id 8>", "delta": "Three things."}},
+   {"notice": "notifications/event", "taskId": "<id 2>", "sequence": 8, "event": {"kept": 1441}},
+   {"kept": 1442},
+   {"kept": 1444},
+   {"kept": 1445},
+   {"notice": "notifications/event", "taskId": "<id 2>", "sequence": 11, "event": {"kept": 1446}},
+   {
+    "notice": "notifications/event",
+    "taskId": "<id 2>",
+    "event": {"type": "TOOL_CALL_ARGS", "toolCallId": "<id 11>", "delta": "{\"path\": \"wren.txt\", \"content\": \"The wren.\\n\"}"}
+   },
+   {"notice": "notifications/event", "taskId": "<id 2>", "sequence": 12, "event": {"type": "TOOL_CALL_END", "toolCallId": "<id 11>"}},
+   {"notice": "notifications/event", "taskId": "<id 2>", "sequence": 13, "event": {"kept": 1447}},
+   {
+    "notice": "notifications/event",
+    "taskId": "<id 2>",
+    "event": {"type": "TOOL_CALL_ARGS", "toolCallId": "<id 12>", "delta": "{\"command\": \"rm heron.txt\"}"}
+   },
+   {"notice": "notifications/event", "taskId": "<id 2>", "sequence": 14, "event": {"type": "TOOL_CALL_END", "toolCallId": "<id 12>"}},
+   {"notice": "notifications/event", "taskId": "<id 2>", "sequence": 15, "event": {"kept": 1448}},
+   {"kept": 376},
+   {"notice": "notifications/event", "taskId": "<id 2>", "sequence": 17, "event": {"kept": 1449}},
+   {"notice": "notifications/event", "taskId": "<id 2>", "sequence": 18, "event": {"kept": 1450}},
+   {"notice": "notifications/event", "taskId": "<id 2>", "sequence": 19, "event": {"type": "STEP_STARTED", "stepName": "turn 1"}},
+   {"notice": "notifications/event", "taskId": "<id 2>", "sequence": 20, "event": {"kept": 1451}},
+   {"notice": "notifications/event", "taskId": "<id 2>", "sequence": 21, "event": {"kept": 1452}},
+   {"notice": "notifications/event", "taskId": "<id 2>", "sequence": 22, "event": {"type": "STEP_FINISHED", "stepName": "turn 1"}},
+   {"notice": "notifications/event", "taskId": "<id 2>", "sequence": 23, "event": {"type": "STEP_STARTED", "stepName": "turn 2"}},
+   {
+    "notice": "notifications/event",
+    "taskId": "<id 2>",
+    "sequence": 24,
+    "event": {"type": "TEXT_MESSAGE_START", "messageId": "<id 18>", "role": "assistant"}
+   },
+   {
+    "notice": "notifications/event",
+    "taskId": "<id 2>",
+    "event": {"type": "TEXT_MESSAGE_CONTENT", "messageId": "<id 18>", "delta": "The heron stays."}
+   },
+   {"notice": "notifications/event", "taskId": "<id 2>", "sequence": 25, "event": {"kept": 1453}},
+   {"kept": 640},
+   {"notice": "notifications/event", "taskId": "<id 2>", "sequence": 27, "event": {"kept": 1454}},
+   {"the stream is": "ended", "answer": {"reason": "finished"}}
+  ]
+ ],
+ "notices": [{"notifications/sessions/list_changed": [{"contextIds": ["<id 3>"]}], "notifications/tasks/list_changed": {"kept": 1455}}],
+ "rows": {
+  "artifacts": {
+   "new": [
+    {
+     "id": "<id 19>",
+     "session_id": "<id 3>",
+     "run_id": "<id 2>",
+     "name": null,
+     "media_type": "application/octet-stream",
+     "size": 10,
+     "sha256": "84a0cf95a121aff5fea4a13feb24e03fb405f15015e88c6c6bc979ed7e8b0143",
+     "created_at": "<minute 2, seconds>",
+     "pages": null
+    },
+    {
+     "id": "<id 16>",
+     "session_id": "<id 3>",
+     "run_id": "<id 2>",
+     "name": "text#1",
+     "media_type": "text/plain",
+     "size": 54,
+     "sha256": "98379ee97545368021c3f1aa1f6f03a938579687bd1f78fa0fc5a7c7f4b6e4fe",
+     "created_at": "<minute 2, seconds>",
+     "pages": null
+    }
+   ]
+  },
+  "file_changes": {
+   "new": [
+    {
+     "id": 1,
+     "run_id": "<id 2>",
+     "tool_call_id": "<id 11>",
+     "path": "/tmp/recorded/work/river/wren.txt",
+     "before_artifact": null,
+     "before_mode": null,
+     "after_sha256": "84a0cf95a121aff5fea4a13feb24e03fb405f15015e88c6c6bc979ed7e8b0143",
+     "changed_at": "<minute 2, seconds>",
+     "reverted_at": null,
+     "after_artifact": "<id 19>",
+     "guarded": 0
+    }
+   ]
+  },
+  "message_search": {
+   "new": [
+    {"session_id": "<id 3>", "message_uid": "<id 1>", "content": "See to the pages."},
+    {"session_id": "<id 3>", "message_uid": "<id 8>", "content": "Three things."},
+    {"session_id": "<id 3>", "message_uid": "<id 18>", "content": "The heron stays."}
+   ]
+  },
+  "messages": {
+   "new": [
+    {
+     "uid": "<id 1>",
+     "session_id": "<id 3>",
+     "run_id": "<id 2>",
+     "position": 1,
+     "is_current": 1,
+     "role": "user",
+     "name": null,
+     "content": "See to the pages.",
+     "tool_calls": null,
+     "tool_call_id": null
+    },
+    {
+     "uid": "<id 8>",
+     "session_id": "<id 3>",
+     "run_id": "<id 2>",
+     "position": 2,
+     "is_current": 1,
+     "role": "assistant",
+     "name": null,
+     "content": "Three things.",
+     "tool_calls": {
+      "json": [
+       {"kept": 1456},
+       {"id": "<id 11>", "type": "function", "function": {"name": "write", "arguments": "{\"path\": \"wren.txt\", \"content\": \"The wren.\\n\"}"}},
+       {"id": "<id 12>", "type": "function", "function": {"name": "shell", "arguments": "{\"command\": \"rm heron.txt\"}"}}
+      ]
+     },
+     "tool_call_id": null
+    },
+    {
+     "uid": "<id 13>",
+     "session_id": "<id 3>",
+     "run_id": "<id 2>",
+     "position": 3,
+     "is_current": 1,
+     "role": "tool",
+     "name": null,
+     "content": {"kept": 443},
+     "tool_calls": null,
+     "tool_call_id": "<id 9>"
+    },
+    {
+     "uid": "<id 15>",
+     "session_id": "<id 3>",
+     "run_id": "<id 2>",
+     "position": 4,
+     "is_current": 1,
+     "role": "tool",
+     "name": null,
+     "content": {"kept": 1435},
+     "tool_calls": null,
+     "tool_call_id": "<id 11>"
+    },
+    {
+     "uid": "<id 17>",
+     "session_id": "<id 3>",
+     "run_id": "<id 2>",
+     "position": 5,
+     "is_current": 1,
+     "role": "tool",
+     "name": null,
+     "content": {"kept": 1436},
+     "tool_calls": null,
+     "tool_call_id": "<id 12>"
+    },
+    {
+     "uid": "<id 18>",
+     "session_id": "<id 3>",
+     "run_id": "<id 2>",
+     "position": 6,
+     "is_current": 1,
+     "role": "assistant",
+     "name": null,
+     "content": "The heron stays.",
+     "tool_calls": null,
+     "tool_call_id": null
+    }
+   ]
+  },
+  "run_changes": {
+   "new": [
+    {"kept": 61},
+    {
+     "run_id": "<id 2>",
+     "generation": 2,
+     "at": "<minute 1, seconds>",
+     "change": {
+      "json": {
+       "messageUpdate": {
+        "taskId": "<id 2>",
+        "contextId": "<id 3>",
+        "message": {"messageId": "<id 1>", "role": "ROLE_USER", "parts": [{"text": "See to the pages."}], "taskId": "<id 2>", "contextId": "<id 3>"},
+        "generation": "2",
+        "timestamp": "<minute 1, with milliseconds>"
+       }
+      }
+     }
+    },
+    {"kept": 63},
+    {
+     "run_id": "<id 2>",
+     "generation": 4,
+     "at": "<minute 1, seconds>",
+     "change": {
+      "json": {
+       "statusUpdate": {
+        "taskId": "<id 2>",
+        "contextId": "<id 3>",
+        "status": {
+         "state": "TASK_STATE_AUTH_REQUIRED",
+         "message": {"messageId": "<id 20>", "role": "ROLE_AGENT", "parts": [{"text": "Allow Write File to change /tmp/recorded/work/river/wren.txt?"}]}
+        },
+        "generation": "4",
+        "timestamp": "<minute 1, with milliseconds>"
+       }
+      }
+     }
+    },
+    {
+     "run_id": "<id 2>",
+     "generation": 5,
+     "at": "<minute 2, seconds>",
+     "change": {
+      "json": {
+       "messageUpdate": {"taskId": "<id 2>", "contextId": "<id 3>", "message": {"kept": 1437}, "generation": "5", "timestamp": "<minute 2, with milliseconds>"}
+      }
+     }
+    },
+    {"kept": 1430},
+    {
+     "run_id": "<id 2>",
+     "generation": 7,
+     "at": "<minute 2, seconds>",
+     "change": {
+      "json": {
+       "artifactUpdate": {
+        "taskId": "<id 2>",
+        "contextId": "<id 3>",
+        "artifact": {"artifactId": "<id 21>", "name": "text#1", "parts": [{"text": "The heron stays."}]},
+        "generation": "7"
+       }
+      }
+     }
+    },
+    {"kept": 1457}
+   ]
+  },
+  "run_events": {
+   "new": [
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 1,
+     "stretch_id": "<id 7>",
+     "type": "RUN_STARTED",
+     "at": "<minute 1, seconds>",
+     "event": {"json": {"kept": 1439}},
+     "content": null
+    },
+    {"kept": 586},
+    {"kept": 587},
+    {"kept": 588},
+    {"kept": 589},
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 6,
+     "stretch_id": "<id 7>",
+     "type": "STEP_STARTED",
+     "at": "<minute 1, seconds>",
+     "event": {"json": {"type": "STEP_STARTED", "stepName": "turn 1"}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 7,
+     "stretch_id": "<id 7>",
+     "type": "TEXT_MESSAGE_START",
+     "at": "<minute 1, seconds>",
+     "event": {"json": {"type": "TEXT_MESSAGE_START", "messageId": "<id 8>", "role": "assistant"}},
+     "content": "Three things."
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 8,
+     "stretch_id": "<id 7>",
+     "type": "TEXT_MESSAGE_END",
+     "at": "<minute 1, seconds>",
+     "event": {"json": {"kept": 1441}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 9,
+     "stretch_id": "<id 7>",
+     "type": "TOOL_CALL_START",
+     "at": "<minute 1, seconds>",
+     "event": {"kept": 1458},
+     "content": {"json, spaced": {"path": "heron.txt"}}
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 10,
+     "stretch_id": "<id 7>",
+     "type": "TOOL_CALL_END",
+     "at": "<minute 1, seconds>",
+     "event": {"json": {"type": "TOOL_CALL_END", "toolCallId": "<id 9>"}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 11,
+     "stretch_id": "<id 7>",
+     "type": "TOOL_CALL_START",
+     "at": "<minute 1, seconds>",
+     "event": {"json": {"kept": 1446}},
+     "content": {"json, spaced": {"path": "wren.txt", "content": "The wren.\n"}}
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 12,
+     "stretch_id": "<id 7>",
+     "type": "TOOL_CALL_END",
+     "at": "<minute 1, seconds>",
+     "event": {"json": {"type": "TOOL_CALL_END", "toolCallId": "<id 11>"}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 13,
+     "stretch_id": "<id 7>",
+     "type": "TOOL_CALL_START",
+     "at": "<minute 1, seconds>",
+     "event": {"json": {"kept": 1447}},
+     "content": {"json, spaced": {"command": "rm heron.txt"}}
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 14,
+     "stretch_id": "<id 7>",
+     "type": "TOOL_CALL_END",
+     "at": "<minute 1, seconds>",
+     "event": {"json": {"type": "TOOL_CALL_END", "toolCallId": "<id 12>"}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 15,
+     "stretch_id": "<id 7>",
+     "type": "TOOL_CALL_RESULT",
+     "at": "<minute 1, seconds>",
+     "event": {"json, in ASCII": {"kept": 1448}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 16,
+     "stretch_id": "<id 7>",
+     "type": "STEP_FINISHED",
+     "at": "<minute 1, seconds>",
+     "event": {"json": {"type": "STEP_FINISHED", "stepName": "turn 1"}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 17,
+     "stretch_id": "<id 7>",
+     "type": "RUN_FINISHED",
+     "at": "<minute 1, seconds>",
+     "event": {"json": {"kept": 1449}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 18,
+     "stretch_id": "<id 14>",
+     "type": "RUN_STARTED",
+     "at": "<minute 2, seconds>",
+     "event": {"json": {"kept": 1450}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 19,
+     "stretch_id": "<id 14>",
+     "type": "STEP_STARTED",
+     "at": "<minute 2, seconds>",
+     "event": {"json": {"type": "STEP_STARTED", "stepName": "turn 1"}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 20,
+     "stretch_id": "<id 14>",
+     "type": "TOOL_CALL_RESULT",
+     "at": "<minute 2, seconds>",
+     "event": {"json": {"kept": 1451}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 21,
+     "stretch_id": "<id 14>",
+     "type": "TOOL_CALL_RESULT",
+     "at": "<minute 2, seconds>",
+     "event": {"json": {"kept": 1452}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 22,
+     "stretch_id": "<id 14>",
+     "type": "STEP_FINISHED",
+     "at": "<minute 2, seconds>",
+     "event": {"json": {"type": "STEP_FINISHED", "stepName": "turn 1"}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 23,
+     "stretch_id": "<id 14>",
+     "type": "STEP_STARTED",
+     "at": "<minute 2, seconds>",
+     "event": {"json": {"type": "STEP_STARTED", "stepName": "turn 2"}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 24,
+     "stretch_id": "<id 14>",
+     "type": "TEXT_MESSAGE_START",
+     "at": "<minute 2, seconds>",
+     "event": {"json": {"type": "TEXT_MESSAGE_START", "messageId": "<id 18>", "role": "assistant"}},
+     "content": "The heron stays."
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 25,
+     "stretch_id": "<id 14>",
+     "type": "TEXT_MESSAGE_END",
+     "at": "<minute 2, seconds>",
+     "event": {"json": {"kept": 1453}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 26,
+     "stretch_id": "<id 14>",
+     "type": "STEP_FINISHED",
+     "at": "<minute 2, seconds>",
+     "event": {"json": {"type": "STEP_FINISHED", "stepName": "turn 2"}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 27,
+     "stretch_id": "<id 14>",
+     "type": "RUN_FINISHED",
+     "at": "<minute 2, seconds>",
+     "event": {"json": {"kept": 1454}},
+     "content": null
+    }
+   ]
+  },
+  "run_instructions": {"kept": 1459},
+  "runs": {
+   "new": [
+    {
+     "id": "<id 2>",
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "kind": "agent",
+     "state": "TASK_STATE_COMPLETED",
+     "status_message": null,
+     "generation": 8,
+     "last_sequence": 27,
+     "request": {"kept": 1051},
+     "usage": {"kept": 435},
+     "created_at": "<minute 1, seconds>",
+     "updated_at": "<minute 2, seconds>",
+     "finished_at": "<minute 2, seconds>",
+     "project_id": null,
+     "cost": null,
+     "cost_unknown": 1,
+     "on_plan": 0,
+     "plan_id": null,
+     "plan_purpose": "plan",
+     "plan_task": null,
+     "plan_may_change": 0,
+     "plan_sent": "automatic"
+    }
+   ]
+  },
+  "sessions": {
+   "new": [
+    {
+     "id": "<id 3>",
+     "kind": "agent",
+     "title": "See to the pages.",
+     "is_pinned": 0,
+     "origin": "window",
+     "settings": {"json": {}},
+     "created_at": "<minute 1, seconds>",
+     "updated_at": "<minute 1, seconds>",
+     "plan_approval": null,
+     "project_id": null,
+     "seen_at": null,
+     "plan_id": null,
+     "plan_sent": "automatic",
+     "plan_purpose": "plan",
+     "plan_task": null,
+     "plan_may_change": 0
+    }
+   ]
+  },
+  "sqlite_sequence": {"new": [{"name": "file_changes", "seq": 1}]},
+  "title_search": {"new": [{"session_id": "<id 3>", "title": "See to the pages."}]}
+ },
+ "schema": {"kept": 69},
+ "files": {
+  "new": {
+   "data/artifacts/c0/<id 19>": {"mode": "600", "text": "The wren.\n"},
+   "data/artifacts/c0/<id 16>": {"mode": "600", "text": "--- /dev/null\n+++ b/wren.txt\n@@ -0,0 +1 @@\n+The wren.\n"},
+   "work/river/wren.txt": {"mode": "644", "text": "The wren.\n"}
+  },
+  "changed": {},
+  "gone": []
+ },
+ "ran": {"read": 1, "write": 1},
+ "outside server": [],
+ "log": [],
+ "daemons": [{"code": 0}]
+}

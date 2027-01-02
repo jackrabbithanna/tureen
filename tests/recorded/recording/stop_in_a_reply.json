@@ -1,0 +1,434 @@
+{
+ "requests": [
+  {"kept": 0},
+  {"kept": 1},
+  {
+   "to": "http://127.0.0.1:11434",
+   "method": "POST",
+   "path": "/api/chat",
+   "headers": {"Content-Type": "application/json"},
+   "body": {
+    "model": "heron:7b",
+    "messages": [{"kept": 546}, {"role": "user", "content": "Tell me of the heron."}],
+    "stream": true,
+    "tools": {"kept": 163},
+    "options": {"num_predict": 8192}
+   },
+   "answered": 200
+  },
+  {
+   "to": "http://127.0.0.1:11434",
+   "method": "POST",
+   "path": "/api/chat",
+   "headers": {"Content-Type": "application/json"},
+   "body": {
+    "model": "heron:7b",
+    "messages": {"as before": 2, "then": [{"role": "assistant", "content": "The heron "}, {"role": "user", "content": "And of the wren?"}]},
+    "stream": true,
+    "tools": {"kept": 163},
+    "options": {"num_predict": 8192}
+   },
+   "answered": 200
+  }
+ ],
+ "calls": [
+  {
+   "client": "window",
+   "calls": [
+    {"kept": 17},
+    {
+     "method": "SendMessage",
+     "params": {
+      "message": {"messageId": "<id 1>", "role": "ROLE_USER", "parts": [{"text": "Tell me of the heron."}]},
+      "configuration": {"returnImmediately": true},
+      "metadata": {"kept": 748}
+     },
+     "answer": {"kept": 20}
+    },
+    {"kept": 1506},
+    {
+     "method": "SendMessage",
+     "params": {
+      "message": {"messageId": "<id 4>", "contextId": "<id 3>", "role": "ROLE_USER", "parts": [{"text": "And of the wren?"}]},
+      "configuration": {"returnImmediately": true},
+      "metadata": {"kept": 748}
+     },
+     "answer": {"kept": 839}
+    }
+   ]
+  }
+ ],
+ "events": [
+  [
+   {"notice": "notifications/event", "taskId": "<id 2>", "sequence": 1, "event": {"kept": 1507}},
+   {"kept": 454},
+   {"kept": 456},
+   {"kept": 459},
+   {"kept": 460},
+   {"kept": 860},
+   {"kept": 1508},
+   {"notice": "notifications/event", "taskId": "<id 2>", "event": {"type": "TEXT_MESSAGE_CONTENT", "messageId": "<id 7>", "delta": "The heron "}},
+   {"notice": "notifications/event", "taskId": "<id 2>", "sequence": 8, "event": {"kept": 1509}},
+   {"kept": 862},
+   {"notice": "notifications/event", "taskId": "<id 2>", "sequence": 10, "event": {"kept": 1511}},
+   {"the stream is": "ended", "answer": {"reason": "finished"}}
+  ],
+  [
+   {"notice": "notifications/event", "taskId": "<id 5>", "sequence": 1, "event": {"kept": 1512}},
+   {"kept": 485},
+   {"kept": 486},
+   {"kept": 487},
+   {"kept": 488},
+   {"kept": 1011},
+   {
+    "notice": "notifications/event",
+    "taskId": "<id 5>",
+    "sequence": 7,
+    "event": {"type": "TEXT_MESSAGE_START", "messageId": "<id 9>", "role": "assistant"}
+   },
+   {"notice": "notifications/event", "taskId": "<id 5>", "event": {"type": "TEXT_MESSAGE_CONTENT", "messageId": "<id 9>", "delta": "It is small."}},
+   {"notice": "notifications/event", "taskId": "<id 5>", "sequence": 8, "event": {"kept": 1513}},
+   {"kept": 1014},
+   {"notice": "notifications/event", "taskId": "<id 5>", "sequence": 10, "event": {"kept": 1514}},
+   {"the stream is": "ended", "answer": {"reason": "finished"}}
+  ]
+ ],
+ "notices": {"kept": 501},
+ "rows": {
+  "message_search": {
+   "new": [
+    {"session_id": "<id 3>", "message_uid": "<id 1>", "content": "Tell me of the heron."},
+    {"session_id": "<id 3>", "message_uid": "<id 7>", "content": "The heron "},
+    {"session_id": "<id 3>", "message_uid": "<id 4>", "content": "And of the wren?"},
+    {"session_id": "<id 3>", "message_uid": "<id 9>", "content": "It is small."}
+   ]
+  },
+  "messages": {
+   "new": [
+    {
+     "uid": "<id 1>",
+     "session_id": "<id 3>",
+     "run_id": "<id 2>",
+     "position": 1,
+     "is_current": 1,
+     "role": "user",
+     "name": null,
+     "content": "Tell me of the heron.",
+     "tool_calls": null,
+     "tool_call_id": null
+    },
+    {
+     "uid": "<id 7>",
+     "session_id": "<id 3>",
+     "run_id": "<id 2>",
+     "position": 2,
+     "is_current": 1,
+     "role": "assistant",
+     "name": null,
+     "content": "The heron ",
+     "tool_calls": null,
+     "tool_call_id": null
+    },
+    {
+     "uid": "<id 4>",
+     "session_id": "<id 3>",
+     "run_id": "<id 5>",
+     "position": 3,
+     "is_current": 1,
+     "role": "user",
+     "name": null,
+     "content": "And of the wren?",
+     "tool_calls": null,
+     "tool_call_id": null
+    },
+    {
+     "uid": "<id 9>",
+     "session_id": "<id 3>",
+     "run_id": "<id 5>",
+     "position": 4,
+     "is_current": 1,
+     "role": "assistant",
+     "name": null,
+     "content": "It is small.",
+     "tool_calls": null,
+     "tool_call_id": null
+    }
+   ]
+  },
+  "run_changes": {
+   "new": [
+    {"kept": 61},
+    {
+     "run_id": "<id 2>",
+     "generation": 2,
+     "at": "<minute 1, seconds>",
+     "change": {
+      "json": {
+       "messageUpdate": {
+        "taskId": "<id 2>",
+        "contextId": "<id 3>",
+        "message": {"messageId": "<id 1>", "role": "ROLE_USER", "parts": [{"text": "Tell me of the heron."}], "taskId": "<id 2>", "contextId": "<id 3>"},
+        "generation": "2",
+        "timestamp": "<minute 1, with milliseconds>"
+       }
+      }
+     }
+    },
+    {"kept": 63},
+    {"kept": 1515},
+    {"kept": 916},
+    {
+     "run_id": "<id 5>",
+     "generation": 2,
+     "at": "<minute 3, seconds>",
+     "change": {
+      "json": {
+       "messageUpdate": {
+        "taskId": "<id 5>",
+        "contextId": "<id 3>",
+        "message": {"messageId": "<id 4>", "contextId": "<id 3>", "role": "ROLE_USER", "parts": [{"text": "And of the wren?"}], "taskId": "<id 5>"},
+        "generation": "2",
+        "timestamp": "<minute 3, with milliseconds>"
+       }
+      }
+     }
+    },
+    {"kept": 918},
+    {
+     "run_id": "<id 5>",
+     "generation": 4,
+     "at": "<minute 3, seconds>",
+     "change": {
+      "json": {
+       "artifactUpdate": {
+        "taskId": "<id 5>",
+        "contextId": "<id 3>",
+        "artifact": {"artifactId": "<id 10>", "name": "text#1", "parts": [{"text": "It is small."}]},
+        "generation": "4"
+       }
+      }
+     }
+    },
+    {"kept": 1516}
+   ]
+  },
+  "run_events": {
+   "new": [
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 1,
+     "stretch_id": "<id 6>",
+     "type": "RUN_STARTED",
+     "at": "<minute 1, seconds>",
+     "event": {"json": {"kept": 1507}},
+     "content": null
+    },
+    {"kept": 523},
+    {"kept": 525},
+    {"kept": 527},
+    {"kept": 528},
+    {"kept": 1517},
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 7,
+     "stretch_id": "<id 6>",
+     "type": "TEXT_MESSAGE_START",
+     "at": "<minute 1, seconds>",
+     "event": {"json": {"type": "TEXT_MESSAGE_START", "messageId": "<id 7>", "role": "assistant"}},
+     "content": "The heron "
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 8,
+     "stretch_id": "<id 6>",
+     "type": "TEXT_MESSAGE_END",
+     "at": "<minute 2, seconds>",
+     "event": {"json": {"kept": 1509}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 9,
+     "stretch_id": "<id 6>",
+     "type": "STEP_FINISHED",
+     "at": "<minute 2, seconds>",
+     "event": {"json": {"type": "STEP_FINISHED", "stepName": "turn 1"}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 10,
+     "stretch_id": "<id 6>",
+     "type": "RUN_FINISHED",
+     "at": "<minute 2, seconds>",
+     "event": {"json": {"kept": 1511}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 2,
+     "sequence": 1,
+     "stretch_id": "<id 8>",
+     "type": "RUN_STARTED",
+     "at": "<minute 3, seconds>",
+     "event": {"json": {"kept": 1512}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 2,
+     "sequence": 2,
+     "stretch_id": "<id 8>",
+     "type": "CUSTOM",
+     "at": "<minute 3, seconds>",
+     "event": {"kept": 524},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 2,
+     "sequence": 3,
+     "stretch_id": "<id 8>",
+     "type": "CUSTOM",
+     "at": "<minute 3, seconds>",
+     "event": {"kept": 526},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 2,
+     "sequence": 4,
+     "stretch_id": "<id 8>",
+     "type": "CUSTOM",
+     "at": "<minute 3, seconds>",
+     "event": {"kept": 417},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 2,
+     "sequence": 5,
+     "stretch_id": "<id 8>",
+     "type": "CUSTOM",
+     "at": "<minute 3, seconds>",
+     "event": {"kept": 418},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 2,
+     "sequence": 6,
+     "stretch_id": "<id 8>",
+     "type": "STEP_STARTED",
+     "at": "<minute 3, seconds>",
+     "event": {"json": {"type": "STEP_STARTED", "stepName": "turn 1"}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 2,
+     "sequence": 7,
+     "stretch_id": "<id 8>",
+     "type": "TEXT_MESSAGE_START",
+     "at": "<minute 3, seconds>",
+     "event": {"json": {"type": "TEXT_MESSAGE_START", "messageId": "<id 9>", "role": "assistant"}},
+     "content": "It is small."
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 2,
+     "sequence": 8,
+     "stretch_id": "<id 8>",
+     "type": "TEXT_MESSAGE_END",
+     "at": "<minute 3, seconds>",
+     "event": {"json": {"kept": 1513}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 2,
+     "sequence": 9,
+     "stretch_id": "<id 8>",
+     "type": "STEP_FINISHED",
+     "at": "<minute 3, seconds>",
+     "event": {"json": {"type": "STEP_FINISHED", "stepName": "turn 1"}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 2,
+     "sequence": 10,
+     "stretch_id": "<id 8>",
+     "type": "RUN_FINISHED",
+     "at": "<minute 3, seconds>",
+     "event": {"json": {"kept": 1514}},
+     "content": null
+    }
+   ]
+  },
+  "run_instructions": {"new": [{"kept": 1048}, {"kept": 1518}]},
+  "runs": {
+   "new": [
+    {
+     "id": "<id 2>",
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "kind": "agent",
+     "state": "TASK_STATE_CANCELED",
+     "status_message": null,
+     "generation": 4,
+     "last_sequence": 10,
+     "request": {"kept": 1051},
+     "usage": null,
+     "created_at": "<minute 1, seconds>",
+     "updated_at": "<minute 2, seconds>",
+     "finished_at": "<minute 2, seconds>",
+     "project_id": null,
+     "cost": null,
+     "cost_unknown": 1,
+     "on_plan": 0,
+     "plan_id": null,
+     "plan_purpose": "plan",
+     "plan_task": null,
+     "plan_may_change": 0,
+     "plan_sent": "automatic"
+    },
+    {"kept": 1519}
+   ]
+  },
+  "sessions": {
+   "new": [
+    {
+     "id": "<id 3>",
+     "kind": "agent",
+     "title": "Tell me of the heron.",
+     "is_pinned": 0,
+     "origin": "window",
+     "settings": {"json": {}},
+     "created_at": "<minute 1, seconds>",
+     "updated_at": "<minute 3, seconds>",
+     "plan_approval": null,
+     "project_id": null,
+     "seen_at": null,
+     "plan_id": null,
+     "plan_sent": "automatic",
+     "plan_purpose": "plan",
+     "plan_task": null,
+     "plan_may_change": 0
+    }
+   ]
+  },
+  "title_search": {"new": [{"session_id": "<id 3>", "title": "Tell me of the heron."}]}
+ },
+ "schema": {"kept": 69},
+ "files": {"new": {}, "changed": {}, "gone": []},
+ "ran": {},
+ "outside server": [],
+ "log": [],
+ "daemons": [{"code": 0}]
+}

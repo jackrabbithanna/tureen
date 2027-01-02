@@ -1,0 +1,356 @@
+{
+ "requests": {
+  "/api/show": [{"kept": 1}, {"kept": 655}],
+  "/api/tags": {"kept": 683},
+  "the heron": [
+   {
+    "to": "http://127.0.0.1:11434",
+    "method": "POST",
+    "path": "/api/chat",
+    "headers": {"Content-Type": "application/json"},
+    "body": {"model": "heron:7b", "messages": [{"role": "user", "content": "What is the bird like?"}], "stream": true, "options": {"seed": 3}},
+    "of": "the heron",
+    "answered": 200
+   }
+  ],
+  "the wren": [
+   {
+    "to": "http://127.0.0.1:11434",
+    "method": "POST",
+    "path": "/api/chat",
+    "headers": {"Content-Type": "application/json"},
+    "body": {"model": "wren:3b", "messages": [{"role": "user", "content": "What is the bird like?"}], "stream": true, "options": {"seed": 3}},
+    "of": "the wren",
+    "answered": 200
+   }
+  ]
+ },
+ "calls": [
+  {
+   "client": "window",
+   "calls": [
+    {"kept": 17},
+    {
+     "method": "SendMessage",
+     "params": {
+      "message": {"messageId": "<id 1>", "role": "ROLE_USER", "parts": [{"text": "What is the bird like?"}]},
+      "configuration": {"returnImmediately": true},
+      "metadata": {"https://github.com/jackrabbithanna/tureen/protocol/engine/v1": {"kind": "comparison", "targets": {"kept": 684}, "options": {"seed": 3}}}
+     },
+     "answer": {"kept": 20}
+    }
+   ]
+  }
+ ],
+ "events": [
+  [
+   {"notice": "notifications/event", "taskId": "<id 2>", "sequence": 1, "event": {"kept": 685}},
+   {"notice": "notifications/event", "taskId": "<id 2>", "sequence": 2, "event": {"kept": 686}},
+   {
+    "notice": "notifications/event",
+    "taskId": "<id 2>",
+    "sequence": 3,
+    "event": {"type": "SUBAGENT_STARTED", "subagentRunId": "<id 6>", "name": "Kitchen / wren:3b"}
+   },
+   {"notice": "notifications/event", "taskId": "<id 2>", "sequence": 4, "event": {"kept": 687}},
+   {
+    "notice": "notifications/event",
+    "taskId": "<id 2>",
+    "event": {"type": "TEXT_MESSAGE_CONTENT", "messageId": "<id 7>", "delta": "It is grey.", "subagentRunId": "<id 5>"}
+   },
+   {"notice": "notifications/event", "taskId": "<id 2>", "sequence": 5, "event": {"kept": 688}},
+   {"notice": "notifications/event", "taskId": "<id 2>", "sequence": 6, "event": {"kept": 691}},
+   {"notice": "notifications/event", "taskId": "<id 2>", "sequence": 7, "event": {"kept": 693}},
+   {
+    "notice": "notifications/event",
+    "taskId": "<id 2>",
+    "event": {"type": "TEXT_MESSAGE_CONTENT", "messageId": "<id 8>", "delta": "It is small.", "subagentRunId": "<id 6>"}
+   },
+   {"notice": "notifications/event", "taskId": "<id 2>", "sequence": 8, "event": {"kept": 694}},
+   {"notice": "notifications/event", "taskId": "<id 2>", "sequence": 9, "event": {"kept": 695}},
+   {"notice": "notifications/event", "taskId": "<id 2>", "sequence": 10, "event": {"kept": 696}},
+   {"the stream is": "ended", "answer": {"reason": "finished"}}
+  ]
+ ],
+ "notices": {"kept": 663},
+ "rows": {
+  "message_search": {
+   "new": [
+    {"session_id": "<id 3>", "message_uid": "<id 1>", "content": "What is the bird like?"},
+    {"session_id": "<id 3>", "message_uid": "<id 7>", "content": "It is grey."},
+    {"session_id": "<id 3>", "message_uid": "<id 8>", "content": "It is small."}
+   ]
+  },
+  "messages": {
+   "new": [
+    {
+     "uid": "<id 1>",
+     "session_id": "<id 3>",
+     "run_id": "<id 2>",
+     "position": 1,
+     "is_current": 1,
+     "role": "user",
+     "name": null,
+     "content": "What is the bird like?",
+     "tool_calls": null,
+     "tool_call_id": null
+    },
+    {
+     "uid": "<id 7>",
+     "session_id": "<id 3>",
+     "run_id": "<id 2>",
+     "position": 2,
+     "is_current": 1,
+     "role": "assistant",
+     "name": "Kitchen / heron:7b",
+     "content": "It is grey.",
+     "tool_calls": null,
+     "tool_call_id": null
+    },
+    {
+     "uid": "<id 8>",
+     "session_id": "<id 3>",
+     "run_id": "<id 2>",
+     "position": 3,
+     "is_current": 1,
+     "role": "assistant",
+     "name": "Kitchen / wren:3b",
+     "content": "It is small.",
+     "tool_calls": null,
+     "tool_call_id": null
+    }
+   ]
+  },
+  "run_changes": {
+   "new": [
+    {"kept": 61},
+    {
+     "run_id": "<id 2>",
+     "generation": 2,
+     "at": "<minute 1, seconds>",
+     "change": {
+      "json": {
+       "messageUpdate": {
+        "taskId": "<id 2>",
+        "contextId": "<id 3>",
+        "message": {"messageId": "<id 1>", "role": "ROLE_USER", "parts": [{"text": "What is the bird like?"}], "taskId": "<id 2>", "contextId": "<id 3>"},
+        "generation": "2",
+        "timestamp": "<minute 1, with milliseconds>"
+       }
+      }
+     }
+    },
+    {"kept": 63},
+    {
+     "run_id": "<id 2>",
+     "generation": 4,
+     "at": "<minute 1, seconds>",
+     "change": {
+      "json": {
+       "artifactUpdate": {
+        "taskId": "<id 2>",
+        "contextId": "<id 3>",
+        "artifact": {"artifactId": "<id 9>", "name": "text#1", "parts": [{"text": "It is grey."}]},
+        "generation": "4"
+       }
+      }
+     }
+    },
+    {
+     "run_id": "<id 2>",
+     "generation": 5,
+     "at": "<minute 1, seconds>",
+     "change": {
+      "json": {
+       "artifactUpdate": {
+        "taskId": "<id 2>",
+        "contextId": "<id 3>",
+        "artifact": {"artifactId": "<id 10>", "name": "text#2", "parts": [{"text": "It is small."}]},
+        "generation": "5"
+       }
+      }
+     }
+    },
+    {
+     "run_id": "<id 2>",
+     "generation": 6,
+     "at": "<minute 1, seconds>",
+     "change": {
+      "json": {
+       "statusUpdate": {
+        "taskId": "<id 2>",
+        "contextId": "<id 3>",
+        "status": {"state": "TASK_STATE_COMPLETED"},
+        "generation": "6",
+        "timestamp": "<minute 1, with milliseconds>"
+       }
+      }
+     }
+    }
+   ]
+  },
+  "run_events": {
+   "new": [
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 1,
+     "stretch_id": "<id 4>",
+     "type": "RUN_STARTED",
+     "at": "<minute 1, seconds>",
+     "event": {"json": {"kept": 685}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 2,
+     "stretch_id": "<id 4>",
+     "type": "SUBAGENT_STARTED",
+     "at": "<minute 1, seconds>",
+     "event": {"json": {"kept": 686}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 3,
+     "stretch_id": "<id 4>",
+     "type": "SUBAGENT_STARTED",
+     "at": "<minute 1, seconds>",
+     "event": {"json": {"type": "SUBAGENT_STARTED", "subagentRunId": "<id 6>", "name": "Kitchen / wren:3b"}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 4,
+     "stretch_id": "<id 4>",
+     "type": "TEXT_MESSAGE_START",
+     "at": "<minute 1, seconds>",
+     "event": {"json": {"kept": 687}},
+     "content": "It is grey."
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 5,
+     "stretch_id": "<id 4>",
+     "type": "TEXT_MESSAGE_END",
+     "at": "<minute 1, seconds>",
+     "event": {"json": {"kept": 688}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 6,
+     "stretch_id": "<id 4>",
+     "type": "SUBAGENT_FINISHED",
+     "at": "<minute 1, seconds>",
+     "event": {"json": {"kept": 691}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 7,
+     "stretch_id": "<id 4>",
+     "type": "TEXT_MESSAGE_START",
+     "at": "<minute 1, seconds>",
+     "event": {"json": {"kept": 693}},
+     "content": "It is small."
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 8,
+     "stretch_id": "<id 4>",
+     "type": "TEXT_MESSAGE_END",
+     "at": "<minute 1, seconds>",
+     "event": {"json": {"kept": 694}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 9,
+     "stretch_id": "<id 4>",
+     "type": "SUBAGENT_FINISHED",
+     "at": "<minute 1, seconds>",
+     "event": {"json": {"kept": 695}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 10,
+     "stretch_id": "<id 4>",
+     "type": "RUN_FINISHED",
+     "at": "<minute 1, seconds>",
+     "event": {"json": {"kept": 696}},
+     "content": null
+    }
+   ]
+  },
+  "runs": {
+   "new": [
+    {
+     "id": "<id 2>",
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "kind": "comparison",
+     "state": "TASK_STATE_COMPLETED",
+     "status_message": null,
+     "generation": 6,
+     "last_sequence": 10,
+     "request": {
+      "json": {"kind": "comparison", "targets": {"kept": 684}, "options": {"seed": 3}, "sentFor": {"kept": 698}, "settings": {"kept": 28}, "profile": "tab"}
+     },
+     "usage": {"kept": 699},
+     "created_at": "<minute 1, seconds>",
+     "updated_at": "<minute 1, seconds>",
+     "finished_at": "<minute 1, seconds>",
+     "project_id": null,
+     "cost": null,
+     "cost_unknown": 1,
+     "on_plan": 0,
+     "plan_id": null,
+     "plan_purpose": "plan",
+     "plan_task": null,
+     "plan_may_change": 0,
+     "plan_sent": "automatic"
+    }
+   ]
+  },
+  "sessions": {
+   "new": [
+    {
+     "id": "<id 3>",
+     "kind": "comparison",
+     "title": "What is the bird like?",
+     "is_pinned": 0,
+     "origin": "window",
+     "settings": {"json": {}},
+     "created_at": "<minute 1, seconds>",
+     "updated_at": "<minute 1, seconds>",
+     "plan_approval": null,
+     "project_id": null,
+     "seen_at": null,
+     "plan_id": null,
+     "plan_sent": "automatic",
+     "plan_purpose": "plan",
+     "plan_task": null,
+     "plan_may_change": 0
+    }
+   ]
+  },
+  "title_search": {"new": [{"session_id": "<id 3>", "title": "What is the bird like?"}]}
+ },
+ "schema": {"kept": 69},
+ "files": {"new": {}, "changed": {}, "gone": []},
+ "ran": {},
+ "outside server": [],
+ "log": [],
+ "daemons": [{"code": 0}]
+}

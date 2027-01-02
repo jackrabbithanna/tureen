@@ -1,0 +1,247 @@
+{
+ "requests": [
+  {"kept": 0},
+  {
+   "to": "http://127.0.0.1:11434",
+   "method": "POST",
+   "path": "/v1/systemone",
+   "headers": {"Content-Type": "application/json"},
+   "body": {"model": "plover:1b", "state": "The heron stands at the weir.", "questions": {"kept": 665}},
+   "answered": 200
+  }
+ ],
+ "calls": [
+  {
+   "client": "window",
+   "calls": [
+    {"kept": 17},
+    {
+     "method": "SendMessage",
+     "params": {
+      "message": {"messageId": "<id 1>", "role": "ROLE_USER", "parts": [{"text": "The heron stands at the weir."}]},
+      "configuration": {"returnImmediately": true},
+      "metadata": {
+       "https://github.com/jackrabbithanna/tureen/protocol/engine/v1": {
+        "kind": "decision",
+        "target": {"hostId": "f01d0002-f01d-401d-801d-f01d00000000", "model": "plover:1b"},
+        "questions": {"kept": 665},
+        "stateMode": "text"
+       }
+      }
+     },
+     "answer": {"kept": 20}
+    }
+   ]
+  }
+ ],
+ "events": [
+  [
+   {"notice": "notifications/event", "taskId": "<id 2>", "sequence": 1, "event": {"kept": 666}},
+   {
+    "notice": "notifications/event",
+    "taskId": "<id 2>",
+    "sequence": 2,
+    "event": {"type": "TOOL_CALL_START", "toolCallId": "<id 5>", "toolCallName": "decide"}
+   },
+   {"notice": "notifications/event", "taskId": "<id 2>", "event": {"type": "TOOL_CALL_ARGS", "toolCallId": "<id 5>", "delta": {"kept": 667}}},
+   {"kept": 668},
+   {"notice": "notifications/event", "taskId": "<id 2>", "sequence": 4, "event": {"kept": 669}},
+   {"notice": "notifications/event", "taskId": "<id 2>", "sequence": 5, "event": {"kept": 670}},
+   {"the stream is": "ended", "answer": {"reason": "finished"}}
+  ]
+ ],
+ "notices": {"kept": 663},
+ "rows": {
+  "message_search": {"new": [{"session_id": "<id 3>", "message_uid": "<id 1>", "content": "The heron stands at the weir."}]},
+  "messages": {
+   "new": [
+    {
+     "uid": "<id 1>",
+     "session_id": "<id 3>",
+     "run_id": "<id 2>",
+     "position": 1,
+     "is_current": 1,
+     "role": "user",
+     "name": null,
+     "content": "The heron stands at the weir.",
+     "tool_calls": null,
+     "tool_call_id": null
+    },
+    {
+     "uid": "<id 2>/<id 5>",
+     "session_id": "<id 3>",
+     "run_id": "<id 2>",
+     "position": 2,
+     "is_current": 1,
+     "role": "assistant",
+     "name": null,
+     "content": "",
+     "tool_calls": {"json": [{"id": "<id 5>", "type": "function", "function": {"name": "decide", "arguments": {"kept": 667}}}]},
+     "tool_call_id": null
+    },
+    {
+     "uid": "<id 6>",
+     "session_id": "<id 3>",
+     "run_id": "<id 2>",
+     "position": 3,
+     "is_current": 1,
+     "role": "tool",
+     "name": null,
+     "content": {"json, spaced": {"kept": 673}},
+     "tool_calls": null,
+     "tool_call_id": "<id 5>"
+    }
+   ]
+  },
+  "run_changes": {
+   "new": [
+    {"kept": 61},
+    {
+     "run_id": "<id 2>",
+     "generation": 2,
+     "at": "<minute 1, seconds>",
+     "change": {
+      "json": {
+       "messageUpdate": {
+        "taskId": "<id 2>",
+        "contextId": "<id 3>",
+        "message": {"messageId": "<id 1>", "role": "ROLE_USER", "parts": [{"text": "The heron stands at the weir."}], "taskId": "<id 2>", "contextId": "<id 3>"},
+        "generation": "2",
+        "timestamp": "<minute 1, with milliseconds>"
+       }
+      }
+     }
+    },
+    {"kept": 63},
+    {
+     "run_id": "<id 2>",
+     "generation": 4,
+     "at": "<minute 1, seconds>",
+     "change": {
+      "json": {
+       "artifactUpdate": {
+        "taskId": "<id 2>",
+        "contextId": "<id 3>",
+        "artifact": {"artifactId": "<id 7>", "name": "decision#1", "parts": [{"data": {"kept": 673}}]},
+        "generation": "4"
+       }
+      }
+     }
+    },
+    {"kept": 516}
+   ]
+  },
+  "run_events": {
+   "new": [
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 1,
+     "stretch_id": "<id 4>",
+     "type": "RUN_STARTED",
+     "at": "<minute 1, seconds>",
+     "event": {"json": {"kept": 666}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 2,
+     "stretch_id": "<id 4>",
+     "type": "TOOL_CALL_START",
+     "at": "<minute 1, seconds>",
+     "event": {"json": {"type": "TOOL_CALL_START", "toolCallId": "<id 5>", "toolCallName": "decide"}},
+     "content": {"json, spaced": {"questions": {"kept": 665}}}
+    },
+    {"kept": 674},
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 4,
+     "stretch_id": "<id 4>",
+     "type": "TOOL_CALL_RESULT",
+     "at": "<minute 1, seconds>",
+     "event": {"json": {"kept": 669}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 5,
+     "stretch_id": "<id 4>",
+     "type": "RUN_FINISHED",
+     "at": "<minute 1, seconds>",
+     "event": {"json": {"kept": 670}},
+     "content": null
+    }
+   ]
+  },
+  "runs": {
+   "new": [
+    {
+     "id": "<id 2>",
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "kind": "decision",
+     "state": "TASK_STATE_COMPLETED",
+     "status_message": null,
+     "generation": 5,
+     "last_sequence": 5,
+     "request": {
+      "json": {
+       "kind": "decision",
+       "target": {"hostId": "f01d0002-f01d-401d-801d-f01d00000000", "model": "plover:1b"},
+       "questions": {"kept": 665},
+       "stateMode": "text",
+       "sentFor": [{"kept": 433}],
+       "settings": {"kept": 28},
+       "profile": "tab"
+      }
+     },
+     "usage": {"json": {"kept": 671}},
+     "created_at": "<minute 1, seconds>",
+     "updated_at": "<minute 1, seconds>",
+     "finished_at": "<minute 1, seconds>",
+     "project_id": null,
+     "cost": null,
+     "cost_unknown": 1,
+     "on_plan": 0,
+     "plan_id": null,
+     "plan_purpose": "plan",
+     "plan_task": null,
+     "plan_may_change": 0,
+     "plan_sent": "automatic"
+    }
+   ]
+  },
+  "sessions": {
+   "new": [
+    {
+     "id": "<id 3>",
+     "kind": "decision",
+     "title": "The heron stands at the weir.",
+     "is_pinned": 0,
+     "origin": "window",
+     "settings": {"json": {}},
+     "created_at": "<minute 1, seconds>",
+     "updated_at": "<minute 1, seconds>",
+     "plan_approval": null,
+     "project_id": null,
+     "seen_at": null,
+     "plan_id": null,
+     "plan_sent": "automatic",
+     "plan_purpose": "plan",
+     "plan_task": null,
+     "plan_may_change": 0
+    }
+   ]
+  },
+  "title_search": {"new": [{"session_id": "<id 3>", "title": "The heron stands at the weir."}]}
+ },
+ "schema": {"kept": 69},
+ "files": {"new": {}, "changed": {}, "gone": []},
+ "ran": {},
+ "outside server": [],
+ "log": [],
+ "daemons": [{"code": 0}]
+}

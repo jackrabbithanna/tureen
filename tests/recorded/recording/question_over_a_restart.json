@@ -1,0 +1,398 @@
+{
+ "requests": [
+  {"kept": 0},
+  {"kept": 1},
+  {
+   "to": "http://127.0.0.1:11434",
+   "method": "POST",
+   "path": "/api/chat",
+   "headers": {"Content-Type": "application/json"},
+   "body": {
+    "model": "heron:7b",
+    "messages": [{"kept": 546}, {"role": "user", "content": "Which bird comes first?"}],
+    "stream": true,
+    "tools": {"kept": 163},
+    "options": {"num_predict": 8192}
+   },
+   "answered": 200
+  },
+  {"kept": 0},
+  {"kept": 1},
+  {"kept": 320},
+  {
+   "to": "http://127.0.0.1:11434",
+   "method": "POST",
+   "path": "/api/chat",
+   "headers": {"Content-Type": "application/json"},
+   "body": {
+    "model": "heron:7b",
+    "messages": {
+     "as before": 2,
+     "then": [
+      {"role": "assistant", "content": "I ask.", "tool_calls": [{"kept": 1530}]},
+      {"role": "tool", "content": {"kept": 1533}, "tool_name": "ask_user"}
+     ]
+    },
+    "stream": true,
+    "tools": {"kept": 163},
+    "options": {"num_predict": 16384}
+   },
+   "answered": 200
+  }
+ ],
+ "calls": [
+  {
+   "client": "window",
+   "calls": [
+    {"kept": 17},
+    {
+     "method": "SendMessage",
+     "params": {
+      "message": {"messageId": "<id 1>", "role": "ROLE_USER", "parts": [{"text": "Which bird comes first?"}]},
+      "configuration": {"returnImmediately": true},
+      "metadata": {"kept": 748}
+     },
+     "answer": {"kept": 20}
+    }
+   ]
+  },
+  {
+   "client": "window",
+   "calls": [
+    {"kept": 17},
+    {
+     "method": "SendMessage",
+     "params": {"message": {"kept": 1534}, "configuration": {"returnImmediately": true, "ifGenerationMatch": "4"}},
+     "answer": {"kept": 1399}
+    }
+   ]
+  }
+ ],
+ "events": [
+  [
+   {"kept": 1536},
+   {"kept": 454},
+   {"kept": 456},
+   {"kept": 459},
+   {"kept": 460},
+   {"kept": 860},
+   {"kept": 1508},
+   {"kept": 1538},
+   {"kept": 1539},
+   {"kept": 1541},
+   {"kept": 1543},
+   {"kept": 1545},
+   {"kept": 1546},
+   {"kept": 1547},
+   {"the stream is": "ended", "answer": {"reason": "stopped"}}
+  ],
+  [
+   {"kept": 1536},
+   {"kept": 454},
+   {"kept": 456},
+   {"kept": 459},
+   {"kept": 460},
+   {"kept": 860},
+   {"kept": 1508},
+   {"kept": 1538},
+   {"kept": 1539},
+   {"kept": 1541},
+   {"kept": 1543},
+   {"kept": 1545},
+   {"kept": 1546},
+   {"kept": 1547},
+   {"notice": "notifications/event", "taskId": "<id 2>", "sequence": 13, "event": {"kept": 1549}},
+   {"notice": "notifications/event", "taskId": "<id 2>", "sequence": 14, "event": {"type": "STEP_STARTED", "stepName": "turn 1"}},
+   {"notice": "notifications/event", "taskId": "<id 2>", "sequence": 15, "event": {"kept": 1550}},
+   {"kept": 376},
+   {"kept": 377},
+   {
+    "notice": "notifications/event",
+    "taskId": "<id 2>",
+    "sequence": 18,
+    "event": {"type": "TEXT_MESSAGE_START", "messageId": "<id 12>", "role": "assistant"}
+   },
+   {
+    "notice": "notifications/event",
+    "taskId": "<id 2>",
+    "event": {"type": "TEXT_MESSAGE_CONTENT", "messageId": "<id 12>", "delta": "Then the wren comes first."}
+   },
+   {"notice": "notifications/event", "taskId": "<id 2>", "sequence": 19, "event": {"kept": 1551}},
+   {"notice": "notifications/event", "taskId": "<id 2>", "sequence": 20, "event": {"type": "STEP_FINISHED", "stepName": "turn 2"}},
+   {"notice": "notifications/event", "taskId": "<id 2>", "sequence": 21, "event": {"kept": 863}},
+   {"the stream is": "ended", "answer": {"reason": "finished"}}
+  ]
+ ],
+ "notices": [{"kept": 664}, {"notifications/tasks/list_changed": [{"contextId": "<id 3>", "taskId": "<id 2>"}, {"contextId": "<id 3>", "taskId": "<id 2>"}]}],
+ "in between": {
+  "before the daemon was started again": {
+   "message_search": {"new": [{"kept": 1552}, {"session_id": "<id 3>", "message_uid": "<id 7>", "content": "I ask."}]},
+   "messages": {"new": [{"kept": 1553}, {"kept": 1554}]},
+   "run_changes": {"new": [{"kept": 61}, {"kept": 1555}, {"kept": 63}, {"kept": 1556}]},
+   "run_events": {
+    "new": [
+     {"kept": 1558},
+     {"kept": 523},
+     {"kept": 525},
+     {"kept": 527},
+     {"kept": 528},
+     {"kept": 1517},
+     {"kept": 1559},
+     {"kept": 1560},
+     {"kept": 1561},
+     {"kept": 1562},
+     {"kept": 1563},
+     {"kept": 1564}
+    ]
+   },
+   "run_instructions": {"kept": 1459},
+   "runs": {
+    "new": [
+     {
+      "id": "<id 2>",
+      "session_id": "<id 3>",
+      "ordinal": 1,
+      "kind": "agent",
+      "state": "TASK_STATE_INPUT_REQUIRED",
+      "status_message": {"json": {"kept": 1557}},
+      "generation": 4,
+      "last_sequence": 12,
+      "request": {"kept": 1051},
+      "usage": {"kept": 824},
+      "created_at": "<minute 1, seconds>",
+      "updated_at": "<minute 1, seconds>",
+      "finished_at": null,
+      "project_id": null,
+      "cost": null,
+      "cost_unknown": null,
+      "on_plan": null,
+      "plan_id": null,
+      "plan_purpose": "plan",
+      "plan_task": null,
+      "plan_may_change": 0,
+      "plan_sent": "automatic"
+     }
+    ]
+   },
+   "sessions": {"kept": 1565},
+   "title_search": {"new": [{"session_id": "<id 3>", "title": "Which bird comes first?"}]}
+  }
+ },
+ "rows": {
+  "message_search": {
+   "new": [
+    {"kept": 1552},
+    {"session_id": "<id 3>", "message_uid": "<id 7>", "content": "I ask."},
+    {"session_id": "<id 3>", "message_uid": "<id 12>", "content": "Then the wren comes first."}
+   ]
+  },
+  "messages": {
+   "new": [
+    {"kept": 1553},
+    {"kept": 1554},
+    {
+     "uid": "<id 11>",
+     "session_id": "<id 3>",
+     "run_id": "<id 2>",
+     "position": 3,
+     "is_current": 1,
+     "role": "tool",
+     "name": null,
+     "content": {"kept": 1533},
+     "tool_calls": null,
+     "tool_call_id": "<id 8>"
+    },
+    {
+     "uid": "<id 12>",
+     "session_id": "<id 3>",
+     "run_id": "<id 2>",
+     "position": 4,
+     "is_current": 1,
+     "role": "assistant",
+     "name": null,
+     "content": "Then the wren comes first.",
+     "tool_calls": null,
+     "tool_call_id": null
+    }
+   ]
+  },
+  "run_changes": {
+   "new": [
+    {"kept": 61},
+    {"kept": 1555},
+    {"kept": 63},
+    {"kept": 1556},
+    {
+     "run_id": "<id 2>",
+     "generation": 5,
+     "at": "<minute 2, seconds>",
+     "change": {
+      "json": {
+       "messageUpdate": {"taskId": "<id 2>", "contextId": "<id 3>", "message": {"kept": 1534}, "generation": "5", "timestamp": "<minute 2, with milliseconds>"}
+      }
+     }
+    },
+    {"kept": 1430},
+    {
+     "run_id": "<id 2>",
+     "generation": 7,
+     "at": "<minute 2, seconds>",
+     "change": {
+      "json": {
+       "artifactUpdate": {
+        "taskId": "<id 2>",
+        "contextId": "<id 3>",
+        "artifact": {"artifactId": "<id 14>", "name": "text#1", "parts": [{"text": "Then the wren comes first."}]},
+        "generation": "7"
+       }
+      }
+     }
+    },
+    {"kept": 1457}
+   ]
+  },
+  "run_events": {
+   "new": [
+    {"kept": 1558},
+    {"kept": 523},
+    {"kept": 525},
+    {"kept": 527},
+    {"kept": 528},
+    {"kept": 1517},
+    {"kept": 1559},
+    {"kept": 1560},
+    {"kept": 1561},
+    {"kept": 1562},
+    {"kept": 1563},
+    {"kept": 1564},
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 13,
+     "stretch_id": "<id 10>",
+     "type": "RUN_STARTED",
+     "at": "<minute 2, seconds>",
+     "event": {"json": {"kept": 1549}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 14,
+     "stretch_id": "<id 10>",
+     "type": "STEP_STARTED",
+     "at": "<minute 2, seconds>",
+     "event": {"json": {"type": "STEP_STARTED", "stepName": "turn 1"}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 15,
+     "stretch_id": "<id 10>",
+     "type": "TOOL_CALL_RESULT",
+     "at": "<minute 2, seconds>",
+     "event": {"json": {"kept": 1550}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 16,
+     "stretch_id": "<id 10>",
+     "type": "STEP_FINISHED",
+     "at": "<minute 2, seconds>",
+     "event": {"json": {"type": "STEP_FINISHED", "stepName": "turn 1"}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 17,
+     "stretch_id": "<id 10>",
+     "type": "STEP_STARTED",
+     "at": "<minute 2, seconds>",
+     "event": {"json": {"type": "STEP_STARTED", "stepName": "turn 2"}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 18,
+     "stretch_id": "<id 10>",
+     "type": "TEXT_MESSAGE_START",
+     "at": "<minute 2, seconds>",
+     "event": {"json": {"type": "TEXT_MESSAGE_START", "messageId": "<id 12>", "role": "assistant"}},
+     "content": "Then the wren comes first."
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 19,
+     "stretch_id": "<id 10>",
+     "type": "TEXT_MESSAGE_END",
+     "at": "<minute 2, seconds>",
+     "event": {"json": {"kept": 1551}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 20,
+     "stretch_id": "<id 10>",
+     "type": "STEP_FINISHED",
+     "at": "<minute 2, seconds>",
+     "event": {"json": {"type": "STEP_FINISHED", "stepName": "turn 2"}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 21,
+     "stretch_id": "<id 10>",
+     "type": "RUN_FINISHED",
+     "at": "<minute 2, seconds>",
+     "event": {"kept": 935},
+     "content": null
+    }
+   ]
+  },
+  "run_instructions": {"kept": 1459},
+  "runs": {
+   "new": [
+    {
+     "id": "<id 2>",
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "kind": "agent",
+     "state": "TASK_STATE_COMPLETED",
+     "status_message": null,
+     "generation": 8,
+     "last_sequence": 21,
+     "request": {"kept": 1051},
+     "usage": {"kept": 435},
+     "created_at": "<minute 1, seconds>",
+     "updated_at": "<minute 2, seconds>",
+     "finished_at": "<minute 2, seconds>",
+     "project_id": null,
+     "cost": null,
+     "cost_unknown": 1,
+     "on_plan": 0,
+     "plan_id": null,
+     "plan_purpose": "plan",
+     "plan_task": null,
+     "plan_may_change": 0,
+     "plan_sent": "automatic"
+    }
+   ]
+  },
+  "sessions": {"kept": 1565},
+  "title_search": {"new": [{"session_id": "<id 3>", "title": "Which bird comes first?"}]}
+ },
+ "schema": {"kept": 69},
+ "files": {"new": {}, "changed": {}, "gone": []},
+ "ran": {"ask_user": 2},
+ "outside server": [],
+ "log": [],
+ "daemons": [{"code": 0}, {"code": 0}]
+}
