@@ -1,0 +1,444 @@
+{
+ "requests": [{"kept": 0}, {"kept": 0}, {"kept": 8}, {"kept": 10}],
+ "calls": [
+  {"client": "window", "calls": [{"kept": 17}]},
+  {
+   "client": "command",
+   "calls": [
+    {
+     "method": "initialize",
+     "params": {
+      "protocolVersion": "1",
+      "clientInfo": {"name": "recorder", "version": "0.0-recorded", "kind": "command"},
+      "serviceParameters": {"kept": 18},
+      "agUiProtocolVersion": "1.0"
+     },
+     "answer": {"kept": 19}
+    },
+    {
+     "method": "SendMessage",
+     "params": {
+      "message": {"messageId": "<id 1>", "role": "ROLE_USER", "parts": [{"text": "list_models"}]},
+      "configuration": {"returnImmediately": true},
+      "metadata": {"https://github.com/jackrabbithanna/tureen/protocol/engine/v1": {"kind": "tool", "name": "list_models", "arguments": {}}}
+     },
+     "answer": {"kept": 20}
+    },
+    {
+     "method": "SendMessage",
+     "params": {
+      "message": {"messageId": "<id 4>", "role": "ROLE_USER", "parts": [{"text": "fetch_url"}]},
+      "configuration": {"returnImmediately": true},
+      "metadata": {
+       "https://github.com/jackrabbithanna/tureen/protocol/engine/v1": {"kind": "tool", "name": "fetch_url", "arguments": {"url": "http://127.0.0.1:9/"}}
+      }
+     },
+     "answer": {
+      "task": {
+       "id": "<id 5>",
+       "contextId": "<id 6>",
+       "status": {"state": "TASK_STATE_SUBMITTED"},
+       "generation": "2",
+       "createdAt": "<minute 2, with milliseconds>",
+       "updatedAt": "<minute 2, with milliseconds>"
+      }
+     }
+    }
+   ]
+  }
+ ],
+ "events": [
+  [
+   {"notice": "notifications/event", "taskId": "<id 2>", "sequence": 1, "event": {"kept": 715}},
+   {"notice": "notifications/event", "taskId": "<id 2>", "sequence": 2, "event": {"kept": 718}},
+   {"kept": 557},
+   {"notice": "notifications/event", "taskId": "<id 2>", "sequence": 3, "event": {"type": "TOOL_CALL_END", "toolCallId": "<id 8>"}},
+   {"notice": "notifications/event", "taskId": "<id 2>", "sequence": 4, "event": {"kept": 719}},
+   {"notice": "notifications/event", "taskId": "<id 2>", "sequence": 5, "event": {"kept": 722}},
+   {"the stream is": "ended", "answer": {"reason": "finished"}}
+  ],
+  [
+   {"notice": "notifications/event", "taskId": "<id 5>", "sequence": 1, "event": {"kept": 724}},
+   {"notice": "notifications/event", "taskId": "<id 5>", "sequence": 2, "event": {"kept": 726}},
+   {
+    "notice": "notifications/event",
+    "taskId": "<id 5>",
+    "event": {"type": "TOOL_CALL_ARGS", "toolCallId": "<id 12>", "delta": "{\"url\": \"http://127.0.0.1:9/\"}"}
+   },
+   {"notice": "notifications/event", "taskId": "<id 5>", "sequence": 3, "event": {"type": "TOOL_CALL_END", "toolCallId": "<id 12>"}},
+   {"notice": "notifications/event", "taskId": "<id 5>", "sequence": 4, "event": {"kept": 727}},
+   {"notice": "notifications/event", "taskId": "<id 5>", "sequence": 5, "event": {"kept": 728}},
+   {"the stream is": "ended", "answer": {"reason": "finished"}}
+  ]
+ ],
+ "notices": [{"kept": 729}, {"kept": 729}],
+ "rows": {
+  "message_search": {
+   "new": [
+    {"session_id": "<id 3>", "message_uid": "<id 1>", "content": "list_models"},
+    {"session_id": "<id 6>", "message_uid": "<id 4>", "content": "fetch_url"}
+   ]
+  },
+  "messages": {
+   "new": [
+    {
+     "uid": "<id 1>",
+     "session_id": "<id 3>",
+     "run_id": "<id 2>",
+     "position": 1,
+     "is_current": 1,
+     "role": "user",
+     "name": null,
+     "content": "list_models",
+     "tool_calls": null,
+     "tool_call_id": null
+    },
+    {
+     "uid": "<id 2>/<id 8>",
+     "session_id": "<id 3>",
+     "run_id": "<id 2>",
+     "position": 2,
+     "is_current": 1,
+     "role": "assistant",
+     "name": null,
+     "content": "",
+     "tool_calls": {"json": [{"id": "<id 8>", "type": "function", "function": {"name": "list_models", "arguments": "{}"}}]},
+     "tool_call_id": null
+    },
+    {
+     "uid": "<id 10>",
+     "session_id": "<id 3>",
+     "run_id": "<id 2>",
+     "position": 3,
+     "is_current": 1,
+     "role": "tool",
+     "name": null,
+     "content": {"kept": 720},
+     "tool_calls": null,
+     "tool_call_id": "<id 8>"
+    },
+    {
+     "uid": "<id 4>",
+     "session_id": "<id 6>",
+     "run_id": "<id 5>",
+     "position": 1,
+     "is_current": 1,
+     "role": "user",
+     "name": null,
+     "content": "fetch_url",
+     "tool_calls": null,
+     "tool_call_id": null
+    },
+    {
+     "uid": "<id 5>/<id 12>",
+     "session_id": "<id 6>",
+     "run_id": "<id 5>",
+     "position": 2,
+     "is_current": 1,
+     "role": "assistant",
+     "name": null,
+     "content": "",
+     "tool_calls": {"json": [{"id": "<id 12>", "type": "function", "function": {"name": "fetch_url", "arguments": "{\"url\": \"http://127.0.0.1:9/\"}"}}]},
+     "tool_call_id": null
+    },
+    {
+     "uid": "<id 14>",
+     "session_id": "<id 6>",
+     "run_id": "<id 5>",
+     "position": 3,
+     "is_current": 1,
+     "role": "tool",
+     "name": null,
+     "content": "The call to fetch_url needs approval, and nobody is there to approve it.",
+     "tool_calls": null,
+     "tool_call_id": "<id 12>"
+    }
+   ]
+  },
+  "run_changes": {
+   "new": [
+    {"kept": 61},
+    {
+     "run_id": "<id 2>",
+     "generation": 2,
+     "at": "<minute 1, seconds>",
+     "change": {
+      "json": {
+       "messageUpdate": {
+        "taskId": "<id 2>",
+        "contextId": "<id 3>",
+        "message": {"messageId": "<id 1>", "role": "ROLE_USER", "parts": [{"text": "list_models"}], "taskId": "<id 2>", "contextId": "<id 3>"},
+        "generation": "2",
+        "timestamp": "<minute 1, with milliseconds>"
+       }
+      }
+     }
+    },
+    {"kept": 63},
+    {
+     "run_id": "<id 2>",
+     "generation": 4,
+     "at": "<minute 1, seconds>",
+     "change": {
+      "json": {
+       "artifactUpdate": {"taskId": "<id 2>", "contextId": "<id 3>", "artifact": {"artifactId": "<id 15>", "parts": [{"data": {"kept": 723}}]}, "generation": "4"}
+      }
+     }
+    },
+    {"kept": 516},
+    {"run_id": "<id 5>", "generation": 1, "at": "<minute 2, seconds>", "change": {"kept": 730}},
+    {
+     "run_id": "<id 5>",
+     "generation": 2,
+     "at": "<minute 2, seconds>",
+     "change": {
+      "json": {
+       "messageUpdate": {
+        "taskId": "<id 5>",
+        "contextId": "<id 6>",
+        "message": {"messageId": "<id 4>", "role": "ROLE_USER", "parts": [{"text": "fetch_url"}], "taskId": "<id 5>", "contextId": "<id 6>"},
+        "generation": "2",
+        "timestamp": "<minute 2, with milliseconds>"
+       }
+      }
+     }
+    },
+    {
+     "run_id": "<id 5>",
+     "generation": 3,
+     "at": "<minute 2, seconds>",
+     "change": {
+      "json": {
+       "statusUpdate": {
+        "taskId": "<id 5>",
+        "contextId": "<id 6>",
+        "status": {"state": "TASK_STATE_WORKING"},
+        "generation": "3",
+        "timestamp": "<minute 2, with milliseconds>"
+       }
+      }
+     }
+    },
+    {
+     "run_id": "<id 5>",
+     "generation": 4,
+     "at": "<minute 2, seconds>",
+     "change": {
+      "json": {
+       "statusUpdate": {
+        "taskId": "<id 5>",
+        "contextId": "<id 6>",
+        "status": {"state": "TASK_STATE_FAILED", "message": {"kept": 731}},
+        "generation": "4",
+        "timestamp": "<minute 2, with milliseconds>"
+       }
+      }
+     }
+    }
+   ]
+  },
+  "run_events": {
+   "new": [
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 1,
+     "stretch_id": "<id 7>",
+     "type": "RUN_STARTED",
+     "at": "<minute 1, seconds>",
+     "event": {"json": {"kept": 715}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 2,
+     "stretch_id": "<id 7>",
+     "type": "TOOL_CALL_START",
+     "at": "<minute 1, seconds>",
+     "event": {"json": {"kept": 718}},
+     "content": {"json": {}}
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 3,
+     "stretch_id": "<id 7>",
+     "type": "TOOL_CALL_END",
+     "at": "<minute 1, seconds>",
+     "event": {"json": {"type": "TOOL_CALL_END", "toolCallId": "<id 8>"}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 4,
+     "stretch_id": "<id 7>",
+     "type": "TOOL_CALL_RESULT",
+     "at": "<minute 1, seconds>",
+     "event": {"json": {"kept": 719}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 5,
+     "stretch_id": "<id 7>",
+     "type": "RUN_FINISHED",
+     "at": "<minute 1, seconds>",
+     "event": {"json": {"kept": 722}},
+     "content": null
+    },
+    {
+     "session_id": "<id 6>",
+     "ordinal": 1,
+     "sequence": 1,
+     "stretch_id": "<id 11>",
+     "type": "RUN_STARTED",
+     "at": "<minute 2, seconds>",
+     "event": {"json": {"kept": 724}},
+     "content": null
+    },
+    {
+     "session_id": "<id 6>",
+     "ordinal": 1,
+     "sequence": 2,
+     "stretch_id": "<id 11>",
+     "type": "TOOL_CALL_START",
+     "at": "<minute 2, seconds>",
+     "event": {"json": {"kept": 726}},
+     "content": {"json, spaced": {"url": "http://127.0.0.1:9/"}}
+    },
+    {
+     "session_id": "<id 6>",
+     "ordinal": 1,
+     "sequence": 3,
+     "stretch_id": "<id 11>",
+     "type": "TOOL_CALL_END",
+     "at": "<minute 2, seconds>",
+     "event": {"json": {"type": "TOOL_CALL_END", "toolCallId": "<id 12>"}},
+     "content": null
+    },
+    {
+     "session_id": "<id 6>",
+     "ordinal": 1,
+     "sequence": 4,
+     "stretch_id": "<id 11>",
+     "type": "TOOL_CALL_RESULT",
+     "at": "<minute 2, seconds>",
+     "event": {"json": {"kept": 727}},
+     "content": null
+    },
+    {
+     "session_id": "<id 6>",
+     "ordinal": 1,
+     "sequence": 5,
+     "stretch_id": "<id 11>",
+     "type": "RUN_ERROR",
+     "at": "<minute 2, seconds>",
+     "event": {"json": {"kept": 728}},
+     "content": null
+    }
+   ]
+  },
+  "runs": {
+   "new": [
+    {
+     "id": "<id 2>",
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "kind": "tool",
+     "state": "TASK_STATE_COMPLETED",
+     "status_message": null,
+     "generation": 5,
+     "last_sequence": 5,
+     "request": {"json": {"kept": 716}},
+     "usage": null,
+     "created_at": "<minute 1, seconds>",
+     "updated_at": "<minute 1, seconds>",
+     "finished_at": "<minute 1, seconds>",
+     "project_id": null,
+     "cost": 0.0,
+     "cost_unknown": 0,
+     "on_plan": 0,
+     "plan_id": null,
+     "plan_purpose": "plan",
+     "plan_task": null,
+     "plan_may_change": 0,
+     "plan_sent": "automatic"
+    },
+    {
+     "id": "<id 5>",
+     "session_id": "<id 6>",
+     "ordinal": 1,
+     "kind": "tool",
+     "state": "TASK_STATE_FAILED",
+     "status_message": {"json": {"kept": 731}},
+     "generation": 4,
+     "last_sequence": 5,
+     "request": {"json": {"kept": 725}},
+     "usage": null,
+     "created_at": "<minute 2, seconds>",
+     "updated_at": "<minute 2, seconds>",
+     "finished_at": "<minute 2, seconds>",
+     "project_id": null,
+     "cost": 0.0,
+     "cost_unknown": 0,
+     "on_plan": 0,
+     "plan_id": null,
+     "plan_purpose": "plan",
+     "plan_task": null,
+     "plan_may_change": 0,
+     "plan_sent": "automatic"
+    }
+   ]
+  },
+  "sessions": {
+   "new": [
+    {
+     "id": "<id 3>",
+     "kind": "tool",
+     "title": "List Models",
+     "is_pinned": 0,
+     "origin": "cli",
+     "settings": {"json": {}},
+     "created_at": "<minute 1, seconds>",
+     "updated_at": "<minute 1, seconds>",
+     "plan_approval": null,
+     "project_id": null,
+     "seen_at": null,
+     "plan_id": null,
+     "plan_sent": "automatic",
+     "plan_purpose": "plan",
+     "plan_task": null,
+     "plan_may_change": 0
+    },
+    {
+     "id": "<id 6>",
+     "kind": "tool",
+     "title": "Fetch Web Page",
+     "is_pinned": 0,
+     "origin": "cli",
+     "settings": {"json": {}},
+     "created_at": "<minute 2, seconds>",
+     "updated_at": "<minute 2, seconds>",
+     "plan_approval": null,
+     "project_id": null,
+     "seen_at": null,
+     "plan_id": null,
+     "plan_sent": "automatic",
+     "plan_purpose": "plan",
+     "plan_task": null,
+     "plan_may_change": 0
+    }
+   ]
+  },
+  "title_search": {"new": [{"session_id": "<id 3>", "title": "List Models"}, {"session_id": "<id 6>", "title": "Fetch Web Page"}]}
+ },
+ "schema": {"kept": 69},
+ "files": {"new": {}, "changed": {}, "gone": []},
+ "ran": {"list_models": 1},
+ "outside server": [],
+ "log": [],
+ "daemons": [{"code": 0}]
+}

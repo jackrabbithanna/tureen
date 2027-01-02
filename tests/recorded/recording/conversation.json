@@ -1,0 +1,767 @@
+{
+ "requests": [
+  {"kept": 0},
+  {"kept": 1},
+  {"kept": 655},
+  {
+   "to": "http://127.0.0.1:11434",
+   "method": "POST",
+   "path": "/api/chat",
+   "headers": {"Content-Type": "application/json"},
+   "body": {
+    "model": "heron:7b",
+    "messages": [{"role": "system", "content": "You are a heron."}, {"role": "user", "content": "Talk about the river."}],
+    "stream": true
+   },
+   "answered": 200
+  },
+  {
+   "to": "http://127.0.0.1:11434",
+   "method": "POST",
+   "path": "/api/chat",
+   "headers": {"Content-Type": "application/json"},
+   "body": {"model": "wren:3b", "messages": [{"role": "system", "content": "You are a wren."}, {"role": "user", "content": "I am a heron."}], "stream": true},
+   "answered": 200
+  },
+  {
+   "to": "http://127.0.0.1:11434",
+   "method": "POST",
+   "path": "/api/chat",
+   "headers": {"Content-Type": "application/json"},
+   "body": {
+    "model": "heron:7b",
+    "messages": [
+     {"role": "system", "content": "You are a heron."},
+     {"role": "user", "content": "Talk about the river."},
+     {"role": "assistant", "content": "I am a heron."},
+     {"role": "user", "content": "I am a wren."},
+     {"role": "user", "content": "Speak of the weir too."}
+    ],
+    "stream": true
+   },
+   "answered": 200
+  },
+  {
+   "to": "http://127.0.0.1:11434",
+   "method": "POST",
+   "path": "/api/chat",
+   "headers": {"Content-Type": "application/json"},
+   "body": {"model": "heron:7b", "messages": {"as before": 5, "then": []}, "stream": true},
+   "answered": 200
+  },
+  {
+   "to": "http://127.0.0.1:11434",
+   "method": "POST",
+   "path": "/api/chat",
+   "headers": {"Content-Type": "application/json"},
+   "body": {
+    "model": "wren:3b",
+    "messages": [
+     {"role": "system", "content": "You are a wren."},
+     {"role": "user", "content": "I am a heron."},
+     {"role": "assistant", "content": "I am a wren."},
+     {"role": "user", "content": "Speak of the weir too."},
+     {"role": "user", "content": "Where do you live?"}
+    ],
+    "stream": true
+   },
+   "answered": 200
+  }
+ ],
+ "calls": [
+  {
+   "client": "window",
+   "calls": [
+    {"kept": 17},
+    {
+     "method": "SendMessage",
+     "params": {
+      "message": {"messageId": "<id 1>", "role": "ROLE_USER", "parts": [{"text": "Talk about the river."}]},
+      "configuration": {"returnImmediately": true},
+      "metadata": {"https://github.com/jackrabbithanna/tureen/protocol/engine/v1": {"kind": "conversation", "participants": {"kept": 700}, "rounds": 2}}
+     },
+     "answer": {"kept": 20}
+    },
+    {
+     "method": "SendMessage",
+     "params": {"message": {"kept": 701}, "configuration": {"returnImmediately": true}},
+     "answer": {
+      "task": {
+       "id": "<id 2>",
+       "contextId": "<id 3>",
+       "status": {"state": "TASK_STATE_WORKING"},
+       "generation": "4",
+       "createdAt": "<minute 1, with milliseconds>",
+       "updatedAt": "<minute 2, with milliseconds>"
+      }
+     }
+    },
+    {
+     "method": "CancelTask",
+     "params": {"id": "<id 2>"},
+     "answer": {
+      "id": "<id 2>",
+      "contextId": "<id 3>",
+      "status": {"state": "TASK_STATE_CANCELED"},
+      "generation": "5",
+      "createdAt": "<minute 1, with milliseconds>",
+      "updatedAt": "<minute 3, with milliseconds>"
+     }
+    },
+    {
+     "method": "SendMessage",
+     "params": {
+      "message": {"messageId": "<id 5>", "contextId": "<id 3>", "role": "ROLE_USER", "parts": [{"text": "Continue"}], "referenceTaskIds": ["<id 2>"]},
+      "configuration": {"returnImmediately": true},
+      "metadata": {
+       "https://github.com/jackrabbithanna/tureen/protocol/engine/v1": {"kind": "conversation", "continues": "<id 2>", "participants": {"kept": 700}, "rounds": 2}
+      }
+     },
+     "answer": {
+      "task": {
+       "id": "<id 6>",
+       "contextId": "<id 3>",
+       "status": {"state": "TASK_STATE_SUBMITTED"},
+       "generation": "2",
+       "createdAt": "<minute 4, with milliseconds>",
+       "updatedAt": "<minute 4, with milliseconds>"
+      }
+     }
+    }
+   ]
+  }
+ ],
+ "events": [
+  [
+   {"notice": "notifications/event", "taskId": "<id 2>", "sequence": 1, "event": {"kept": 702}},
+   {"notice": "notifications/event", "taskId": "<id 2>", "sequence": 2, "event": {"type": "STEP_STARTED", "stepName": "turn-1"}},
+   {"notice": "notifications/event", "taskId": "<id 2>", "sequence": 3, "event": {"kept": 703}},
+   {"notice": "notifications/event", "taskId": "<id 2>", "event": {"type": "TEXT_MESSAGE_CONTENT", "messageId": "<id 8>", "delta": "I am a heron."}},
+   {"notice": "notifications/event", "taskId": "<id 2>", "sequence": 4, "event": {"kept": 704}},
+   {"notice": "notifications/event", "taskId": "<id 2>", "sequence": 5, "event": {"type": "STEP_FINISHED", "stepName": "turn-1"}},
+   {"notice": "notifications/event", "taskId": "<id 2>", "sequence": 6, "event": {"type": "STEP_STARTED", "stepName": "turn-2"}},
+   {"notice": "notifications/event", "taskId": "<id 2>", "sequence": 7, "event": {"kept": 705}},
+   {"notice": "notifications/event", "taskId": "<id 2>", "event": {"type": "TEXT_MESSAGE_CONTENT", "messageId": "<id 9>", "delta": "I am a wren."}},
+   {"notice": "notifications/event", "taskId": "<id 2>", "sequence": 8, "event": {"kept": 706}},
+   {"notice": "notifications/event", "taskId": "<id 2>", "sequence": 9, "event": {"type": "STEP_FINISHED", "stepName": "turn-2"}},
+   {
+    "notice": "notifications/event",
+    "taskId": "<id 2>",
+    "sequence": 10,
+    "event": {"type": "TEXT_MESSAGE_START", "messageId": "<id 4>", "role": "user"}
+   },
+   {
+    "notice": "notifications/event",
+    "taskId": "<id 2>",
+    "event": {"type": "TEXT_MESSAGE_CONTENT", "messageId": "<id 4>", "delta": "Speak of the weir too."}
+   },
+   {"notice": "notifications/event", "taskId": "<id 2>", "sequence": 11, "event": {"type": "TEXT_MESSAGE_END", "messageId": "<id 4>"}},
+   {"notice": "notifications/event", "taskId": "<id 2>", "sequence": 12, "event": {"type": "STEP_STARTED", "stepName": "turn-3"}},
+   {"notice": "notifications/event", "taskId": "<id 2>", "sequence": 13, "event": {"kept": 707}},
+   {"notice": "notifications/event", "taskId": "<id 2>", "event": {"type": "TEXT_MESSAGE_CONTENT", "messageId": "<id 10>", "delta": "Where do "}},
+   {"notice": "notifications/event", "taskId": "<id 2>", "sequence": 14, "event": {"type": "TEXT_MESSAGE_END", "messageId": "<id 10>"}},
+   {"notice": "notifications/event", "taskId": "<id 2>", "sequence": 15, "event": {"type": "STEP_FINISHED", "stepName": "turn-3"}},
+   {"notice": "notifications/event", "taskId": "<id 2>", "sequence": 16, "event": {"kept": 708}},
+   {"the stream is": "ended", "answer": {"reason": "finished"}}
+  ],
+  [
+   {"notice": "notifications/event", "taskId": "<id 6>", "sequence": 1, "event": {"kept": 709}},
+   {"notice": "notifications/event", "taskId": "<id 6>", "sequence": 2, "event": {"type": "STEP_STARTED", "stepName": "turn-3"}},
+   {"notice": "notifications/event", "taskId": "<id 6>", "sequence": 3, "event": {"kept": 710}},
+   {
+    "notice": "notifications/event",
+    "taskId": "<id 6>",
+    "event": {"type": "TEXT_MESSAGE_CONTENT", "messageId": "<id 12>", "delta": "Where do you live?"}
+   },
+   {"notice": "notifications/event", "taskId": "<id 6>", "sequence": 4, "event": {"kept": 711}},
+   {"notice": "notifications/event", "taskId": "<id 6>", "sequence": 5, "event": {"type": "STEP_FINISHED", "stepName": "turn-3"}},
+   {"notice": "notifications/event", "taskId": "<id 6>", "sequence": 6, "event": {"type": "STEP_STARTED", "stepName": "turn-4"}},
+   {"notice": "notifications/event", "taskId": "<id 6>", "sequence": 7, "event": {"kept": 712}},
+   {
+    "notice": "notifications/event",
+    "taskId": "<id 6>",
+    "event": {"type": "TEXT_MESSAGE_CONTENT", "messageId": "<id 13>", "delta": "Under the bridge."}
+   },
+   {"notice": "notifications/event", "taskId": "<id 6>", "sequence": 8, "event": {"kept": 713}},
+   {"notice": "notifications/event", "taskId": "<id 6>", "sequence": 9, "event": {"type": "STEP_FINISHED", "stepName": "turn-4"}},
+   {"notice": "notifications/event", "taskId": "<id 6>", "sequence": 10, "event": {"kept": 714}},
+   {"the stream is": "ended", "answer": {"reason": "finished"}}
+  ]
+ ],
+ "notices": [{"notifications/sessions/list_changed": [{"contextIds": ["<id 3>"]}], "notifications/tasks/list_changed": {"kept": 651}}],
+ "rows": {
+  "message_search": {
+   "new": [
+    {"session_id": "<id 3>", "message_uid": "<id 1>", "content": "Talk about the river."},
+    {"session_id": "<id 3>", "message_uid": "<id 8>", "content": "I am a heron."},
+    {"session_id": "<id 3>", "message_uid": "<id 9>", "content": "I am a wren."},
+    {"session_id": "<id 3>", "message_uid": "<id 4>", "content": "Speak of the weir too."},
+    {"session_id": "<id 3>", "message_uid": "<id 10>", "content": "Where do "},
+    {"session_id": "<id 3>", "message_uid": "<id 5>", "content": "Continue"},
+    {"session_id": "<id 3>", "message_uid": "<id 12>", "content": "Where do you live?"},
+    {"session_id": "<id 3>", "message_uid": "<id 13>", "content": "Under the bridge."}
+   ]
+  },
+  "messages": {
+   "new": [
+    {
+     "uid": "<id 1>",
+     "session_id": "<id 3>",
+     "run_id": "<id 2>",
+     "position": 1,
+     "is_current": 1,
+     "role": "user",
+     "name": null,
+     "content": "Talk about the river.",
+     "tool_calls": null,
+     "tool_call_id": null
+    },
+    {
+     "uid": "<id 8>",
+     "session_id": "<id 3>",
+     "run_id": "<id 2>",
+     "position": 2,
+     "is_current": 1,
+     "role": "assistant",
+     "name": "A",
+     "content": "I am a heron.",
+     "tool_calls": null,
+     "tool_call_id": null
+    },
+    {
+     "uid": "<id 9>",
+     "session_id": "<id 3>",
+     "run_id": "<id 2>",
+     "position": 3,
+     "is_current": 1,
+     "role": "assistant",
+     "name": "B",
+     "content": "I am a wren.",
+     "tool_calls": null,
+     "tool_call_id": null
+    },
+    {
+     "uid": "<id 4>",
+     "session_id": "<id 3>",
+     "run_id": "<id 2>",
+     "position": 4,
+     "is_current": 1,
+     "role": "user",
+     "name": null,
+     "content": "Speak of the weir too.",
+     "tool_calls": null,
+     "tool_call_id": null
+    },
+    {
+     "uid": "<id 10>",
+     "session_id": "<id 3>",
+     "run_id": "<id 2>",
+     "position": 5,
+     "is_current": 1,
+     "role": "assistant",
+     "name": "A",
+     "content": "Where do ",
+     "tool_calls": null,
+     "tool_call_id": null
+    },
+    {
+     "uid": "<id 5>",
+     "session_id": "<id 3>",
+     "run_id": "<id 6>",
+     "position": 6,
+     "is_current": 1,
+     "role": "user",
+     "name": null,
+     "content": "Continue",
+     "tool_calls": null,
+     "tool_call_id": null
+    },
+    {
+     "uid": "<id 12>",
+     "session_id": "<id 3>",
+     "run_id": "<id 6>",
+     "position": 7,
+     "is_current": 1,
+     "role": "assistant",
+     "name": "A",
+     "content": "Where do you live?",
+     "tool_calls": null,
+     "tool_call_id": null
+    },
+    {
+     "uid": "<id 13>",
+     "session_id": "<id 3>",
+     "run_id": "<id 6>",
+     "position": 8,
+     "is_current": 1,
+     "role": "assistant",
+     "name": "B",
+     "content": "Under the bridge.",
+     "tool_calls": null,
+     "tool_call_id": null
+    }
+   ]
+  },
+  "run_changes": {
+   "new": [
+    {"kept": 61},
+    {
+     "run_id": "<id 2>",
+     "generation": 2,
+     "at": "<minute 1, seconds>",
+     "change": {
+      "json": {
+       "messageUpdate": {
+        "taskId": "<id 2>",
+        "contextId": "<id 3>",
+        "message": {"messageId": "<id 1>", "role": "ROLE_USER", "parts": [{"text": "Talk about the river."}], "taskId": "<id 2>", "contextId": "<id 3>"},
+        "generation": "2",
+        "timestamp": "<minute 1, with milliseconds>"
+       }
+      }
+     }
+    },
+    {"kept": 63},
+    {
+     "run_id": "<id 2>",
+     "generation": 4,
+     "at": "<minute 2, seconds>",
+     "change": {
+      "json": {
+       "messageUpdate": {"taskId": "<id 2>", "contextId": "<id 3>", "message": {"kept": 701}, "generation": "4", "timestamp": "<minute 2, with milliseconds>"}
+      }
+     }
+    },
+    {
+     "run_id": "<id 2>",
+     "generation": 5,
+     "at": "<minute 3, seconds>",
+     "change": {
+      "json": {
+       "statusUpdate": {
+        "taskId": "<id 2>",
+        "contextId": "<id 3>",
+        "status": {"state": "TASK_STATE_CANCELED"},
+        "generation": "5",
+        "timestamp": "<minute 3, with milliseconds>"
+       }
+      }
+     }
+    },
+    {"run_id": "<id 6>", "generation": 1, "at": "<minute 4, seconds>", "change": {"kept": 653}},
+    {
+     "run_id": "<id 6>",
+     "generation": 2,
+     "at": "<minute 4, seconds>",
+     "change": {
+      "json": {
+       "messageUpdate": {
+        "taskId": "<id 6>",
+        "contextId": "<id 3>",
+        "message": {
+         "messageId": "<id 5>",
+         "contextId": "<id 3>",
+         "role": "ROLE_USER",
+         "parts": [{"text": "Continue"}],
+         "referenceTaskIds": ["<id 2>"],
+         "taskId": "<id 6>"
+        },
+        "generation": "2",
+        "timestamp": "<minute 4, with milliseconds>"
+       }
+      }
+     }
+    },
+    {
+     "run_id": "<id 6>",
+     "generation": 3,
+     "at": "<minute 4, seconds>",
+     "change": {
+      "json": {
+       "statusUpdate": {
+        "taskId": "<id 6>",
+        "contextId": "<id 3>",
+        "status": {"state": "TASK_STATE_WORKING"},
+        "generation": "3",
+        "timestamp": "<minute 4, with milliseconds>"
+       }
+      }
+     }
+    },
+    {
+     "run_id": "<id 6>",
+     "generation": 4,
+     "at": "<minute 4, seconds>",
+     "change": {
+      "json": {
+       "statusUpdate": {
+        "taskId": "<id 6>",
+        "contextId": "<id 3>",
+        "status": {"state": "TASK_STATE_COMPLETED"},
+        "generation": "4",
+        "timestamp": "<minute 4, with milliseconds>"
+       }
+      }
+     }
+    }
+   ]
+  },
+  "run_events": {
+   "new": [
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 1,
+     "stretch_id": "<id 7>",
+     "type": "RUN_STARTED",
+     "at": "<minute 1, seconds>",
+     "event": {"json": {"kept": 702}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 2,
+     "stretch_id": "<id 7>",
+     "type": "STEP_STARTED",
+     "at": "<minute 1, seconds>",
+     "event": {"json": {"type": "STEP_STARTED", "stepName": "turn-1"}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 3,
+     "stretch_id": "<id 7>",
+     "type": "TEXT_MESSAGE_START",
+     "at": "<minute 1, seconds>",
+     "event": {"json": {"kept": 703}},
+     "content": "I am a heron."
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 4,
+     "stretch_id": "<id 7>",
+     "type": "TEXT_MESSAGE_END",
+     "at": "<minute 1, seconds>",
+     "event": {"json": {"kept": 704}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 5,
+     "stretch_id": "<id 7>",
+     "type": "STEP_FINISHED",
+     "at": "<minute 1, seconds>",
+     "event": {"json": {"type": "STEP_FINISHED", "stepName": "turn-1"}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 6,
+     "stretch_id": "<id 7>",
+     "type": "STEP_STARTED",
+     "at": "<minute 1, seconds>",
+     "event": {"json": {"type": "STEP_STARTED", "stepName": "turn-2"}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 7,
+     "stretch_id": "<id 7>",
+     "type": "TEXT_MESSAGE_START",
+     "at": "<minute 2, seconds>",
+     "event": {"json": {"kept": 705}},
+     "content": "I am a wren."
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 8,
+     "stretch_id": "<id 7>",
+     "type": "TEXT_MESSAGE_END",
+     "at": "<minute 2, seconds>",
+     "event": {"json": {"kept": 706}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 9,
+     "stretch_id": "<id 7>",
+     "type": "STEP_FINISHED",
+     "at": "<minute 2, seconds>",
+     "event": {"json": {"type": "STEP_FINISHED", "stepName": "turn-2"}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 10,
+     "stretch_id": "<id 7>",
+     "type": "TEXT_MESSAGE_START",
+     "at": "<minute 2, seconds>",
+     "event": {"json": {"type": "TEXT_MESSAGE_START", "messageId": "<id 4>", "role": "user"}},
+     "content": "Speak of the weir too."
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 11,
+     "stretch_id": "<id 7>",
+     "type": "TEXT_MESSAGE_END",
+     "at": "<minute 2, seconds>",
+     "event": {"json": {"type": "TEXT_MESSAGE_END", "messageId": "<id 4>"}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 12,
+     "stretch_id": "<id 7>",
+     "type": "STEP_STARTED",
+     "at": "<minute 2, seconds>",
+     "event": {"json": {"type": "STEP_STARTED", "stepName": "turn-3"}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 13,
+     "stretch_id": "<id 7>",
+     "type": "TEXT_MESSAGE_START",
+     "at": "<minute 2, seconds>",
+     "event": {"json": {"kept": 707}},
+     "content": "Where do "
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 14,
+     "stretch_id": "<id 7>",
+     "type": "TEXT_MESSAGE_END",
+     "at": "<minute 3, seconds>",
+     "event": {"json": {"type": "TEXT_MESSAGE_END", "messageId": "<id 10>"}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 15,
+     "stretch_id": "<id 7>",
+     "type": "STEP_FINISHED",
+     "at": "<minute 3, seconds>",
+     "event": {"json": {"type": "STEP_FINISHED", "stepName": "turn-3"}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 16,
+     "stretch_id": "<id 7>",
+     "type": "RUN_FINISHED",
+     "at": "<minute 3, seconds>",
+     "event": {"json": {"kept": 708}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 2,
+     "sequence": 1,
+     "stretch_id": "<id 11>",
+     "type": "RUN_STARTED",
+     "at": "<minute 4, seconds>",
+     "event": {"json": {"kept": 709}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 2,
+     "sequence": 2,
+     "stretch_id": "<id 11>",
+     "type": "STEP_STARTED",
+     "at": "<minute 4, seconds>",
+     "event": {"json": {"type": "STEP_STARTED", "stepName": "turn-3"}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 2,
+     "sequence": 3,
+     "stretch_id": "<id 11>",
+     "type": "TEXT_MESSAGE_START",
+     "at": "<minute 4, seconds>",
+     "event": {"json": {"kept": 710}},
+     "content": "Where do you live?"
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 2,
+     "sequence": 4,
+     "stretch_id": "<id 11>",
+     "type": "TEXT_MESSAGE_END",
+     "at": "<minute 4, seconds>",
+     "event": {"json": {"kept": 711}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 2,
+     "sequence": 5,
+     "stretch_id": "<id 11>",
+     "type": "STEP_FINISHED",
+     "at": "<minute 4, seconds>",
+     "event": {"json": {"type": "STEP_FINISHED", "stepName": "turn-3"}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 2,
+     "sequence": 6,
+     "stretch_id": "<id 11>",
+     "type": "STEP_STARTED",
+     "at": "<minute 4, seconds>",
+     "event": {"json": {"type": "STEP_STARTED", "stepName": "turn-4"}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 2,
+     "sequence": 7,
+     "stretch_id": "<id 11>",
+     "type": "TEXT_MESSAGE_START",
+     "at": "<minute 4, seconds>",
+     "event": {"json": {"kept": 712}},
+     "content": "Under the bridge."
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 2,
+     "sequence": 8,
+     "stretch_id": "<id 11>",
+     "type": "TEXT_MESSAGE_END",
+     "at": "<minute 4, seconds>",
+     "event": {"json": {"kept": 713}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 2,
+     "sequence": 9,
+     "stretch_id": "<id 11>",
+     "type": "STEP_FINISHED",
+     "at": "<minute 4, seconds>",
+     "event": {"json": {"type": "STEP_FINISHED", "stepName": "turn-4"}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 2,
+     "sequence": 10,
+     "stretch_id": "<id 11>",
+     "type": "RUN_FINISHED",
+     "at": "<minute 4, seconds>",
+     "event": {"json": {"kept": 714}},
+     "content": null
+    }
+   ]
+  },
+  "runs": {
+   "new": [
+    {
+     "id": "<id 2>",
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "kind": "conversation",
+     "state": "TASK_STATE_CANCELED",
+     "status_message": null,
+     "generation": 5,
+     "last_sequence": 16,
+     "request": {
+      "json": {"kind": "conversation", "participants": {"kept": 700}, "rounds": 2, "sentFor": {"kept": 698}, "settings": {"kept": 28}, "profile": "tab"}
+     },
+     "usage": {"kept": 699},
+     "created_at": "<minute 1, seconds>",
+     "updated_at": "<minute 3, seconds>",
+     "finished_at": "<minute 3, seconds>",
+     "project_id": null,
+     "cost": null,
+     "cost_unknown": 1,
+     "on_plan": 0,
+     "plan_id": null,
+     "plan_purpose": "plan",
+     "plan_task": null,
+     "plan_may_change": 0,
+     "plan_sent": "automatic"
+    },
+    {
+     "id": "<id 6>",
+     "session_id": "<id 3>",
+     "ordinal": 2,
+     "kind": "conversation",
+     "state": "TASK_STATE_COMPLETED",
+     "status_message": null,
+     "generation": 4,
+     "last_sequence": 10,
+     "request": {
+      "json": {
+       "kind": "conversation",
+       "continues": "<id 2>",
+       "participants": {"kept": 700},
+       "rounds": 2,
+       "sentFor": {"kept": 698},
+       "settings": {"kept": 28},
+       "profile": "tab"
+      }
+     },
+     "usage": {"kept": 699},
+     "created_at": "<minute 4, seconds>",
+     "updated_at": "<minute 4, seconds>",
+     "finished_at": "<minute 4, seconds>",
+     "project_id": null,
+     "cost": null,
+     "cost_unknown": 1,
+     "on_plan": 0,
+     "plan_id": null,
+     "plan_purpose": "plan",
+     "plan_task": null,
+     "plan_may_change": 0,
+     "plan_sent": "automatic"
+    }
+   ]
+  },
+  "sessions": {
+   "new": [
+    {
+     "id": "<id 3>",
+     "kind": "conversation",
+     "title": "Talk about the river.",
+     "is_pinned": 0,
+     "origin": "window",
+     "settings": {"json": {}},
+     "created_at": "<minute 1, seconds>",
+     "updated_at": "<minute 4, seconds>",
+     "plan_approval": null,
+     "project_id": null,
+     "seen_at": null,
+     "plan_id": null,
+     "plan_sent": "automatic",
+     "plan_purpose": "plan",
+     "plan_task": null,
+     "plan_may_change": 0
+    }
+   ]
+  },
+  "title_search": {"new": [{"session_id": "<id 3>", "title": "Talk about the river."}]}
+ },
+ "schema": {"kept": 69},
+ "files": {"new": {}, "changed": {}, "gone": []},
+ "ran": {},
+ "outside server": [],
+ "log": [],
+ "daemons": [{"code": 0}]
+}

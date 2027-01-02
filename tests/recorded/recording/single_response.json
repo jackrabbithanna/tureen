@@ -1,0 +1,273 @@
+{
+ "requests": [
+  {"kept": 0},
+  {"kept": 655},
+  {
+   "to": "http://127.0.0.1:11434",
+   "method": "POST",
+   "path": "/api/generate",
+   "headers": {"Content-Type": "application/json"},
+   "body": {
+    "model": "wren:3b",
+    "prompt": "Which bird stands at the weir?",
+    "stream": true,
+    "system": "In JSON.",
+    "format": {"type": "object", "properties": {"bird": {"type": "string"}}},
+    "keep_alive": 60,
+    "logprobs": true,
+    "top_logprobs": 2
+   },
+   "answered": 200
+  }
+ ],
+ "calls": [
+  {
+   "client": "window",
+   "calls": [
+    {"kept": 17},
+    {
+     "method": "SendMessage",
+     "params": {
+      "message": {"messageId": "<id 1>", "role": "ROLE_USER", "parts": [{"text": "Which bird stands at the weir?"}]},
+      "configuration": {"returnImmediately": true},
+      "metadata": {
+       "https://github.com/jackrabbithanna/tureen/protocol/engine/v1": {
+        "kind": "generate",
+        "target": {"hostId": "f01d0002-f01d-401d-801d-f01d00000000", "model": "wren:3b"},
+        "system": "In JSON.",
+        "format": {"type": "object", "properties": {"bird": {"type": "string"}}},
+        "keepAlive": 60,
+        "logprobs": true,
+        "topLogprobs": 2
+       }
+      }
+     },
+     "answer": {"kept": 20}
+    }
+   ]
+  }
+ ],
+ "events": [
+  [
+   {"notice": "notifications/event", "taskId": "<id 2>", "sequence": 1, "event": {"kept": 656}},
+   {
+    "notice": "notifications/event",
+    "taskId": "<id 2>",
+    "sequence": 2,
+    "event": {"type": "TEXT_MESSAGE_START", "messageId": "<id 5>", "role": "assistant"}
+   },
+   {
+    "notice": "notifications/event",
+    "taskId": "<id 2>",
+    "event": {
+     "type": "TEXT_MESSAGE_CONTENT",
+     "messageId": "<id 5>",
+     "delta": "{\"bird\": ",
+     "metadata": {"io.github.jackrabbithanna.Tureen": {"logprobs": [{"kept": 657}]}}
+    }
+   },
+   {
+    "notice": "notifications/event",
+    "taskId": "<id 2>",
+    "event": {
+     "type": "TEXT_MESSAGE_CONTENT",
+     "messageId": "<id 5>",
+     "delta": "\"heron\"}",
+     "metadata": {"io.github.jackrabbithanna.Tureen": {"logprobs": [{"kept": 658}]}}
+    }
+   },
+   {"notice": "notifications/event", "taskId": "<id 2>", "sequence": 3, "event": {"kept": 659}},
+   {"notice": "notifications/event", "taskId": "<id 2>", "sequence": 4, "event": {"kept": 660}},
+   {"the stream is": "ended", "answer": {"reason": "finished"}}
+  ]
+ ],
+ "notices": {"kept": 663},
+ "rows": {
+  "message_search": {
+   "new": [
+    {"session_id": "<id 3>", "message_uid": "<id 1>", "content": "Which bird stands at the weir?"},
+    {"session_id": "<id 3>", "message_uid": "<id 5>", "content": {"json, spaced": {"bird": "heron"}}}
+   ]
+  },
+  "messages": {
+   "new": [
+    {
+     "uid": "<id 1>",
+     "session_id": "<id 3>",
+     "run_id": "<id 2>",
+     "position": 1,
+     "is_current": 1,
+     "role": "user",
+     "name": null,
+     "content": "Which bird stands at the weir?",
+     "tool_calls": null,
+     "tool_call_id": null
+    },
+    {
+     "uid": "<id 5>",
+     "session_id": "<id 3>",
+     "run_id": "<id 2>",
+     "position": 2,
+     "is_current": 1,
+     "role": "assistant",
+     "name": null,
+     "content": {"json, spaced": {"bird": "heron"}},
+     "tool_calls": null,
+     "tool_call_id": null
+    }
+   ]
+  },
+  "run_changes": {
+   "new": [
+    {"kept": 61},
+    {
+     "run_id": "<id 2>",
+     "generation": 2,
+     "at": "<minute 1, seconds>",
+     "change": {
+      "json": {
+       "messageUpdate": {
+        "taskId": "<id 2>",
+        "contextId": "<id 3>",
+        "message": {"messageId": "<id 1>", "role": "ROLE_USER", "parts": [{"text": "Which bird stands at the weir?"}], "taskId": "<id 2>", "contextId": "<id 3>"},
+        "generation": "2",
+        "timestamp": "<minute 1, with milliseconds>"
+       }
+      }
+     }
+    },
+    {"kept": 63},
+    {
+     "run_id": "<id 2>",
+     "generation": 4,
+     "at": "<minute 1, seconds>",
+     "change": {
+      "json": {
+       "artifactUpdate": {
+        "taskId": "<id 2>",
+        "contextId": "<id 3>",
+        "artifact": {"artifactId": "<id 6>", "name": "text#1", "parts": [{"text": "{\"bird\": \"heron\"}"}]},
+        "generation": "4"
+       }
+      }
+     }
+    },
+    {"kept": 516}
+   ]
+  },
+  "run_events": {
+   "new": [
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 1,
+     "stretch_id": "<id 4>",
+     "type": "RUN_STARTED",
+     "at": "<minute 1, seconds>",
+     "event": {"json": {"kept": 656}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 2,
+     "stretch_id": "<id 4>",
+     "type": "TEXT_MESSAGE_START",
+     "at": "<minute 1, seconds>",
+     "event": {"json": {"type": "TEXT_MESSAGE_START", "messageId": "<id 5>", "role": "assistant"}},
+     "content": {"json, spaced": {"bird": "heron"}}
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 3,
+     "stretch_id": "<id 4>",
+     "type": "TEXT_MESSAGE_END",
+     "at": "<minute 1, seconds>",
+     "event": {"json": {"kept": 659}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 4,
+     "stretch_id": "<id 4>",
+     "type": "RUN_FINISHED",
+     "at": "<minute 1, seconds>",
+     "event": {"json": {"kept": 660}},
+     "content": null
+    }
+   ]
+  },
+  "runs": {
+   "new": [
+    {
+     "id": "<id 2>",
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "kind": "generate",
+     "state": "TASK_STATE_COMPLETED",
+     "status_message": null,
+     "generation": 5,
+     "last_sequence": 4,
+     "request": {
+      "json": {
+       "kind": "generate",
+       "target": {"hostId": "f01d0002-f01d-401d-801d-f01d00000000", "model": "wren:3b"},
+       "system": "In JSON.",
+       "format": {"type": "object", "properties": {"bird": {"type": "string"}}},
+       "keepAlive": 60,
+       "logprobs": true,
+       "topLogprobs": 2,
+       "sentFor": [{"kept": 434}],
+       "settings": {"kept": 28},
+       "profile": "tab"
+      }
+     },
+     "usage": {"json": {"kept": 661}},
+     "created_at": "<minute 1, seconds>",
+     "updated_at": "<minute 1, seconds>",
+     "finished_at": "<minute 1, seconds>",
+     "project_id": null,
+     "cost": null,
+     "cost_unknown": 1,
+     "on_plan": 0,
+     "plan_id": null,
+     "plan_purpose": "plan",
+     "plan_task": null,
+     "plan_may_change": 0,
+     "plan_sent": "automatic"
+    }
+   ]
+  },
+  "sessions": {
+   "new": [
+    {
+     "id": "<id 3>",
+     "kind": "generate",
+     "title": "Which bird stands at the weir?",
+     "is_pinned": 0,
+     "origin": "window",
+     "settings": {"json": {}},
+     "created_at": "<minute 1, seconds>",
+     "updated_at": "<minute 1, seconds>",
+     "plan_approval": null,
+     "project_id": null,
+     "seen_at": null,
+     "plan_id": null,
+     "plan_sent": "automatic",
+     "plan_purpose": "plan",
+     "plan_task": null,
+     "plan_may_change": 0
+    }
+   ]
+  },
+  "title_search": {"new": [{"session_id": "<id 3>", "title": "Which bird stands at the weir?"}]}
+ },
+ "schema": {"kept": 69},
+ "files": {"new": {}, "changed": {}, "gone": []},
+ "ran": {},
+ "outside server": [],
+ "log": [],
+ "daemons": [{"code": 0}]
+}

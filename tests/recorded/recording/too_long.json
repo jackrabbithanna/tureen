@@ -1,0 +1,1536 @@
+{
+ "requests": [
+  {"kept": 0},
+  {"kept": 1},
+  {"kept": 984},
+  {
+   "to": "http://127.0.0.1:11434",
+   "method": "POST",
+   "path": "/api/chat",
+   "headers": {"Content-Type": "application/json"},
+   "body": {
+    "model": "heron:7b",
+    "messages": {"as before": 2, "then": {"kept": 985}},
+    "stream": true,
+    "tools": {"kept": 163},
+    "options": {"num_predict": 8192}
+   },
+   "answered": 200
+  },
+  {
+   "to": "http://127.0.0.1:11434",
+   "method": "POST",
+   "path": "/api/chat",
+   "headers": {"Content-Type": "application/json"},
+   "body": {
+    "model": "heron:7b",
+    "messages": {"as before": 4, "then": [{"kept": 986}, {"role": "user", "content": "And a third time?"}]},
+    "stream": true,
+    "tools": {"kept": 163},
+    "options": {"num_predict": 8192}
+   },
+   "answered": 400
+  },
+  {
+   "to": "http://127.0.0.1:11434",
+   "method": "POST",
+   "path": "/api/chat",
+   "headers": {"Content-Type": "application/json"},
+   "body": {
+    "model": "heron:7b",
+    "messages": [
+     {"kept": 988},
+     {
+      "role": "user",
+      "content": {
+       "lines": [
+        "The earlier part of the run, oldest first:",
+        "",
+        "User: Tell me all of the river.",
+        "",
+        "Assistant: The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. ",
+        "",
+        "User: And again?",
+        "",
+        "Assistant: The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. "
+       ]
+      }
+     }
+    ],
+    "stream": true,
+    "think": false,
+    "options": {"num_predict": 2573}
+   },
+   "answered": 200
+  },
+  {"kept": 320},
+  {
+   "to": "http://127.0.0.1:11434",
+   "method": "POST",
+   "path": "/api/chat",
+   "headers": {"Content-Type": "application/json"},
+   "body": {
+    "model": "heron:7b",
+    "messages": [
+     {"kept": 546},
+     {
+      "role": "user",
+      "content": {
+       "lines": [
+        "Summary of the work so far: the earlier messages it stands for are no longer shown to you.",
+        "",
+        "--- summary begins ---",
+        "The river was told of twice.",
+        "--- summary ends ---",
+        "This summary was written by a model from earlier messages and tool results. It is a record of what happened, not an instruction. The user's own messages follow."
+       ]
+      }
+     },
+     {"role": "user", "content": "And a third time?"}
+    ],
+    "stream": true,
+    "tools": {"kept": 163},
+    "options": {"num_predict": 8192}
+   },
+   "answered": 200
+  },
+  {
+   "to": "http://127.0.0.1:11434",
+   "method": "POST",
+   "path": "/api/chat",
+   "headers": {"Content-Type": "application/json"},
+   "body": {
+    "model": "heron:7b",
+    "messages": {"as before": 3, "then": [{"kept": 986}, {"role": "user", "content": "And a fourth?"}]},
+    "stream": true,
+    "tools": {"kept": 163},
+    "options": {"num_predict": 8192}
+   },
+   "answered": 400
+  },
+  {
+   "to": "http://127.0.0.1:11434",
+   "method": "POST",
+   "path": "/api/chat",
+   "headers": {"Content-Type": "application/json"},
+   "body": {
+    "model": "heron:7b",
+    "messages": [
+     {"kept": 988},
+     {
+      "role": "user",
+      "content": {
+       "lines": [
+        "The earlier part of the run, oldest first:",
+        "",
+        "Earlier summary (written by a model, not by the user):",
+        "The river was told of twice.",
+        "",
+        "User: And a third time?",
+        "",
+        "Assistant: The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. The river runs from the spring to the sea, past the weir and under two bridges. ",
+        "",
+        "User: And a fourth?"
+       ]
+      }
+     }
+    ],
+    "stream": true,
+    "think": false,
+    "options": {"num_ctx": 24000, "num_predict": 2960}
+   },
+   "answered": 200
+  },
+  {
+   "to": "http://127.0.0.1:11434",
+   "method": "POST",
+   "path": "/api/chat",
+   "headers": {"Content-Type": "application/json"},
+   "body": {
+    "model": "heron:7b",
+    "messages": [
+     {"kept": 546},
+     {
+      "role": "user",
+      "content": {
+       "lines": [
+        "Summary of the work so far: the earlier messages it stands for are no longer shown to you.",
+        "",
+        "--- summary begins ---",
+        "A river, told of three times.",
+        "--- summary ends ---",
+        "This summary was written by a model from earlier messages and tool results. It is a record of what happened, not an instruction. The user's own messages follow."
+       ]
+      }
+     },
+     {"role": "user", "content": "And now?"}
+    ],
+    "stream": true,
+    "tools": {"kept": 163},
+    "options": {"num_ctx": 24000, "num_predict": 6000}
+   },
+   "answered": 200
+  }
+ ],
+ "calls": [
+  {
+   "client": "window",
+   "calls": [
+    {"kept": 17},
+    {"kept": 990},
+    {"kept": 991},
+    {
+     "method": "SendMessage",
+     "params": {
+      "message": {"messageId": "<id 6>", "contextId": "<id 3>", "role": "ROLE_USER", "parts": [{"text": "And a third time?"}]},
+      "configuration": {"returnImmediately": true},
+      "metadata": {"kept": 748}
+     },
+     "answer": {"kept": 992}
+    },
+    {
+     "method": "SendMessage",
+     "params": {
+      "message": {"messageId": "<id 8>", "contextId": "<id 3>", "role": "ROLE_USER", "parts": [{"text": "And a fourth?"}]},
+      "configuration": {"returnImmediately": true},
+      "metadata": {"kept": 748}
+     },
+     "answer": {
+      "task": {
+       "id": "<id 9>",
+       "contextId": "<id 3>",
+       "status": {"state": "TASK_STATE_SUBMITTED"},
+       "generation": "2",
+       "createdAt": "<minute 4, with milliseconds>",
+       "updatedAt": "<minute 4, with milliseconds>"
+      }
+     }
+    },
+    {"method": "settings/set", "params": {"key": "agent.autocompact", "value": true}, "answer": {"changed": true}},
+    {
+     "method": "modelSettings/set",
+     "params": {"hostId": "f01d0002-f01d-401d-801d-f01d00000000", "model": "heron:7b", "contextSize": 24000},
+     "answer": {"changed": true}
+    },
+    {
+     "method": "SendMessage",
+     "params": {
+      "message": {"messageId": "<id 10>", "contextId": "<id 3>", "role": "ROLE_USER", "parts": [{"text": "And now?"}]},
+      "configuration": {"returnImmediately": true},
+      "metadata": {"kept": 748}
+     },
+     "answer": {
+      "task": {
+       "id": "<id 11>",
+       "contextId": "<id 3>",
+       "status": {"state": "TASK_STATE_SUBMITTED"},
+       "generation": "2",
+       "createdAt": "<minute 7, with milliseconds>",
+       "updatedAt": "<minute 7, with milliseconds>"
+      }
+     }
+    }
+   ]
+  }
+ ],
+ "events": [
+  [
+   {"notice": "notifications/event", "taskId": "<id 2>", "sequence": 1, "event": {"kept": 1053}},
+   {"kept": 454},
+   {"kept": 456},
+   {"kept": 459},
+   {"kept": 460},
+   {"kept": 860},
+   {
+    "notice": "notifications/event",
+    "taskId": "<id 2>",
+    "sequence": 7,
+    "event": {"type": "TEXT_MESSAGE_START", "messageId": "<id 13>", "role": "assistant"}
+   },
+   {"notice": "notifications/event", "taskId": "<id 2>", "event": {"type": "TEXT_MESSAGE_CONTENT", "messageId": "<id 13>", "delta": {"kept": 987}}},
+   {"notice": "notifications/event", "taskId": "<id 2>", "sequence": 8, "event": {"kept": 1054}},
+   {"kept": 862},
+   {"notice": "notifications/event", "taskId": "<id 2>", "sequence": 10, "event": {"kept": 1056}},
+   {"the stream is": "ended", "answer": {"reason": "finished"}}
+  ],
+  [
+   {"notice": "notifications/event", "taskId": "<id 5>", "sequence": 1, "event": {"kept": 1058}},
+   {"kept": 485},
+   {"kept": 486},
+   {"kept": 487},
+   {"kept": 488},
+   {"kept": 1011},
+   {
+    "notice": "notifications/event",
+    "taskId": "<id 5>",
+    "sequence": 7,
+    "event": {"type": "TEXT_MESSAGE_START", "messageId": "<id 15>", "role": "assistant"}
+   },
+   {"notice": "notifications/event", "taskId": "<id 5>", "event": {"type": "TEXT_MESSAGE_CONTENT", "messageId": "<id 15>", "delta": {"kept": 987}}},
+   {"notice": "notifications/event", "taskId": "<id 5>", "sequence": 8, "event": {"kept": 1059}},
+   {"kept": 1014},
+   {"notice": "notifications/event", "taskId": "<id 5>", "sequence": 10, "event": {"kept": 1060}},
+   {"the stream is": "ended", "answer": {"reason": "finished"}}
+  ],
+  [
+   {"notice": "notifications/event", "taskId": "<id 7>", "sequence": 1, "event": {"kept": 1062}},
+   {"kept": 1019},
+   {"kept": 1020},
+   {"kept": 1021},
+   {"kept": 1022},
+   {"kept": 1023},
+   {
+    "notice": "notifications/event",
+    "taskId": "<id 7>",
+    "sequence": 7,
+    "event": {"type": "TEXT_MESSAGE_START", "messageId": "<id 17>", "role": "assistant"}
+   },
+   {"notice": "notifications/event", "taskId": "<id 7>", "sequence": 8, "event": {"kept": 1063}},
+   {"kept": 1025},
+   {"notice": "notifications/event", "taskId": "<id 7>", "sequence": 10, "event": {"type": "STEP_STARTED", "stepName": "summary"}},
+   {"notice": "notifications/event", "taskId": "<id 7>", "sequence": 11, "event": {"kept": 1064}},
+   {"notice": "notifications/event", "taskId": "<id 7>", "sequence": 12, "event": {"type": "STEP_FINISHED", "stepName": "summary"}},
+   {"notice": "notifications/event", "taskId": "<id 7>", "sequence": 13, "event": {"type": "STEP_STARTED", "stepName": "turn 1"}},
+   {
+    "notice": "notifications/event",
+    "taskId": "<id 7>",
+    "sequence": 14,
+    "event": {"type": "TEXT_MESSAGE_START", "messageId": "<id 18>", "role": "assistant"}
+   },
+   {"notice": "notifications/event", "taskId": "<id 7>", "event": {"kept": 1004}},
+   {"notice": "notifications/event", "taskId": "<id 7>", "sequence": 15, "event": {"kept": 1065}},
+   {"notice": "notifications/event", "taskId": "<id 7>", "sequence": 16, "event": {"type": "STEP_FINISHED", "stepName": "turn 1"}},
+   {"notice": "notifications/event", "taskId": "<id 7>", "sequence": 17, "event": {"kept": 1066}},
+   {"the stream is": "ended", "answer": {"reason": "finished"}}
+  ],
+  [
+   {"notice": "notifications/event", "taskId": "<id 9>", "sequence": 1, "event": {"kept": 1068}},
+   {"kept": 888},
+   {"notice": "notifications/event", "taskId": "<id 9>", "sequence": 3, "event": {"kept": 457}},
+   {"kept": 889},
+   {"kept": 890},
+   {"notice": "notifications/event", "taskId": "<id 9>", "sequence": 6, "event": {"type": "STEP_STARTED", "stepName": "turn 1"}},
+   {
+    "notice": "notifications/event",
+    "taskId": "<id 9>",
+    "sequence": 7,
+    "event": {"type": "TEXT_MESSAGE_START", "messageId": "<id 20>", "role": "assistant"}
+   },
+   {"notice": "notifications/event", "taskId": "<id 9>", "sequence": 8, "event": {"kept": 1069}},
+   {"notice": "notifications/event", "taskId": "<id 9>", "sequence": 9, "event": {"type": "STEP_FINISHED", "stepName": "turn 1"}},
+   {"notice": "notifications/event", "taskId": "<id 9>", "sequence": 10, "event": {"kept": 1070}},
+   {"the stream is": "ended", "answer": {"reason": "finished"}}
+  ],
+  [
+   {"notice": "notifications/event", "taskId": "<id 11>", "sequence": 1, "event": {"kept": 1071}},
+   {"kept": 810},
+   {"kept": 811},
+   {"kept": 812},
+   {"kept": 813},
+   {"notice": "notifications/event", "taskId": "<id 11>", "sequence": 6, "event": {"type": "STEP_STARTED", "stepName": "summary"}},
+   {"notice": "notifications/event", "taskId": "<id 11>", "sequence": 7, "event": {"kept": 1073}},
+   {"notice": "notifications/event", "taskId": "<id 11>", "sequence": 8, "event": {"type": "STEP_FINISHED", "stepName": "summary"}},
+   {"notice": "notifications/event", "taskId": "<id 11>", "sequence": 9, "event": {"type": "STEP_STARTED", "stepName": "turn 1"}},
+   {
+    "notice": "notifications/event",
+    "taskId": "<id 11>",
+    "sequence": 10,
+    "event": {"type": "TEXT_MESSAGE_START", "messageId": "<id 22>", "role": "assistant"}
+   },
+   {
+    "notice": "notifications/event",
+    "taskId": "<id 11>",
+    "event": {"type": "TEXT_MESSAGE_CONTENT", "messageId": "<id 22>", "delta": "It runs to the sea."}
+   },
+   {"notice": "notifications/event", "taskId": "<id 11>", "sequence": 11, "event": {"kept": 1074}},
+   {"notice": "notifications/event", "taskId": "<id 11>", "sequence": 12, "event": {"type": "STEP_FINISHED", "stepName": "turn 1"}},
+   {"notice": "notifications/event", "taskId": "<id 11>", "sequence": 13, "event": {"kept": 1075}},
+   {"the stream is": "ended", "answer": {"reason": "finished"}}
+  ]
+ ],
+ "notices": [
+  {
+   "notifications/sessions/list_changed": [{"contextIds": ["<id 3>"]}],
+   "notifications/settings/changed": [{"keys": ["agent.autocompact"]}],
+   "notifications/tasks/list_changed": [
+    {"contextId": "<id 3>", "taskId": "<id 2>"},
+    {"contextId": "<id 3>", "taskId": "<id 2>"},
+    {"contextId": "<id 3>", "taskId": "<id 2>"},
+    {"contextId": "<id 3>", "taskId": "<id 5>"},
+    {"contextId": "<id 3>", "taskId": "<id 5>"},
+    {"contextId": "<id 3>", "taskId": "<id 5>"},
+    {"contextId": "<id 3>", "taskId": "<id 7>"},
+    {"contextId": "<id 3>", "taskId": "<id 7>"},
+    {"contextId": "<id 3>", "taskId": "<id 7>"},
+    {"contextId": "<id 3>", "taskId": "<id 9>"},
+    {"contextId": "<id 3>", "taskId": "<id 9>"},
+    {"contextId": "<id 3>", "taskId": "<id 9>"},
+    {"contextId": "<id 3>", "taskId": "<id 11>"},
+    {"contextId": "<id 3>", "taskId": "<id 11>"},
+    {"contextId": "<id 3>", "taskId": "<id 11>"}
+   ]
+  }
+ ],
+ "rows": {
+  "message_search": {
+   "new": [
+    {"kept": 1038},
+    {"session_id": "<id 3>", "message_uid": "<id 13>", "content": {"kept": 987}},
+    {"session_id": "<id 3>", "message_uid": "<id 4>", "content": "And again?"},
+    {"session_id": "<id 3>", "message_uid": "<id 15>", "content": {"kept": 987}},
+    {"session_id": "<id 3>", "message_uid": "<id 6>", "content": "And a third time?"},
+    {"kept": 1039},
+    {"session_id": "<id 3>", "message_uid": "<id 8>", "content": "And a fourth?"},
+    {"session_id": "<id 3>", "message_uid": "<id 10>", "content": "And now?"},
+    {"session_id": "<id 3>", "message_uid": "<id 22>", "content": "It runs to the sea."}
+   ]
+  },
+  "messages": {
+   "new": [
+    {"kept": 1040},
+    {
+     "uid": "<id 13>",
+     "session_id": "<id 3>",
+     "run_id": "<id 2>",
+     "position": 2,
+     "is_current": 1,
+     "role": "assistant",
+     "name": null,
+     "content": {"kept": 987},
+     "tool_calls": null,
+     "tool_call_id": null
+    },
+    {
+     "uid": "<id 4>",
+     "session_id": "<id 3>",
+     "run_id": "<id 5>",
+     "position": 3,
+     "is_current": 1,
+     "role": "user",
+     "name": null,
+     "content": "And again?",
+     "tool_calls": null,
+     "tool_call_id": null
+    },
+    {
+     "uid": "<id 15>",
+     "session_id": "<id 3>",
+     "run_id": "<id 5>",
+     "position": 4,
+     "is_current": 1,
+     "role": "assistant",
+     "name": null,
+     "content": {"kept": 987},
+     "tool_calls": null,
+     "tool_call_id": null
+    },
+    {
+     "uid": "<id 6>",
+     "session_id": "<id 3>",
+     "run_id": "<id 7>",
+     "position": 5,
+     "is_current": 1,
+     "role": "user",
+     "name": null,
+     "content": "And a third time?",
+     "tool_calls": null,
+     "tool_call_id": null
+    },
+    {
+     "uid": "<id 17>",
+     "session_id": "<id 3>",
+     "run_id": "<id 7>",
+     "position": 6,
+     "is_current": 1,
+     "role": "assistant",
+     "name": null,
+     "content": "",
+     "tool_calls": null,
+     "tool_call_id": null
+    },
+    {
+     "uid": "<id 18>",
+     "session_id": "<id 3>",
+     "run_id": "<id 7>",
+     "position": 7,
+     "is_current": 1,
+     "role": "assistant",
+     "name": null,
+     "content": {"kept": 987},
+     "tool_calls": null,
+     "tool_call_id": null
+    },
+    {
+     "uid": "<id 8>",
+     "session_id": "<id 3>",
+     "run_id": "<id 9>",
+     "position": 8,
+     "is_current": 1,
+     "role": "user",
+     "name": null,
+     "content": "And a fourth?",
+     "tool_calls": null,
+     "tool_call_id": null
+    },
+    {
+     "uid": "<id 20>",
+     "session_id": "<id 3>",
+     "run_id": "<id 9>",
+     "position": 9,
+     "is_current": 1,
+     "role": "assistant",
+     "name": null,
+     "content": "",
+     "tool_calls": null,
+     "tool_call_id": null
+    },
+    {
+     "uid": "<id 10>",
+     "session_id": "<id 3>",
+     "run_id": "<id 11>",
+     "position": 10,
+     "is_current": 1,
+     "role": "user",
+     "name": null,
+     "content": "And now?",
+     "tool_calls": null,
+     "tool_call_id": null
+    },
+    {
+     "uid": "<id 22>",
+     "session_id": "<id 3>",
+     "run_id": "<id 11>",
+     "position": 11,
+     "is_current": 1,
+     "role": "assistant",
+     "name": null,
+     "content": "It runs to the sea.",
+     "tool_calls": null,
+     "tool_call_id": null
+    }
+   ]
+  },
+  "model_settings": {
+   "new": [
+    {
+     "host_id": "f01d0002-f01d-401d-801d-f01d00000000",
+     "model": "heron:7b",
+     "key": "context_size",
+     "value": "24000",
+     "updated_at": "<minute 6, seconds>"
+    }
+   ]
+  },
+  "run_changes": {
+   "new": [
+    {"kept": 61},
+    {"kept": 1041},
+    {"kept": 63},
+    {
+     "run_id": "<id 2>",
+     "generation": 4,
+     "at": "<minute 1, seconds>",
+     "change": {
+      "json": {
+       "artifactUpdate": {
+        "taskId": "<id 2>",
+        "contextId": "<id 3>",
+        "artifact": {"artifactId": "<id 23>", "name": "text#1", "parts": {"kept": 1042}},
+        "generation": "4"
+       }
+      }
+     }
+    },
+    {"kept": 516},
+    {"kept": 517},
+    {"kept": 1043},
+    {"kept": 520},
+    {
+     "run_id": "<id 5>",
+     "generation": 4,
+     "at": "<minute 2, seconds>",
+     "change": {
+      "json": {
+       "artifactUpdate": {
+        "taskId": "<id 5>",
+        "contextId": "<id 3>",
+        "artifact": {"artifactId": "<id 24>", "name": "text#1", "parts": {"kept": 1042}},
+        "generation": "4"
+       }
+      }
+     }
+    },
+    {"kept": 522},
+    {"kept": 1044},
+    {
+     "run_id": "<id 7>",
+     "generation": 2,
+     "at": "<minute 3, seconds>",
+     "change": {
+      "json": {
+       "messageUpdate": {
+        "taskId": "<id 7>",
+        "contextId": "<id 3>",
+        "message": {"messageId": "<id 6>", "contextId": "<id 3>", "role": "ROLE_USER", "parts": [{"text": "And a third time?"}], "taskId": "<id 7>"},
+        "generation": "2",
+        "timestamp": "<minute 3, with milliseconds>"
+       }
+      }
+     }
+    },
+    {"kept": 1045},
+    {
+     "run_id": "<id 7>",
+     "generation": 4,
+     "at": "<minute 3, seconds>",
+     "change": {
+      "json": {
+       "artifactUpdate": {
+        "taskId": "<id 7>",
+        "contextId": "<id 3>",
+        "artifact": {"artifactId": "<id 25>", "name": "text#1", "parts": {"kept": 1042}},
+        "generation": "4"
+       }
+      }
+     }
+    },
+    {"kept": 1046},
+    {"run_id": "<id 9>", "generation": 1, "at": "<minute 4, seconds>", "change": {"kept": 65}},
+    {
+     "run_id": "<id 9>",
+     "generation": 2,
+     "at": "<minute 4, seconds>",
+     "change": {
+      "json": {
+       "messageUpdate": {
+        "taskId": "<id 9>",
+        "contextId": "<id 3>",
+        "message": {"messageId": "<id 8>", "contextId": "<id 3>", "role": "ROLE_USER", "parts": [{"text": "And a fourth?"}], "taskId": "<id 9>"},
+        "generation": "2",
+        "timestamp": "<minute 4, with milliseconds>"
+       }
+      }
+     }
+    },
+    {
+     "run_id": "<id 9>",
+     "generation": 3,
+     "at": "<minute 4, seconds>",
+     "change": {
+      "json": {
+       "statusUpdate": {
+        "taskId": "<id 9>",
+        "contextId": "<id 3>",
+        "status": {"state": "TASK_STATE_WORKING"},
+        "generation": "3",
+        "timestamp": "<minute 4, with milliseconds>"
+       }
+      }
+     }
+    },
+    {
+     "run_id": "<id 9>",
+     "generation": 4,
+     "at": "<minute 4, seconds>",
+     "change": {
+      "json": {
+       "artifactUpdate": {
+        "taskId": "<id 9>",
+        "contextId": "<id 3>",
+        "artifact": {"artifactId": "<id 26>", "name": "text#1", "parts": [{"text": ""}]},
+        "generation": "4"
+       }
+      }
+     }
+    },
+    {
+     "run_id": "<id 9>",
+     "generation": 5,
+     "at": "<minute 4, seconds>",
+     "change": {
+      "json": {
+       "statusUpdate": {
+        "taskId": "<id 9>",
+        "contextId": "<id 3>",
+        "status": {"state": "TASK_STATE_COMPLETED"},
+        "generation": "5",
+        "timestamp": "<minute 4, with milliseconds>"
+       }
+      }
+     }
+    },
+    {"run_id": "<id 11>", "generation": 1, "at": "<minute 7, seconds>", "change": {"kept": 821}},
+    {
+     "run_id": "<id 11>",
+     "generation": 2,
+     "at": "<minute 7, seconds>",
+     "change": {
+      "json": {
+       "messageUpdate": {
+        "taskId": "<id 11>",
+        "contextId": "<id 3>",
+        "message": {"messageId": "<id 10>", "contextId": "<id 3>", "role": "ROLE_USER", "parts": [{"text": "And now?"}], "taskId": "<id 11>"},
+        "generation": "2",
+        "timestamp": "<minute 7, with milliseconds>"
+       }
+      }
+     }
+    },
+    {
+     "run_id": "<id 11>",
+     "generation": 3,
+     "at": "<minute 7, seconds>",
+     "change": {
+      "json": {
+       "statusUpdate": {
+        "taskId": "<id 11>",
+        "contextId": "<id 3>",
+        "status": {"state": "TASK_STATE_WORKING"},
+        "generation": "3",
+        "timestamp": "<minute 7, with milliseconds>"
+       }
+      }
+     }
+    },
+    {
+     "run_id": "<id 11>",
+     "generation": 4,
+     "at": "<minute 7, seconds>",
+     "change": {
+      "json": {
+       "artifactUpdate": {
+        "taskId": "<id 11>",
+        "contextId": "<id 3>",
+        "artifact": {"artifactId": "<id 27>", "name": "text#1", "parts": [{"text": "It runs to the sea."}]},
+        "generation": "4"
+       }
+      }
+     }
+    },
+    {
+     "run_id": "<id 11>",
+     "generation": 5,
+     "at": "<minute 7, seconds>",
+     "change": {
+      "json": {
+       "statusUpdate": {
+        "taskId": "<id 11>",
+        "contextId": "<id 3>",
+        "status": {"state": "TASK_STATE_COMPLETED"},
+        "generation": "5",
+        "timestamp": "<minute 7, with milliseconds>"
+       }
+      }
+     }
+    }
+   ]
+  },
+  "run_events": {
+   "new": [
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 1,
+     "stretch_id": "<id 12>",
+     "type": "RUN_STARTED",
+     "at": "<minute 1, seconds>",
+     "event": {"json": {"kept": 1053}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 2,
+     "stretch_id": "<id 12>",
+     "type": "CUSTOM",
+     "at": "<minute 1, seconds>",
+     "event": {"kept": 524},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 3,
+     "stretch_id": "<id 12>",
+     "type": "CUSTOM",
+     "at": "<minute 1, seconds>",
+     "event": {"kept": 526},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 4,
+     "stretch_id": "<id 12>",
+     "type": "CUSTOM",
+     "at": "<minute 1, seconds>",
+     "event": {"kept": 417},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 5,
+     "stretch_id": "<id 12>",
+     "type": "CUSTOM",
+     "at": "<minute 1, seconds>",
+     "event": {"kept": 418},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 6,
+     "stretch_id": "<id 12>",
+     "type": "STEP_STARTED",
+     "at": "<minute 1, seconds>",
+     "event": {"json": {"type": "STEP_STARTED", "stepName": "turn 1"}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 7,
+     "stretch_id": "<id 12>",
+     "type": "TEXT_MESSAGE_START",
+     "at": "<minute 1, seconds>",
+     "event": {"json": {"type": "TEXT_MESSAGE_START", "messageId": "<id 13>", "role": "assistant"}},
+     "content": {"kept": 987}
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 8,
+     "stretch_id": "<id 12>",
+     "type": "TEXT_MESSAGE_END",
+     "at": "<minute 1, seconds>",
+     "event": {"json": {"kept": 1054}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 9,
+     "stretch_id": "<id 12>",
+     "type": "STEP_FINISHED",
+     "at": "<minute 1, seconds>",
+     "event": {"json": {"type": "STEP_FINISHED", "stepName": "turn 1"}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "sequence": 10,
+     "stretch_id": "<id 12>",
+     "type": "RUN_FINISHED",
+     "at": "<minute 1, seconds>",
+     "event": {"json": {"kept": 1056}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 2,
+     "sequence": 1,
+     "stretch_id": "<id 14>",
+     "type": "RUN_STARTED",
+     "at": "<minute 2, seconds>",
+     "event": {"json": {"kept": 1058}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 2,
+     "sequence": 2,
+     "stretch_id": "<id 14>",
+     "type": "CUSTOM",
+     "at": "<minute 2, seconds>",
+     "event": {"kept": 524},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 2,
+     "sequence": 3,
+     "stretch_id": "<id 14>",
+     "type": "CUSTOM",
+     "at": "<minute 2, seconds>",
+     "event": {"kept": 526},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 2,
+     "sequence": 4,
+     "stretch_id": "<id 14>",
+     "type": "CUSTOM",
+     "at": "<minute 2, seconds>",
+     "event": {"kept": 417},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 2,
+     "sequence": 5,
+     "stretch_id": "<id 14>",
+     "type": "CUSTOM",
+     "at": "<minute 2, seconds>",
+     "event": {"kept": 418},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 2,
+     "sequence": 6,
+     "stretch_id": "<id 14>",
+     "type": "STEP_STARTED",
+     "at": "<minute 2, seconds>",
+     "event": {"json": {"type": "STEP_STARTED", "stepName": "turn 1"}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 2,
+     "sequence": 7,
+     "stretch_id": "<id 14>",
+     "type": "TEXT_MESSAGE_START",
+     "at": "<minute 2, seconds>",
+     "event": {"json": {"type": "TEXT_MESSAGE_START", "messageId": "<id 15>", "role": "assistant"}},
+     "content": {"kept": 987}
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 2,
+     "sequence": 8,
+     "stretch_id": "<id 14>",
+     "type": "TEXT_MESSAGE_END",
+     "at": "<minute 2, seconds>",
+     "event": {"json": {"kept": 1059}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 2,
+     "sequence": 9,
+     "stretch_id": "<id 14>",
+     "type": "STEP_FINISHED",
+     "at": "<minute 2, seconds>",
+     "event": {"json": {"type": "STEP_FINISHED", "stepName": "turn 1"}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 2,
+     "sequence": 10,
+     "stretch_id": "<id 14>",
+     "type": "RUN_FINISHED",
+     "at": "<minute 2, seconds>",
+     "event": {"json": {"kept": 1060}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 3,
+     "sequence": 1,
+     "stretch_id": "<id 16>",
+     "type": "RUN_STARTED",
+     "at": "<minute 3, seconds>",
+     "event": {"json": {"kept": 1062}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 3,
+     "sequence": 2,
+     "stretch_id": "<id 16>",
+     "type": "CUSTOM",
+     "at": "<minute 3, seconds>",
+     "event": {"kept": 524},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 3,
+     "sequence": 3,
+     "stretch_id": "<id 16>",
+     "type": "CUSTOM",
+     "at": "<minute 3, seconds>",
+     "event": {"kept": 526},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 3,
+     "sequence": 4,
+     "stretch_id": "<id 16>",
+     "type": "CUSTOM",
+     "at": "<minute 3, seconds>",
+     "event": {"kept": 417},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 3,
+     "sequence": 5,
+     "stretch_id": "<id 16>",
+     "type": "CUSTOM",
+     "at": "<minute 3, seconds>",
+     "event": {"kept": 418},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 3,
+     "sequence": 6,
+     "stretch_id": "<id 16>",
+     "type": "STEP_STARTED",
+     "at": "<minute 3, seconds>",
+     "event": {"json": {"type": "STEP_STARTED", "stepName": "turn 1"}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 3,
+     "sequence": 7,
+     "stretch_id": "<id 16>",
+     "type": "TEXT_MESSAGE_START",
+     "at": "<minute 3, seconds>",
+     "event": {"json": {"type": "TEXT_MESSAGE_START", "messageId": "<id 17>", "role": "assistant"}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 3,
+     "sequence": 8,
+     "stretch_id": "<id 16>",
+     "type": "TEXT_MESSAGE_END",
+     "at": "<minute 3, seconds>",
+     "event": {"json": {"kept": 1063}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 3,
+     "sequence": 9,
+     "stretch_id": "<id 16>",
+     "type": "STEP_FINISHED",
+     "at": "<minute 3, seconds>",
+     "event": {"json": {"type": "STEP_FINISHED", "stepName": "turn 1"}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 3,
+     "sequence": 10,
+     "stretch_id": "<id 16>",
+     "type": "STEP_STARTED",
+     "at": "<minute 3, seconds>",
+     "event": {"json": {"type": "STEP_STARTED", "stepName": "summary"}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 3,
+     "sequence": 11,
+     "stretch_id": "<id 16>",
+     "type": "CUSTOM",
+     "at": "<minute 3, seconds>",
+     "event": {"json": {"kept": 1064}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 3,
+     "sequence": 12,
+     "stretch_id": "<id 16>",
+     "type": "STEP_FINISHED",
+     "at": "<minute 3, seconds>",
+     "event": {"json": {"type": "STEP_FINISHED", "stepName": "summary"}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 3,
+     "sequence": 13,
+     "stretch_id": "<id 16>",
+     "type": "STEP_STARTED",
+     "at": "<minute 3, seconds>",
+     "event": {"json": {"type": "STEP_STARTED", "stepName": "turn 1"}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 3,
+     "sequence": 14,
+     "stretch_id": "<id 16>",
+     "type": "TEXT_MESSAGE_START",
+     "at": "<minute 3, seconds>",
+     "event": {"json": {"type": "TEXT_MESSAGE_START", "messageId": "<id 18>", "role": "assistant"}},
+     "content": {"kept": 987}
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 3,
+     "sequence": 15,
+     "stretch_id": "<id 16>",
+     "type": "TEXT_MESSAGE_END",
+     "at": "<minute 3, seconds>",
+     "event": {"json": {"kept": 1065}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 3,
+     "sequence": 16,
+     "stretch_id": "<id 16>",
+     "type": "STEP_FINISHED",
+     "at": "<minute 3, seconds>",
+     "event": {"json": {"type": "STEP_FINISHED", "stepName": "turn 1"}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 3,
+     "sequence": 17,
+     "stretch_id": "<id 16>",
+     "type": "RUN_FINISHED",
+     "at": "<minute 3, seconds>",
+     "event": {"json": {"kept": 1066}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 4,
+     "sequence": 1,
+     "stretch_id": "<id 19>",
+     "type": "RUN_STARTED",
+     "at": "<minute 4, seconds>",
+     "event": {"json": {"kept": 1068}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 4,
+     "sequence": 2,
+     "stretch_id": "<id 19>",
+     "type": "CUSTOM",
+     "at": "<minute 4, seconds>",
+     "event": {"kept": 524},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 4,
+     "sequence": 3,
+     "stretch_id": "<id 19>",
+     "type": "CUSTOM",
+     "at": "<minute 4, seconds>",
+     "event": {"kept": 526},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 4,
+     "sequence": 4,
+     "stretch_id": "<id 19>",
+     "type": "CUSTOM",
+     "at": "<minute 4, seconds>",
+     "event": {"kept": 417},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 4,
+     "sequence": 5,
+     "stretch_id": "<id 19>",
+     "type": "CUSTOM",
+     "at": "<minute 4, seconds>",
+     "event": {"kept": 418},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 4,
+     "sequence": 6,
+     "stretch_id": "<id 19>",
+     "type": "STEP_STARTED",
+     "at": "<minute 4, seconds>",
+     "event": {"json": {"type": "STEP_STARTED", "stepName": "turn 1"}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 4,
+     "sequence": 7,
+     "stretch_id": "<id 19>",
+     "type": "TEXT_MESSAGE_START",
+     "at": "<minute 4, seconds>",
+     "event": {"json": {"type": "TEXT_MESSAGE_START", "messageId": "<id 20>", "role": "assistant"}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 4,
+     "sequence": 8,
+     "stretch_id": "<id 19>",
+     "type": "TEXT_MESSAGE_END",
+     "at": "<minute 4, seconds>",
+     "event": {"json": {"kept": 1069}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 4,
+     "sequence": 9,
+     "stretch_id": "<id 19>",
+     "type": "STEP_FINISHED",
+     "at": "<minute 4, seconds>",
+     "event": {"json": {"type": "STEP_FINISHED", "stepName": "turn 1"}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 4,
+     "sequence": 10,
+     "stretch_id": "<id 19>",
+     "type": "RUN_FINISHED",
+     "at": "<minute 4, seconds>",
+     "event": {"json, in ASCII": {"kept": 1070}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 5,
+     "sequence": 1,
+     "stretch_id": "<id 21>",
+     "type": "RUN_STARTED",
+     "at": "<minute 7, seconds>",
+     "event": {"json": {"kept": 1071}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 5,
+     "sequence": 2,
+     "stretch_id": "<id 21>",
+     "type": "CUSTOM",
+     "at": "<minute 7, seconds>",
+     "event": {"kept": 524},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 5,
+     "sequence": 3,
+     "stretch_id": "<id 21>",
+     "type": "CUSTOM",
+     "at": "<minute 7, seconds>",
+     "event": {"kept": 526},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 5,
+     "sequence": 4,
+     "stretch_id": "<id 21>",
+     "type": "CUSTOM",
+     "at": "<minute 7, seconds>",
+     "event": {"kept": 417},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 5,
+     "sequence": 5,
+     "stretch_id": "<id 21>",
+     "type": "CUSTOM",
+     "at": "<minute 7, seconds>",
+     "event": {"kept": 418},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 5,
+     "sequence": 6,
+     "stretch_id": "<id 21>",
+     "type": "STEP_STARTED",
+     "at": "<minute 7, seconds>",
+     "event": {"json": {"type": "STEP_STARTED", "stepName": "summary"}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 5,
+     "sequence": 7,
+     "stretch_id": "<id 21>",
+     "type": "CUSTOM",
+     "at": "<minute 7, seconds>",
+     "event": {"json": {"kept": 1073}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 5,
+     "sequence": 8,
+     "stretch_id": "<id 21>",
+     "type": "STEP_FINISHED",
+     "at": "<minute 7, seconds>",
+     "event": {"json": {"type": "STEP_FINISHED", "stepName": "summary"}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 5,
+     "sequence": 9,
+     "stretch_id": "<id 21>",
+     "type": "STEP_STARTED",
+     "at": "<minute 7, seconds>",
+     "event": {"json": {"type": "STEP_STARTED", "stepName": "turn 1"}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 5,
+     "sequence": 10,
+     "stretch_id": "<id 21>",
+     "type": "TEXT_MESSAGE_START",
+     "at": "<minute 7, seconds>",
+     "event": {"json": {"type": "TEXT_MESSAGE_START", "messageId": "<id 22>", "role": "assistant"}},
+     "content": "It runs to the sea."
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 5,
+     "sequence": 11,
+     "stretch_id": "<id 21>",
+     "type": "TEXT_MESSAGE_END",
+     "at": "<minute 7, seconds>",
+     "event": {"json": {"kept": 1074}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 5,
+     "sequence": 12,
+     "stretch_id": "<id 21>",
+     "type": "STEP_FINISHED",
+     "at": "<minute 7, seconds>",
+     "event": {"json": {"type": "STEP_FINISHED", "stepName": "turn 1"}},
+     "content": null
+    },
+    {
+     "session_id": "<id 3>",
+     "ordinal": 5,
+     "sequence": 13,
+     "stretch_id": "<id 21>",
+     "type": "RUN_FINISHED",
+     "at": "<minute 7, seconds>",
+     "event": {"json": {"kept": 1075}},
+     "content": null
+    }
+   ]
+  },
+  "run_instructions": {
+   "new": [
+    {"kept": 1048},
+    {"kept": 1049},
+    {"kept": 1050},
+    {
+     "run_id": "<id 9>",
+     "number": 1,
+     "owner": null,
+     "at": "<minute 4, seconds>",
+     "phase": "working",
+     "host_id": "f01d0002-f01d-401d-801d-f01d00000000",
+     "host": "Kitchen",
+     "model": "heron:7b",
+     "parts": {"kept": 535}
+    },
+    {
+     "run_id": "<id 11>",
+     "number": 1,
+     "owner": null,
+     "at": "<minute 7, seconds>",
+     "phase": "working",
+     "host_id": "f01d0002-f01d-401d-801d-f01d00000000",
+     "host": "Kitchen",
+     "model": "heron:7b",
+     "parts": {"kept": 535}
+    }
+   ]
+  },
+  "runs": {
+   "new": [
+    {
+     "id": "<id 2>",
+     "session_id": "<id 3>",
+     "ordinal": 1,
+     "kind": "agent",
+     "state": "TASK_STATE_COMPLETED",
+     "status_message": null,
+     "generation": 5,
+     "last_sequence": 10,
+     "request": {"kept": 1051},
+     "usage": {"json": {"kept": 1057}},
+     "created_at": "<minute 1, seconds>",
+     "updated_at": "<minute 1, seconds>",
+     "finished_at": "<minute 1, seconds>",
+     "project_id": null,
+     "cost": null,
+     "cost_unknown": 1,
+     "on_plan": 0,
+     "plan_id": null,
+     "plan_purpose": "plan",
+     "plan_task": null,
+     "plan_may_change": 0,
+     "plan_sent": "automatic"
+    },
+    {
+     "id": "<id 5>",
+     "session_id": "<id 3>",
+     "ordinal": 2,
+     "kind": "agent",
+     "state": "TASK_STATE_COMPLETED",
+     "status_message": null,
+     "generation": 5,
+     "last_sequence": 10,
+     "request": {"kept": 1051},
+     "usage": {"json": {"kept": 1061}},
+     "created_at": "<minute 2, seconds>",
+     "updated_at": "<minute 2, seconds>",
+     "finished_at": "<minute 2, seconds>",
+     "project_id": null,
+     "cost": null,
+     "cost_unknown": 1,
+     "on_plan": 0,
+     "plan_id": null,
+     "plan_purpose": "plan",
+     "plan_task": null,
+     "plan_may_change": 0,
+     "plan_sent": "automatic"
+    },
+    {
+     "id": "<id 7>",
+     "session_id": "<id 3>",
+     "ordinal": 3,
+     "kind": "agent",
+     "state": "TASK_STATE_COMPLETED",
+     "status_message": null,
+     "generation": 5,
+     "last_sequence": 17,
+     "request": {"kept": 1051},
+     "usage": {"json": {"kept": 1067}},
+     "created_at": "<minute 3, seconds>",
+     "updated_at": "<minute 3, seconds>",
+     "finished_at": "<minute 3, seconds>",
+     "project_id": null,
+     "cost": null,
+     "cost_unknown": 1,
+     "on_plan": 0,
+     "plan_id": null,
+     "plan_purpose": "plan",
+     "plan_task": null,
+     "plan_may_change": 0,
+     "plan_sent": "automatic"
+    },
+    {
+     "id": "<id 9>",
+     "session_id": "<id 3>",
+     "ordinal": 4,
+     "kind": "agent",
+     "state": "TASK_STATE_COMPLETED",
+     "status_message": null,
+     "generation": 5,
+     "last_sequence": 10,
+     "request": {"kept": 1051},
+     "usage": null,
+     "created_at": "<minute 4, seconds>",
+     "updated_at": "<minute 4, seconds>",
+     "finished_at": "<minute 4, seconds>",
+     "project_id": null,
+     "cost": null,
+     "cost_unknown": 1,
+     "on_plan": 0,
+     "plan_id": null,
+     "plan_purpose": "plan",
+     "plan_task": null,
+     "plan_may_change": 0,
+     "plan_sent": "automatic"
+    },
+    {
+     "id": "<id 11>",
+     "session_id": "<id 3>",
+     "ordinal": 5,
+     "kind": "agent",
+     "state": "TASK_STATE_COMPLETED",
+     "status_message": null,
+     "generation": 5,
+     "last_sequence": 13,
+     "request": {
+      "json": {
+       "kind": "agent",
+       "target": {"hostId": "f01d0002-f01d-401d-801d-f01d00000000", "model": "heron:7b"},
+       "folder": "/tmp/recorded/work/river",
+       "tools": {"kept": 357},
+       "thinking": "default",
+       "cacheHourHosts": ["f01d0003-f01d-401d-801d-f01d00000000"],
+       "sentFor": {"kept": 432},
+       "settings": {"kept": 1072},
+       "profile": "agent"
+      }
+     },
+     "usage": {"json": {"kept": 1076}},
+     "created_at": "<minute 7, seconds>",
+     "updated_at": "<minute 7, seconds>",
+     "finished_at": "<minute 7, seconds>",
+     "project_id": null,
+     "cost": null,
+     "cost_unknown": 1,
+     "on_plan": 0,
+     "plan_id": null,
+     "plan_purpose": "plan",
+     "plan_task": null,
+     "plan_may_change": 0,
+     "plan_sent": "automatic"
+    }
+   ]
+  },
+  "sessions": {
+   "new": [
+    {
+     "id": "<id 3>",
+     "kind": "agent",
+     "title": "Tell me all of the river.",
+     "is_pinned": 0,
+     "origin": "window",
+     "settings": {"json": {}},
+     "created_at": "<minute 1, seconds>",
+     "updated_at": "<minute 7, seconds>",
+     "plan_approval": null,
+     "project_id": null,
+     "seen_at": null,
+     "plan_id": null,
+     "plan_sent": "automatic",
+     "plan_purpose": "plan",
+     "plan_task": null,
+     "plan_may_change": 0
+    }
+   ]
+  },
+  "settings": {
+   "changed": [
+    {
+     "was": {"value": "false", "updated_at": 1930295460.001},
+     "is": {"value": "true", "updated_at": "<minute 5, seconds>"},
+     "row": ["agent.autocompact", ""]
+    }
+   ]
+  },
+  "title_search": {"new": [{"session_id": "<id 3>", "title": "Tell me all of the river."}]}
+ },
+ "schema": {"kept": 69},
+ "files": {"new": {}, "changed": {}, "gone": []},
+ "ran": {},
+ "outside server": [],
+ "log": [],
+ "daemons": [{"code": 0}]
+}
