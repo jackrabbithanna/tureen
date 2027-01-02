@@ -133,6 +133,7 @@ from typing import Any, Callable, Iterable, Optional
 
 from .. import flatpak
 from ..cli.output import clean
+from ..engine.peer import ForRun
 from ..knowledge import image_mime
 from ..settings_registry import HIDE_HOME, NETWORK_PORTS
 from . import commands, contain, host, paths, portal, runner, running
@@ -655,6 +656,7 @@ class Shell(Tool):
                              seconds=runner.limit(ctx.settings, args.get('timeout')), variables=variables,
                              hidden=hidden, cancel=cancel, progress=ctx.progress, store=ctx.store_artifact,
                              started=watch.take if watch is not None else None,
+                             for_run=ForRun(ctx.run_id, ctx.given_plans) if ctx.run_id is not None else None,
                              **self._keeping(args, ctx, risk, watch, working, form.where, report))
         except runner.NotRun as exc:
             return ToolResult(error=str(exc), code=exc.reason)

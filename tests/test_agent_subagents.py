@@ -40,7 +40,7 @@ from src.engine import reader as rd
 from src.engine import records as rec
 from src.tools import registry as tool_registry
 from src.providers import LOCAL_SERVER, OllamaProvider
-from src.tools import os_write, policy, questions, running
+from src.tools import os_write, policy, questions, runner, running
 from src.tools import tureen as subagents_tureen
 from src.providers.transport import ProviderError
 from src.tools import executor as executors
@@ -3429,9 +3429,12 @@ class RecipeFolderTests(RecipeFolderCase):
         self.child(f'Tidy {path}.', answering(piece('Done.'), done()),
                    answering(piece(calls=[file_call('write', 'done.txt', content='ok\n')]), done()),
                    answering(piece('Fixed.'), done()))
-        task = self.go([piece(calls=[spawn_recipe('Tidy', {'file': 'notes.txt'}, name='t')]), done()],
-                       [piece(calls=[wait('t', seconds=30)]), done()], [piece('Done.'), done()])
+        with patch.object(runner, 'run', wraps=runner.run) as ran:
+            task = self.go([piece(calls=[spawn_recipe('Tidy', {'file': 'notes.txt'}, name='t')]), done()],
+                           [piece(calls=[wait('t', seconds=30)]), done()], [piece('Done.'), done()])
         self.assertEqual(task['status']['state'], rec.COMPLETED)
+        # A sub-agent's command is started for the run, as its agent's is; a look at the repositories for none.
+        self.assertEqual({call.kwargs['for_run'].id for call in ran.call_args_list if 'for_run' in call.kwargs}, {task['id']})
         child_id = self.child_id(task['id'], 't')
         self.assertEqual([(name, ending) for name, ending, _content in self.child_results(task['id'], child_id)],
                          [('shell', 'error'), ('write', 'ok'), ('shell', 'ok')])

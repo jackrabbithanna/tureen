@@ -449,7 +449,7 @@ What it does not do: it gives neither agent a copy of the folder of its own, and
 
 ## From a terminal
 
-`tureen chat`, `decide`, `image`, `run` and `recipe run` make their session in a project with `--project NAME`, and `tureen projects list` gives the names. What each command takes from the project, and what is refused, is under [Projects](command-line.md#projects) on the page of the command line. A command cannot be asked **Use This Model?**, so where a window would ask, it is refused, and `tureen chat --continue` goes on once you name the model. Projects are made, changed and deleted in the window alone.
+`tureen chat`, `decide`, `image`, `run` and `recipe run` make their session in a project with `--project NAME`, and `tureen projects list` gives the names. `tureen projects plans` lists a project's plans, and `tureen projects plan` prints one. What each command takes from the project, and what is refused, is under [Projects](command-line.md#projects) on the page of the command line. A command cannot be asked **Use This Model?**, so where a window would ask, it is refused, and `tureen chat --continue` goes on once you name the model. Projects are made, changed and deleted in the window alone.
 
 What becomes of such a session:
 
@@ -490,7 +490,7 @@ What a session sends goes to the host of its model, a hosted company's among the
 
 - **The project's other notes,** by **Find Notes**. A run finds the notes of no other project.
 - **What its collections hold,** and what every other collection holds, by a search. **List Models** names the collections and marks the project's.
-- **What Tureen's own commands print,** where an agent may run commands that are [not contained](os-agent.md#ask-by-rule); in the sandbox a command does not reach Tureen. `tureen projects list` prints the name, the main folder, the number of sessions and the ID of every project, and with `--json` its further folders. `tureen rules list` prints the approval rules, with the names of the projects that have some and the folders they hold in. `tureen history list` prints the titles of the sessions, and `tureen history show` a whole session, of any project. A program that asks Tureen's background service directly is given a project's defaults too, its instructions among them. The rest is under [A command started by Tureen's agent](command-line.md#a-command-started-by-tureens-agent).
+- **What Tureen's own commands print,** where an agent may run commands that are [not contained](os-agent.md#ask-by-rule); in the sandbox a command does not reach Tureen. `tureen projects list` prints the name, the main folder, the number of sessions and the ID of every project, and with `--json` its further folders. `tureen rules list` prints the approval rules, with the names of the projects that have some and the folders they hold in. `tureen history list` prints the titles of the sessions, and `tureen history show` a whole session, of any project. `tureen projects plans` and `tureen projects plan` give a command the plans of the project its run began in, where the agent is given them too, and no other project's: [what that keeps back, and what it does not](command-line.md#a-command-started-by-tureens-agent). A program that asks Tureen's background service directly is given a project's defaults too, its instructions among them. The rest is under [A command started by Tureen's agent](command-line.md#a-command-started-by-tureens-agent).
 
 **Never sent, and printed by no command**
 

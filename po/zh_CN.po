@@ -10133,6 +10133,18 @@ msgid "This command was started by Tureen’s agent, and such a command may only
 msgstr "此命令由 Tureen 的代理启动，这样的命令只能读取：不能开始运行，也不能更改任何内容。"
 
 #: src/cli/service.py
+msgid "This command was started by Tureen, and it cannot be told for which agent, so it may read no plans."
+msgstr "此命令由 Tureen 启动，无法判断是为哪个智能体启动的，因此不能读取任何计划。"
+
+#: src/cli/service.py
+msgid "This command was started by an agent that is not given the plans of a project, so it may read none."
+msgstr "启动此命令的智能体没有获得项目的计划，因此此命令不能读取任何计划。"
+
+#: src/cli/service.py
+msgid "This command was started by an agent of another project, and may read the plans of its own project alone."
+msgstr "此命令由另一个项目的智能体启动，只能读取其自身项目的计划。"
+
+#: src/cli/service.py
 msgid "Only Tureen’s window, or the command that started the run, may answer its question."
 msgstr "只有 Tureen 窗口或启动该运行的命令才能回答其问题。"
 
@@ -10697,6 +10709,72 @@ msgstr "将项目输出为 JSON，不含其描述"
 #: src/cli/projects.py
 msgid "There is no project. Projects are made in Tureen’s window."
 msgstr "没有项目。项目在 Tureen 的窗口中创建。"
+
+#: src/cli/projects.py
+msgid "PROJECT"
+msgstr "项目"
+
+#: src/cli/projects.py
+msgid "PLAN"
+msgstr "计划"
+
+#: src/cli/projects.py
+msgid "List the projects and read their plans"
+msgstr "列出项目并阅读其计划"
+
+#: src/cli/projects.py
+msgid "List the plans of a project"
+msgstr "列出项目的计划"
+
+#: src/cli/projects.py
+msgid "List the plans of a project that are not finished: each one’s number, name, where its document stands, and how many of its tasks are done. Nothing is changed: plans are written in Tureen’s window and by agents."
+msgstr "列出项目中尚未结束的计划：每个计划的编号、名称、文档的状态，以及已完成多少任务。不会更改任何内容：计划在 Tureen 的窗口中编写，也由智能体编写。"
+
+#: src/cli/projects.py
+msgid "List the finished plans too"
+msgstr "同时列出已结束的计划"
+
+#: src/cli/projects.py
+msgid "Print a plan of a project"
+msgstr "输出项目的一个计划"
+
+#: src/cli/projects.py
+msgid "Print a plan of a project: its document, in Markdown, and then its tasks, each with its mark and its result. Nothing is changed: plans are written in Tureen’s window and by agents."
+msgstr "输出项目的一个计划：先是 Markdown 格式的文档，然后是各项任务及其标记和结果。不会更改任何内容：计划在 Tureen 的窗口中编写，也由智能体编写。"
+
+#: src/cli/projects.py
+msgid "The plan, by its number or its name, as tureen projects plans gives them, or by its ID"
+msgstr "计划：用 tureen projects plans 给出的编号或名称，或用其 ID"
+
+#: src/cli/projects.py
+msgid "Print this version of the document alone, without the tasks"
+msgstr "仅输出文档的此版本，不含任务"
+
+#: src/cli/projects.py
+msgid "The project, by its name or its ID, as tureen projects list gives it"
+msgstr "项目：用 tureen projects list 给出的名称或 ID"
+
+#: src/cli/projects.py
+msgid "Every plan of this project is finished. --all lists them."
+msgstr "此项目的所有计划都已结束。--all 会列出它们。"
+
+#: src/cli/projects.py
+msgid "This project has no plan. Plans are written in Tureen’s window and by agents."
+msgstr "此项目没有计划。计划在 Tureen 的窗口中编写，也由智能体编写。"
+
+#: src/cli/projects.py
+#, python-brace-format
+msgid "This project has no plan {0}. tureen projects plans --all gives its plans."
+msgstr "此项目没有计划 {0}。tureen projects plans --all 会列出其计划。"
+
+#: src/cli/projects.py
+#, python-brace-format
+msgid "This plan keeps no version {0}."
+msgstr "此计划没有保留版本 {0}。"
+
+#: src/cli/projects.py
+msgid "This plan has neither a document nor tasks."
+msgstr "此计划既没有文档也没有任务。"
 
 #: src/cli/rules.py
 msgid "List the rules"
@@ -23068,6 +23146,10 @@ msgstr "任务已完成，因此下一次运行将处理整个计划。"
 #: src/widgets/works_on.py
 msgid "The plan was deleted. This tab works on none now."
 msgstr "计划已删除。此标签页现在不处理任何计划。"
+
+#: src/widgets/works_on.py
+msgid "This window was started by an agent’s command, and is not told all of a plan."
+msgstr "此窗口由智能体的命令启动，不会被告知计划的全部内容。"
 
 #: src/widgets/works_on.py
 msgid "This tab works on the plan as a whole now."

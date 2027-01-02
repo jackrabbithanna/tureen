@@ -112,7 +112,7 @@ complete -c tureen -n '__tureen_at ""' -a mcp -d 'Serve Tureen’s tools to an M
 complete -c tureen -n '__tureen_at ""' -a memory -d 'List the notes agents keep between sessions'
 complete -c tureen -n '__tureen_at ""' -a models -d 'List the models a command may use'
 complete -c tureen -n '__tureen_at ""' -a quick-ask -d 'Open quick ask, a small window to ask a model a question'
-complete -c tureen -n '__tureen_at ""' -a projects -d 'List the projects'
+complete -c tureen -n '__tureen_at ""' -a projects -d 'List the projects and read their plans'
 complete -c tureen -n '__tureen_at ""' -a recipe -d 'List, show, run, import and export recipes'
 complete -c tureen -n '__tureen_at ""' -a revert -d 'Put back the files a run changed'
 complete -c tureen -n '__tureen_at ""' -a rules -d 'List the remembered answers to approvals'
@@ -133,7 +133,7 @@ for command in chat decide image models 'recipe run' run search 'tools call'
     complete -c tureen -n "__tureen_at '$command'" -l no-log -d 'Keep nothing of this'
 end
 # What every command and every command of a group takes.
-for command in agents 'agents list' 'agents show' 'agents import' 'agents export' 'agents delete' chat collections 'collections list' 'collections create' 'collections add' 'collections build' 'collections delete' decide diagram history 'history list' 'history show' 'history plan' 'history changes' 'history compact' 'history export' hosts 'hosts list' 'hosts test' 'hosts account' image memory 'memory list' models projects 'projects list' recipe 'recipe list' 'recipe show' 'recipe run' 'recipe import' 'recipe export' revert rules 'rules list' run search settings 'settings list' 'settings get' 'settings model' 'settings export' 'settings import' skills 'skills list' 'skills show' 'skills on' 'skills off' 'skills add' 'skills update' 'skills remove' 'skills check' 'skills search' tools 'tools list' 'tools call'
+for command in agents 'agents list' 'agents show' 'agents import' 'agents export' 'agents delete' chat collections 'collections list' 'collections create' 'collections add' 'collections build' 'collections delete' decide diagram history 'history list' 'history show' 'history plan' 'history changes' 'history compact' 'history export' hosts 'hosts list' 'hosts test' 'hosts account' image memory 'memory list' models projects 'projects list' 'projects plans' 'projects plan' recipe 'recipe list' 'recipe show' 'recipe run' 'recipe import' 'recipe export' revert rules 'rules list' run search settings 'settings list' 'settings get' 'settings model' 'settings export' 'settings import' skills 'skills list' 'skills show' 'skills on' 'skills off' 'skills add' 'skills update' 'skills remove' 'skills check' 'skills search' tools 'tools list' 'tools call'
     complete -c tureen -n "__tureen_at '$command'" -s h -l help -d 'Show the help and exit'
 end
 
@@ -265,6 +265,14 @@ complete -c tureen -n '__tureen_at "models"' -l limit -x -d 'The most models to 
 # tureen projects
 complete -c tureen -n '__tureen_at "projects"' -a list -d 'List the projects'
 complete -c tureen -n '__tureen_at "projects list"' -l json -d 'Print the projects as JSON'
+complete -c tureen -n '__tureen_at "projects"' -a plans -d 'List the plans of a project'
+complete -c tureen -n '__tureen_at "projects plans"' -l all -d 'List the finished plans too'
+complete -c tureen -n '__tureen_at "projects plans"' -l json -d 'Print the result as JSON'
+complete -c tureen -n '__tureen_at "projects plans" 0' -a '(__tureen_names projects)'
+complete -c tureen -n '__tureen_at "projects"' -a plan -d 'Print a plan of a project'
+complete -c tureen -n '__tureen_at "projects plan"' -l version -x -d 'Print this version of the document alone'
+complete -c tureen -n '__tureen_at "projects plan"' -l json -d 'Print the result as JSON'
+complete -c tureen -n '__tureen_at "projects plan" 0' -a '(__tureen_names projects)'
 
 # tureen recipe
 complete -c tureen -n '__tureen_at "recipe"' -a list -d 'List the recipes'

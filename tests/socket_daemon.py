@@ -4,8 +4,10 @@
 
 It adopts its orphans (only this process, which the test started, ever does), prints `ready` once it listens,
 and stops when its standard input closes, printing `stopped` and the threads left. It ends itself after
-`LIFE` seconds whatever happens. Two calls are added to its table for the tests, as a later package adds its
-own: `test/spawn` starts a probe as this process's child or grandchild, and `test/state` says how it is.
+`LIFE` seconds whatever happens. Calls are added to its table for the tests, as a later package adds its
+own: `test/spawn` starts a probe as this process's child or grandchild, `test/run` runs a command line with a probe in
+it as the shell tool does, for the run it is given, `test/who` says what the caller was found to be, and `test/state`
+says how this process is.
 
 The scripts are chosen by the first part of a session's id, `name:...`; `kinds()` gives the same kinds to a
 test's engine in its own process.
@@ -15,6 +17,7 @@ import os
 import signal
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 from pathlib import Path
@@ -95,6 +98,26 @@ def _spawn(socket_path, params, folder):
         child.kill()
         child.wait()
         raise
+    return _found(out, child.pid)
+
+
+def _run(params, folder):
+    """Run `command`, in which `PROBE` is a probe of the mode `mode`, through the runner for the run `run`, `[its id, whether its agent is given plans]`,
+    and give what the probe found."""
+    from src.engine.peer import ForRun
+    from src.tools import runner
+    work = tempfile.mkdtemp(dir=folder)
+    out = os.path.join(work, 'probe.json')
+    probe = ' '.join((sys.executable, str(ROOT / 'tests' / 'socket_probe.py'), params['socket'], params['mode'], out, '-'))
+    ran = runner.run(params['command'].replace('PROBE', probe), work, seconds=PROBE_SECONDS,
+                     for_run=ForRun(*params['run']) if params['run'] is not None else None)
+    if ran.code != 0:
+        raise AssertionError(f'The command ended with {ran.code}: {ran.tail}')
+    return _found(out, None)
+
+
+def _found(out, child):
+    """What a probe wrote to `out`; one that is not the child `child`, or a child of its own parent still, is reaped here."""
     end = time.monotonic() + PROBE_SECONDS
     found = None
     while time.monotonic() < end:
@@ -105,7 +128,7 @@ def _spawn(socket_path, params, folder):
             time.sleep(0.02)
     if found is None:
         raise TimeoutError('The probe wrote nothing')
-    if found['pid'] != child.pid:
+    if found['pid'] != child:
         _reap(found['pid'], end)  # the grandchild: adopted by this process, which reaps it
     return found
 
@@ -128,7 +151,7 @@ def _reap(pid, end):
 
 def main(folder, socket_path, queue_limit=None):
     import runner_home
-    from src.engine import peer
+    from src.engine import peer, reaper
     from src.engine.calls import EngineService
     from src.engine.server import READ, WRITE, Method, Server
     from src.runtime import Runtime
@@ -139,8 +162,10 @@ def main(folder, socket_path, queue_limit=None):
     runtime = Runtime(folder, kinds=kinds()).start()
     service = EngineService(runtime.engine, f'unix:{socket_path}', '0.0-test')
     options = {} if queue_limit is None else {'queue_limit': int(queue_limit)}
-    server = Server(socket_path, service, **options)
+    server = Server(socket_path, service, run_of=reaper.run_of, **options)
     service.methods.add(Method('test/spawn', WRITE, lambda _caller, params: _spawn(socket_path, params, folder)))
+    service.methods.add(Method('test/run', WRITE, lambda _caller, params: _run({**params, 'socket': socket_path}, folder)))
+    service.methods.add(Method('test/who', READ, lambda caller, _params: caller._asdict()))
     service.methods.add(Method('test/state', READ, lambda _caller, _params: {
         'pid': os.getpid(), 'adopts': adopted, 'connections': server.connections,
         'threads': sorted(thread.name for thread in threading.enumerate())}))

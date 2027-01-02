@@ -2,7 +2,8 @@
 command's new session takes from its project and what the command names itself in its place; which project a name finds; the project's
 folders, asked about as `--folder`'s; a default model that is gone, moved away or paid, as it is sent and as a tool reaches its host;
 where such a session is seen, how long it is kept and what it costs; what `--no-log` and Record commands keep, each by itself; and a
-command an agent started.
+command an agent started. And `tureen projects plans` and `plan` (step 25, WP-473): which plan is meant, what is printed of it to a terminal,
+to a pipe and as JSON, and what an agent's command is told.
 
 `cli.main` in this process, its engine reached over a socket by a client of kind `command` (`test_cli_recipe.Case`). Every host is
 scripted and nothing leaves the process (`test_project_models.Guarded`)."""
@@ -31,8 +32,9 @@ from src.cli import approver, folders, in_project, recipe, run, statuses
 from src.notes_store import PERSON, Place
 from src.cli.service import marked_words
 from src.history import ACTIVITY_KINDS, COMMAND, HISTORY, LISTED
-from src.engine import own
+from src.engine import names, own
 from src.engine import records as rec
+from src.engine.server import _Connection
 from src.project_models import PART
 from src.providers import OllamaProvider
 from src.providers.transport import Transport
@@ -40,6 +42,7 @@ from src.settings_registry import KEEP_DAYS, RECORD_COMMANDS, SUMMARY_MODEL
 from src.tools import contain
 from src.tools import tureen as tools
 from test_chat_run import call, done, piece
+from test_cli import Terminal
 from test_cli_activity import aged
 from test_cli_approval import Screen
 from test_cli_chat import BASES, MODEL, setUpModule, tearDownModule  # noqa: F401
@@ -1019,3 +1022,138 @@ class ListTests(Case):
                     with self.subTest(argv=argv, moved=moved):
                         self.assertEqual(self.marked(*argv, '--project', 'Heron'), (statuses.REFUSED, '', f'tureen: {marked_words()}\n'))
         self.assertEqual((self.rows(), touched), (before, []))
+
+
+class PlanTests(Case):
+    """A project's plans from a terminal. Nothing here starts a run: the runs are rows of their own."""
+    TEXT = '# Tides\n\nThe \u200bmoon <b>pulls</b>.\n\n```mermaid name="flow"\n```\n'
+
+    def setUp(self):
+        super().setUp()
+        self.project = self.put('Heron')
+
+    def plan(self, name, text=None, tasks=(), project=None):
+        plan_id = self.engine.put_project_plan({'projectId': project or self.project, 'name': name})['plan']['id']
+        if text is not None:
+            self.write(plan_id, text)
+        if tasks:
+            self.engine.change_plan_tasks({'id': plan_id, 'changes': [{'text': words} for words in tasks]})
+        return plan_id
+
+    def write(self, plan_id, text):
+        newest = self.engine.get_project_plan({'id': plan_id})['newest']
+        self.engine.write_plan_version({'id': plan_id, 'text': text, 'from': newest and newest['version']})
+
+    def change(self, plan_id, number, **fields):
+        task = next(task for task in self.engine.get_project_plan({'id': plan_id})['tasks'] if task['number'] == number)
+        self.engine.change_plan_tasks({'id': plan_id, 'changes': [{'number': number, 'revision': task['revision'], 'state': task['state'], **fields}]})
+
+    def said(self, *argv, status=statuses.OK, out=None):
+        """What `tureen projects ARGV` printed and said."""
+        found, printed, err = self.tureen('projects', *argv, out=out)
+        self.assertEqual(found, status, err)
+        return out.getvalue() if out is not None else printed, err
+
+    def test_the_list_has_those_not_finished_and_with_all_the_finished_ones_marked(self):
+        self.assertEqual(self.said('plans', 'heron'), ('', 'tureen: This project has no plan. Plans are written in Tureen’s window and by agents.\n'))
+        both, listed, done = self.plan(ESCAPE, 'One', ['a', 'b']), self.plan('List', tasks=['a']), self.plan('Over', 'One')
+        self.engine.approve_plan_version({'id': both, 'version': 1})
+        self.write(both, 'Two')
+        self.change(both, 2, status='done')
+        self.engine.put_project_plan({'id': done, 'finished': True})
+        rows = [['1', 'Heron⟨U+001B⟩[31m “x”', 'v2 Draft · v1 Approved', '1 of 2 done'], ['2', 'List', '', '0 of 1 done']]
+        out, err = self.said('plans', 'Heron')
+        self.assertEqual(([line.split('\t') for line in out.splitlines()], err), (rows, ''))
+        out, _err = self.said('plans', self.project, '--all')
+        self.assertEqual([line.split('\t') for line in out.splitlines()], [*rows, ['3', 'Over (finished)', 'v1 Draft', '']])
+        for more, ids in (((), [both, listed]), (('--all',), [both, listed, done])):
+            found = json.loads(self.said('plans', 'Heron', *more, '--json')[0])
+            self.assertEqual(found, {'plans': [plan for plan in self.engine.list_project_plans({'projectId': self.project})['plans'] if plan['id'] in ids]})
+        for plan_id in (both, listed):
+            self.engine.put_project_plan({'id': plan_id, 'finished': True})
+        self.assertEqual(self.said('plans', 'Heron'), ('', 'tureen: Every plan of this project is finished. --all lists them.\n'))
+        self.engine.put_project({'id': self.project, 'archived': True})  # read as any
+        self.assertEqual(len(self.said('plans', 'HERON', '--all')[0].splitlines()), 3)
+
+    def test_a_project_and_a_plan_are_found_by_what_they_are_named_and_else_those_near_are_said(self):
+        first, twelve, last = self.plan('Write the tides', 'first'), self.plan('1', 'by its name alone'), self.plan('012', 'third')
+        for named, words in (('1', 'first'), ('2', 'by its name alone'), ('03', 'third'), (twelve, 'by its name alone'), ('WRITE the tides', 'first')):
+            with self.subTest(named=named):
+                self.assertEqual(self.said('plan', 'Heron', named), (words + '\n', ''))
+        self.engine.put_project_plan({'id': last, 'finished': True})  # a finished one is found as any
+        self.assertEqual(self.said('plan', 'Heron', '3')[0], 'third\n')
+        self.engine.delete_project_plan({'id': first})
+        self.assertEqual(self.said('plan', 'Heron', '1')[0], 'by its name alone\n')  # no number 1 any more: a name then
+        self.plan('Write the tides', 'first')
+        none = 'tureen: This project has no plan {0}. tureen projects plans --all gives its plans.\n'
+        self.assertEqual(self.said('plan', 'Heron', 'tides', status=statuses.USAGE), ('', none.format('tides') + 'tureen: Near that name: Write the tides\n'))
+        for named in ('99', '9' * 5000, '²', ''):
+            self.assertEqual(self.said('plan', 'Heron', named, status=statuses.USAGE), ('', none.format(named)))
+        self.engine.put_project({'id': self.put('Heronry'), 'archived': True})
+        for action in (('plans', 'Heronri'), ('plan', 'Heronri', '1')):
+            out, err = self.said(*action, status=statuses.USAGE)
+            self.assertEqual(out, '')
+            self.assertIn('There is no project named Heronri.', err)
+            self.assertIn('Heronry', err.partition('Near that name: ')[2])  # an archived one too
+        self.assertEqual(self.said('plans', ' ', status=statuses.USAGE)[1], 'tureen: PROJECT cannot be empty.\n')
+
+    def test_a_plan_is_its_document_and_then_its_tasks_with_what_is_hidden_shown_to_a_terminal_alone(self):
+        plan = self.plan('Tides', self.TEXT, ['Look\u200b at\nthe moon', 'Draw it', 'Later'])
+        self.change(plan, 1, status='done', result='It is\nround\u200b.')
+        self.change(plan, 2, status='in_progress')
+        tasks = ('Tasks: 1 of 3 done\n[x] 1. Look\u200b at\n    the moon · Done\n    It is\n    round\u200b.\n[>] 2. Draw it · Interrupted\n[ ] 3. Later\n')
+        self.assertEqual(self.said('plan', 'Heron', '1'), (f'{self.TEXT}\n{tasks}', ''))
+        self.assertEqual(self.said('plan', 'Heron', '1', out=Terminal()), (f'{self.TEXT}\n{tasks}'.replace('\u200b', '⟨U+200B⟩'), ''))
+        self.assertEqual(self.said('plan', 'Heron', str(self.plan('List', tasks=['One'])))[0], 'Tasks: 0 of 1 done\n[ ] 1. One\n')
+        self.assertEqual(self.said('plan', 'Heron', str(self.plan('Text', 'One'))[:36])[0], 'One\n')
+        self.plan('Bare')
+        self.assertEqual(self.said('plan', 'Heron', 'bare'), ('', 'tureen: This plan has neither a document nor tasks.\n'))
+
+    def test_a_version_is_printed_alone_and_one_that_is_not_kept_is_said(self):
+        plan = self.plan('Tides', 'One', ['Look'])
+        for text in ('Two', '', *(f'Text {number}' for number in range(60))):
+            self.write(plan, text)
+        kept = {row['version'] for row in self.engine.get_project_plan({'id': plan})['versions']}
+        newest = max(kept)
+        gone = next(number for number in range(1, newest) if number not in kept)
+        self.assertEqual(self.said('plan', 'Heron', 'Tides', '--version', str(newest - 1)), ('Text 58\n', ''))
+        for number in (gone, newest + 1, 0, -1, 10 ** 30):
+            with self.subTest(number=number):
+                self.assertEqual(self.said('plan', 'Heron', 'Tides', f'--version={number}', status=statuses.USAGE), ('', f'tureen: This plan keeps no version {number}.\n'))
+        self.write(plan, '')
+        self.assertEqual(self.said('plan', 'Heron', 'Tides', '--version', str(newest + 1)), ('', 'tureen: The plan was cleared in this version, so it has no text.\n'))
+        self.assertEqual(self.said('plan', 'Heron', 'Tides')[0], 'Tasks: 0 of 1 done\n[ ] 1. Look\n')
+
+    def test_json_is_the_calls_own_members_without_what_is_the_person_s_in_the_window(self):
+        plan = self.plan('Tides', self.TEXT, ['Look'])
+        self.write(plan, 'Two\x7f')
+        self.engine.change_plan_comments({'id': plan, 'add': [{'version': 1, 'quote': '', 'heading': '', 'text': 'Why?', 'diagram': False, 'named': False}]})
+        whole = self.engine.get_project_plan({'id': plan})
+        out, err = self.said('plan', 'Heron', '1', '--json')
+        self.assertEqual((json.loads(out), err), ({**{name: value for name, value in whole.items() if name not in names.PLAN_PERSON},
+                                                   'document': self.engine.project_plan_version({'id': plan})}, ''))
+        self.assertEqual(set(names.PLAN_PERSON), set(own.PLAN_FOR_A_PERSON))
+        self.assertEqual(json.loads(self.said('plan', 'Heron', '1', '--version', '1', '--json')[0]),
+                         {'document': self.engine.project_plan_version({'id': plan, 'version': 1})})
+
+    def test_a_command_an_agent_started_reads_its_run_s_project_and_is_told_why_it_may_read_no_other(self):
+        self.plan('Tides', 'One', ['Look'])
+        other = self.put('Stork')
+        self.plan('Secret', 'Two', project=other)
+        self.answers()
+        self.assertEqual(self.tureen('chat', 'Hi.', *MODEL, '--project', 'Heron')[0], statuses.OK)
+        run = self.last()['id']
+        elsewhere = 'This command was started by an agent of another project, and may read the plans of its own project alone.'
+        for given, project, words in ((True, 'Heron', None), (True, 'Stork', elsewhere),
+                                      (False, 'Heron', 'This command was started by an agent that is not given the plans of a project, so it may read none.'),
+                                      (None, 'Stork', 'This command was started by Tureen, and it cannot be told for which agent, so it may read no plans.')):
+            found = {'run': run, 'given_plans': given} if given is not None else {}
+            with patch.object(_Connection, '_found', lambda _self, caller, found=found: caller._replace(**found)):
+                for argv, printed in ((('plans', project), '1\tTides\tv1 Draft\t0 of 1 done\n'), (('plan', project, '1'), 'One\n\nTasks: 0 of 1 done\n[ ] 1. Look\n'),
+                                      (('plan', project, 'Secre'), None)):
+                    with self.subTest(given=given, argv=argv):
+                        status, out, err = self.marked('projects', *argv)
+                        if words is not None:  # and not of a plan that is near
+                            self.assertEqual((status, out, err), (statuses.REFUSED, '', f'tureen: {words}\n'))
+                        elif printed is not None:
+                            self.assertEqual((status, out, err), (statuses.OK, printed, ''))

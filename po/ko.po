@@ -10150,6 +10150,18 @@ msgid "This command was started by Tureen’s agent, and such a command may only
 msgstr "이 명령은 Tureen의 에이전트가 시작했으며, 그런 명령은 읽기만 할 수 있습니다. 실행을 시작하거나 무엇이든 바꿀 수 없습니다."
 
 #: src/cli/service.py
+msgid "This command was started by Tureen, and it cannot be told for which agent, so it may read no plans."
+msgstr "이 명령은 Tureen이 시작했지만 어느 에이전트를 위한 것인지 알 수 없어 어떤 계획도 읽을 수 없습니다."
+
+#: src/cli/service.py
+msgid "This command was started by an agent that is not given the plans of a project, so it may read none."
+msgstr "이 명령은 프로젝트의 계획을 받지 않는 에이전트가 시작했으므로 어떤 계획도 읽을 수 없습니다."
+
+#: src/cli/service.py
+msgid "This command was started by an agent of another project, and may read the plans of its own project alone."
+msgstr "이 명령은 다른 프로젝트의 에이전트가 시작했으며, 자기 프로젝트의 계획만 읽을 수 있습니다."
+
+#: src/cli/service.py
 msgid "Only Tureen’s window, or the command that started the run, may answer its question."
 msgstr "실행의 질문에는 Tureen 창이나 그 실행을 시작한 명령만 답할 수 있습니다."
 
@@ -10714,6 +10726,72 @@ msgstr "프로젝트를 설명 없이 JSON으로 출력"
 #: src/cli/projects.py
 msgid "There is no project. Projects are made in Tureen’s window."
 msgstr "프로젝트가 없습니다. 프로젝트는 Tureen 창에서 만듭니다."
+
+#: src/cli/projects.py
+msgid "PROJECT"
+msgstr "프로젝트"
+
+#: src/cli/projects.py
+msgid "PLAN"
+msgstr "계획"
+
+#: src/cli/projects.py
+msgid "List the projects and read their plans"
+msgstr "프로젝트를 나열하고 그 계획 읽기"
+
+#: src/cli/projects.py
+msgid "List the plans of a project"
+msgstr "프로젝트의 계획 나열"
+
+#: src/cli/projects.py
+msgid "List the plans of a project that are not finished: each one’s number, name, where its document stands, and how many of its tasks are done. Nothing is changed: plans are written in Tureen’s window and by agents."
+msgstr "프로젝트의 계획 중 끝나지 않은 것을 나열합니다. 각 계획의 번호, 이름, 문서의 상태, 완료된 작업 수를 보여 줍니다. 아무것도 바뀌지 않습니다. 계획은 Tureen 창에서, 그리고 에이전트가 작성합니다."
+
+#: src/cli/projects.py
+msgid "List the finished plans too"
+msgstr "끝난 계획도 나열"
+
+#: src/cli/projects.py
+msgid "Print a plan of a project"
+msgstr "프로젝트의 계획 하나 출력"
+
+#: src/cli/projects.py
+msgid "Print a plan of a project: its document, in Markdown, and then its tasks, each with its mark and its result. Nothing is changed: plans are written in Tureen’s window and by agents."
+msgstr "프로젝트의 계획 하나를 출력합니다. 먼저 Markdown 문서를, 이어서 작업을 각각의 표시와 결과와 함께 출력합니다. 아무것도 바뀌지 않습니다. 계획은 Tureen 창에서, 그리고 에이전트가 작성합니다."
+
+#: src/cli/projects.py
+msgid "The plan, by its number or its name, as tureen projects plans gives them, or by its ID"
+msgstr "계획. tureen projects plans가 보여 주는 번호나 이름, 또는 ID로 지정합니다"
+
+#: src/cli/projects.py
+msgid "Print this version of the document alone, without the tasks"
+msgstr "작업 없이 문서의 이 버전만 출력"
+
+#: src/cli/projects.py
+msgid "The project, by its name or its ID, as tureen projects list gives it"
+msgstr "프로젝트. tureen projects list가 보여 주는 이름이나 ID로 지정합니다"
+
+#: src/cli/projects.py
+msgid "Every plan of this project is finished. --all lists them."
+msgstr "이 프로젝트의 계획은 모두 끝났습니다. --all이 나열합니다."
+
+#: src/cli/projects.py
+msgid "This project has no plan. Plans are written in Tureen’s window and by agents."
+msgstr "이 프로젝트에는 계획이 없습니다. 계획은 Tureen 창에서, 그리고 에이전트가 작성합니다."
+
+#: src/cli/projects.py
+#, python-brace-format
+msgid "This project has no plan {0}. tureen projects plans --all gives its plans."
+msgstr "이 프로젝트에는 계획 {0}이(가) 없습니다. tureen projects plans --all이 계획을 보여 줍니다."
+
+#: src/cli/projects.py
+#, python-brace-format
+msgid "This plan keeps no version {0}."
+msgstr "이 계획에는 버전 {0}이(가) 보관되어 있지 않습니다."
+
+#: src/cli/projects.py
+msgid "This plan has neither a document nor tasks."
+msgstr "이 계획에는 문서도 작업도 없습니다."
 
 #: src/cli/rules.py
 msgid "List the rules"
@@ -23100,6 +23178,10 @@ msgstr "작업이 완료되어 다음 실행은 계획에 대해 일합니다."
 #: src/widgets/works_on.py
 msgid "The plan was deleted. This tab works on none now."
 msgstr "계획이 삭제되었습니다. 이 탭은 이제 어떤 계획에 대해서도 일하지 않습니다."
+
+#: src/widgets/works_on.py
+msgid "This window was started by an agent’s command, and is not told all of a plan."
+msgstr "이 창은 에이전트의 명령이 시작했으며, 계획의 모든 내용을 전달받지 않습니다."
 
 #: src/widgets/works_on.py
 msgid "This tab works on the plan as a whole now."

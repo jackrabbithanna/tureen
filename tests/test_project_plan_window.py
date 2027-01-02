@@ -12,6 +12,7 @@ from unittest.mock import patch
 from gi.repository import Adw, Gdk, GLib, Gtk
 
 from src import named_diagrams, run_words
+from src.engine import names
 from src.project_plan_store import AGENT
 from src.widgets import project_windows
 from src.widgets import timeline as tl
@@ -645,6 +646,19 @@ class EndTests(ProjectPlanWindowCase):
             window = self.main.show_plan(one)
             pump_until(lambda: window.closed, timeout=WAIT)
         said.assert_called_once_with(_('This plan was deleted.'))
+
+    def test_one_that_an_agent_s_command_started_says_why_it_shows_nothing_and_asks_nothing_of_the_plan(self):
+        one, real = self.plan(), self.engine.get_project_plan
+        why = _('This window was started by an agent’s command, and is not told all of a plan.')
+        # What such a window is given of a plan it may read (`test_caller_run`).
+        with patch.object(self.engine, 'get_project_plan', side_effect=lambda params, **more: {name: value for name, value in real(params, **more).items() if name not in names.PLAN_PERSON}):
+            window = self.main.show_plan(one)
+            pump_until(lambda: window.failure.get_text() == _('The plan could not be read: {0}').format(why), timeout=WAIT)
+            self.assertEqual((window.plan, window.drawn, window.closed), (None, None, False))
+            window.ask_delete()
+            pump_until(lambda: window._refused == why, timeout=WAIT)
+            self.assertIsNone(window.question)
+            window.close()
 
     def test_the_main_window_closes_it_with_a_question_open_as_it_ends(self):
         self.draws('flow', FLOW)

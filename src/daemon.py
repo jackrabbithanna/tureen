@@ -612,7 +612,7 @@ class Daemon:
             folder = attach.folder_identity(self.data)
             assert folder is not None, 'the data lock is held'
             self.counted = Counted(service, self.life, folder, self.version, self.build)
-            self.server = Server(self.path, self.counted, listening=listening)
+            self.server = Server(self.path, self.counted, listening=listening, run_of=reaper.run_of)
             service.methods.add(Method(attach.EXIT, WRITE, self.exit_asked))
             # MCP over HTTP's token: the keyring's, held in memory, unless a test gave its own.
             if HTTP_TOKEN is None:

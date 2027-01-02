@@ -253,6 +253,21 @@ class ChoiceTests(WorksOnCase):
         self.still(tab)
         self.assertEqual((self.names(tab), head.list.get_sensitive(), head.notice.get_visible()), ([_('None'), '1. One', _('New Plan…')], True, False))
 
+    def test_a_window_that_an_agent_s_command_started_says_so_and_not_that_the_session_works_on_none(self):
+        one = self.plan()
+        tab = self.tab()
+        self.pick(tab, one)
+        self.runs(tab)
+        head, engine = tab.works_on, tab.works_on.engine
+        # What such a window is given of a session (`calls._unplanned`).
+        head.engine = Mock(wraps=engine, get_session=Mock(side_effect=lambda params: {name: value for name, value in engine.get_session(params).items() if not name.startswith('plan')}))
+        head._wanted('plans')
+        pump_until(lambda: head.still() and head.notice.get_label() == _('This window was started by an agent’s command, and is not told all of a plan.'), timeout=WAIT)
+        self.assertEqual(self.chosen(tab), one)  # as it was known before
+        head.engine = engine
+        head._wanted('plans')
+        self.still(tab, lambda: not head.notice.get_visible())
+
     def test_an_archived_project_offers_no_new_plan(self):
         self.plan()
         tab = self.tab()

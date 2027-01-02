@@ -631,6 +631,8 @@ class ToolContext:
     `reads_results` says whether the run has `read_result` (`READ_RESULT`) on, set by the executor for every call: a
     note that names a stored result says how to read it by what the run has (`how_to_read`). `reads_resources` says the
     same of `read_resource` (`READ_RESOURCE`), for the line about a resource a server's tool linked (`tools.mcp`).
+    `given_plans` says whether the agent whose call this is, a sub-agent by its own tools, is given the plans of the run's project
+    (`presets.given_plans`, step 25, WP-473): what a command it has run may read of them when it asks Tureen (`tools.os_shell`).
 
     `result_bytes` is the most the calling model reads of one result, in bytes as UTF-8, set by the executor for every
     call of a round from the caller's context and the run's `agent.result_share` and `agent.max_result_tokens`
@@ -678,6 +680,7 @@ class ToolContext:
     commands: Any = None  # the run's kept commands as this agent reaches them (`tools.running.Commands`)
     reads_results: bool = False  # the run has `read_result` on
     reads_resources: bool = False  # the run has `read_resource` on
+    given_plans: bool = False  # this agent is given the plans of the run's project
     kind: Optional[str] = None  # the run's kind
     result_bytes: Optional[int] = None  # the most the calling model reads of one result, in bytes
     context_known: bool = False  # `result_bytes` follows a context the calling model is known to be loaded with

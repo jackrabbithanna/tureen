@@ -10436,6 +10436,18 @@ msgid "This command was started by Tureen’s agent, and such a command may only
 msgstr "بدأ وكيل Tureen هذا الأمر، ومثل هذا الأمر يمكنه القراءة فقط: لا يمكنه بدء عملية ولا تغيير أي شيء."
 
 #: src/cli/service.py
+msgid "This command was started by Tureen, and it cannot be told for which agent, so it may read no plans."
+msgstr "بدأ Tureen هذا الأمر، ولا يمكن معرفة لأي وكيل بدأه، لذا لا يمكنه قراءة أي خطة."
+
+#: src/cli/service.py
+msgid "This command was started by an agent that is not given the plans of a project, so it may read none."
+msgstr "بدأ هذا الأمر وكيل لا تُعطى له خطط مشروع، لذا لا يمكنه قراءة أي منها."
+
+#: src/cli/service.py
+msgid "This command was started by an agent of another project, and may read the plans of its own project alone."
+msgstr "بدأ هذا الأمر وكيل من مشروع آخر، ولا يمكنه قراءة إلا خطط مشروعه."
+
+#: src/cli/service.py
 msgid "Only Tureen’s window, or the command that started the run, may answer its question."
 msgstr "لا يجيب عن سؤال العملية إلا نافذة Tureen أو الأمر الذي بدأها."
 
@@ -11000,6 +11012,72 @@ msgstr "اطبع المشاريع بصيغة JSON، دون أوصافها"
 #: src/cli/projects.py
 msgid "There is no project. Projects are made in Tureen’s window."
 msgstr "لا يوجد أي مشروع. تُنشأ المشاريع في نافذة Tureen."
+
+#: src/cli/projects.py
+msgid "PROJECT"
+msgstr "المشروع"
+
+#: src/cli/projects.py
+msgid "PLAN"
+msgstr "الخطة"
+
+#: src/cli/projects.py
+msgid "List the projects and read their plans"
+msgstr "اعرض المشاريع واقرأ خططها"
+
+#: src/cli/projects.py
+msgid "List the plans of a project"
+msgstr "اعرض خطط مشروع"
+
+#: src/cli/projects.py
+msgid "List the plans of a project that are not finished: each one’s number, name, where its document stands, and how many of its tasks are done. Nothing is changed: plans are written in Tureen’s window and by agents."
+msgstr "اعرض خطط مشروع التي لم تنتهِ: رقم كل منها واسمها وحال وثيقتها وكم من مهامها أُنجز. لا يتغير أي شيء: تُكتب الخطط في نافذة Tureen ويكتبها الوكلاء."
+
+#: src/cli/projects.py
+msgid "List the finished plans too"
+msgstr "اعرض الخطط المنتهية أيضًا"
+
+#: src/cli/projects.py
+msgid "Print a plan of a project"
+msgstr "اطبع خطة من مشروع"
+
+#: src/cli/projects.py
+msgid "Print a plan of a project: its document, in Markdown, and then its tasks, each with its mark and its result. Nothing is changed: plans are written in Tureen’s window and by agents."
+msgstr "اطبع خطة من مشروع: وثيقتها بصيغة Markdown، ثم مهامها، كل منها بعلامتها ونتيجتها. لا يتغير أي شيء: تُكتب الخطط في نافذة Tureen ويكتبها الوكلاء."
+
+#: src/cli/projects.py
+msgid "The plan, by its number or its name, as tureen projects plans gives them, or by its ID"
+msgstr "الخطة برقمها أو باسمها كما يعطيهما tureen projects plans، أو بمعرّفها"
+
+#: src/cli/projects.py
+msgid "Print this version of the document alone, without the tasks"
+msgstr "اطبع هذا الإصدار من الوثيقة وحده، دون المهام"
+
+#: src/cli/projects.py
+msgid "The project, by its name or its ID, as tureen projects list gives it"
+msgstr "المشروع باسمه أو بمعرّفه، كما يعطيه tureen projects list"
+
+#: src/cli/projects.py
+msgid "Every plan of this project is finished. --all lists them."
+msgstr "كل خطط هذا المشروع منتهية. يعرضها --all."
+
+#: src/cli/projects.py
+msgid "This project has no plan. Plans are written in Tureen’s window and by agents."
+msgstr "ليس لهذا المشروع أي خطة. تُكتب الخطط في نافذة Tureen ويكتبها الوكلاء."
+
+#: src/cli/projects.py
+#, python-brace-format
+msgid "This project has no plan {0}. tureen projects plans --all gives its plans."
+msgstr "ليس لهذا المشروع خطة {0}. يعطي tureen projects plans --all خططه."
+
+#: src/cli/projects.py
+#, python-brace-format
+msgid "This plan keeps no version {0}."
+msgstr "لا تحتفظ هذه الخطة بإصدار {0}."
+
+#: src/cli/projects.py
+msgid "This plan has neither a document nor tasks."
+msgstr "ليس لهذه الخطة وثيقة ولا مهام."
 
 #: src/cli/rules.py
 msgid "List the rules"
@@ -24132,6 +24210,10 @@ msgstr "أُنجزت المهمة، لذا يعمل التشغيل التالي 
 #: src/widgets/works_on.py
 msgid "The plan was deleted. This tab works on none now."
 msgstr "حُذفت الخطة. لا تعمل علامة التبويب هذه على أي خطة الآن."
+
+#: src/widgets/works_on.py
+msgid "This window was started by an agent’s command, and is not told all of a plan."
+msgstr "بدأ هذه النافذة أمر من وكيل، ولا تُخبَر بكل ما في الخطة."
 
 #: src/widgets/works_on.py
 msgid "This tab works on the plan as a whole now."

@@ -851,6 +851,11 @@ AFTER = {'oneOf': [{'type': 'null'}, PLAN_NUMBER]}
 NULL_NUMBER = {'oneOf': [{'type': 'null'}, PLAN_NUMBER]}
 # The most comments of a plan that no agent read (`project_comment_store.MOST_COMMENTS`), and what each says.
 PLAN_COMMENTS = 200
+# What a plan has for a person alone: the list of who works on it, how much of it a note may hold, that a text of theirs is not saved, and their comments (`projectPlans/get`). A
+# program an agent started is given none of these members, whose names are `names.PLAN_PERSON`; each task says whose it is all the same.
+PLAN_FOR_A_PERSON = {
+    'workers': {'type': 'array', 'items': _ref('ProjectPlanWorker')}, 'workersMore': COUNT, 'noteShare': {'type': ['integer', 'null'], 'minimum': 1},
+    'unsaved': {'oneOf': [{'type': 'null'}, _object({'from': NULL_NUMBER, 'at': TIME})]}, 'comments': {'type': 'array', 'items': _ref('ProjectPlanComment')}}
 PLAN_COMMENT = {'version': PLAN_NUMBER, 'quote': TEXT, 'heading': TEXT, 'text': {'type': 'string', 'pattern': r'\S'}, 'diagram': FLAG, 'named': FLAG}
 # The most tasks of a plan that the project's page is given (`projectPlans/list`, `overview`).
 PLAN_NEXT = 5
@@ -881,6 +886,7 @@ DEFS.update({
     'ProjectPlanName': _object({'id': ID, 'number': PLAN_NUMBER, 'name': NAME}),
     'ProjectPlanRow': _object(PROJECT_PLAN_ROW),
     'ProjectPlanVersion': _object(PROJECT_PLAN_VERSION, PROJECT_PLAN_FROM),
+    # With all of `PLAN_FOR_A_PERSON`, or, for a program an agent started, with none of it.
     'ProjectPlan': _object({
         **PROJECT_PLAN_ROW,
         'approved': {'oneOf': [{'type': 'null'}, _object({**_APPROVAL, 'changed': _object(dict.fromkeys(_TASKS_CHANGED, {'type': 'array', 'items': PLAN_NUMBER}))})]},
@@ -888,12 +894,11 @@ DEFS.update({
                                                          {'name': NAME, 'tokens': COUNT})},
         'linksTo': {'type': 'array', 'items': _ref('ProjectPlanName')}, 'linkedFrom': {'type': 'array', 'items': _ref('ProjectPlanName')},
         'versions': {'type': 'array', 'items': _ref('ProjectPlanVersion')},
-        'tasks': {'type': 'array', 'items': _ref('ProjectTask')}, 'tasksOut': {'type': 'array', 'items': _ref('ProjectTask')},
-        'workers': {'type': 'array', 'items': _ref('ProjectPlanWorker')}, 'workersMore': COUNT, 'noteShare': {'type': ['integer', 'null'], 'minimum': 1},
-        'unsaved': {'oneOf': [{'type': 'null'}, _object({'from': NULL_NUMBER, 'at': TIME})]}, 'comments': {'type': 'array', 'items': _ref('ProjectPlanComment')}}),
+        'tasks': {'type': 'array', 'items': _ref('ProjectTask')}, 'tasksOut': {'type': 'array', 'items': _ref('ProjectTask')}}, PLAN_FOR_A_PERSON),
     # A task that a version written has left without its section.
     'ProjectTaskLeft': _object({'number': PLAN_NUMBER, 'text': TEXT, 'section': KEPT_SECTION, 'state': {'enum': ['gone', 'lost']}}),
-    # What the page of a project shows of a plan that is not finished, where it is asked for (`overview`): the agents at work on it, its next tasks, and how many more are not done.
+    # What the page of a project shows of a plan that is not finished, where it is asked for (`overview`): the list of the agents at work on it, which a program an agent started is not
+    # given, its next tasks, each with whose it is, and how many more are not done.
     'ProjectPlanListed': _object(PROJECT_PLAN_ROW, {
         'workers': {'type': 'array', 'items': _ref('ProjectPlanWorker')}, 'tasksMore': COUNT,
         'next': {'type': 'array', 'maxItems': PLAN_NEXT, 'items': _object({name: _TASK[name] for name in ('number', 'text', 'status', 'contextId', 'marked', 'holder')}, _TASK_LAST)}}),

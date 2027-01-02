@@ -2120,7 +2120,8 @@ class Executor:
         tool_context = replace(tool_context, reads_results=READ_RESULT in tools and not tools.is_off(READ_RESULT)
                                and not outside_off(tool_context, READ_RESULT),
                                reads_resources=READ_RESOURCE in tools and not tools.is_off(READ_RESOURCE)
-                               and not outside_off(tool_context, READ_RESOURCE))
+                               and not outside_off(tool_context, READ_RESOURCE),
+                               given_plans=presets.given_plans(tools.names(), context.request, context.profile))
         found_handle = lookup(context)
         # The checks of one round share what their tools made ready before the lock (`Tool.before_check`): a host
         # asked once for the reply's calls that name a model of it.

@@ -10409,6 +10409,18 @@ msgid "This command was started by Tureen’s agent, and such a command may only
 msgstr "Цю команду запустив агент Tureen, а така команда може лише читати: вона не може почати запуск чи будь-що змінити."
 
 #: src/cli/service.py
+msgid "This command was started by Tureen, and it cannot be told for which agent, so it may read no plans."
+msgstr "Цю команду запустив Tureen, і неможливо сказати, для якого агента, тож вона не може читати жодних планів."
+
+#: src/cli/service.py
+msgid "This command was started by an agent that is not given the plans of a project, so it may read none."
+msgstr "Цю команду запустив агент, якому не дають планів проєкту, тож вона не може читати жодного."
+
+#: src/cli/service.py
+msgid "This command was started by an agent of another project, and may read the plans of its own project alone."
+msgstr "Цю команду запустив агент іншого проєкту, і вона може читати лише плани його власного проєкту."
+
+#: src/cli/service.py
 msgid "Only Tureen’s window, or the command that started the run, may answer its question."
 msgstr "Відповісти на запитання запуску може лише вікно Tureen або команда, яка розпочала запуск."
 
@@ -10973,6 +10985,72 @@ msgstr "Вивести проєкти як JSON, без їхніх описів"
 #: src/cli/projects.py
 msgid "There is no project. Projects are made in Tureen’s window."
 msgstr "Немає жодного проєкту. Проєкти створюють у вікні Tureen."
+
+#: src/cli/projects.py
+msgid "PROJECT"
+msgstr "ПРОЄКТ"
+
+#: src/cli/projects.py
+msgid "PLAN"
+msgstr "ПЛАН"
+
+#: src/cli/projects.py
+msgid "List the projects and read their plans"
+msgstr "Перелічити проєкти та прочитати їхні плани"
+
+#: src/cli/projects.py
+msgid "List the plans of a project"
+msgstr "Перелічити плани проєкту"
+
+#: src/cli/projects.py
+msgid "List the plans of a project that are not finished: each one’s number, name, where its document stands, and how many of its tasks are done. Nothing is changed: plans are written in Tureen’s window and by agents."
+msgstr "Перелічити плани проєкту, які не завершено: номер і назву кожного, у якому стані його документ і скільки його завдань виконано. Нічого не змінюється: плани пишуть у вікні Tureen та агенти."
+
+#: src/cli/projects.py
+msgid "List the finished plans too"
+msgstr "Перелічити також завершені плани"
+
+#: src/cli/projects.py
+msgid "Print a plan of a project"
+msgstr "Вивести план проєкту"
+
+#: src/cli/projects.py
+msgid "Print a plan of a project: its document, in Markdown, and then its tasks, each with its mark and its result. Nothing is changed: plans are written in Tureen’s window and by agents."
+msgstr "Вивести план проєкту: його документ у форматі Markdown, а потім його завдання, кожне з позначкою та результатом. Нічого не змінюється: плани пишуть у вікні Tureen та агенти."
+
+#: src/cli/projects.py
+msgid "The plan, by its number or its name, as tureen projects plans gives them, or by its ID"
+msgstr "План за номером або назвою, як їх дає tureen projects plans, або за ідентифікатором"
+
+#: src/cli/projects.py
+msgid "Print this version of the document alone, without the tasks"
+msgstr "Вивести лише цю версію документа, без завдань"
+
+#: src/cli/projects.py
+msgid "The project, by its name or its ID, as tureen projects list gives it"
+msgstr "Проєкт за назвою або ідентифікатором, як його дає tureen projects list"
+
+#: src/cli/projects.py
+msgid "Every plan of this project is finished. --all lists them."
+msgstr "Усі плани цього проєкту завершено. --all перелічує їх."
+
+#: src/cli/projects.py
+msgid "This project has no plan. Plans are written in Tureen’s window and by agents."
+msgstr "Цей проєкт не має жодного плану. Плани пишуть у вікні Tureen та агенти."
+
+#: src/cli/projects.py
+#, python-brace-format
+msgid "This project has no plan {0}. tureen projects plans --all gives its plans."
+msgstr "Цей проєкт не має плану {0}. tureen projects plans --all дає його плани."
+
+#: src/cli/projects.py
+#, python-brace-format
+msgid "This plan keeps no version {0}."
+msgstr "Цей план не зберігає версії {0}."
+
+#: src/cli/projects.py
+msgid "This plan has neither a document nor tasks."
+msgstr "Цей план не має ні документа, ні завдань."
 
 #: src/cli/rules.py
 msgid "List the rules"
@@ -23719,6 +23797,10 @@ msgstr "Завдання виконано, тому наступний запу�
 #: src/widgets/works_on.py
 msgid "The plan was deleted. This tab works on none now."
 msgstr "План видалено. Ця вкладка тепер не працює над жодним."
+
+#: src/widgets/works_on.py
+msgid "This window was started by an agent’s command, and is not told all of a plan."
+msgstr "Це вікно запустила команда агента, і йому повідомляють не все про план."
 
 #: src/widgets/works_on.py
 msgid "This tab works on the plan as a whole now."

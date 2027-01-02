@@ -133,6 +133,11 @@ SESSION_DELETED = 'deleted'
 # Why a call was refused to a connection whose peer this daemon started (`data.reason` of its
 # ClientNotPermittedError): it may only read. A command says so in its own words (`cli.service`).
 MARKED = 'marked'
+# Why such a connection was refused a project's plans (the same), as `Engine._plans_refusal` decides: it cannot be told for which run its
+# peer was started; that run is given no project's plans itself; or they are another project's than the one the run began in.
+PLANS_UNTOLD, PLANS_NOT_GIVEN, PLANS_ELSEWHERE = 'plansUntold', 'plansNotGiven', 'plansElsewhere'
+# What `projectPlans/get` gives of a plan for a person in the window alone (`own.PLAN_FOR_A_PERSON`): a program an agent started is given none of it, and a command prints none.
+PLAN_PERSON = ('workers', 'workersMore', 'noteShare', 'unsaved', 'comments')
 # Why an answer to a waiting run was refused (`data.reason` of its ClientNotPermittedError): it came from neither a
 # window nor the connection that started the run (decision 12 of step 4). The question stays open.
 NOT_YOURS = 'notYours'

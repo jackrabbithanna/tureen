@@ -13,7 +13,8 @@ reader that reads gets a long replay at the socket's pace.
 
 What is served is a `Service`: its table of `Method`s, which says of every call whether it writes, and its
 `initialize`. A connection whose peer descends from this process is marked, and its calls that write are
-refused for its whole life (`ClientNotPermittedError`).
+refused for its whole life (`ClientNotPermittedError`). The run such a peer works for is looked up as it connects
+(`Caller.run`), where the server was given who knows it (`run_of`).
 
 A connection whose first line is the bridge's opening (`names.BRIDGE`, from `tureen mcp`) is the service's to take
 or refuse (`Service.bridge`), and is answered with one line of the opening's own. Once taken it carries MCP's lines:
@@ -127,13 +128,18 @@ class Methods:
 
 
 class Caller(NamedTuple):
-    """Who a connection says it is, and what this process found: `marked` when its peer descends from us."""
+    """Who a connection says it is, and what this process found: `marked` when its peer descends from us, and `run`, the
+    run whose command it is or was started by, None where there is none and where it cannot be told, with `given_plans`, whether
+    the agent of it that asked for the command is given the plans of its project (`peer.ForRun`). The server alone sets those two
+    (`_Connection._found`): nothing a connection says of itself counts."""
     kind: str
     profile: str
     marked: bool
     pid: int
     name: str = ''
     version: str = ''
+    run: Optional[str] = None
+    given_plans: bool = False
 
 
 class McpSide(Protocol):
@@ -296,6 +302,7 @@ class _Connection:
         self.server, self.sock, self.number = server, sock, number
         self.caller: Optional[Caller] = None
         self.pid, self.marked = 0, True  # until the peer is looked at: nothing it asks before then writes
+        self.run: Optional[peers.ForRun] = None  # the run a marked peer works for, where it can be told
         self.outgoing = _Outgoing(server.queue_limit)
         self.lock = threading.Lock()
         self.streams: dict = {}  # request id -> Stream
@@ -384,6 +391,12 @@ class _Connection:
             return
         self.pid = found.pid
         self.marked = self.server.marks(self.sock)
+        if self.marked and self.server.run_of is not None:
+            self.run = peers.run_of_peer(self.sock, self.server.run_of)
+
+    def _found(self, caller: Caller) -> Caller:
+        """The service's caller, with the run this connection was found to work for."""
+        return caller._replace(run=self.run.id, given_plans=self.run.given_plans) if self.run is not None else caller._replace(run=None, given_plans=False)
 
     def _lines(self):
         reader = wire.LineReader(self.server.line_limit)
@@ -453,7 +466,7 @@ class _Connection:
             log.exception('initialize failed')
             self.send(wire.error_response(message.id, EngineError('Internal error')))
             return
-        self.caller = caller
+        caller = self.caller = self._found(caller)
         log.info('Connection %s is %s %s (%s)%s', self.number, caller.name, caller.version, caller.kind,
                  ', marked' if caller.marked else '')
         # Attached before it is answered, so that a client is told of every change made once it has its answer;
@@ -473,6 +486,7 @@ class _Connection:
         is written."""
         try:
             caller, result, ends = self.server.service.bridge(opening, self.marked, self.pid)
+            caller = self._found(caller)
         except EngineError as error:
             reason = error.data.get('reason') if isinstance(error.data, dict) else None
             self.send({BRIDGE: REFUSED, 'reason': reason, 'message': error.message})
@@ -684,7 +698,8 @@ class _Connection:
 class Server:
     """Serves `service` on a Unix socket at `path` until `stop`. The folder is made the user's alone (mode 700)
     and the socket mode 600; the path must be free. `marks(sock)` says whether a peer is marked: descent from
-    this process by default.
+    this process by default. `run_of(pid)` gives the run a child of this process was started for (`reaper.run_of`, which
+    the commands, that load this module, do not); without it no caller has a run.
 
     With `listening`, a socket already bound and listening that was handed to this process (systemd's socket
     activation) is served instead, at its own path: it is not this server's to shut down or remove, so `stop`
@@ -694,11 +709,11 @@ class Server:
                  queue_limit: int = QUEUE_LIMIT, stall_seconds: float = STALL_SECONDS,
                  line_limit: int = wire.LINE_LIMIT, initialize_seconds: float = INITIALIZE_SECONDS,
                  answer_limit: int = wire.ANSWER_LIMIT, most_connections: int = MOST_CONNECTIONS,
-                 listening: Optional[socket.socket] = None):
+                 listening: Optional[socket.socket] = None, run_of: Optional[Callable[[int], Optional[peers.ForRun]]] = None):
         self.path = check_path(path)
         self._passed = listening
         self.service = service
-        self.marks = marks or peers.descends
+        self.marks, self.run_of = marks or peers.descends, run_of
         self.queue_limit, self.stall_seconds, self.line_limit = queue_limit, stall_seconds, line_limit
         self.initialize_seconds = initialize_seconds
         self.answer_limit, self.most_connections = answer_limit, most_connections

@@ -2,8 +2,8 @@
 read, renamed, finished and deleted, each change told and none that is refused; its versions read with their sections, written with the number of the one they were made
 from, and restored; the approval; its sections for every agent, and which the newest version has no more; the plan a session or a draft
 works on, set, cleared by a move and by a deletion, and handed over by a first message; and what holds none of it: the settings file and a
-session's export. Over the socket only: a command, one an agent started, and an outside MCP client are refused each call and told of
-nothing. No host and no display; every wait has a deadline."""
+session's export. Over the socket only: a command may read the plans and change none, one an agent started is told of none where its run is not known
+(`test_caller_run` has the others), and an outside MCP client is refused each call; none of them is told of a change. No host and no display; every wait has a deadline."""
 import json
 import unittest
 import uuid
@@ -12,7 +12,7 @@ import engine_modes
 from engine_kind import WAIT, Gate, until
 from src.engine import names, own
 from src.engine import records as rec
-from src.engine.calls import OWN_ACCESS, WINDOW, own_methods
+from src.engine.calls import OWN_ACCESS, READ, WINDOW, own_methods
 from src.engine.artifacts import read_whole
 from src.engine.errors import (ClientNotPermittedError, InvalidParamsError, ProjectBusyError, ProjectNotFoundError, ProjectPlanBusyError,
                                ProjectPlanNotFoundError, ProjectPlanRefusedError)
@@ -25,6 +25,8 @@ from test_project_calls import AGENT as RECORD, ProjectCase, naming
 
 TEXT = '# A\n\n## Rules <b> & \u200bx\n\none\n\n# B\n\n## Tests\n\ntwo\n'
 PLAN_CALLS = sorted(method for method in own.CALLS if method.startswith('projectPlans/'))
+# What a caller that is no window may read.
+READS = {'projectPlans/list', 'projectPlans/get', 'projectPlans/version'}
 # What each call may be sent, so that who asks is all that is refused.
 SENT = {'list': {'projectId': 'p'}, 'get': {'id': 'x'}, 'put': {'id': 'x', 'name': 'One'}, 'delete': {'id': 'x'}, 'version': {'id': 'x'},
         'write': {'id': 'x', 'text': 'One', 'from': None}, 'restore': {'id': 'x', 'version': 1}, 'approve': {'id': 'x', 'version': 1},
@@ -322,9 +324,9 @@ class PlanCallTests(PlanCallCase):
 
 
 class AccessTests(DoorCase):
-    def test_every_call_is_the_window_s_alone_and_no_other_is_told_of_a_change(self):
+    def test_every_change_is_the_window_s_alone_and_no_other_is_told_of_one(self):
         self.assertEqual({method.partition('/')[2] for method in PLAN_CALLS}, set(SENT))
-        self.assertEqual({OWN_ACCESS[method] for method in PLAN_CALLS}, {WINDOW})
+        self.assertEqual({method: OWN_ACCESS[method] for method in PLAN_CALLS}, {method: READ if method in READS else WINDOW for method in PLAN_CALLS})
         project = self.engine.put_project({'name': 'Heron'})['project']['id']
         window, command = self.client('window'), self.client('command')
         self.marked = True
@@ -337,11 +339,14 @@ class AccessTests(DoorCase):
         told = [door.ask('initialize', INITIALIZE)]
         for method in PLAN_CALLS:
             for client in (command, marked, marked_window):
+                if client is command and method in READS:
+                    continue
                 with self.subTest(method=method), self.assertRaises(ClientNotPermittedError):
                     getattr(client, own.CALLS[method])(SENT[method.partition('/')[2]])
             told.append(door.ask(method, SENT[method.partition('/')[2]]))
             self.assertEqual(told[-1]['error']['code'], -32601)
-        self.assertEqual(window.list_project_plans({'projectId': project})['plans'][0]['id'], plan)
+        for client in (window, command):
+            self.assertEqual(client.list_project_plans({'projectId': project})['plans'][0]['id'], plan)
         context_id = self.session('window')
         window.update_session({'contextId': context_id, 'projectId': project})
         for fields in ({'planId': plan}, {'planId': None}, {'planSent': 'automatic'}):
@@ -353,7 +358,7 @@ class AccessTests(DoorCase):
         command.save_draft({'draft': {'id': 'd', 'mode': 'agent', 'revision': 1, 'text': 'Go', 'projectId': project}})
         self.assertEqual(command.get_project({'id': project})['counts']['plans'], 1)
         self.assertNotIn('plans', marked.get_project({'id': project})['counts'])
-        # That a session or a draft works on one: told to a command the person typed, and not to one an agent started.
+        # That a session or a draft works on one: told to a command the person typed, and not to one an agent started, whichever plans that may read.
         window.update_session({'contextId': context_id, 'planId': plan, 'planSent': 'whole'})
         window.save_draft({'draft': {'id': 'd', 'mode': 'agent', 'revision': 2, 'text': 'Go', 'projectId': project, 'planId': plan}})
         renamed = {method.name: method.call for method in own_methods(self.engine)}['sessions/update']  # refused to a marked one before this

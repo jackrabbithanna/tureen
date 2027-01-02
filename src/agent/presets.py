@@ -21,7 +21,7 @@ Detail, where one is), its folders: `folder`, the working folder, and `allowedFo
 (`skill_choice`), and `memory`, `{"on": false}` for runs with no notes (`agent.notes`). A run records what it uses in its own record, fixed as it starts (`loop.AgentKind.fill`). Pure and
 light."""
 from dataclasses import dataclass
-from typing import Any, Optional
+from typing import Any, Iterable, Optional
 
 from .. import flatpak, project_words
 from ..records import is_thinking
@@ -240,6 +240,13 @@ def told_of_plans(record: dict, profile: Any) -> bool:
     the run is told is the loop's to say (`loop.AgentKind._plans_told`)."""
     return (record.get('kind') == 'agent' and profile != 'mcp' and 'startedFor' not in record
             and PROJECT_PLANS in (tool_names(record.get('tools')) or ()))
+
+
+def given_plans(names: Iterable[str], record: dict, profile: Any) -> bool:
+    """Whether an agent whose tools on are `names` is given the plans of its run's project: in a run that is told of them (`told_of_plans`), with the tool that reads
+    them among its own. A sub-agent too, unless it was started without that tool. The one place that says it: the loop, which tells an agent of them
+    (`loop.AgentKind._plans_told`), and the executor, which says it of the calls that agent makes (`ToolContext.given_plans`), both ask here."""
+    return PROJECT_PLANS in names and told_of_plans(record, profile)
 
 
 def with_document(tools: list) -> list:

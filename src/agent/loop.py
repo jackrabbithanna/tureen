@@ -1605,9 +1605,9 @@ class AgentKind(RunKind):
 
     def _plans_told(self, context, tools) -> Optional[str]:
         """The plans of the project the run began in that were not finished then (`project_words`), from the run's record, so the same bytes in
-        every request of it, for each agent of a run that is told (`presets.told_of_plans`) with the tool that reads them: a sub-agent
-        too, unless it was started without that tool."""
-        if PROJECT_PLANS not in tools.names() or not presets.told_of_plans(context.request, context.profile):
+        every request of it, for each agent that is given them (`presets.given_plans`): a sub-agent too, unless it was started without the
+        tool that reads them."""
+        if not presets.given_plans(tools.names(), context.request, context.profile):
             return None
         return project_words.plans_block(context.request.get(project_words.PLANS))
 

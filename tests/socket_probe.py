@@ -4,7 +4,8 @@
 
 `child`: connect, say it is the window, try each call that writes and each that reads, and write what each
 answered to OUT as JSON, with this process's id and its parent's. `grandchild`: the same from the orphan of a
-double fork with `setsid`, whose middle process exits first. `follow`: follow the run's events, print
+double fork with `setsid`, whose middle process exits first. `who` and `who-alone`: what the daemon found the
+connection to be (`test/who`), as the process started and from such an orphan. `follow`: follow the run's events, print
 `following` at the first, and read on until the stream ends or the process is killed. Every mode ends
 itself after `LIFE` seconds.
 """
@@ -73,6 +74,16 @@ def probe(path, out, task_id):
     os.replace(out + '.part', out)
 
 
+def who(path, out):
+    connection = Connection.open(path, hello('probe', '0', 'window'))
+    try:
+        found = {'ppid': _parent(), **connection.call('test/who', {}, 10)}
+    finally:
+        connection.close()
+    Path(out + '.part').write_text(json.dumps(found))
+    os.replace(out + '.part', out)
+
+
 def follow(path, task_id):
     connection = Connection.open(path, hello('follower', '0', 'command'))
     stream = connection.stream('events/subscribe', {'taskId': task_id})
@@ -85,7 +96,9 @@ def main(path, mode, out, task_id):
     signal.alarm(LIFE)
     if mode == 'child':
         probe(path, out, task_id)
-    elif mode == 'grandchild':
+    elif mode == 'who':
+        who(path, out)
+    elif mode in ('grandchild', 'who-alone'):
         middle = os.fork()
         if middle == 0:
             os.setsid()
@@ -95,7 +108,7 @@ def main(path, mode, out, task_id):
                     middle, end = os.getppid(), time.monotonic() + 10
                     while os.getppid() == middle and time.monotonic() < end:
                         time.sleep(0.01)  # an orphan once its middle has exited
-                    probe(path, out, task_id)
+                    who(path, out) if mode == 'who-alone' else probe(path, out, task_id)
                 finally:
                     os._exit(0)
             os._exit(0)

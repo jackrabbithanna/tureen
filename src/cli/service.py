@@ -20,7 +20,7 @@ from ..engine.client import CallTimedOut, EngineClient, attached
 from ..engine.connection import ConnectionClosed
 from ..engine.errors import (ClientNotPermittedError, EngineError, FolderRefusedError, InvalidParamsError, ProjectModelsError,
                              ProjectRefusedError, SkillRefusedError)
-from ..engine.names import MARKED, NOT_COMMANDS, NOT_YOURS
+from ..engine.names import MARKED, NOT_COMMANDS, NOT_YOURS, PLANS_ELSEWHERE, PLANS_NOT_GIVEN, PLANS_UNTOLD
 from ..hidden_text import visible
 from . import statuses
 from .output import Output
@@ -95,6 +95,17 @@ def not_commands_words() -> str:
     return _('Only Tureen’s window may change the settings of a session a command did not make.')
 
 
+def no_plans_words(error: Exception) -> Optional[str]:
+    """Where `error` is the daemon's refusal of a project's plans to a command its agent started, why, as it says it (`Engine._plans_refusal`); None for any other. None of them
+    says anything of a plan, nor that such a command may only read: reading is what it was refused."""
+    data = getattr(error, 'data', None)
+    if not isinstance(error, ClientNotPermittedError) or not isinstance(data, dict):
+        return None
+    return {PLANS_UNTOLD: _('This command was started by Tureen, and it cannot be told for which agent, so it may read no plans.'),
+            PLANS_NOT_GIVEN: _('This command was started by an agent that is not given the plans of a project, so it may read none.'),
+            PLANS_ELSEWHERE: _('This command was started by an agent of another project, and may read the plans of its own project alone.')}.get(str(data.get('reason')))
+
+
 class Failed(Exception):
     """A call did not give its answer; what went wrong has been said. `status` is the command's exit status."""
 
@@ -145,8 +156,8 @@ class Service:
         """Say why a call gave no answer (`error`, which the call raised), and give the `Failed` to raise. A call
         that writes, a run's start among them, refused to a command Tureen's agent started is said in one sentence of
         the command's own (`marked_words`), with the status for a refusal, whichever command made it; so are an answer
-        to another's run (`not_yours_words`) and a change to a session's settings a command may not make
-        (`not_commands_words`). A folder refused (`FolderRefusedError`: a folder granted for one run, WP-184) is said in
+        to another's run (`not_yours_words`), a project's plans that such a command may not read (`no_plans_words`) and a
+        change to a session's settings a command may not make (`not_commands_words`). A folder refused (`FolderRefusedError`: a folder granted for one run, WP-184) is said in
         the engine's words, with the status for a refusal, but where `asks_about` takes it; so is a skill not switched as
         asked (`SkillRefusedError`), a compact whose model's host is another than the session knew (`ProjectModelsError`), and a project
         that takes no new session (`ProjectRefusedError`). A call
@@ -179,7 +190,7 @@ class Service:
             return Failed(statuses.REFUSED)
         if isinstance(error, ClientNotPermittedError):
             self.output.say(marked_words() if marked(error) else not_yours_words() if not_yours(error)
-                            else not_commands_words() if not_commands(error) else str(error))
+                            else not_commands_words() if not_commands(error) else no_plans_words(error) or str(error))
             return Failed(statuses.REFUSED)
         self.output.say(str(error))
         return Failed(statuses.USAGE if isinstance(error, InvalidParamsError) else statuses.FAILED)

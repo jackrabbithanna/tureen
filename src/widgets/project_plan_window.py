@@ -69,7 +69,7 @@ from .project_plan_comments import Recipients
 from .timeline import plain, visible_line
 from .versions import version_words
 from .what_is_sent import GATHER_MS
-from .works_on import ALL_OF_IT, PlanNameDialog
+from .works_on import ALL_OF_IT, PlanNameDialog, told_less
 
 log = logging.getLogger(__name__)
 
@@ -172,9 +172,16 @@ class ProjectPlanWindow(PlanWindow):
 
     # What it reads.
 
+    def _plan_now(self) -> dict:
+        """The plan as it is, whole: refused where this window is told less of it than a person's (`told_less`)."""
+        plan = self.engine.get_project_plan({'id': self.plan_id})
+        if 'comments' not in plan:
+            raise told_less()
+        return plan
+
     def read_plan(self) -> Optional[Read]:
         try:
-            plan = self.engine.get_project_plan({'id': self.plan_id})
+            plan = self._plan_now()
             others = self.engine.list_project_plans({'projectId': plan['projectId']})['plans'] if self._linking or any(row['links'] for row in plan['versions']) else None
         except ProjectPlanNotFoundError:
             return None
@@ -1444,7 +1451,7 @@ class ProjectPlanWindow(PlanWindow):
 
     def _fresh(self, then: Callable[[dict], None]) -> None:
         """`then(plan)` with the plan as it is now, for a question."""
-        self._ask(lambda: self.engine.get_project_plan({'id': self.plan_id}), then)
+        self._ask(self._plan_now, then)
 
     def rename(self) -> None:
         if self.plan is None:

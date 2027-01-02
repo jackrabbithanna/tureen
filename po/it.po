@@ -10388,6 +10388,18 @@ msgid "This command was started by Tureen’s agent, and such a command may only
 msgstr "Questo comando è stato avviato dall’agente di Tureen, e un comando così può solo leggere: non può avviare un’esecuzione né cambiare nulla."
 
 #: src/cli/service.py
+msgid "This command was started by Tureen, and it cannot be told for which agent, so it may read no plans."
+msgstr "Questo comando è stato avviato da Tureen e non si può dire per quale agente, quindi non può leggere nessun piano."
+
+#: src/cli/service.py
+msgid "This command was started by an agent that is not given the plans of a project, so it may read none."
+msgstr "Questo comando è stato avviato da un agente a cui non vengono dati i piani di un progetto, quindi non può leggerne nessuno."
+
+#: src/cli/service.py
+msgid "This command was started by an agent of another project, and may read the plans of its own project alone."
+msgstr "Questo comando è stato avviato da un agente di un altro progetto e può leggere solo i piani del proprio progetto."
+
+#: src/cli/service.py
 msgid "Only Tureen’s window, or the command that started the run, may answer its question."
 msgstr "Solo la finestra di Tureen, o il comando che ha avviato l’esecuzione, può rispondere alla sua domanda."
 
@@ -10954,6 +10966,72 @@ msgstr "Stampare i progetti come JSON, senza le loro descrizioni"
 #: src/cli/projects.py
 msgid "There is no project. Projects are made in Tureen’s window."
 msgstr "Non c’è nessun progetto. I progetti si creano nella finestra di Tureen."
+
+#: src/cli/projects.py
+msgid "PROJECT"
+msgstr "PROGETTO"
+
+#: src/cli/projects.py
+msgid "PLAN"
+msgstr "PIANO"
+
+#: src/cli/projects.py
+msgid "List the projects and read their plans"
+msgstr "Elencare i progetti e leggere i loro piani"
+
+#: src/cli/projects.py
+msgid "List the plans of a project"
+msgstr "Elencare i piani di un progetto"
+
+#: src/cli/projects.py
+msgid "List the plans of a project that are not finished: each one’s number, name, where its document stands, and how many of its tasks are done. Nothing is changed: plans are written in Tureen’s window and by agents."
+msgstr "Elencare i piani di un progetto che non sono terminati: di ciascuno il numero, il nome, a che punto è il suo documento e quante delle sue attività sono fatte. Non cambia nulla: i piani si scrivono nella finestra di Tureen e li scrivono gli agenti."
+
+#: src/cli/projects.py
+msgid "List the finished plans too"
+msgstr "Elencare anche i piani terminati"
+
+#: src/cli/projects.py
+msgid "Print a plan of a project"
+msgstr "Stampare un piano di un progetto"
+
+#: src/cli/projects.py
+msgid "Print a plan of a project: its document, in Markdown, and then its tasks, each with its mark and its result. Nothing is changed: plans are written in Tureen’s window and by agents."
+msgstr "Stampare un piano di un progetto: il suo documento, in Markdown, e poi le sue attività, ciascuna con il suo segno e il suo risultato. Non cambia nulla: i piani si scrivono nella finestra di Tureen e li scrivono gli agenti."
+
+#: src/cli/projects.py
+msgid "The plan, by its number or its name, as tureen projects plans gives them, or by its ID"
+msgstr "Il piano, con il suo numero o il suo nome, come li dà tureen projects plans, o con il suo id"
+
+#: src/cli/projects.py
+msgid "Print this version of the document alone, without the tasks"
+msgstr "Stampare solo questa versione del documento, senza le attività"
+
+#: src/cli/projects.py
+msgid "The project, by its name or its ID, as tureen projects list gives it"
+msgstr "Il progetto, con il suo nome o il suo id, come lo dà tureen projects list"
+
+#: src/cli/projects.py
+msgid "Every plan of this project is finished. --all lists them."
+msgstr "Tutti i piani di questo progetto sono terminati. --all li elenca."
+
+#: src/cli/projects.py
+msgid "This project has no plan. Plans are written in Tureen’s window and by agents."
+msgstr "Questo progetto non ha nessun piano. I piani si scrivono nella finestra di Tureen e li scrivono gli agenti."
+
+#: src/cli/projects.py
+#, python-brace-format
+msgid "This project has no plan {0}. tureen projects plans --all gives its plans."
+msgstr "Questo progetto non ha un piano {0}. tureen projects plans --all dà i suoi piani."
+
+#: src/cli/projects.py
+#, python-brace-format
+msgid "This plan keeps no version {0}."
+msgstr "Questo piano non conserva una versione {0}."
+
+#: src/cli/projects.py
+msgid "This plan has neither a document nor tasks."
+msgstr "Questo piano non ha né un documento né attività."
 
 #: src/cli/rules.py
 msgid "List the rules"
@@ -23585,6 +23663,10 @@ msgstr "L’attività è fatta, quindi la prossima esecuzione lavora sul piano."
 #: src/widgets/works_on.py
 msgid "The plan was deleted. This tab works on none now."
 msgstr "Il piano è stato eliminato. Questa scheda ora non lavora su alcun piano."
+
+#: src/widgets/works_on.py
+msgid "This window was started by an agent’s command, and is not told all of a plan."
+msgstr "Questa finestra è stata avviata dal comando di un agente, e non le viene detto tutto di un piano."
 
 #: src/widgets/works_on.py
 msgid "This tab works on the plan as a whole now."

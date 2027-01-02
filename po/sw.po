@@ -10381,6 +10381,18 @@ msgid "This command was started by Tureen’s agent, and such a command may only
 msgstr "Amri hii ilianzishwa na wakala wa Tureen, na amri ya aina hiyo inaweza kusoma tu: haiwezi kuanzisha uendeshaji wala kubadilisha chochote."
 
 #: src/cli/service.py
+msgid "This command was started by Tureen, and it cannot be told for which agent, so it may read no plans."
+msgstr "Amri hii ilianzishwa na Tureen, na haiwezi kujulikana ni kwa wakala gani, kwa hiyo haiwezi kusoma mpango wowote."
+
+#: src/cli/service.py
+msgid "This command was started by an agent that is not given the plans of a project, so it may read none."
+msgstr "Amri hii ilianzishwa na wakala ambaye hapewi mipango ya mradi, kwa hiyo haiwezi kusoma wowote."
+
+#: src/cli/service.py
+msgid "This command was started by an agent of another project, and may read the plans of its own project alone."
+msgstr "Amri hii ilianzishwa na wakala wa mradi mwingine, na inaweza kusoma mipango ya mradi wake mwenyewe tu."
+
+#: src/cli/service.py
 msgid "Only Tureen’s window, or the command that started the run, may answer its question."
 msgstr "Ni dirisha la Tureen pekee, au amri iliyoanzisha uendeshaji, linaloweza kujibu swali lake."
 
@@ -10945,6 +10957,72 @@ msgstr "Chapisha miradi kama JSON, bila maelezo yake"
 #: src/cli/projects.py
 msgid "There is no project. Projects are made in Tureen’s window."
 msgstr "Hakuna mradi. Miradi hutengenezwa katika dirisha la Tureen."
+
+#: src/cli/projects.py
+msgid "PROJECT"
+msgstr "MRADI"
+
+#: src/cli/projects.py
+msgid "PLAN"
+msgstr "MPANGO"
+
+#: src/cli/projects.py
+msgid "List the projects and read their plans"
+msgstr "Orodhesha miradi na usome mipango yake"
+
+#: src/cli/projects.py
+msgid "List the plans of a project"
+msgstr "Orodhesha mipango ya mradi"
+
+#: src/cli/projects.py
+msgid "List the plans of a project that are not finished: each one’s number, name, where its document stands, and how many of its tasks are done. Nothing is changed: plans are written in Tureen’s window and by agents."
+msgstr "Orodhesha mipango ya mradi ambayo haijakamilika: nambari na jina la kila mmoja, hati yake iko wapi, na kazi zake ngapi zimefanywa. Hakuna kinachobadilishwa: mipango huandikwa katika dirisha la Tureen na mawakala."
+
+#: src/cli/projects.py
+msgid "List the finished plans too"
+msgstr "Orodhesha pia mipango iliyokamilika"
+
+#: src/cli/projects.py
+msgid "Print a plan of a project"
+msgstr "Chapisha mpango wa mradi"
+
+#: src/cli/projects.py
+msgid "Print a plan of a project: its document, in Markdown, and then its tasks, each with its mark and its result. Nothing is changed: plans are written in Tureen’s window and by agents."
+msgstr "Chapisha mpango wa mradi: hati yake, katika Markdown, kisha kazi zake, kila moja na alama yake na matokeo yake. Hakuna kinachobadilishwa: mipango huandikwa katika dirisha la Tureen na mawakala."
+
+#: src/cli/projects.py
+msgid "The plan, by its number or its name, as tureen projects plans gives them, or by its ID"
+msgstr "Mpango, kwa nambari yake au jina lake, kama tureen projects plans inavyoyatoa, au kwa kitambulisho chake"
+
+#: src/cli/projects.py
+msgid "Print this version of the document alone, without the tasks"
+msgstr "Chapisha toleo hili la hati peke yake, bila kazi"
+
+#: src/cli/projects.py
+msgid "The project, by its name or its ID, as tureen projects list gives it"
+msgstr "Mradi, kwa jina lake au kitambulisho chake, kama tureen projects list inavyoutoa"
+
+#: src/cli/projects.py
+msgid "Every plan of this project is finished. --all lists them."
+msgstr "Kila mpango wa mradi huu umekamilika. --all huiorodhesha."
+
+#: src/cli/projects.py
+msgid "This project has no plan. Plans are written in Tureen’s window and by agents."
+msgstr "Mradi huu hauna mpango. Mipango huandikwa katika dirisha la Tureen na mawakala."
+
+#: src/cli/projects.py
+#, python-brace-format
+msgid "This project has no plan {0}. tureen projects plans --all gives its plans."
+msgstr "Mradi huu hauna mpango {0}. tureen projects plans --all hutoa mipango yake."
+
+#: src/cli/projects.py
+#, python-brace-format
+msgid "This plan keeps no version {0}."
+msgstr "Mpango huu hauhifadhi toleo la {0}."
+
+#: src/cli/projects.py
+msgid "This plan has neither a document nor tasks."
+msgstr "Mpango huu hauna hati wala kazi."
 
 #: src/cli/rules.py
 msgid "List the rules"
@@ -23560,6 +23638,10 @@ msgstr "Kazi imekamilika, kwa hiyo uendeshaji unaofuata unafanyia kazi mpango."
 #: src/widgets/works_on.py
 msgid "The plan was deleted. This tab works on none now."
 msgstr "Mpango umefutwa. Kichupo hiki sasa hakifanyii kazi mpango wowote."
+
+#: src/widgets/works_on.py
+msgid "This window was started by an agent’s command, and is not told all of a plan."
+msgstr "Dirisha hili lilianzishwa na amri ya wakala, na haliambiwi yote kuhusu mpango."
 
 #: src/widgets/works_on.py
 msgid "This tab works on the plan as a whole now."

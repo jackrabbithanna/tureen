@@ -226,9 +226,10 @@ OWN_ACCESS = {
     # The plans and the costs are in what `sessions/plan` and `events/read` give anyone. The repository's look starts a program and
     # names files of a folder the caller's run may not have: it writes nothing, and is WRITE so that a marked connection is refused it.
     'projects/overview': READ, 'projects/repository': WRITE,
-    # The plans of a project (step 25): the window's alone, to read as well as to change.
-    'projectPlans/list': WINDOW, 'projectPlans/get': WINDOW, 'projectPlans/put': WINDOW, 'projectPlans/delete': WINDOW,
-    'projectPlans/version': WINDOW, 'projectPlans/write': WINDOW, 'projectPlans/restore': WINDOW, 'projectPlans/approve': WINDOW,
+    # The plans of a project (step 25): anyone may read those of every project but a program an agent started, which the engine refuses the plans its run is not given
+    # (`Engine._plans_refusal`, WP-473); only the window may change them, and read and write what is the person's of them.
+    'projectPlans/list': READ, 'projectPlans/get': READ, 'projectPlans/put': WINDOW, 'projectPlans/delete': WINDOW,
+    'projectPlans/version': READ, 'projectPlans/write': WINDOW, 'projectPlans/restore': WINDOW, 'projectPlans/approve': WINDOW,
     'projectPlans/takeBack': WINDOW, 'projectPlans/changeTasks': WINDOW, 'projectPlans/copySession': WINDOW,
     'projectPlans/text': WINDOW, 'projectPlans/keepText': WINDOW, 'projectPlans/changeComments': WINDOW,
     'projectPlans/sendComments': WINDOW,
@@ -288,7 +289,7 @@ def _own(engine, name) -> Callable:
 def own_methods(engine, holder_of: Callable = lambda caller: None) -> list:
     """Tureen's own calls: each is the engine's call of `own.CALLS`."""
     held = {'hosts/signIn', 'hosts/giveUpSignIn', 'hosts/finishSignIn', 'sessions/compact', 'plans/prepare', 'plans/answer',
-            'plans/ending', 'hosts/planUse', 'projectPlans/list', 'projectPlans/get', 'projectPlans/put', 'projectPlans/copySession',
+            'plans/ending', 'hosts/planUse', 'projectPlans/put', 'projectPlans/copySession',
             'projectPlans/sendComments'}
     owned = {'artifacts/write': engine._write_artifact, 'documents/extract': engine._extract,
              'documents/fetch': engine._fetch, 'documents/preview': engine._read_preview,
@@ -303,6 +304,9 @@ def own_methods(engine, holder_of: Callable = lambda caller: None) -> list:
              'projects/list': lambda params, caller: engine.list_projects(params, may_call('notes/list', caller)),
              'projects/get': lambda params, caller: engine.get_project(params, may_call('notes/list', caller)),
              'projects/repository': engine._project_repository,
+             'projectPlans/list': lambda params, caller: engine.list_project_plans(params, holder_of(caller), caller),
+             'projectPlans/get': lambda params, caller: engine.get_project_plan(params, holder_of(caller), caller),
+             'projectPlans/version': engine.project_plan_version,
              'sessions/get': lambda params, caller: _unplanned(caller, _asks_for(caller, engine.get_session(params))),
              'sessions/list': lambda params, caller: _unplanned_page(caller, engine.list_sessions(params)),
              'sessions/context': engine.session_context,
@@ -324,7 +328,7 @@ def own_methods(engine, holder_of: Callable = lambda caller: None) -> list:
     # An upload, a preview, a named search and a named read of a server are their connection's: only it may use them,
     # and they are dropped when it closes (`EngineService.attached`). A role's binding and the allowed models for every session are the
     # window's to set, a session's own (and its settings) a window's or, for a command's session, a command's: the
-    # call is told who asks. A recipe is checked for the profile
+    # call is told who asks, as is one that reads a project's plans. A recipe is checked for the profile
     # its run would have from the caller.
     return made + [Method(method, OWN_ACCESS[method], lambda caller, params, call=call: call(params, caller))
                    for method, call in owned.items()]
@@ -342,8 +346,8 @@ def _page_for(caller: Caller, page: dict) -> dict:
 
 
 def _unplanned(caller: Caller, record: Optional[dict]) -> Optional[dict]:
-    """A session or a draft as this caller is given it: a marked connection, a program an agent started, is told of no plan of a project, so neither
-    that this works on one nor how it is sent and what for."""
+    """A session or a draft as this caller is given it: to a marked connection, a program an agent started, it says neither that it works on a plan of a project
+    nor how that is sent and what for, whichever plans that program may read."""
     if record is None or not caller.marked:
         return record
     told = {name: value for name, value in record.items() if name not in ('planId', 'planSent', 'planWork', 'nextWork', 'planTaskWas')}

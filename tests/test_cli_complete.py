@@ -469,8 +469,12 @@ class BashTests(unittest.TestCase):
         named = [['tureen', *command, '--project', ''] for command in (('chat',), ('decide',), ('image',), ('run',), ('recipe', 'run'))]
         replies, asked = self.complete(['tureen', 'projects', ''], ['tureen', 'projects', 'list', '--'], *named,
                                        ['tureen', 'run', '--project', '=', 'G'])
-        self.assertEqual(replies, [['list'], ['--help', '--json'], *[['Garden\\ survey']] * 6])
+        self.assertEqual(replies, [['list', 'plans', 'plan'], ['--help', '--json'], *[['Garden\\ survey']] * 6])
         self.assertEqual(asked, [*['complete projects '] * 5, 'complete projects G'])
+        replies, asked = self.complete(*(['tureen', 'projects', action, ''] for action in ('plans', 'plan')),
+                                       ['tureen', 'projects', 'plan', 'Heron', ''], ['tureen', 'projects', 'plans', '--'], ['tureen', 'projects', 'plan', '--'])
+        self.assertEqual(replies, [*[['Garden\\ survey']] * 2, [], ['--help', '--all', '--json'], ['--help', '--version', '--json']])
+        self.assertEqual(asked, ['complete projects '] * 2)
 
     def test_skills_their_commands_and_places(self):
         replies, asked = self.complete(['tureen', 'skills', ''], ['tureen', 'skills', 'show', ''],

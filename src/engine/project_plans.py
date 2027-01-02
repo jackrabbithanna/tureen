@@ -3,7 +3,11 @@ making, renaming, finishing and deleting one, its versions read, written and res
 session's plan made a project's (`project_plan_store` and `project_task_store`, where the rules are, and `plan_sections`). Nothing here is a
 session's own plan (`sessions/planDocument`), but where that is copied. The named diagrams a plan shows are `project_diagrams`'.
 
-**Who may:** the window alone, each of them, and it alone is told of a change (`calls`). What the calls write is the person's.
+**Who may:** the list, a plan and a version are read by the window and by a command the person typed, of every project; and by a program that Tureen started only where it
+works for a run that is given the plans itself, and then those of the project that run began in (`_plans_refusal`, the one place that says it, and where a run's log is to ask it too).
+It is told less of a plan than a person is: neither the list of who works on it nor the person's comments, nor that a text of theirs is not saved (`_whole_plan`). Each task says whose it
+is all the same, its holder, its session and who marked it, as `project_plans` tells an agent.
+All the others are the window's alone, and it alone is told of a change (`calls`). What the calls write is the person's.
 
 **A text** is cleaned as a session's plan document is (`agent.plan.cleaned`) and written with the number of the version it was made from: where
 another has been written since, nothing is, and the refusal says which and whose, so that no text is lost. A text that is there already is no conflict.
@@ -13,8 +17,7 @@ it, and the windows are told only as one comes to be or goes.
 
 **The person's comments** on a plan are kept with it until an agent has read them (`project_comment_store`). They are sent as a message of theirs to a run at work, as `SendMessage` takes it there
 (`projectPlans/sendComments`; `takesMessage` says which run would): on their way until that is in the run's log (`Engine.message_read`), and not sent again where the run ends before. No agent is told
-of a comment in another way: no note and no tool says anything of them, and `projectPlans/get`, which gives them, is refused to every caller but a window, a program an agent started among them
-(`calls.OWN_ACCESS`).
+of a comment in another way: no note and no tool says anything of them, and `projectPlans/get`, which gives them to a person, neither gives them to a program an agent started nor looks at them for it.
 
 **A task** is changed from the revision and the state the window showed, and a refusal gives the task as it is now and who made it so, so that both texts can be
 shown. Its words and its result are cleaned as a step's of a session's plan are.
@@ -56,12 +59,19 @@ from ..settings_registry import DEFAULT_MODEL, MAX_RESULT, RESULT_SHARE
 from ..store_common import NameTaken
 from . import own
 from . import records as rec
-from .errors import EngineError, ProjectPlanBusyError, ProjectPlanNotFoundError, ProjectPlanRefusedError, ProjectRefusedError, SessionNotFoundError, invalid
+from .errors import ClientNotPermittedError, EngineError, ProjectPlanBusyError, ProjectPlanNotFoundError, ProjectPlanRefusedError, ProjectRefusedError, SessionNotFoundError, invalid
+from .names import PLANS_ELSEWHERE, PLANS_NOT_GIVEN, PLANS_UNTOLD
 from .projects import check_words, refused as project_refused, unfinished_runs
 
 log = logging.getLogger(__name__)
 # Of how many models the context that an earlier run learned is kept between two reads (`ProjectPlanCalls._learned_context`).
 LEARNED_MODELS = 32
+
+# What a program that Tureen started is told where it may not read plans, by why (`ProjectPlanCalls._plans_refusal`). None says anything of a plan.
+NO_PLANS = {
+    PLANS_UNTOLD: 'This command was started by Tureen, and it cannot be told for which agent, so it may read no plans.',
+    PLANS_NOT_GIVEN: 'This command was started by an agent that is not given the plans of a project, so it may read none.',
+    PLANS_ELSEWHERE: 'This command was started by an agent of another project, and may read the plans of its own project alone.'}
 
 # What a step's status of a session's plan is as a task's.
 STATUS = {steps.PENDING: PENDING, steps.IN_PROGRESS: IN_PROGRESS, steps.COMPLETED: DONE}
@@ -330,6 +340,41 @@ class ProjectPlanCalls(own.Part):
         self._learned: Dict[Tuple[str, str], Optional[int]] = {}  # by (the host's id, the model), None for not known
         self._agents_ended = 0
 
+    def _plans_refusal(self, caller: Any, project_id: Optional[str]) -> Optional[ClientNotPermittedError]:
+        """Why `caller` (the server's) may not read the plans of the project `project_id`, or None when it may. Asked before any plan is looked for, so that no refusal tells of one.
+
+        Who is not marked may, and in process, where there is no caller, the window's own engine. One that is marked, a program Tureen started, may read what the run it works for
+        (`Caller.run`, which the server found by its parents) is given: the plans of the project that run began in, wherever its session is now, where the agent that had the program
+        started is given them itself (`Caller.given_plans`, by `presets.given_plans`: none of a recipe's run or of one with **Project Plans** off, and no sub-agent without the tool
+        that reads them). Where no run is known, its agent is given none, or the plans are another project's, or `project_id` is None, it may not; the reason is the first of these
+        that holds (`NO_PLANS`)."""
+        if caller is None or not caller.marked:
+            return None
+        run = self.run_store.get_run(caller.run) if caller.run is not None else None
+        began_in = self.project_store.of_run(run['id']) if run is not None and caller.given_plans else None
+        if began_in is not None and began_in['id'] == project_id:
+            return None
+        reason = PLANS_UNTOLD if run is None else PLANS_NOT_GIVEN if began_in is None else PLANS_ELSEWHERE
+        return ClientNotPermittedError(NO_PLANS[reason], {'reason': reason})
+
+    def _check_plans(self, caller: Any, project_id: str) -> None:
+        refusal = self._plans_refusal(caller, project_id)
+        if refusal is not None:
+            raise refusal
+
+    def _check_plan(self, caller: Any, plan_id: str) -> None:
+        """The same of a plan asked for by its id alone, which says no project. Whether the caller may read any is asked first; then a plan there is not is refused as
+        it is to anyone, and one of another project as that project is."""
+        refusal = self._plans_refusal(caller, None)
+        if refusal is None:
+            return
+        if refusal.data['reason'] != PLANS_ELSEWHERE:
+            raise refusal
+        found = self.project_plan_store.get(plan_id)
+        if found is None:
+            raise refused(PlanGone(plan_id))
+        self._check_plans(caller, found['project_id'])
+
     def _plans_changed(self, project_id: str, plan_ids: List[str]) -> None:
         """Tell the windows that these plans of the project changed; nothing for none."""
         if plan_ids:
@@ -376,8 +421,9 @@ class ProjectPlanCalls(own.Part):
             finally:
                 self._tell_plans(plans)
 
-    def _whole_plan(self, plan_id: str, holder=None) -> dict:
-        """A plan as `projectPlans/get` gives it to this connection; the plan's own refusal where it is gone."""
+    def _whole_plan(self, plan_id: str, holder=None, to_person: bool = True) -> dict:
+        """A plan as `projectPlans/get` gives it to this connection; the plan's own refusal where it is gone. Not `to_person`, without `own.PLAN_FOR_A_PERSON`, none of which is then
+        read, and so nothing is written."""
         with self.connections.connection() as conn:
             conn.execute('BEGIN')  # one state of the plan, of its newest text and of its tasks
             store = self.project_plan_store
@@ -386,8 +432,8 @@ class ProjectPlanCalls(own.Part):
                 raise refused(PlanGone(plan_id))
             newest = store.version(plan_id) if found['marked'] else None
             tasks, out = self.project_task_store.both(plan_id)
-            workers, more = self.plan_work_store.workers([plan_id])[plan_id]
-            unsaved = self.project_text_store.about(plan_id)
+            workers, more = self.plan_work_store.workers([plan_id])[plan_id] if to_person else ([], 0)
+            unsaved = self.project_text_store.about(plan_id) if to_person else None
             changed = self.project_task_store.changed_since(plan_id, found['approved']['tasks']) if found['approved'] is not None else None
         marks = []
         if found['marked']:
@@ -399,9 +445,12 @@ class ProjectPlanCalls(own.Part):
         made = row(found)
         if changed is not None:
             made['approved']['changed'] = _kinds(changed)
-        return {**made, 'everyAgent': marks, 'linksTo': found['links_to'], 'linkedFrom': found['linked_from'],
-                'versions': [version_row(each) for each in found['versions']], 'tasks': [task_row(each) for each in tasks],
-                'tasksOut': [task_row(each) for each in out], 'workers': self._worker_rows(workers, holder), 'workersMore': more,
+        made.update({'everyAgent': marks, 'linksTo': found['links_to'], 'linkedFrom': found['linked_from'],
+                     'versions': [version_row(each) for each in found['versions']], 'tasks': [task_row(each) for each in tasks],
+                     'tasksOut': [task_row(each) for each in out]})
+        if not to_person:
+            return made
+        return {**made, 'workers': self._worker_rows(workers, holder), 'workersMore': more,
                 'noteShare': self._note_share(found['project_id']),
                 'unsaved': None if unsaved is None else {'from': unsaved['made_from'], 'at': rec.timestamp(unsaved['at'])},
                 'comments': self._comments(plan_id)}
@@ -449,7 +498,7 @@ class ProjectPlanCalls(own.Part):
             self._learned.clear()
             self._agents_ended += 1
 
-    def list_project_plans(self, params: Any, holder=None) -> dict:
+    def list_project_plans(self, params: Any, holder=None, caller=None) -> dict:
         """`projectPlans/list`: the plans of the project `projectId`, those that are not finished first, by their numbers, without a text: each its
         `id`, `number`, `name`, when it was made, changed and finished (`finishedAt`, null for not), the `newest` version's `{version, at, size}`, null for
         none, the approval (`approved`: `{version, at, diagrams, tasks, since}`, null for none, `since` how many tasks were `added`, `takenOut`, `reworded` or given
@@ -460,21 +509,24 @@ class ProjectPlanCalls(own.Part):
         `status`, `contextId`, `marked`, `holder` and `last` it has there; and how many more are not done (`tasksMore`). No document is read for it, and no run's log where no agent is at work.
 
         With `task`, the `number` of a task of the plan `planId`, that `task` too, as `projectPlans/get` has it, one that was taken out as well: for a tab with no session, whose first run is to
-        do it or review it. Null where the project has no such plan, or that no such task."""
+        do it or review it. Null where the project has no such plan, or that no such task.
+
+        A program an agent started (`caller`, the server's, is marked) is refused the plans it may not read (`_plans_refusal`), and is given no `workers`."""
         params = own.params('projectPlans/list', self._in(params))
-        project_id = params['projectId']
+        project_id, to_person = params['projectId'], caller is None or not caller.marked
+        self._check_plans(caller, project_id)
         with self.connections.connection() as conn:
             conn.execute('BEGIN')  # one state of the plans, of their tasks and of the runs
             if self.project_store.get(project_id) is None:
                 raise project_refused(ProjectGone(project_id))
             plans = self.project_plan_store.plans(project_id)
             shown = [found['id'] for found in plans if found['finished_at'] is None] if params.get('overview') else []
-            workers = self.plan_work_store.workers(shown, at_work_alone=True) if shown else {}
+            workers = self.plan_work_store.workers(shown, at_work_alone=True) if shown and to_person else {}
             tasks = self.project_task_store.next_of(shown, own.PLAN_NEXT) if shown else {}
             asked = params.get('task')
             named = self._plan_task(conn, asked) if asked is not None and any(found['id'] == asked['planId'] for found in plans) else None
-        made = {plan_id: {'workers': self._worker_rows(workers[plan_id][0], holder), 'next': [next_row(each) for each in tasks[plan_id][0]], 'tasksMore': tasks[plan_id][1]}
-                for plan_id in shown}
+        made = {plan_id: {**({'workers': self._worker_rows(workers[plan_id][0], holder)} if to_person else {}),
+                          'next': [next_row(each) for each in tasks[plan_id][0]], 'tasksMore': tasks[plan_id][1]} for plan_id in shown}
         return self._out({'plans': [{**row(found), **made.get(found['id'], {})} for found in plans], **({'task': named} if asked is not None else {})})
 
     @staticmethod
@@ -484,7 +536,7 @@ class ProjectPlanCalls(own.Part):
         except TaskGone:
             return None
 
-    def get_project_plan(self, params: Any, holder=None) -> dict:
+    def get_project_plan(self, params: Any, holder=None, caller=None) -> dict:
         """`projectPlans/get`: a plan as the list has it, with its `versions` kept, newest first and without their texts; its sections for every agent
         (`everyAgent`), each as it is kept (`section`) and its `state` in the newest version, `found` with its `name` and `tokens` there, `gone`, or `lost`
         where it can no longer be told apart; and the plans its newest version links to and those that lead to it (`linksTo`, `linkedFrom`);
@@ -499,8 +551,11 @@ class ProjectPlanCalls(own.Part):
         may take for the model the project begins with, null where that is not known. And `unsaved`, that the person's text for the document is kept and not saved (`projectPlans/text`): `{from, at}`, null for none. And
         `comments`, those of the person's that no agent read, the oldest first (`projectPlans/changeComments`): of one that was sent, `sentTo` which run (`taskId`), its session and the `title` of that,
         null where the run was deleted, and whether it is `onItsWay` there (`projectPlans/sendComments`), or the run ended and did not read it.
-        ProjectPlanNotFoundError where there is none."""
-        return self._out(self._whole_plan(own.params('projectPlans/get', self._in(params))['id'], holder))
+        ProjectPlanNotFoundError where there is none. A program an agent started (`caller` is marked) is refused one it may not read (`_plans_refusal`), and is given a plan
+        without what is a person's to know of it (`own.PLAN_FOR_A_PERSON`)."""
+        plan_id = own.params('projectPlans/get', self._in(params))['id']
+        self._check_plan(caller, plan_id)
+        return self._out(self._whole_plan(plan_id, holder, to_person=caller is None or not caller.marked))
 
     def put_project_plan(self, params: Any, holder=None) -> dict:
         """`projectPlans/put`: make a plan of the project `projectId`, by `name`; or change the one of `id`: its `name`, whether it is `finished`, and its
@@ -558,11 +613,12 @@ class ProjectPlanCalls(own.Part):
                 self._sessions_changed(sessions)
         return self._out({'deleted': deleted})
 
-    def project_plan_version(self, params: Any) -> Optional[dict]:
+    def project_plan_version(self, params: Any, caller=None) -> Optional[dict]:
         """`projectPlans/version`: a version of a plan, the newest without `version`: its `text`, and the list of its `sections` in their order (`plan_sections`),
         each its heading's `level`, `words` and `name`, and about how many `tokens` it has with the smaller ones in it; what stands before the first heading is
-        one of level 0 with no name. Null where that version is not kept, or the plan has none."""
+        one of level 0 with no name. Null where that version is not kept, or the plan has none. A program an agent started (`caller` is marked) is refused one of a plan it may not read."""
         params = own.params('projectPlans/version', self._in(params))
+        self._check_plan(caller, params['id'])
         store = self.project_plan_store
         found = store.version(params['id'], params.get('version'))
         if found is None:

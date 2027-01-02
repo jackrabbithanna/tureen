@@ -49,26 +49,33 @@ def marked(project: dict) -> bool:
     return 'description' not in project
 
 
-def read(arguments, service, starts: bool = True) -> Optional[dict]:
-    """The project `--project` names, as `projects/get` gives it; None without it. `service.Failed` once what is wrong has been said,
-    where the command `starts` a run too that it may not start (`marked`)."""
+def find(service, name: str, word: str, archived: bool = False) -> dict:
+    """The project of this name, whatever its case, else of this id, as `projects/get` gives it. `service.Failed` once it is said that there is none, with the names near it, the
+    `archived` ones' too where one of them will do. `word` is what the command calls it."""
     from ..hidden_text import visible_line
-    from .service import Failed, marked_words
-    name, output = arguments.project, service.output
-    if name is None:
-        return None
+    from .service import Failed
+    output = service.output
     if not name.strip():
-        output.say(_('{0} cannot be empty.').format('--project'))
+        output.say(_('{0} cannot be empty.').format(word))
         raise Failed(statuses.USAGE)
     found = service.call(lambda engine: engine.get_project({'name': name})) or service.call(
         lambda engine: engine.get_project({'id': name}))
     if found is None:
         output.say(_('There is no project named {0}. tureen projects list gives the projects.').format(visible_line(name)))
-        close = near(name, [project['name'] for project in service.call(lambda engine: engine.list_projects())['projects']
-                            if project['archivedAt'] is None])
-        if close:
-            output.say(_('Near that name: {names}').format(names=', '.join(visible_line(each) for each in close)))
+        say_near(output, name, [project['name'] for project in service.call(lambda engine: engine.list_projects())['projects']
+                                if archived or project['archivedAt'] is None])
         raise Failed(statuses.USAGE)
+    return found
+
+
+def read(arguments, service, starts: bool = True) -> Optional[dict]:
+    """The project `--project` names, as `projects/get` gives it; None without it. `service.Failed` once what is wrong has been said,
+    where the command `starts` a run too that it may not start (`marked`)."""
+    from ..hidden_text import visible_line
+    from .service import Failed, marked_words
+    if arguments.project is None:
+        return None
+    output, found = service.output, find(service, arguments.project, '--project')
     if starts and marked(found):
         output.say(marked_words())
         raise Failed(statuses.REFUSED)
@@ -76,6 +83,14 @@ def read(arguments, service, starts: bool = True) -> Optional[dict]:
         output.say(_('The project {name} is archived. Make it active again first.').format(name=visible_line(found['name'])))
         raise Failed(statuses.REFUSED)
     return found
+
+
+def say_near(output, given: str, names: List[str]) -> None:
+    """Say which of `names` are near the one that was `given`; nothing where none is."""
+    from ..hidden_text import visible_line
+    close = near(given, names)
+    if close:
+        output.say(_('Near that name: {names}').format(names=', '.join(visible_line(each) for each in close)))
 
 
 def near(given: str, names: List[str]) -> List[str]:

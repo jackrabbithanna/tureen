@@ -31,7 +31,7 @@ from gi.repository import Adw, GLib, Gtk, Pango
 
 from ..task_states import DO_TASK, REVIEW, reworded_lines, words_of
 from ..engine.connection import ConnectionClosed
-from ..engine.errors import ProjectPlanNotFoundError
+from ..engine.errors import ClientNotPermittedError, ProjectPlanNotFoundError
 from . import project_windows
 from .other_sessions import SessionNames
 from .plan_tasks import line_of
@@ -57,6 +57,12 @@ OF_THE_TASK = ('taskHeld', 'taskDone', 'taskOut', 'taskGone', 'taskChanged', 'fi
 def sent_title(sent: str) -> str:
     # Translators: how a plan is sent to an agent: as Tureen sees fit, the whole of it, or sections of it alone.
     return {AUTOMATIC: _('Automatic'), WHOLE: _('Whole'), SECTIONS: _('Sections')}[sent]
+
+
+def told_less() -> ClientNotPermittedError:
+    """What a window says where it is given less of a plan than a person's: one that a command of an agent's started, which Tureen's background service tells what it tells
+    that command (`Engine._plans_refusal`, `calls._unplanned`). It shows nothing of the plan then, as where it is refused the plan."""
+    return ClientNotPermittedError(_('This window was started by an agent’s command, and is not told all of a plan.'))
 
 
 def of_session(session: dict) -> tuple:
@@ -550,6 +556,8 @@ class WorksOn(Gtk.Box):
 
         def read() -> tuple:
             found = engine.get_session({'contextId': session}) if session is not None else None
+            if found is not None and 'planId' not in found:  # else it would be said to work on none
+                raise told_less()
             return found, engine.list_project_plans({'projectId': project, **({'task': asked} if asked is not None else {})})
 
         def done(result: Any, error: Any) -> None:

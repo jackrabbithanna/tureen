@@ -10417,6 +10417,18 @@ msgid "This command was started by Tureen’s agent, and such a command may only
 msgstr "Αυτή η εντολή ξεκίνησε από τον πράκτορα του Tureen, και μια τέτοια εντολή μπορεί μόνο να διαβάζει: δεν μπορεί να ξεκινήσει εκτέλεση ούτε να αλλάξει τίποτα."
 
 #: src/cli/service.py
+msgid "This command was started by Tureen, and it cannot be told for which agent, so it may read no plans."
+msgstr "Αυτή η εντολή ξεκίνησε από το Tureen και δεν μπορεί να διαπιστωθεί για ποιον πράκτορα, οπότε δεν μπορεί να διαβάσει κανένα σχέδιο."
+
+#: src/cli/service.py
+msgid "This command was started by an agent that is not given the plans of a project, so it may read none."
+msgstr "Αυτή η εντολή ξεκίνησε από πράκτορα στον οποίο δεν δίνονται τα σχέδια ενός έργου, οπότε δεν μπορεί να διαβάσει κανένα."
+
+#: src/cli/service.py
+msgid "This command was started by an agent of another project, and may read the plans of its own project alone."
+msgstr "Αυτή η εντολή ξεκίνησε από πράκτορα άλλου έργου και μπορεί να διαβάσει μόνο τα σχέδια του δικού του έργου."
+
+#: src/cli/service.py
 msgid "Only Tureen’s window, or the command that started the run, may answer its question."
 msgstr "Μόνο το παράθυρο του Tureen ή η εντολή που ξεκίνησε την εκτέλεση μπορεί να απαντήσει στην ερώτησή της."
 
@@ -10983,6 +10995,72 @@ msgstr "Εκτύπωση των έργων ως JSON, χωρίς τις περι
 #: src/cli/projects.py
 msgid "There is no project. Projects are made in Tureen’s window."
 msgstr "Δεν υπάρχει κανένα έργο. Τα έργα δημιουργούνται στο παράθυρο του Tureen."
+
+#: src/cli/projects.py
+msgid "PROJECT"
+msgstr "ΕΡΓΟ"
+
+#: src/cli/projects.py
+msgid "PLAN"
+msgstr "ΣΧΕΔΙΟ"
+
+#: src/cli/projects.py
+msgid "List the projects and read their plans"
+msgstr "Λίστα των έργων και ανάγνωση των σχεδίων τους"
+
+#: src/cli/projects.py
+msgid "List the plans of a project"
+msgstr "Λίστα των σχεδίων ενός έργου"
+
+#: src/cli/projects.py
+msgid "List the plans of a project that are not finished: each one’s number, name, where its document stands, and how many of its tasks are done. Nothing is changed: plans are written in Tureen’s window and by agents."
+msgstr "Λίστα των σχεδίων ενός έργου που δεν έχουν ολοκληρωθεί: ο αριθμός και το όνομα του καθενός, πού βρίσκεται το έγγραφό του και πόσες από τις εργασίες του έχουν γίνει. Δεν αλλάζει τίποτα: τα σχέδια γράφονται στο παράθυρο του Tureen και από πράκτορες."
+
+#: src/cli/projects.py
+msgid "List the finished plans too"
+msgstr "Λίστα και των ολοκληρωμένων σχεδίων"
+
+#: src/cli/projects.py
+msgid "Print a plan of a project"
+msgstr "Εκτύπωση ενός σχεδίου ενός έργου"
+
+#: src/cli/projects.py
+msgid "Print a plan of a project: its document, in Markdown, and then its tasks, each with its mark and its result. Nothing is changed: plans are written in Tureen’s window and by agents."
+msgstr "Εκτύπωση ενός σχεδίου ενός έργου: το έγγραφό του, σε Markdown, και μετά οι εργασίες του, καθεμία με το σημάδι και το αποτέλεσμά της. Δεν αλλάζει τίποτα: τα σχέδια γράφονται στο παράθυρο του Tureen και από πράκτορες."
+
+#: src/cli/projects.py
+msgid "The plan, by its number or its name, as tureen projects plans gives them, or by its ID"
+msgstr "Το σχέδιο, με τον αριθμό ή το όνομά του, όπως τα δίνει το tureen projects plans, ή με το αναγνωριστικό του"
+
+#: src/cli/projects.py
+msgid "Print this version of the document alone, without the tasks"
+msgstr "Εκτύπωση μόνο αυτής της έκδοσης του εγγράφου, χωρίς τις εργασίες"
+
+#: src/cli/projects.py
+msgid "The project, by its name or its ID, as tureen projects list gives it"
+msgstr "Το έργο, με το όνομα ή το αναγνωριστικό του, όπως το δίνει το tureen projects list"
+
+#: src/cli/projects.py
+msgid "Every plan of this project is finished. --all lists them."
+msgstr "Όλα τα σχέδια αυτού του έργου έχουν ολοκληρωθεί. Το --all τα εμφανίζει."
+
+#: src/cli/projects.py
+msgid "This project has no plan. Plans are written in Tureen’s window and by agents."
+msgstr "Αυτό το έργο δεν έχει κανένα σχέδιο. Τα σχέδια γράφονται στο παράθυρο του Tureen και από πράκτορες."
+
+#: src/cli/projects.py
+#, python-brace-format
+msgid "This project has no plan {0}. tureen projects plans --all gives its plans."
+msgstr "Αυτό το έργο δεν έχει σχέδιο {0}. Το tureen projects plans --all δίνει τα σχέδιά του."
+
+#: src/cli/projects.py
+#, python-brace-format
+msgid "This plan keeps no version {0}."
+msgstr "Αυτό το σχέδιο δεν διατηρεί έκδοση {0}."
+
+#: src/cli/projects.py
+msgid "This plan has neither a document nor tasks."
+msgstr "Αυτό το σχέδιο δεν έχει ούτε έγγραφο ούτε εργασίες."
 
 #: src/cli/rules.py
 msgid "List the rules"
@@ -23614,6 +23692,10 @@ msgstr "Η εργασία ολοκληρώθηκε, οπότε η επόμενη
 #: src/widgets/works_on.py
 msgid "The plan was deleted. This tab works on none now."
 msgstr "Το σχέδιο διαγράφηκε. Αυτή η καρτέλα δεν εργάζεται πλέον σε κανένα."
+
+#: src/widgets/works_on.py
+msgid "This window was started by an agent’s command, and is not told all of a plan."
+msgstr "Αυτό το παράθυρο ξεκίνησε από εντολή ενός πράκτορα και δεν ενημερώνεται για όλο το σχέδιο."
 
 #: src/widgets/works_on.py
 msgid "This tab works on the plan as a whole now."

@@ -84,6 +84,7 @@ from typing import Any, Callable, Iterable, Optional
 
 from ..cli.output import clean
 from ..engine import reaper
+from ..engine.peer import ForRun
 from ..keys import CredentialError
 from ..mcp_servers import DENIED
 from ..settings_registry import COMMAND_SECONDS as SECONDS_SETTING
@@ -685,8 +686,10 @@ class _Command(_Keeping):
     reading thread."""
 
     def __init__(self, args: list, variables: dict, cwd: str, deadline: float, cancel, hidden: _Hidden, ending: tuple,
-                 kill_seconds: float, progress: Optional[Callable[[dict], None]], stdin: bool = False):
+                 kill_seconds: float, progress: Optional[Callable[[dict], None]], stdin: bool = False,
+                 for_run: Optional[ForRun] = None):
         self._keeping(stdin)
+        self.for_run = for_run
         self.args, self.variables, self.cwd = args, variables, cwd
         self.child: Any = None
         self.deadline, self.cancel, self.hidden = deadline, cancel, hidden
@@ -719,7 +722,7 @@ class _Command(_Keeping):
         given = self._input_pipe() if self.stdin else os.open(os.devnull, os.O_RDONLY | os.O_CLOEXEC)
         try:
             self.child = reaper.spawn(self.args, stdin=given, stdout=reaper.PIPE, stderr=reaper.STDOUT, bufsize=0,
-                                      env=self.variables, cwd=self.cwd, start_new_session=True)
+                                      env=self.variables, cwd=self.cwd, start_new_session=True, for_run=self.for_run)
         except BaseException:
             self.close_input()
             raise
@@ -873,7 +876,7 @@ def run(command: str, folder: str, *, cwd: Optional[str] = None, form: Form = PL
         progress: Optional[Callable[[dict], None]] = None, store: Optional[Callable[..., str]] = None,
         ending: tuple = ENDING_SECONDS, kill_seconds: float = KILL_SECONDS, argv: Optional[Iterable[str]] = None,
         started: Optional[Callable[[], None]] = None, keep: Optional[Callable[[Any], str]] = None,
-        life: Optional[float] = None, stdin: bool = False) -> Ran:
+        life: Optional[float] = None, stdin: bool = False, for_run: Optional[ForRun] = None) -> Ran:
     """Run `command` (a command line) in the working folder `folder` in `form`, for at most `seconds` from its start,
     and say how it went (see the module). With `argv`, those arguments are started as they are, a program and its
     arguments with no shell (the git tool's, WP-178): `form` then gives only where it runs, and `command` only how the
@@ -884,7 +887,9 @@ def run(command: str, folder: str, *, cwd: Optional[str] = None, form: Form = PL
     artifact and gives its handle (`ToolContext.store_artifact`). `started` is called once the command holds its
     folder, just before it starts (`shell`'s look at the repositories, WP-178): what it raises is the caller's, and the
     command is not run. `keep`, `life` and `stdin`: a command kept running past `seconds` (WP-266, see the module), and
-    its input a pipe. NotRun when it was not started; ValueError for `seconds` that is not a finite number above 0."""
+    its input a pipe. `for_run` is the run whose agent asked for it, which the daemon finds again for a program of the
+    command's that asks it something, as long as the command runs (`reaper.run_of`): the shell tool's alone to give. NotRun when it was not started;
+    ValueError for `seconds` that is not a finite number above 0."""
     if not _fits(seconds):
         raise ValueError(f'A time limit is a finite number of seconds above 0, not {seconds!r}')
     began = time.monotonic()
@@ -907,7 +912,7 @@ def run(command: str, folder: str, *, cwd: Optional[str] = None, form: Form = PL
         started_with = list(argv) if argv is not None else [*form.front, command]
         lasts = max(seconds, life) if keep is not None and life is not None and _fits(life) else seconds
         running = _Command(started_with, variables, cwd or folder, began_at + lasts, cancel, _Hidden(hidden), ending,
-                           kill_seconds, progress, stdin)
+                           kill_seconds, progress, stdin, for_run)
         running.started_at, running.life = began_at, lasts
         try:
             running.start()
