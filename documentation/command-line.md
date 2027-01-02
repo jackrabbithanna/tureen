@@ -741,7 +741,7 @@ tureen: This command was started by Tureen’s agent, and such a command may onl
 | --- | --- |
 | By an agent of another project | **This command was started by an agent of another project, and may read the plans of its own project alone.** |
 | By an agent that is not given any plans itself: in no project, a [recipe's](recipes.md), with **Project Plans** off, as a sub-agent that was started without it, or in a project deleted since | **This command was started by an agent that is not given the plans of a project, so it may read none.** |
-| By Tureen, which cannot tell for which agent: by an outside MCP server, which serves every agent, or by a program that set itself apart from the command that started it | **This command was started by Tureen, and it cannot be told for which agent, so it may read no plans.** |
+| By Tureen, which cannot tell for which agent: by an outside MCP server, which serves every agent, or by a program that set itself apart from the command that started it. With a Linux kernel before 6.5 this is every agent's command | **This command was started by Tureen, and it cannot be told for which agent, so it may read no plans.** |
 
 It is also not given your comments, a text you have not saved, or the list of who works on the plan, with `--json` or by asking the background service directly. A task names the session that has it, to such a command as to you.
 

@@ -4,6 +4,37 @@ An agent can write a plan before it works: a document you read, comment on and a
 
 What follows is about the Agents section, described in [Agent runs](agents.md). A recipe's run keeps no plan and asks no question, and a chat has neither.
 
+## A session's plan and a project's
+
+Tureen keeps two kinds of plan. This page is about the first, the one an agent keeps for its own session.
+
+| | A session's plan | A [project's plan](projects.md#the-projects-plans) |
+| --- | --- | --- |
+| **Whose it is** | One session's, in a project or in none | The project's: several of its sessions can work on it, at once too |
+| **What it has** | A document and a list of steps | A document and tasks, each with its section of the document, its result and the session that works on it |
+| **Who writes it** | The session's agent. You comment on it | You, and the project's agents |
+| **Who approves it** | You, with [Plan first](#plan-first): the agent waits for that, and then begins the work | You, with **Approve Document Version**, whenever you like: no agent waits for it |
+| **What an agent is sent** | The document and the steps that are left, [once](#a-plan-across-a-sessions-runs) | [What its run is for](projects.md#what-the-agent-is-given-of-it): the plan as a whole, or one task with its section |
+| **Where you read it** | In the session's tab and its plan window | On the project's page and in a window of its own |
+| **When the session is deleted** | It goes too | It stays |
+
+- **A session's plan** is enough for work that one agent does from beginning to end.
+- **A project's plan** is for work that takes several sessions, that you want to write or change yourself, or that is to be there when the session is gone.
+- **You need not choose beforehand.** [**Make Project Plan**](projects.md#making-a-sessions-plan-the-projects) copies a session's plan to its project.
+- **Both can be there.** An agent that does a task of the project's plan may keep the small steps of its own work in the session's.
+
+### Three approvals
+
+There are three ways to say yes around a plan, and none stands in for another:
+
+| What you press | What you say by it | What follows |
+| --- | --- | --- |
+| **Approve**, where a run [plans first](#approving-the-plan) | This session's agent may begin its work | The agent waited for it, and goes on |
+| **Approve Document Version**, in [the window of a project's plan](projects.md#the-window-of-a-project-plan) | This version of the document is right | It is written down, and agents are told of it as their next run begins. None waited for it, and none may do more because of it |
+| **Allow Once** or **Allow for This Run**, on a card about a project's plan | This agent may change what the whole project goes by | The change is kept, and no version is approved by it |
+
+**How often the last one asks** is the setting **Project plans**. It is at **Ask Once per Run** to begin with: one yes to a change of a plan covers what the run changes in that plan later, its document and its tasks, and neither another plan nor a diagram. Marking a task never asks. **To see each change before it is kept,** choose **Ask Every Time**, for one session under **Asking** in the tab's side pane, or for all in Preferences, on the **Tools** page under **When to Ask**. What one yes covers is told in full under [Approvals](agents.md#approvals).
+
 ## The plan
 
 A session's plan has two parts, each written by the orchestrator with a tool of its own, and either may be there without the other:
@@ -42,7 +73,7 @@ The agent is told to keep them for work of several steps, to mark them as it goe
 
 The session's plan is under **Plan**, the first button of an Agents tab's [side pane](agents.md#the-side-pane), beside the run it belongs to. While steps are left, the number under the button says how many are done, such as **2/5**.
 
-In a tab of a [project](projects.md) the panel begins with the plan of that project the session works on: **Works On**, and with a plan chosen **Is Sent** (see [The plan a session works on](projects.md#the-plan-a-session-works-on)). What follows is the session's own plan, which is another thing: the agent writes it for its work in this session alone.
+In a tab of a [project](projects.md) the panel begins with the plan of that project the session works on: **Works On**, and with a plan chosen **Is Sent** (see [The plan a session works on](projects.md#the-plan-a-session-works-on)). What follows is [the session's own plan](#a-sessions-plan-and-a-projects), which is another thing.
 
 From the top, and under those in a project, the panel holds:
 
@@ -206,7 +237,7 @@ The approval is kept with the session, with its date and the version you approve
 
 ### Plan Again
 
-**The approval is the session's.** Once its plan is approved, the run goes on, and the session's later runs do not plan first: the plan may be changed, or a new one written, with nothing asked. The setting is left as it was, so Plan first stays on, and a session does not come to differ from its saved agent by an approval. No setting, settings file, recipe or imported agent can mark a session approved.
+**The approval is the session's,** and says nothing of a project's plan (see [Three approvals](#three-approvals)). Once its plan is approved, the run goes on, and the session's later runs do not plan first: the plan may be changed, or a new one written, with nothing asked. The setting is left as it was, so Plan first stays on, and a session does not come to differ from its saved agent by an approval. No setting, settings file, recipe or imported agent can mark a session approved.
 
 Where Plan first is on and this session's plan was approved, the **Plan** panel says **This session’s plan was approved.**, with **Plan Again**. Pressed, the line goes, and the session's next run begins by planning.
 
@@ -306,9 +337,9 @@ The options and statuses of each are in [Command line](command-line.md#run) and 
 ## Not built yet
 
 - A form for a program that uses [Tureen's MCP server](mcp-server.md): where it starts [an agent you allowed](mcp-server.md#starting-an-agent), a plan to approve and a question with options are asked in Tureen's window, never of the program.
-- Editing the plan yourself: comment on it, or tell the orchestrator what to change.
+- Editing a session's plan yourself: comment on it, tell the orchestrator what to change, or [make it the project's](projects.md#making-a-sessions-plan-the-projects), which you can write.
 - Approving a sub-agent's plan.
 - A planner for a sub-agent: a sub-agent runs on the model its start names, or, started while the run plans with no model named, on the planner's.
 - Adding, renaming or removing a role in the window.
-- A file of the plan in the working folder.
+- A file of the plan in the working folder, kept as the plan changes. **Save as Markdown…** writes one once.
 - A question with options in a recipe's run.

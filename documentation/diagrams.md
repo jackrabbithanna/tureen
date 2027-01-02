@@ -122,10 +122,10 @@ A named diagram belongs to its session, and is deleted with it.
 
 ### Diagrams of a project
 
-In a session of a [project](projects.md), an agent can also draw named diagrams that belong to the project, for the plans kept with it: they stay when the session is deleted, and go with the project. The tool is **Draw Project Diagram** (`draw_project_diagram`), under the switch **Project Plans**, and the run's own agent alone has it: no sub-agent, no chat and no recipe.
+In a session of a [project](projects.md), an agent can also draw named diagrams that belong to the project, for the plans kept with it: they stay when the session is deleted, and go with the project. The tool is **Draw Project Diagram** (`draw_project_diagram`), under the switch **Project Plans**, and the run's own agent alone has it: no sub-agent, no chat and no recipe, and no run that [reviews a task](projects.md#reviewing-a-task).
 
 - **It asks,** as a change of a plan does: see **Project plans** under [Approvals](agents.md#approvals). The card names the diagram, shows what changes in its source, and names the plans that show it, with the version one was approved with.
-- **Nothing is overwritten unseen.** An agent that has not read the newest version whole is refused, and so is one that was not told that you or another agent removed it.
+- **Nothing is overwritten unseen.** An agent that replaces a diagram whole, or removes it, is refused where it has not read the newest version whole, and so is one that was not told that you or another agent removed it.
 - **One run makes at most 50,** those it removed counted.
 - **In the timeline,** a line says **Project diagram drawn, version 2: How a report is made**, with **Open**.
 - **On the project's page,** the part **Diagrams** lists them (see [The project's page](projects.md#the-projects-page)): each with its title, its name, its newest version and how many plans show it, and **Open**.
@@ -187,6 +187,7 @@ A later run of the session is told the name, the title and the version of each d
 - **Diagrams:** at most 50 in a session. A removed one does not count.
 - **Source:** at most 50,000 characters and 64 KiB. A longer one is refused, and nothing is kept of it.
 - **Names and titles:** a name has lower-case letters, digits and hyphens, begins with a letter and is at most 64 characters long. A title is cut at 120.
+- **Of a project:** the same figures hold, with 50 diagrams in a project. A version that any approved plan of it shows stays.
 
 ## Diagrams in a project's files
 

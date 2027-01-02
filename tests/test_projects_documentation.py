@@ -18,12 +18,18 @@ from src.agent.recipe import MOST_NAME
 from src.agent.request import send_params
 from src.cli import main as cli
 from src.cli import statuses
+from src.diagram_store import MOST_DIAGRAMS, MOST_VERSIONS
 from src.engine import engine, own, projects
 from src.engine import records as rec
 from src.engine.errors import EngineError
 from src.notes_store import MOST, PERSON, Place
+from src.project_plan_store import MOST_PLANS
+from src.project_task_store import MOST_TASKS, RESULT_CHARS, TASK_CHARS
+from src.run_store import MOST_DOCUMENT_BYTES, MOST_DOCUMENT_VERSIONS
+from src.run_words import plan_change_titles, read_plans_title
 from src.settings_registry import OWN_INSTRUCTIONS_BYTES
 from src.tools import commands
+from src.tools.types import PLAN_CHANGES, PROJECT_PLANS
 from test_agent_loop import TARGET
 from test_agent_subagents import SubagentCase, spawn, wait
 from test_chat_run import answering, call, done, piece
@@ -50,7 +56,8 @@ QUOTED = (
     'See', 'For Every Agent', 'Sessions', 'Tasks', 'Add Task…', 'Move Up', 'Move Down', 'Reword…', 'Section', 'Go To', 'Result', 'Take Out', 'Taken Out', 'Bring Back',
     'Queued', 'Working', 'Waiting for you', 'Paused', 'Interrupted', 'Done', 'Stop Agent', 'Save All the Same', 'Close Without Saving', 'Compare',
     'Start Agent…', 'Start a Review Agent…', 'Start an Agent With These', 'Take Off', 'Review It Instead', 'May Change Files', 'Can read the project’s folders. Changes no file.',
-    'Changes no file, unless you allow a command that does.')
+    'Changes no file, unless you allow a command that does.', 'Project Plans', 'Read Project Plans', 'Go On with the New Words', 'Run It All the Same?', 'Do Not Run',
+    'Project plans', 'Allow Without Asking', 'Write a Document', 'Link to a Plan…')
 MARK = 'QUOLL-DESCRIPTION'
 
 
@@ -94,6 +101,13 @@ class PageTests(unittest.TestCase):
         self.assertEqual(re.findall(r"(?m)^\d\. \*\*(.+?)\*\*", said),
                          ["The project's instructions,", 'The notes:', "The names of the project's collections,", "The names of the project's plans"])
 
+    def test_the_tools_of_the_plans_are_named_as_they_are(self):
+        titles = {PROJECT_PLANS: read_plans_title(), **plan_change_titles()}
+        self.assertEqual(set(titles), {PROJECT_PLANS, *PLAN_CHANGES})
+        for name, title in titles.items():
+            with self.subTest(tool=name):
+                self.assertIn(f'**{title}** (`{name}`)', section('agents.md', 'Tools'))
+
     def test_its_commands_and_options_are_the_parser_s(self):
         root = subcommands(cli.parser('0.0-test'))
         found = set()
@@ -113,9 +127,10 @@ class PageTests(unittest.TestCase):
     def test_the_versions_of_the_database_are_in_the_history_and_here(self):
         rows = {int(row[0]): row[1] for row in table(section('data-and-upgrades.md', 'Schema history'))}
         here = {int(number): words for number, words in re.findall(r'(?m)^- \*\*(\d+):\*\* (.+)$', section(PAGE, 'After an upgrade'))}
-        self.assertEqual(list(here), list(range(57, 64)))
+        self.assertEqual(list(here), list(range(57, 74)))
         for number, word in ((57, 'project'), (58, 'read'), (59, 'note'), (60, 'approval rule'), (61, 'cost'), (62, 'instructions'),
-                             (63, 'cost')):
+                             (63, 'cost'), (64, 'trust'), (65, 'version'), (66, 'task'), (67, 'review'), (68, 'began to work'), (69, 'review'), (70, 'sent'),
+                             (71, 'diagrams'), (72, 'text'), (73, 'comments')):
             with self.subTest(version=number):
                 self.assertIn(word, rows[number])
                 self.assertIn(word, here[number])
@@ -158,6 +173,16 @@ class FigureTests(unittest.TestCase):
                   (f'at most {project_words.COLLECTIONS_BYTES // 1024} KiB', project_words.COLLECTIONS_BYTES, 1024),
                   (f'at most {project_words.PLANS_BYTES // 1024} KiB', project_words.PLANS_BYTES, 1024),
                   (f'takes {MOST} notes', MOST, 200))
+
+    def test_what_is_kept_of_a_plan(self):
+        self.assertEqual((MOST_DIAGRAMS, MOST_VERSIONS), (50, 50))
+        self.held('What is kept of a plan',
+                  (f'The newest {MOST_DOCUMENT_VERSIONS} versions', MOST_DOCUMENT_VERSIONS, 50),
+                  (f'at most {MOST_DOCUMENT_BYTES // 1024} KiB', MOST_DOCUMENT_BYTES, 256 * 1024),
+                  (f'At most {MOST_TASKS} tasks', MOST_TASKS, 100),
+                  (f'at most {TASK_CHARS} characters with a result of at most {RESULT_CHARS:,}', (TASK_CHARS, RESULT_CHARS), (500, 2000)),
+                  (f'At most {MOST_PLANS} plans', MOST_PLANS, 50),
+                  (f'[{MOST_DIAGRAMS} diagrams]', MOST_DIAGRAMS, 50))
 
     def test_the_rest(self):
         self.held('How runs behave', ('**Four runs work at once,**', engine.MAX_RUNNING, 4))

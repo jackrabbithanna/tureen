@@ -7,7 +7,7 @@ How to build Tureen natively, run its checks, and understand how it is put toget
 ### Requirements
 
 - Python 3.11+ and PyGObject
-- GTK 4.18+, libadwaita 1.9+, libsoup 3
+- GTK 4.18+, libadwaita 1.9+, libsoup 3. A later version is planned to need GTK 4.22
 - libsecret 0.20+ with Secret 1 introspection
 - jsonschema 4.26+, pypdf, and Markdown
 - sqlite-vec 0.1.9, and SQLite 3.41+ with extension loading

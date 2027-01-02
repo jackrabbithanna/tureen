@@ -92,7 +92,7 @@ Generate images from a prompt on OpenAI, OpenRouter, the Vercel AI Gateway, and 
 
 ### Projects
 
-Keep the sessions, folders, knowledge collections, notes and approval rules of one piece of work together. A project's page says what waits for you, what works, which plans are unfinished and what the work has cost, and a new session begins with the project's folders, agent, models and instructions. A project grants nothing by itself: folders and approvals are asked about as anywhere.
+Keep the sessions, folders, knowledge collections, notes, plans and approval rules of one piece of work together. A project's plan is a document with tasks, which you and its agents write and several agents can work on, each on a task of its own. A project's page says what waits for you, what works, how far each plan is and what the work has cost, and a new session begins with the project's folders, agent, models and instructions. A project grants nothing by itself: folders and approvals are asked about as anywhere.
 
 [Read more →](documentation/projects.md)
 
