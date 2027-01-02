@@ -745,11 +745,19 @@ tureen: This command was started by Tureen’s agent, and such a command may onl
 
 It is also not given your comments, a text you have not saved, or the list of who works on the plan, with `--json` or by asking the background service directly. A task names the session that has it, to such a command as to you.
 
+**The record of a run** keeps the same back. `history show` prints a session of any project, and `--json` gives it whole. Where a run in it began in a project whose plans the command may not read, by the table above, it shows of each call of the four tools for plans (**Read Project Plans**, **Write Project Plan**, **Update Project Tasks** and **Draw Project Diagram**) that it was made, with the tool's name, how it ended and its times. In the place of what the agent asked for, what it was given, what you were asked about it and what you answered beside your choice stands:
+
+```text
+This is of a project’s plan, which this command may not read.
+```
+
+This holds for runs of earlier versions of Tureen too. Your own terminal and the window show all of it.
+
 **This is no wall.** It keeps an agent from coming upon another project's plan by accident, and no more:
 
 - **In the sandbox** a command does not reach Tureen at all. One that is [not contained](os-agent.md#ask-by-rule) can read what you can, the files Tureen keeps its plans in among them.
 - **What a service of the desktop starts for it** counts as yours, since Tureen does not see that an agent asked for it: a program started with `systemd-run --user`, for instance. It reads every project's plans, as you do.
-- **Messages, answers and titles that quote a plan** are read as before, with `history list` and `history show`.
+- **Messages, answers, summaries and titles that quote a plan** are read as before, with `history list` and `history show`: nothing marks that they do. So is the plan an agent keeps for its own session.
 
 ## Without a session
 

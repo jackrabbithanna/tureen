@@ -13701,6 +13701,10 @@ msgstr "Yeni metinle devam et"
 msgid "What this run works on was changed."
 msgstr "Bu çalıştırmanın üzerinde çalıştığı şey değiştirildi."
 
+#: src/engine/plan_work.py
+msgid "This is of a project’s plan, which this command may not read."
+msgstr "Bu, bir projenin planına aittir ve bu komut onu okuyamaz."
+
 #: src/widgets/task_question.py
 msgid ""
 "You allowed something the agent asked for before that. Do Not Run tells "

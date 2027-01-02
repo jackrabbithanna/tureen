@@ -13741,6 +13741,10 @@ msgstr "Endelea na Maneno Mapya"
 msgid "What this run works on was changed."
 msgstr "Kile ambacho utekelezaji huu unafanyia kazi kilibadilishwa."
 
+#: src/engine/plan_work.py
+msgid "This is of a project’s plan, which this command may not read."
+msgstr "Hii ni ya mpango wa mradi, ambao amri hii hairuhusiwi kuusoma."
+
 #: src/widgets/task_question.py
 msgid ""
 "You allowed something the agent asked for before that. Do Not Run tells "

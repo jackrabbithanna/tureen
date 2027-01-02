@@ -357,6 +357,21 @@ class ProjectPlanCalls(own.Part):
         reason = PLANS_UNTOLD if run is None else PLANS_NOT_GIVEN if began_in is None else PLANS_ELSEWHERE
         return ClientNotPermittedError(NO_PLANS[reason], {'reason': reason})
 
+    def _plans_kept_back(self, caller: Any) -> Optional[Callable[[str], bool]]:
+        """For one call or stream of `caller` (the server's): None where nothing of a run's log is kept from it, as from the person's own window and terminal; else a function that says whether
+        the plan tools' calls in the log of a run are (`plan_work.KeptBack`), by that run's id. They are where it may not read the plans of the project **that** run began in, wherever its
+        session is now (`_plans_refusal`); of a run in no project too, and in one deleted since. Each project is asked of once."""
+        if caller is None or not caller.marked:
+            return None
+        kept: Dict[Optional[str], bool] = {}
+
+        def of_run(run_id: str) -> bool:
+            project_id = (self.project_store.of_run(run_id) or {}).get('id')
+            if project_id not in kept:
+                kept[project_id] = self._plans_refusal(caller, project_id) is not None
+            return kept[project_id]
+        return of_run
+
     def _check_plans(self, caller: Any, project_id: str) -> None:
         refusal = self._plans_refusal(caller, project_id)
         if refusal is not None:

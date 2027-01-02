@@ -27,7 +27,7 @@ from . import records as rec
 from .errors import (ClientNotPermittedError, SessionNotFoundError, TaskNotFoundError, UnsupportedOperationError,
                      invalid)
 from .names import CLEARED_BY_AGENT, CLEARED_BY_PERSON, NOT_COMMANDS, SESSION_BUSY, SESSION_QUEUED, WINDOW
-from .plan_work import untold_details
+from .plan_work import kept_back_details, untold_details
 from .project_plans import next_work, refused as plan_refused, work_given
 from .projects import move_refusal, plan_refusal, refused
 from .feed import STOPPED, UNSUBSCRIBED, Outbox
@@ -96,6 +96,7 @@ class SessionCalls(own.Part):
     _sent_before: Any
     _tell_plans: Callable[[Iterable[tuple]], None]
     _also_told: Callable[..., list]
+    _plans_kept_back: Callable[[Any], Optional[Callable[[str], bool]]]
 
     def _init_sessions(self):
         self._session_listeners: dict = {}  # id -> Outbox
@@ -304,13 +305,16 @@ class SessionCalls(own.Part):
     def session_context(self, params: Any, caller: Any = None) -> dict:
         """`sessions/context`: the messages a chat's next turn is sent after, as its run reads them (a compacted chat's, from
         its summary on), for an estimate of the context it uses; images by artifact id. A program an agent started (`caller`, the server's, is marked) is not told
-        what a result says of a task of a project's plan (`plan_work.untold_details`)."""
+        what a result says of a task of a project's plan (`plan_work.untold_details`), nor what the plan tools said and were told in a run of a project whose plans it may not read."""
         from ..chat_run import context_of, sent_messages
         params = own.params('sessions/context', self._in(params))
         session = self.run_store.get_session(params['contextId'])
         read = sent_messages if session is not None and session['kind'] == 'chat' else context_of
         details = self.run_store.context_details(params['contextId'])
-        messages, _found = read(untold_details(details) if caller is not None and caller.marked else details)
+        kept = self._plans_kept_back(caller)
+        if kept is not None:
+            details = untold_details(kept_back_details(details, [run_id for run_id in details['runs'] if kept(run_id)]))
+        messages, _found = read(details)
         return self._out({'messages': [own.context_message(message) for message in messages]})
 
     def session_plan(self, params: Any) -> dict:

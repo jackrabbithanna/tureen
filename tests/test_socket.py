@@ -1232,7 +1232,7 @@ class StreamRaceTests(ServerCase):
             self.release.wait(WAIT)
             return self.engine.subscribe_events(params, deliver, closed, request_id=request_id, replayed=replayed)
         self.service.methods.add(Method('test/slowSubscribe', READ,
-                                        calls._stream(self.engine, slow_subscribe, EVENT_NOTICE), stream=True))
+                                        calls._stream(self.engine, slow_subscribe, EVENT_NOTICE, 'taskId', calls._event_of), stream=True))
 
     @staticmethod
     def readers():

@@ -13450,6 +13450,10 @@ msgstr "새 문구로 계속"
 msgid "What this run works on was changed."
 msgstr "이 실행이 다루는 내용이 변경되었습니다."
 
+#: src/engine/plan_work.py
+msgid "This is of a project’s plan, which this command may not read."
+msgstr "이것은 프로젝트 계획의 내용이며, 이 명령은 읽을 수 없습니다."
+
 #: src/widgets/task_question.py
 msgid ""
 "You allowed something the agent asked for before that. Do Not Run tells "

@@ -13782,6 +13782,10 @@ msgstr "Συνέχεια με τη νέα διατύπωση"
 msgid "What this run works on was changed."
 msgstr "Αυτό πάνω στο οποίο εργάζεται αυτή η εκτέλεση άλλαξε."
 
+#: src/engine/plan_work.py
+msgid "This is of a project’s plan, which this command may not read."
+msgstr "Αυτό αφορά το σχέδιο ενός έργου, το οποίο αυτή η εντολή δεν επιτρέπεται να διαβάσει."
+
 #: src/widgets/task_question.py
 msgid ""
 "You allowed something the agent asked for before that. Do Not Run tells "

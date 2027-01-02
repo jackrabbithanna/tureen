@@ -13769,6 +13769,10 @@ msgstr "Продовжити з новим текстом"
 msgid "What this run works on was changed."
 msgstr "Те, над чим працює цей запуск, змінено."
 
+#: src/engine/plan_work.py
+msgid "This is of a project’s plan, which this command may not read."
+msgstr "Це з плану проєкту, який цій команді не дозволено читати."
+
 #: src/widgets/task_question.py
 msgid ""
 "You allowed something the agent asked for before that. Do Not Run tells "

@@ -13805,6 +13805,10 @@ msgstr "المواصلة بالنص الجديد"
 msgid "What this run works on was changed."
 msgstr "تغيّر ما يعمل عليه هذا التشغيل."
 
+#: src/engine/plan_work.py
+msgid "This is of a project’s plan, which this command may not read."
+msgstr "هذا من خطة مشروع لا يجوز لهذا الأمر أن يقرأها."
+
 #: src/widgets/task_question.py
 msgid ""
 "You allowed something the agent asked for before that. Do Not Run tells "

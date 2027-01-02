@@ -13426,6 +13426,10 @@ msgstr "按新内容继续"
 msgid "What this run works on was changed."
 msgstr "此运行所处理的内容已被更改。"
 
+#: src/engine/plan_work.py
+msgid "This is of a project’s plan, which this command may not read."
+msgstr "这是某个项目计划的内容，此命令无权读取。"
+
 #: src/widgets/task_question.py
 msgid ""
 "You allowed something the agent asked for before that. Do Not Run tells "

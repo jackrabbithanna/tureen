@@ -13676,6 +13676,10 @@ msgstr "नए शब्दों के साथ आगे बढ़ें"
 msgid "What this run works on was changed."
 msgstr "जिस पर यह रन काम करता है वह बदला गया।"
 
+#: src/engine/plan_work.py
+msgid "This is of a project’s plan, which this command may not read."
+msgstr "यह किसी प्रोजेक्ट की योजना का है, जिसे यह कमांड नहीं पढ़ सकता।"
+
 #: src/widgets/task_question.py
 msgid ""
 "You allowed something the agent asked for before that. Do Not Run tells "
