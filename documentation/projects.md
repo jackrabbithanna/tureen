@@ -92,7 +92,7 @@ A session that a command made is among the sessions: see [From a terminal](#from
 
 **Start Agent…**, beside each of these tasks that is free, opens a new agent's tab on it: see [Starting an agent from a plan](#starting-an-agent-from-a-plan).
 
-The first plan with an agent at work is open when you come to the page. What you open and fold stays so until you close the window.
+The first time you come to a project's page in a window, the first plan with an agent at work is open. After that no plan opens by itself: what you open and fold stays so until you close the window.
 
 - **New Plan…** asks for a name and opens the plan's window, empty. An archived project takes no new plan.
 - **Finished** opens to the plans you marked as finished, each with **Open**.

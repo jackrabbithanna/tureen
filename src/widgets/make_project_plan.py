@@ -154,6 +154,10 @@ class MakeProjectPlan(PlanNameDialog):
             self.name_row.select_region(0, -1)
         self.update()
 
+    def update(self) -> None:
+        if self.found is not None:  # till then, and for good where there is nothing to copy, no name changes what is said
+            super().update()
+
     def ready(self) -> bool:
         return self.found is not None and super().ready() and all(each.answered() for each in self.taken.values())
 

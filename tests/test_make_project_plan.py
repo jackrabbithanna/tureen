@@ -1,6 +1,7 @@
 """**Make Project Plan** (step 25, WP-470), in a real main window over a real engine: a session's own plan made the project's from the page, twice, with its steps and its diagrams; a name that another plan has,
 and the names of diagrams the project has, each said where it belongs with what was typed left as it was, until all of it can be made; a document alone and steps alone; the session deleted and a diagram
 removed meanwhile; and the button in the Plan panel and in the session's plan window. Needs a display."""
+import contextlib
 import unittest
 from gettext import gettext as _, ngettext
 from unittest.mock import patch
@@ -8,6 +9,7 @@ from unittest.mock import patch
 from gi.repository import Gtk
 
 from src.engine import records as rec
+from src.widgets import make_project_plan
 from src.widgets.make_project_plan import MakeProjectPlan, name_of
 from src.widgets.project_parts import holds_focus
 from test_chat_view import answer
@@ -159,6 +161,25 @@ class CopyTests(MakeCase):
         dialog.name_row.set_text('Mine')
         self.assertFalse(dialog.create_button.get_sensitive())
         dialog.close()
+
+    def test_why_nothing_can_be_copied_stays_as_a_name_is_written(self):
+        gone, none, broken = self.planned(), self.planned(text=None, plan=None, diagrams=()), self.planned()
+        page = self.section()
+        self.db.runs.delete_session(gone)
+
+        def unread(*_args):
+            raise RuntimeError('It could not be read (a test).')
+        for session, why in ((gone, _('Conversation no longer exists.')), (none, _('This session has no plan.')), (broken, 'It could not be read (a test).')):
+            with self.subTest(why=why):
+                with patch.object(make_project_plan, 'read', unread) if session == broken else contextlib.nullcontext():
+                    page.make_plan(session)
+                    dialog = self.dialog()
+                for name in ('M', 'Mine', ''):
+                    dialog.name_row.set_text(name)
+                    self.assertEqual((dialog.notice.get_text(), dialog.notice.get_visible(), dialog.create_button.get_sensitive()), (why, True, False))
+                dialog.close()
+                pump_until(lambda: not self.main.projects_view.dialogs, timeout=WAIT)
+        self.assertEqual(self.plans(), [])
 
     def test_a_diagram_of_the_project_removed_meanwhile_is_to_be_chosen_anew(self):
         session = self.planned(diagrams=('flow',))
