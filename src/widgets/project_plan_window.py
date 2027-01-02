@@ -26,29 +26,36 @@ approval, names those tasks (`plan_task_dialogs`), and a task done by an older t
 **Who works** on it is in the column too (`plan_sessions`), and how many are at work and wait in the line always in view. **For Every Agent** is in a menu at each heading under Contents
 (`plan_every_agent`). A session that is renamed or looked at is told by the sessions' notice alone (`sessions_moved`).
 
-It takes no comments yet and has no editor: those are later packages of the step. Every name, title and refusal is another's text, shown as plain text with nothing in it hidden."""
+**The editor** (`plan_editor`, WP-471a) is opened by **Edit**, with the version drawn, or by **Write a Document** where there is none, and with the text that was kept where one is. That text is one entry more among the
+versions, `UNSAVED`, as long as the editor is there. Chosen alone it is the text itself, in place of the document; its preview, and it compared with a version or a version with it, are drawn as any version is, of the text as it
+was when that was chosen. Another version chosen leaves it as it is, and the bar says since when a text that is not saved is there, with Edit and Discard…. Nothing else that is done here touches it. It is asked about as the window closes only where it
+could not be kept. Saved, its version is shown; and the tasks whose section it no longer has are named (`plan_editor.TasksLeft`), after a version was restored too.
+
+It takes no comments yet: those are a later package of the step. Every name, title and refusal is another's text, shown as plain text with nothing in it hidden."""
 from functools import partial
 from gettext import gettext as _, ngettext
 import logging
 from typing import Any, Callable, Collection, Dict, List, Optional
 from urllib.parse import unquote
 
-from gi.repository import Adw, Gio, GLib, Gtk, Pango
+from gi.repository import Adw, Gio, GLib, Graphene, Gtk, Pango
 
-from .. import named_diagrams, plan_sections, task_states
+from .. import diagram_block, named_diagrams, plan_sections, plan_text, task_states
 from ..engine.errors import ProjectPlanBusyError, ProjectPlanNotFoundError
-from ..markdown_view import Links, MarkdownView
+from ..markdown_view import Heading, Links, MarkdownView
 from ..named_diagrams import Names
+from ..run_words import when
 from . import project_windows
 from .agent_folders import ask
 from .feedback import toast
 from .other_sessions import SessionLine, SessionNames, shown_title
 from .plan_comment_list import emptied, handed_on
+from .plan_editor import FAULT_MOST, PlanEditor, TasksLeft
 from .plan_every_agent import EveryAgent, HeadingRow
 from .plan_sessions import WorkerList
 from .plan_task_dialogs import SectionDialog, SinceDialog, section_then_and_now
 from .plan_tasks import TaskList
-from .plan_window import INDENT, PlanWindow, Read, _said, _words
+from .plan_window import INDENT, MOST_HEADINGS, UNSAVED, PlanWindow, Read, _said, _words
 from .project_dialogs import RunsDialog, refusal
 from .project_parts import describe, holds_focus
 from .timeline import plain, visible_line
@@ -132,9 +139,25 @@ class ProjectPlanWindow(PlanWindow):
         self._titled: Optional[tuple] = None  # a version, and its sections as the choice of a task's lists them
         self._paired: Optional[tuple] = None  # what is drawn, and the place of the section of each of its headings
         self._leaves = False  # it closes unasked: by the person's word, or since there is nothing left to show
+        self._keeping = False  # it closes once what was typed for the document is kept
+        self._gives_up = False  # with it goes the text for the document, by the person's word, or since the plan is gone
         self._writer: Optional[Gtk.Widget] = None  # what had the keyboard's focus in the tasks as they were moved into the column
         self._unconnect: List[Callable] = []
+        self.editor: Optional[PlanEditor] = None  # what the person writes the document in, while it is open
+        self._opening = False  # the text that was kept is being read for it
+        self._before_editing: Optional[int] = None  # the version that was shown as it was opened
+        self._left_at: Optional[int] = None  # the heading the text was under as its preview was chosen
+        self._previewing = False  # the text is shown drawn, where it is chosen
+        self._text_listed = False  # the contents are those of the text
+        self._checking = 0  # the looks for diagrams of it that cannot be drawn; what the last was of, a text and what its names are, and what it found, None until it is answered
+        self._checked_of: Optional[tuple] = None
+        self._checked: Optional[List[tuple]] = None
+        self._left: Optional[tuple] = None  # of a version restored just now, its number and the tasks it left without their section
         self.begin()
+        keys = Gtk.ShortcutController(scope=Gtk.ShortcutScope.MANAGED)
+        for trigger, does in (('<Control>s', self._press_save), ('<Control>k', self._press_link)):
+            keys.add_shortcut(Gtk.Shortcut(trigger=Gtk.ShortcutTrigger.parse_string(trigger), action=Gtk.CallbackAction.new(lambda *_args, does=does: does())))
+        self.add_controller(keys)
 
     # What it reads.
 
@@ -158,8 +181,10 @@ class ProjectPlanWindow(PlanWindow):
         return named_diagrams.read_project(self.engine, self.plan['projectId'], text, approved)
 
     def write_again(self, version: int) -> int:
-        made = self.engine.restore_plan_version({'id': self.plan_id, 'version': version})['version']['version']
+        answer = self.engine.restore_plan_version({'id': self.plan_id, 'version': version})
+        made = answer['version']['version']
         self.sections[made] = self.sections.get(version, [])  # of the same text
+        self._left = made, answer['tasksLeft']
         return made
 
     def follow(self) -> None:
@@ -172,6 +197,8 @@ class ProjectPlanWindow(PlanWindow):
             if source:
                 GLib.source_remove(source)
         self._later = self._renaming = 0
+        if self.editor is not None:
+            self.editor.close(self._gives_up)
         self.windows.gone(self)
 
     def close(self) -> None:
@@ -182,25 +209,47 @@ class ProjectPlanWindow(PlanWindow):
         super().close()
 
     def leave(self) -> None:
-        """The person closes it: asked first where a text that was written would go with it."""
-        if self.tasks.unsaved:
-            self._ask_to_leave()
-        else:
+        """The person closes it: what was typed for the document is kept first, and they are asked where a text that was written would go with it."""
+        if not self._stays():
             self.close()
 
     def _closing(self, *given) -> bool:
-        if not self._leaves and self.tasks.unsaved:  # the window's own button
-            self._ask_to_leave()
+        if not self._leaves and self._stays():  # the window's own button
             return True
         return super()._closing(*given)
 
-    def _ask_to_leave(self) -> None:
-        if self._leaving is not None and self.question is self._leaving:
-            return
-        if self.question is not None:
-            self.question.force_close()
-        self.question = self._leaving = ask(self, _('Close Without Saving?'), _('A text you wrote for a task is not saved. It is lost if you close the window.'), 'leave', _('Close Without Saving'),
-                                            self.close, destructive=True, closed=self._answered)
+    def _stays(self) -> bool:
+        """Whether it does not close yet: what was typed is being kept, with whose answer the closing goes on, or the person is asked."""
+        if self.editor is None or self.editor.keeping.rests:
+            return self._asked_to_leave()
+
+        def kept() -> None:
+            self._keeping = False
+            if not self.closed and not self._asked_to_leave():
+                self.close()
+        if not self._keeping:
+            self._keeping = True
+            self.editor.keep_first(kept)
+        return True
+
+    def _would_lose(self) -> bool:
+        """Whether the text for the document goes with its editor, as it cannot be kept."""
+        return self.editor is not None and self.editor.lost
+
+    def _asked_to_leave(self) -> bool:
+        """Have the person asked where a text goes with the window: a task's, and one for the document that cannot be kept. Whether one does."""
+        text = self._would_lose()
+        lost = [words for words, goes in ((_('A text you wrote for a task is not saved. It is lost if you close the window.'), self.tasks.unsaved),
+                                          (_('The text you wrote for the document cannot be kept as it is. It is lost if you close the window.'), text)) if goes]
+
+        def leave() -> None:
+            self._gives_up = text
+            self.close()
+        if lost and (self._leaving is None or self.question is not self._leaving):
+            if self.question is not None:
+                self.question.force_close()
+            self.question = self._leaving = ask(self, _('Close Without Saving?'), '\n\n'.join(lost), 'leave', _('Close Without Saving'), leave, destructive=True, closed=self._answered)
+        return bool(lost)
 
     def _plans_noticed(self, notice: dict) -> None:
         mine = notice['projectId'] is None or self.plan_id in notice['planIds']
@@ -237,7 +286,7 @@ class ProjectPlanWindow(PlanWindow):
 
     def still(self) -> bool:
         """Whether nothing is read, asked for or put off."""
-        return self.whole and not (self._later or self._under_way or self._renaming or self._busy or self._reading or self.tasks.busy)
+        return self.whole and not (self._later or self._under_way or self._renaming or self._busy or self._reading or self.tasks.busy or self._opening)
 
     def sessions_moved(self, session_ids: Collection[str]) -> None:
         """These sessions were renamed, looked at or deleted, or a run of theirs moved."""
@@ -265,8 +314,9 @@ class ProjectPlanWindow(PlanWindow):
             super()._failed(error)
 
     def removed(self) -> None:
-        if self.plan is None or self.tasks.unsaved:  # it was gone as it was opened, from a line of a run that wrote it; or a text goes with it
+        if self.plan is None or self.tasks.unsaved or self.editor is not None and self.editor.unsaved:  # it was gone as it was opened, from a line of a run that wrote it; or a text goes with it
             self.windows.window.say(_('This plan was deleted.'))
+        self._gives_up = True
         super().removed()
 
     # What is drawn of it.
@@ -290,14 +340,35 @@ class ProjectPlanWindow(PlanWindow):
         self.at_work = _words()
         self.author = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, visible=False)
         self.unseen = _words('dim-label')
+        self.left = TasksLeft(self._open_task, self.rest)
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, margin_start=12, margin_end=12, margin_bottom=6)
-        for child in (self.finished, self.stands, self.at_work, self.author, self.unseen):
+        for child in (self.finished, self.stands, self.at_work, self.author, self.unseen, self.left):
             box.append(child)
         return [box]
 
+    def tool_parts(self) -> List[Gtk.Widget]:
+        # Translators: a button over the document of a project's plan: the person writes on it themselves.
+        self.edit_button = Gtk.Button(label=_('Edit'), visible=False)
+        self.edit_button.connect('clicked', lambda _button: self.edit())
+        return [self.edit_button]
+
     def page_parts(self) -> List[Gtk.Widget]:
+        # Translators: a button in a plan that has no document yet, over its tasks.
+        self.write_button = Gtk.Button(label=_('Write a Document'), halign=Gtk.Align.START, margin_bottom=12, visible=False)
+        self.write_button.connect('clicked', lambda _button: self.edit())
         self.tasks_page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, visible=False)
-        return [self.tasks_page]
+        return [self.write_button, self.tasks_page]
+
+    def framed(self, document: Gtk.Widget) -> Gtk.Widget:
+        """The document or the text that is written, and over both what the editor has to say (`PlanEditor.head`)."""
+        self.document = document
+        self.pages = Gtk.Stack(vexpand=True)
+        self.pages.add_child(document)
+        self.head_place = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, visible=False)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        box.append(self.head_place)
+        box.append(self.pages)
+        return box
 
     def side_parts(self) -> List[Gtk.Widget]:
         self.tasks = TaskList(self)
@@ -339,6 +410,18 @@ class ProjectPlanWindow(PlanWindow):
             for button in buttons:
                 line.append(button)
             self.bar.append(line)
+        # What was written and is not saved, while something else is shown.
+        self.unsaved_words = _words()
+        self.unsaved_words.set_hexpand(True)
+        self.unsaved_edit = Gtk.Button(label=_('Edit'), valign=Gtk.Align.CENTER)
+        self.unsaved_edit.connect('clicked', lambda _button: self.edit())
+        # Translators: a button beside "You wrote a text that is not saved": asks first.
+        self.discard_button = Gtk.Button(label=_('Discard…'), valign=Gtk.Align.CENTER)
+        self.discard_button.connect('clicked', lambda _button: self.ask_discard())
+        self.unsaved_line = Gtk.Box(spacing=12, visible=False)
+        for each in (self.unsaved_words, self.unsaved_edit, self.discard_button):
+            self.unsaved_line.append(each)
+        self.bar.append(self.unsaved_line)
         return [self.bar]
 
     def taken(self, rest: Any) -> None:
@@ -354,6 +437,8 @@ class ProjectPlanWindow(PlanWindow):
         self.menu_button.set_sensitive(True)
         _said(self.finished, _('This plan is marked as finished.') if finished else '')
         self.tools.set_visible(bool(self.versions))
+        if self.editor is not None:
+            self.editor.newest_is(self._row(self.newest()))
 
     def draw_own(self) -> None:
         self._tell_all()  # a plan may be there no more, or again
@@ -364,6 +449,7 @@ class ProjectPlanWindow(PlanWindow):
         self._draw_every_agent()
         self._draw_marks()
         self._draw_linked()
+        self.left.draw(self.plan)
         self._draw_side()
 
     def settle(self) -> None:
@@ -375,11 +461,11 @@ class ProjectPlanWindow(PlanWindow):
 
     def rest(self) -> Gtk.Widget:
         """What the keyboard's focus goes to where the widget that has it goes."""
-        return self.scrolled
+        return self.editor.view if self.editor is not None and self.editor.view.get_mapped() else self.scrolled
 
     def _place_tasks(self) -> None:
-        """The tasks in the column, or in place of the document where there is none."""
-        place, was = self.tasks_side if self.versions else self.tasks_page, self.tasks.get_parent()
+        """The tasks in the column, or in place of the document where there is none and none is written."""
+        place, was = self.tasks_side if self.versions or self.editor is not None else self.tasks_page, self.tasks.get_parent()
         if was is not place:
             focus = self.get_focus() if holds_focus(self.tasks) else None
             if isinstance(was, Gtk.Box):
@@ -421,7 +507,7 @@ class ProjectPlanWindow(PlanWindow):
         return [version_words(row, newest_one, self.approved, _('cleared'), author_words(row.get('author', ''))) for row in rows]
 
     def nothing_words(self, version: Optional[int], text: Optional[str]) -> str:
-        return super().nothing_words(version, text) if version is not None else ''  # its tasks stand there
+        return super().nothing_words(version, text) if version not in (None, UNSAVED) else ''  # its tasks stand there; and of a text nothing is written yet
 
     def failures(self) -> List[str]:
         return [self._refused]
@@ -433,6 +519,10 @@ class ProjectPlanWindow(PlanWindow):
         super()._draw_bar()
         if self.closed or self.plan is None:
             return
+        if self._left is not None:  # a version was restored
+            left, self._left = self._left, None
+            self.left.tell(*left)
+        self._draw_editing()
         shown, newest_one, approved = self.shown, self.newest(), self.approved
         if shown is not None and shown > (newest_one or 0):
             # One written just now, restored or opened from a run's line, is shown before the versions are read again, which draws this. Until then the words are of the one before, and nothing is
@@ -454,7 +544,9 @@ class ProjectPlanWindow(PlanWindow):
         else:
             words = _('The newest is version {n}, which is not approved.').format(n=newest_one)
         _said(self.newest_words, words)
-        if approved is None:
+        if newest_one is None:
+            words = ''
+        elif approved is None:
             words = _('No version is approved.')
         else:
             words = (_('Version {n}, the newest, is approved.') if approved == newest_one else _('Version {n} is approved.')).format(n=approved)
@@ -469,11 +561,11 @@ class ProjectPlanWindow(PlanWindow):
         describe(self.take_back, self.approved_words.get_text())
         for action in self.acts.values():
             action.set_enabled(not self._busy)
-        self.bar.set_visible(bool(self.versions))
+        self.bar.set_visible(bool(self.versions) or self.unsaved_line.get_visible())
 
     def _offer_button(self, button: Gtk.Button, wanted: bool) -> None:
         if not wanted and button.has_focus():
-            self.scrolled.grab_focus()
+            self.rest().grab_focus()
         button.set_visible(wanted)
 
     def _draw_top(self) -> None:
@@ -481,6 +573,10 @@ class ProjectPlanWindow(PlanWindow):
         newest_one, here = self.newest(), self._row(self.shown)
         if newest_one is None:
             words = ''
+        elif self.shown == UNSAVED:
+            # Translators: as "Version 3 shown · newest: 5 · approved: 4", while the text is shown that the person writes and has not saved.
+            words = _('Your text shown · newest: {newest} · none approved').format(newest=newest_one) if self.approved is None else \
+                _('Your text shown · newest: {newest} · approved: {approved}').format(newest=newest_one, approved=self.approved)
         elif self.approved is None:
             # Translators: always in view over the document of a project's plan: the number of the version shown, and of the newest.
             words = _('Version {shown} shown · newest: {newest} · none approved').format(shown=self.shown, newest=newest_one)
@@ -619,7 +715,10 @@ class ProjectPlanWindow(PlanWindow):
         self.call(lambda: self.engine.cancel_task({'id': run_id}), stopped)
 
     def _escape(self) -> None:
-        """Escape leaves no text behind that is being written in a task: the field is gone to, where a second one gives it up."""
+        """Escape does in the editor what Cancel does, and leaves no text behind that is being written in a task: the field is gone to, where a second one gives it up."""
+        if self.editor is not None and self.shown == UNSAVED:
+            self.cancel_editing()
+            return
         if not self.tasks.writing:
             super()._escape()
             return
@@ -647,7 +746,7 @@ class ProjectPlanWindow(PlanWindow):
         if self.plan is None:
             return
         newest_one = self.newest()
-        offered = self.whole and self.drawn is not None and self.drawn[0] == newest_one and bool(self.sections.get(newest_one or 0))
+        offered = self.whole and self.drawn is not None and self.drawn[0] == newest_one and bool(self.sections.get(newest_one or 0)) and self.pages.get_visible_child() is self.document
         places = self._places() if offered else []
         sections = self.sections.get(newest_one or 0, [])
         marked = {mark['name'] for mark in self.plan['everyAgent'] if mark['state'] == 'found'}
@@ -726,6 +825,11 @@ class ProjectPlanWindow(PlanWindow):
     def drawn_whole(self) -> None:
         self._go_to_wanted()
         self._bring_writer()
+        self._check_diagrams()
+
+    def _tell_all(self) -> None:
+        super()._tell_all()
+        self._check_diagrams()
 
     def _go_to_wanted(self) -> None:
         if self._section is None or self.plan is None or self.drawn is None or not self.whole or self.drawn[0] != (self._section[0] or self.newest()):
@@ -758,6 +862,427 @@ class ProjectPlanWindow(PlanWindow):
             self._paired = self.drawn, plan_sections.paired([(each.level, each.words, each.nested) for each in headings],
                                                             [(each['level'], each['words']) for each in self.sections.get(self.drawn[0], [])])
         return self._paired[1]
+
+    # The text that is written.
+
+    def _writes(self) -> bool:
+        """Whether the text itself stands in place of the document."""
+        return self.editor is not None and self.shown == UNSAVED and self.against is None and not self._previewing
+
+    def text(self) -> str:
+        return self.editor.text() if self.editor is not None and self.shown == UNSAVED else super().text()
+
+    def more_entries(self) -> List[tuple]:
+        # Translators: among the versions of a plan's document in a list: the text the person is writing.
+        return [(UNSAVED, _('Your text, not saved'))] if self.editor is not None else []
+
+    def edit(self) -> None:
+        """Edit, and Write a Document: the text that is being written; or the one that was kept, or else the version drawn, to begin with."""
+        if self.editor is not None:
+            at = self._place_in_preview()
+            self._previewing, self.against = False, None
+            self.show_version(UNSAVED)
+            if at is not None:
+                self.editor.go_to(at)
+            self.editor.view.grab_focus()
+            return
+        if self._opening or self.plan is None:
+            return
+        self._opening = True
+        version = self.shown if self.newest() is not None else None
+        text = self.texts.get(version) if version is not None else ''
+        keeping = self.windows.text_of(self.plan_id)
+
+        def begin(found: Any, error: Any) -> None:
+            self._opening = False
+            if self.closed:
+                return
+            if error is not None or found is None and text is None:
+                self._not_opened(error)
+                return
+            self.editor = PlanEditor(self, keeping, found['text'] if found is not None else text or '', found['from'] if found is not None else version, text if found is None else None,
+                                     self._row(self.newest()), found.get('at') if found is not None else None)
+            self._before_editing = version
+            self.head_place.append(self.editor.head)
+            self.pages.add_child(self.editor.page)
+            self._previewing, self.against = False, None
+            self._place_tasks()
+            self._writer = None  # the keyboard's focus is the editor's
+            self.show_version(UNSAVED)
+            self.editor.view.grab_focus()
+        keeping.begin(begin)
+
+    def _not_opened(self, error: Any) -> None:
+        if isinstance(error, ProjectPlanNotFoundError):
+            self.removed()
+        elif error is not None:
+            self._refuse(error)
+            self._draw_bar()
+        else:
+            self._read()
+
+    def preview(self) -> None:
+        """The text drawn as the document would be, under the heading the person was at."""
+        if self.editor is None:
+            return
+        places = self.editor.measured().headings
+        at = plan_text.above(places, self.editor.place()) if self._writes() else None
+        self._left_at = at
+        self._previewing = True
+        self._chosen()
+        if at is not None:
+            self._section = UNSAVED, places[at].name
+            self._go_to_wanted()
+
+    def _place_in_preview(self) -> Optional[int]:
+        """Where in the text the heading begins that the preview is under, None where the text is to stay where it was left."""
+        if self.editor is None or self.drawn != (UNSAVED, None) or not self.whole or self.pages.get_visible_child() is not self.document:
+            return None
+        adjustment = self.scrolled.get_vadjustment()
+        top, page = adjustment.get_value(), adjustment.get_page_size()
+        under: Optional[int] = -1  # the place of the heading it is under, -1 before the first, None for one that is of no section
+        for heading, place in zip(self.headings, self._places()):
+            _x, over = heading.label.get_layout_offsets()
+            found, at = heading.label.compute_point(self.page, Graphene.Point().init(0, over + heading.label.get_layout().index_to_pos(heading.at).y / Pango.SCALE))
+            if not found:
+                return None
+            if at.y <= top + 1:
+                under = place
+            elif place == self._left_at and at.y < top + page and top >= adjustment.get_upper() - page - 1:
+                return None  # the end is in sight, so the heading that was gone to is not at the top
+        if under is None or under == (-1 if self._left_at is None else self._left_at):
+            return None
+        return self.editor.measured().headings[under].start if under >= 0 else 0
+
+    def compare_with_newest(self) -> None:
+        """Compare, where another version was written since: the text with that."""
+        if self.editor is not None and self.editor.newest is not None:
+            self.compare_with(self.editor.newest['version'])
+
+    def _take_text(self) -> None:
+        """The text as it is now, to be drawn and compared as a version is."""
+        assert self.editor is not None
+        text = self.editor.text()
+        if self.texts.get(UNSAVED) != text:
+            self._forget_text()
+            self.texts[UNSAVED] = text
+            self.sections[UNSAVED] = [{'level': each.level, 'words': each.words, 'name': each.name} for each in self.editor.measured().headings]
+            self.renew_names()  # none that is being read of the text before is taken
+
+    def _forget_text(self) -> None:
+        for known in (self.texts, self.names, self.sections, self._draws):
+            known.pop(UNSAVED, None)
+        if self.drawn is not None and UNSAVED in self.drawn:
+            self.drawn = None
+
+    def show_version(self, version: int) -> None:
+        if version != UNSAVED and self.editor is not None and not self.editor.unsaved and not self.editor.busy:
+            self._end_editing()  # nothing was written
+        super().show_version(version)
+
+    def _show(self) -> None:
+        if self._writes() and self.editor is not None:
+            self._drawing += 1  # a comparison under way is of what was chosen before
+            self._front(self.editor.page)
+            self._list_anew(True)
+            self._draw_bar()
+            return
+        if self.editor is not None and UNSAVED in (self.shown, self.against):
+            self._take_text()
+        super()._show()
+        if self.drawn == (self.shown, self.against):
+            self._front(self.document)
+            self._list_anew(False)
+            self._check_diagrams()
+
+    def _draw(self, *given: Any) -> None:
+        self._front(self.document)
+        self._text_listed = False  # it lists its own headings
+        super()._draw(*given)
+
+    def _front(self, page: Gtk.Widget) -> None:
+        """Have the text or the document in its place, with the tools that are of it."""
+        if self.pages.get_visible_child() is page:
+            return
+        self.pages.set_visible_child(page)
+        for tool in (self.copy, self.save, self.save_menu):
+            if page is not self.document:
+                handed_on(tool, self.rest())
+                tool.set_visible(False)
+        if page is self.document:
+            self.copy.set_visible(True)
+            self._offer_pictures()
+
+    def _list_anew(self, of_text: bool) -> None:
+        """Contents of the text, or of the document that is drawn, where they are of the other."""
+        if of_text != self._text_listed:
+            self._text_listed = of_text
+            emptied(self.contents, self.rest())
+            self.headings = []
+            self._list_headings()
+            self._draw_side()
+
+    def _list_headings(self) -> None:
+        """Contents: of the text while that is written, each row that stays kept."""
+        if not self._writes() or self.editor is None:
+            super()._list_headings()
+            return
+        found = [Heading(max(min(each.level, 4) - 2, 0), ' '.join(each.words.split()), None, index) for index, each in enumerate(self.editor.headings) if each.words.strip()][:MOST_HEADINGS]
+        for index in reversed(range(len(found), len(self.headings))):
+            row = self.contents.get_row_at_index(index)
+            handed_on(row, self.rest())
+            self.contents.remove(row)
+        for index, heading in enumerate(found):
+            if index >= len(self.headings):
+                self.contents.append(self.heading_row(Gtk.Label(label=heading.words, xalign=0, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, margin_start=INDENT * heading.level)))
+            elif (heading.level, heading.words) != (self.headings[index].level, self.headings[index].words):
+                self.contents.get_row_at_index(index).word(heading.words, INDENT * heading.level)
+        self.headings = found
+        for widget in (self.contents_title, self.contents):
+            widget.set_visible(bool(found))
+        self.headings_listed()
+
+    def go_to(self, heading: Heading) -> None:
+        if heading.label is not None:
+            super().go_to(heading)
+        elif self.editor is not None and (places := self.editor.headings):  # one of the text
+            self._uncover()
+            self.editor.go_to(places[min(heading.at, len(places) - 1)].start)
+
+    def _draw_banner(self) -> None:
+        super()._draw_banner()
+        if self.editor is not None and self.shown == UNSAVED:
+            self.banner.set_revealed(False)  # the editor says it, and what can be done
+
+    def _unsaved(self) -> Optional[dict]:
+        """The text that is written and not saved: `from` which version, and when it was written on last (`at`); None for none."""
+        if self.editor is not None:
+            return {'from': self.editor.made_from, 'at': self.editor.at} if self.editor.unsaved else None
+        return self.plan['unsaved'] if self.plan is not None else None
+
+    def _draw_editing(self) -> None:
+        """What the editor has to say where its text is shown; else how it is opened, and that a text is there."""
+        up, versions = self.editor is not None and self.shown == UNSAVED, bool(self.versions)
+        if self.editor is not None:
+            self.editor.switched(not self._writes())
+        if not up:
+            handed_on(self.head_place, self.rest())
+        self.head_place.set_visible(up)
+        unsaved = None if up else self._unsaved()
+        self._offer_button(self.edit_button, versions and not up and self.texts.get(self.shown) is not None)
+        self._offer_button(self.write_button, not versions and not up and unsaved is None)
+        if unsaved is None:
+            handed_on(self.unsaved_line, self.rest())
+            words = ''
+        elif unsaved['from'] is None:
+            words = _('A text you wrote is not saved. Last change: {time}.').format(time=when(unsaved['at']))
+        else:
+            # Translators: under a plan's document: a text that the person wrote, beginning with version {n}, is kept and is no version yet.
+            words = _('A text you wrote from version {n} is not saved. Last change: {time}.').format(n=unsaved['from'], time=when(unsaved['at']))
+        _said(self.unsaved_words, words)
+        self.unsaved_line.set_visible(unsaved is not None)
+        for each in (self.unsaved_edit, self.discard_button):
+            describe(each, words)
+
+    def _check_diagrams(self) -> None:
+        """Which diagrams of the preview cannot be drawn: asked of the engine, and said over it."""
+        if self.editor is None or self._writes() or self.drawn is None or self.drawn[0] != UNSAVED or UNSAVED not in self.names:
+            return
+        text, names, known, engine = self.texts.get(UNSAVED) or '', self.names[UNSAVED], diagram_block.drawings(), self.engine
+        if (text, names) == self._checked_of:
+            if self._checked is not None:
+                self.editor.say_faults(self._checked)
+            return
+        self._checking += 1
+        self._checked_of, self._checked = (text, names), None
+        checking, found = self._checking, plan_text.diagrams(text)
+
+        def work() -> None:
+            faults, left, passing = [], named_diagrams.MOST, False
+            for each in found:
+                shown = names.get(each.source) if each.named else None
+                if each.named and shown is None:
+                    faults.append((each, _('This project has no diagram named {name}.').format(name=visible_line(each.source))))
+                elif left and known is not None:
+                    left -= 1
+                    try:
+                        error = engine.draw_diagram({'source': shown.source if shown is not None else each.source, 'scheme': 'light', 'check': True}).get('error')
+                    except Exception:
+                        log.debug('A diagram of a text could not be looked at', exc_info=True)
+                        continue
+                    if error is not None and error['reason'] != 'unavailable':
+                        passing = passing or error['reason'] in diagram_block.PASSING
+                        faults.append((each, visible_line(diagram_block.fault_words(error).split('\n')[0])[:FAULT_MOST]))
+            GLib.idle_add(done, faults, passing)
+
+        def done(faults: List[tuple], passing: bool) -> bool:
+            if checking == self._checking and self.editor is not None:
+                self._checked = faults
+                if passing:  # asked again as the preview is chosen again
+                    self._checked_of = None
+                if not self._writes() and self.drawn is not None and self.drawn[0] == UNSAVED:
+                    self.editor.say_faults(faults)
+            return GLib.SOURCE_REMOVE
+        if not found:
+            done([], False)
+        elif known is not None:
+            known.submit('check', work)
+        else:
+            self.submit(work)
+
+    # What the editor asks of the window.
+
+    def asks(self, dialog: Adw.Dialog) -> None:
+        self._asks(dialog)
+
+    def text_looked(self) -> None:
+        """Its text was measured, and its headings are known."""
+        if self._writes():
+            self._list_headings()
+            self._draw_side()
+
+    def text_changed(self) -> None:
+        """It has another text, which the person did not type."""
+        self._show()
+
+    def text_saved(self, answer: dict) -> None:
+        """It is a version, or is as the newest is: that is shown, and the tasks it left without their section are named."""
+        version = answer['version']['version'] if answer['version'] is not None else None
+        if version is not None:
+            self._told = max(self._told or 0, version)
+        self._end_editing()
+        self.left.tell(version or 0, answer['tasksLeft'])
+        self._closed_with(None, version)
+
+    def _closed_with(self, unsaved: Optional[dict], version: Optional[int]) -> None:
+        """The editor is closed: this version is shown, and a text is kept as `unsaved` says, until the plan is read again."""
+        if self.plan is not None:
+            self.plan = {**self.plan, 'unsaved': unsaved}
+        self._place_tasks()
+        self.shown = version
+        self._chosen()
+        self.scrolled.grab_focus()
+        self.changes_over()
+
+    def _end_editing(self) -> None:
+        """The editor is taken out of the window; what was typed is kept."""
+        editor, self.editor = self.editor, None
+        if editor is None:
+            return
+        self._previewing = False
+        self._checking += 1
+        self._checked_of = None
+        self._front(self.document)
+        handed_on(editor.head, self.scrolled)
+        self.head_place.set_visible(False)
+        self.head_place.remove(editor.head)
+        editor.close()
+        self.pages.remove(editor.page)
+        self._forget_text()
+        if self.against == UNSAVED:
+            self.against = None
+        if self.shown == UNSAVED:
+            self.shown = self.newest()
+
+    def cancel_editing(self) -> None:
+        """Cancel, and Escape in the editor: asked first where something was written, which is kept unless the person says otherwise."""
+        editor = self.editor
+        if editor is None or editor.busy or self.question is not None:
+            return
+        if self._would_lose():
+            self.question = ask(self, _('Discard This Text?'), _('The text you wrote for the document cannot be kept as it is. It is lost if you close the editor.'), 'discard', _('Discard'),
+                                self._discard, destructive=True, closed=self._answered)
+            return
+        if not editor.touched or not editor.unsaved:
+            self._keep_for_later()
+            return
+        # Translators: a question as the person closes the editor of a plan with a text that is not saved, and its two answers.
+        dialog = Adw.AlertDialog(heading=_('Keep This Text for Later?'), body=_('It is not saved as a version. Kept, it is there when you choose Edit again, also after you quit Tureen.'))
+        dialog.add_response('discard', _('Discard'))
+        dialog.add_response('keep', _('Keep for Later'))
+        dialog.set_response_appearance('discard', Adw.ResponseAppearance.DESTRUCTIVE)
+        dialog.set_default_response('keep')
+        dialog.set_close_response('keep')
+
+        def answered(_dialog: Adw.AlertDialog, response: str) -> None:
+            self._answered()
+            if not self.closed:
+                (self._discard if response == 'discard' else self._keep_for_later)()
+        dialog.connect('response', answered)
+        self.question = dialog
+        dialog.present(self)
+
+    def _keep_for_later(self) -> None:
+        """Close the editor once its text is kept. Where it cannot be, the editor stays, which says so then."""
+        editor = self.editor
+
+        def kept() -> None:
+            if not self.closed and self.editor is editor and not self._would_lose():
+                self._stop_editing()
+        if editor is None or editor.keeping.rests:
+            kept()
+        else:
+            editor.keep_first(kept)
+
+    def _stop_editing(self, keeps: bool = True) -> None:
+        unsaved = self._unsaved() if keeps else None
+        self._end_editing()
+        self._closed_with(unsaved, self._before_editing if self._before_editing is not None and self.keeps_version(self._before_editing) else self.newest())
+
+    def _discard(self) -> None:
+        """What is written is given up, in the store too."""
+        if self.editor is None:
+            return
+        self.editor.give_up(lambda: self._stop_editing(False))
+
+    def ask_discard(self) -> None:
+        """Discard…, beside a text that is not saved: asked of that one, and of none another window keeps meanwhile."""
+        heading, body = _('Discard This Text?'), _('What you wrote is deleted. This cannot be undone.')
+        if self.question is not None or self._opening:
+            return
+        if self.editor is not None:
+            self.question = ask(self, heading, body, 'discard', _('Discard'), self._discard, destructive=True, closed=self._answered)
+            return
+        self._opening = True
+        keeping = self.windows.text_of(self.plan_id)
+
+        def given_up(error: Any) -> None:
+            if self.closed:
+                return
+            if error is not None:
+                self._refuse(error)
+            elif self.plan is not None:
+                self.plan = {**self.plan, 'unsaved': None}
+                self.changes_over()
+            self._draw_bar()
+
+        def asked(found: Any, error: Any) -> None:
+            self._opening = False
+            if self.closed or self.question is not None:
+                return
+            if error is not None or found is None:
+                self._not_opened(error)
+                return
+            self.question = ask(self, heading, body, 'discard', _('Discard'), lambda: keeping.give_up(given_up), destructive=True, closed=self._answered)
+        keeping.begin(asked)
+
+    def _open_task(self, number: int) -> None:
+        """Open, at a task that has no section any more."""
+        if self.tasks_side.get_visible():
+            self.split.set_show_sidebar(True)
+        self.tasks.open(number)
+
+    def _press_save(self) -> bool:
+        if self.editor is None or self.shown != UNSAVED or self.question is not None or holds_focus(self.tasks):  # where a task's text may be written
+            return False
+        self.editor.press_save()
+        return True
+
+    def _press_link(self) -> bool:
+        if self.editor is None or not self._writes() or holds_focus(self.tasks):
+            return False
+        self.editor.ask_link()
+        return True
 
     # Its menu.
 
@@ -822,6 +1347,8 @@ class ProjectPlanWindow(PlanWindow):
             lines = [_('Its document with every version, its tasks and their results are deleted. This cannot be undone.')]
             if plan['linkedFrom']:
                 lines.append('\n'.join([_('These plans link to it. Their links stay as words:'), *(f'{each["number"]}. {visible_line(each["name"])}' for each in plan['linkedFrom'])]))
+            if plan['unsaved'] is not None or self.editor is not None and self.editor.unsaved:
+                lines.append(_('The text you wrote for it and did not save is deleted too.'))
             self.question = ask(self, _('Delete “{plan}”?').format(plan=visible_line(plan['name'])), '\n\n'.join(lines), 'delete', _('Delete'), self._delete,
                                 destructive=True, closed=self._answered)
         self._fresh(asked)
@@ -832,6 +1359,7 @@ class ProjectPlanWindow(PlanWindow):
             if self.closed:
                 return
             if error is None or isinstance(error, ProjectPlanNotFoundError):
+                self._gives_up = True
                 self.close()
                 return
             if isinstance(error, ProjectPlanBusyError) and self.plan is not None:

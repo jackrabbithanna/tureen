@@ -1281,6 +1281,7 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
         self.project_store, self.instructions_store = stores.projects, stores.instructions
         self.project_plan_store, self.project_task_store = stores.project_plans, stores.project_tasks
         self.plan_work_store, self.project_diagram_store = stores.plan_work, stores.project_diagrams
+        self.project_text_store = stores.project_texts
         # The question before a model a project's default did not mean is used (WP-436).
         self.asking = models_led.Asking(lambda host_id: self.storage.get_host(host_id),
                                         lambda host_id: self.settings_store.is_paid(host_id),

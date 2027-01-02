@@ -27,6 +27,7 @@ from .project_diagram_store import MIGRATION as PROJECT_DIAGRAMS_MIGRATION, Proj
 from .project_plan_store import MIGRATION as PROJECT_PLANS_MIGRATION, ProjectPlanDatabase
 from .project_store import MIGRATION as PROJECT_MIGRATION, ProjectDatabase
 from .project_task_store import MIGRATION as PROJECT_TASKS_MIGRATION, ProjectTaskDatabase
+from .project_text_store import MIGRATION as PROJECT_TEXTS_MIGRATION, ProjectTextDatabase
 from .recipe_store import RecipeDatabase
 from .rule_store import PROJECT_MIGRATION as PROJECT_RULES_MIGRATION, RuleDatabase
 from .run_instructions import InstructionsDatabase, MIGRATION as INSTRUCTIONS_MIGRATION
@@ -166,8 +167,10 @@ MIGRATIONS: List[Union[str, Callable[..., None]]] = [
     MAY_CHANGE_MIGRATION,
     # Version 70: how the plan a run works on is sent to its agent: of those there are, as when nobody chose (`plan_work_store`).
     SENT_MIGRATION,
-    # Version 71: the named diagrams of a project with their versions: none (`project_diagram_store`). The next is version 72.
+    # Version 71: the named diagrams of a project with their versions: none (`project_diagram_store`).
     PROJECT_DIAGRAMS_MIGRATION,
+    # Version 72: the text of a project plan's document that is not saved yet: none (`project_text_store`). The next is version 73.
+    PROJECT_TEXTS_MIGRATION,
 ]
 # The last version a release had, 0.21.0's. Versions 17 to 46 were development builds' alone, and are now one step with
 # version 47, whose number stays so that a database at it, as every such build's last made it, opens as it is.
@@ -230,6 +233,7 @@ class DatabaseManager:
         self.projects = ProjectDatabase(self.connections)
         self.project_plans = ProjectPlanDatabase(self.connections)
         self.project_tasks = ProjectTaskDatabase(self.connections)
+        self.project_texts = ProjectTextDatabase(self.connections)
         self.project_diagrams = ProjectDiagramDatabase(self.connections)
         self.plan_work = PlanWorkDatabase(self.connections)
         self.instructions = InstructionsDatabase(self.connections)

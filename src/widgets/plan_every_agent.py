@@ -25,6 +25,7 @@ class HeadingRow(Gtk.ListBoxRow):
 
     def __init__(self, label: Gtk.Label, change: Callable[[str, bool], None]) -> None:
         super().__init__()
+        self.label = label
         self.sign = words_label('caption', 'dim-label', margin_start=label.get_margin_start())
         self.button = Gtk.MenuButton(icon_name='view-more-symbolic', tooltip_text=_('More Actions'), valign=Gtk.Align.CENTER, css_classes=['flat'])
         self.button.update_property([Gtk.AccessibleProperty.LABEL], [_('More Actions')])
@@ -41,6 +42,13 @@ class HeadingRow(Gtk.ListBoxRow):
         box.append(text)
         box.append(self.button)
         self.set_child(box)
+
+    def word(self, words: str, indent: int) -> None:
+        """Another heading in this row."""
+        self.label.set_text(words)
+        for widget in (self.label, self.sign):
+            widget.set_margin_start(indent)
+        describe(self.button, words)
 
     @property
     def marked(self) -> bool:

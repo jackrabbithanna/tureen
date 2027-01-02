@@ -83,6 +83,7 @@ WRITES = {'hosts/status', 'hosts/signIn', 'hosts/finishSignIn',
           'projects/put', 'projects/delete', 'projects/usedFolders', 'projects/fromFolders', 'projects/repository',
           'projectPlans/list', 'projectPlans/get', 'projectPlans/put', 'projectPlans/delete', 'projectPlans/version', 'projectPlans/write',
           'projectPlans/restore', 'projectPlans/approve', 'projectPlans/takeBack', 'projectPlans/changeTasks', 'projectPlans/copySession',
+          'projectPlans/text', 'projectPlans/keepText',
           'projectDiagrams/list', 'projectDiagrams/get', 'projectDiagrams/remove',
           'agents/put', 'agents/delete', 'agents/import', 'agents/forClients', 'skills/update', 'skills/remove', 'skills/unpack', 'skills/fetch', 'skills/check', 'skills/preview', 'skills/install',
           'skills/discard', 'skillsmp/setToken', 'skillsmp/search'}

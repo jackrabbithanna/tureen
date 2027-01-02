@@ -25,7 +25,7 @@ Tureen does not read data from Gnollama, its former name. Gnollama's database an
 
 ## Database upgrades
 
-The current release uses database schema version 71.
+The current release uses database schema version 72.
 
 **Upgrading from 0.21.0 or earlier.** This version keeps sessions in a new way, and sessions from earlier versions are not carried over: chats, comparisons, model conversations, decisions, images, and unsent drafts. Hosts, the knowledge library (documents, embeddings, and collections), and API keys are kept. On the first start after the upgrade, Tureen says so once and names the backup file, which still holds the earlier sessions. Tureen keeps that file until you remove it. Older versions of Tureen cannot open the upgraded database.
 
@@ -51,7 +51,7 @@ A value you set stays, and so does one a saved agent or a recipe names. To have 
 
 Upgrades run automatically on startup, with progress and a recoverable error screen. If you close Tureen during an upgrade, it waits for the database operation to finish.
 
-- **Backups.** Before upgrading an existing database, Tureen saves a consistent, timestamped backup beside it, named like `tureen.db.pre-v71-<timestamp>.bak`, and reports its location. Keep that file until you have verified the upgrade; then it can be archived or removed.
+- **Backups.** Before upgrading an existing database, Tureen saves a consistent, timestamped backup beside it, named like `tureen.db.pre-v72-<timestamp>.bak`, and reports its location. Keep that file until you have verified the upgrade; then it can be archived or removed.
 - **Safety.** Failed migrations roll back, and incompatible or damaged vectors are never silently discarded.
 - **Versions.** Databases from newer app versions are refused. Don't open an upgraded database with an older app version.
 - **Size.** SQLite reuses pages freed by a migration, so the database file may not shrink right away.
@@ -93,5 +93,6 @@ Upgrades run automatically on startup, with progress and a recoverable error scr
 | 69 | Adds, for each session, draft and run that reviews a task of a project's plan, whether you let the review [change files](os-agent.md#a-run-that-reviews-a-task): off for those there are |
 | 70 | Adds, for each run that works on a project's plan, how the plan's document is sent to its agent, as its session had it when the run began: Automatic for those there are |
 | 71 | Adds [named diagrams](diagrams.md#named-diagrams) that belong to a project, each with its versions, kept until the project is deleted: none to begin with. Those of a session stay the session's |
+| 72 | Adds room for one unsaved text for each project plan, which the plan's [editor](projects.md#the-window-of-a-project-plan) keeps as you write, until you save it, discard it or delete the plan: none to begin with |
 
 Versions 15 and 16 don't change existing chats or documents. In a benchmark with 50,000 vectors, the one-time version 7 migration and backup took about 68 seconds.

@@ -230,6 +230,7 @@ OWN_ACCESS = {
     'projectPlans/list': WINDOW, 'projectPlans/get': WINDOW, 'projectPlans/put': WINDOW, 'projectPlans/delete': WINDOW,
     'projectPlans/version': WINDOW, 'projectPlans/write': WINDOW, 'projectPlans/restore': WINDOW, 'projectPlans/approve': WINDOW,
     'projectPlans/takeBack': WINDOW, 'projectPlans/changeTasks': WINDOW, 'projectPlans/copySession': WINDOW,
+    'projectPlans/text': WINDOW, 'projectPlans/keepText': WINDOW,
     # So are its named diagrams, which `sessions/diagram` and `sessions/diagrams`, that anyone may read, never give.
     'projectDiagrams/list': WINDOW, 'projectDiagrams/get': WINDOW, 'projectDiagrams/remove': WINDOW,
     # Skills outside a project (step 13): a command may switch one, as `tureen skills on` does, and a marked one not, so

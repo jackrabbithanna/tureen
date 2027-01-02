@@ -8,6 +8,9 @@ session's own plan (`sessions/planDocument`), but where that is copied. The name
 **A text** is cleaned as a session's plan document is (`agent.plan.cleaned`) and written with the number of the version it was made from: where
 another has been written since, nothing is, and the refusal says which and whose, so that no text is lost. A text that is there already is no conflict.
 
+**A text that is not saved** is what the person writes in the window's editor, kept for them alone (`project_text_store`): no agent and no note says anything of
+it, and the windows are told only as one comes to be or goes.
+
 **A task** is changed from the revision and the state the window showed, and a refusal gives the task as it is now and who made it so, so that both texts can be
 shown. Its words and its result are cleaned as a step's of a session's plan are.
 
@@ -38,6 +41,7 @@ from ..project_plan_store import MOST_PLANS, PERSON, DiagramsChanged, NoProject,
 from ..project_store import REVIEW, NoPlan, NotForTask, PlanFinished, PlanGone, ProjectError, ProjectGone, Work
 from ..project_task_store import (DONE, IN_PROGRESS, MOST_TASKS, PENDING, BadChange, TaskChanged, TaskDone, TaskGone, TaskHeld, TaskMarked, TaskOut,
                                   TooManyTasks, WordsRefused)
+from ..project_text_store import MOST_TEXT_BYTES, TextChanged, TextTooLarge
 from ..run_store import MOST_DOCUMENT_BYTES, DocumentTooLarge, SessionGone
 from ..settings_descriptors import MalformedSettings, SettingRefused
 from ..settings_registry import DEFAULT_MODEL, MAX_RESULT, RESULT_SHARE
@@ -90,6 +94,11 @@ def version_row(found: dict) -> dict:
     return {'version': found['version'], 'at': rec.timestamp(found['at']), 'size': found['size'], 'author': found['author'],
             'seen': found['seen'], 'links': found['links'],
             **({'fileName': found['file_name']} if found['file_name'] is not None else {}), **_from(found)}
+
+
+def text_row(found: dict) -> dict:
+    """The text of a plan that is not saved, as `ProjectTextDatabase.get` gives it."""
+    return {'text': found['text'], 'from': found['made_from'], 'revision': found['revision'], 'at': rec.timestamp(found['at'])}
 
 
 def task_row(found: dict) -> dict:
@@ -243,6 +252,12 @@ def refused(exc: Exception) -> EngineError:
         newest = version_row(exc.newest)
         return ProjectPlanRefusedError(_('Version {version} of this plan was written since, so nothing was saved.').format(version=newest['version']),
                                        {'reason': 'newer', 'newest': newest})
+    if isinstance(exc, TextChanged):
+        words = _('This text was written on in another window since, so it was not discarded.') if exc.giving_up else _('This text was written on in another window since, so nothing was kept.')
+        return ProjectPlanRefusedError(words, {'reason': 'textChanged', 'text': text_row(exc.found)})
+    if isinstance(exc, TextTooLarge):
+        return ProjectPlanRefusedError(_('This text is {size} bytes long, and a text that is not saved is kept up to {most} bytes, so it was not kept.').format(
+            size=exc.size, most=MOST_TEXT_BYTES), {'field': 'text', 'reason': 'long', 'size': exc.size, 'most': MOST_TEXT_BYTES})
     if isinstance(exc, VersionGone):
         return ProjectPlanRefusedError(_('This version is no longer kept.'), {'reason': 'versionGone', 'version': exc.version})
     if isinstance(exc, OtherApproved):
@@ -316,6 +331,7 @@ class ProjectPlanCalls(own.Part):
             newest = store.version(plan_id) if found['marked'] else None
             tasks, out = self.project_task_store.both(plan_id)
             workers, more = self.plan_work_store.workers([plan_id])[plan_id]
+            unsaved = self.project_text_store.about(plan_id)
             changed = self.project_task_store.changed_since(plan_id, found['approved']['tasks']) if found['approved'] is not None else None
         marks = []
         if found['marked']:
@@ -330,7 +346,8 @@ class ProjectPlanCalls(own.Part):
         return {**made, 'everyAgent': marks, 'linksTo': found['links_to'], 'linkedFrom': found['linked_from'],
                 'versions': [version_row(each) for each in found['versions']], 'tasks': [task_row(each) for each in tasks],
                 'tasksOut': [task_row(each) for each in out], 'workers': [worker_row(each) for each in workers], 'workersMore': more,
-                'noteShare': self._note_share(found['project_id'])}
+                'noteShare': self._note_share(found['project_id']),
+                'unsaved': None if unsaved is None else {'from': unsaved['made_from'], 'at': rec.timestamp(unsaved['at'])}}
 
     def _note_share(self, project_id: str) -> Optional[int]:
         """About how many tokens the note of a plan may take for the model a new agent of the project begins with, by the settings it begins with (`agent.context.result_tokens`, which a
@@ -410,7 +427,7 @@ class ProjectPlanCalls(own.Part):
         And who works on it, `workers` and how many more there are (`workersMore`): each session that is to, or whose run that is not finished does or holds a task of it, with its `title`
         and `state`, what it is `for` and which `task`, by that run (`taskId`), or else, and while it is compacted, by the session, and the highest `version` the run was given, read or wrote; those at work first, all of
         them. Of an approval also which tasks `changed` since, by their numbers, as `since` counts them. And `noteShare`, about how many tokens the note an agent is given of the plan
-        may take for the model the project begins with, null where that is not known.
+        may take for the model the project begins with, null where that is not known. And `unsaved`, that the person's text for the document is kept and not saved (`projectPlans/text`): `{from, at}`, null for none.
         ProjectPlanNotFoundError where there is none."""
         return self._out(self._whole_plan(own.params('projectPlans/get', self._in(params))['id']))
 
@@ -487,7 +504,8 @@ class ProjectPlanCalls(own.Part):
     def write_plan_version(self, params: Any) -> dict:
         """`projectPlans/write`: write the person's `text` as the plan's next version, made `from` the version of that number, null for none. `{version, written, tasksLeft}`: that
         version, or the newest with nothing written where it has the same text, and the tasks whose section the text no longer has and the version before it had. ProjectPlanRefusedError, in words: `data.reason` `newer`, with the `newest`
-        version, where another was written since; and `long`, with both figures."""
+        version, where another was written since; and `long`, with both figures. `keptText` is the revision of the
+        text that was not saved (`projectPlans/text`) and is this one: it is taken away in the same transaction, also where nothing is written; one kept since by another window stays."""
         params = own.params('projectPlans/write', self._in(params))
         plan_id, text, made_from = params['id'], cleaned(params['text']), params['from']
 
@@ -498,7 +516,31 @@ class ProjectPlanCalls(own.Part):
             if newest is not None and number != made_from and newest['text'] != text:
                 raise NewerVersion(newest)
             return text
-        return self._version_written(plan_id, lambda: self.project_plan_store.write(plan_id, make, PERSON, keep=self.plan_work_store.in_use(plan_id)))
+        kept = params.get('keptText')
+        return self._version_written(plan_id, lambda: self.project_plan_store.write(
+            plan_id, make, PERSON, keep=self.plan_work_store.in_use(plan_id), kept_text=kept), kept is not None)
+
+    def project_plan_text(self, params: Any) -> Optional[dict]:
+        """`projectPlans/text`: the `text` of a plan's document that the person is writing and has not saved, the version it was begun `from` (null where the plan had
+        none), its `revision` and when it was kept (`at`); null for none."""
+        plan_id = own.params('projectPlans/text', self._in(params))['id']
+        found = self.project_text_store.get(plan_id)
+        if found is None and self.project_plan_store.named(plan_id) is None:
+            raise refused(PlanGone(plan_id))
+        return self._out(None if found is None else text_row(found))
+
+    def keep_plan_text(self, params: Any) -> dict:
+        """`projectPlans/keepText`: keep the person's `text`, begun `from` that version, in place of the one of this `revision`, null where the window knows of none; or give that one up
+        (`text` null). The `revision` it has now, null for one given up. ProjectPlanRefusedError, in words: `data.reason` `textChanged`, with the `text` that is there as
+        `projectPlans/text` gives it, where another window kept one since; and `long`, with both figures."""
+        params = own.params('projectPlans/keepText', self._in(params))
+        plan_id, store = params['id'], self.project_plan_store
+        text = None if params['text'] is None else cleaned(params['text'])
+        (revision, told), project_id = self._write_plan(
+            lambda: (self.project_text_store.keep(plan_id, text, params['from'], params['revision']), store.project_of(plan_id)))
+        if told:
+            self._plans_changed(project_id, [plan_id])
+        return self._out({'revision': revision})
 
     def restore_plan_version(self, params: Any) -> dict:
         """`projectPlans/restore`: write the text of a kept `version` again as the newest, the person's own; as `projectPlans/write` answers. ProjectPlanRefusedError
@@ -507,11 +549,12 @@ class ProjectPlanCalls(own.Part):
         plan_id = params['id']
         return self._version_written(plan_id, lambda: self.project_plan_store.restore(plan_id, params['version'], keep=self.plan_work_store.in_use(plan_id)))
 
-    def _version_written(self, plan_id: str, job: Callable[[], tuple]) -> dict:
+    def _version_written(self, plan_id: str, job: Callable[[], tuple], of_kept: bool = False) -> dict:
+        """The answer of a write, of a text that was kept where `of_kept`: the windows are told that it is no longer there, also where nothing was written."""
         store = self.project_plan_store
         (version, written, left), project_id = self._write_plan(lambda: (job(), store.project_of(plan_id)))
-        if written:
-            self._plans_changed(project_id, [plan_id, *self._also_told(store.links_changed, plan_id, version['version'])])
+        if written or of_kept:
+            self._plans_changed(project_id, [plan_id, *(self._also_told(store.links_changed, plan_id, version['version']) if written else ())])
         return self._out({'version': None if version is None else version_row(version), 'written': written, 'tasksLeft': left})
 
     def approve_plan_version(self, params: Any) -> dict:
@@ -566,4 +609,4 @@ class ProjectPlanCalls(own.Part):
         return self._out({'plan': row(found)})
 
 
-__all__ = ['ProjectPlanCalls', 'refused', 'row', 'task_row', 'version_row']
+__all__ = ['ProjectPlanCalls', 'refused', 'row', 'task_row', 'text_row', 'version_row']

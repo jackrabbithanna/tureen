@@ -67,6 +67,8 @@ MOST_HEADINGS = 500
 INDENT = 12
 # What stands among the versions of a session's plan for the answer its question asks about (WP-477). Versions count from 1; no call is given this.
 ANSWER = 0
+# And among those of a project's for the text the person writes and has not saved (WP-471a, `plan_editor`).
+UNSAVED = -1
 # How much of a document is drawn at once, in characters: one of `AT_ONCE` whole; of a longer one `FIRST`, more than a window shows, and then `STEP` at a time. Of two compared each block counts
 # `EACH` more, for the widgets it is made of.
 AT_ONCE, FIRST, STEP, EACH = 16000, 6000, 6000, 200
@@ -112,7 +114,7 @@ def mark_words(mark: str) -> str:
 
 
 def counted_words(version: int, found: plan_compare.Comparison) -> str:
-    """The line over a document compared with another version, or with the answer (`ANSWER`)."""
+    """The line over a document compared with another version, with the answer (`ANSWER`) or with the text that is not saved (`UNSAVED`)."""
     counts = [ngettext('{n} added', '{n} added', found.added).format(n=found.added) if found.added else '',
               ngettext('{n} removed', '{n} removed', found.removed).format(n=found.removed) if found.removed else '',
               ngettext('{n} changed', '{n} changed', found.changed).format(n=found.changed) if found.changed else '']
@@ -121,6 +123,9 @@ def counted_words(version: int, found: plan_compare.Comparison) -> str:
     if version == ANSWER:
         # Translators: over a version of a plan document compared with an agent's answer that may take its place; {counts} is like "3 added, 1 removed".
         return _('Compared with the answer: {counts}').format(counts=', '.join(each for each in counts if each))
+    if version == UNSAVED:
+        # Translators: over a version of a plan document compared with the text the person is writing for it and has not saved; {counts} is like "3 added, 1 removed".
+        return _('Compared with your text: {counts}').format(counts=', '.join(each for each in counts if each))
     # Translators: over a plan document compared with another version of it; {counts} is like "3 added, 1 removed".
     return _('Compared with version {n}: {counts}').format(n=version, counts=', '.join(each for each in counts if each))
 
@@ -303,6 +308,10 @@ class PlanWindow(Adw.Window):
         """Widgets in the page, under the document."""
         return []
 
+    def framed(self, document: Gtk.Widget) -> Gtk.Widget:
+        """What stands beside the column: the document with the line of its changes, in what the side puts round it."""
+        return document
+
     def heading_row(self, label: Gtk.Label) -> Gtk.ListBoxRow:
         """The row of a heading under Contents, `label` its words."""
         return Gtk.ListBoxRow(child=label)
@@ -413,7 +422,7 @@ class PlanWindow(Adw.Window):
         content.append(self.compare_line)
         content.append(self.scrolled)
         self.split = Adw.OverlaySplitView(
-            min_sidebar_width=200, max_sidebar_width=300, content=content,
+            min_sidebar_width=200, max_sidebar_width=300, content=self.framed(content),
             sidebar=Gtk.ScrolledWindow(child=side, hscrollbar_policy=Gtk.PolicyType.NEVER))
         self.split.bind_property('show-sidebar', self.toggle, 'active',
                                  GObject.BindingFlags.BIDIRECTIONAL | GObject.BindingFlags.SYNC_CREATE)
@@ -1154,4 +1163,4 @@ class PlanWindow(Adw.Window):
 
 
 # `open_questions` and `plan_question` are the session's side's, handed on for whoever asks this module what the plan's question is.
-__all__ = ['ANSWER', 'Change', 'Choice', 'PlanWindow', 'Read', 'counted_words', 'mark_words', 'open_questions', 'plan_question']
+__all__ = ['ANSWER', 'Change', 'Choice', 'PlanWindow', 'Read', 'UNSAVED', 'counted_words', 'mark_words', 'open_questions', 'plan_question']

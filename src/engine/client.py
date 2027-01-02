@@ -158,7 +158,7 @@ MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', '
             # On the plans of a project.
             'list_project_plans', 'get_project_plan', 'put_project_plan', 'delete_project_plan', 'project_plan_version',
             'write_plan_version', 'restore_plan_version', 'approve_plan_version', 'take_back_plan_version',
-            'change_plan_tasks', 'copy_session_plan',
+            'change_plan_tasks', 'copy_session_plan', 'project_plan_text', 'keep_plan_text',
             # On the named diagrams of a project.
             'list_project_diagrams', 'get_project_diagram', 'remove_project_diagram',
             # On skills outside a project.
@@ -214,7 +214,7 @@ NOT_MIRRORED = {
     'agent_store': 'A view never opens the store.',
     'project_store': 'A view never opens the store.', 'project_plan_store': 'A view never opens the store.',
     'project_task_store': 'A view never opens the store.', 'plan_work_store': 'A view never opens the store.',
-    'project_diagram_store': 'A view never opens the store.',
+    'project_diagram_store': 'A view never opens the store.', 'project_text_store': 'A view never opens the store.',
     'plan_work_changed': "The engine's own, as a run on a project's plan is made, begins, waits and ends; a client hears of it as one that changed.",
     'plan_version_given': "The engine's own, as a run is given a version of a project's plan; a client hears of it as one that changed.",
     'asking': 'What is asked of a project’s models is decided in the engine, and a client has it as an error.',
@@ -709,6 +709,12 @@ class EngineClient:
 
     def copy_session_plan(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('projectPlans/copySession', params, timeout)
+
+    def project_plan_text(self, params: Any, timeout: Optional[float] = None) -> Optional[dict]:
+        return self._call('projectPlans/text', params, timeout)
+
+    def keep_plan_text(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('projectPlans/keepText', params, timeout)
 
     # On the named diagrams of a project (`engine.project_diagrams`).
 

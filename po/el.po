@@ -13356,6 +13356,28 @@ msgstr ""
 "ανακλήθηκε καμία έγκριση."
 
 #: src/engine/project_plans.py
+msgid ""
+"This text was written on in another window since, so it was not discarded."
+msgstr ""
+"Αυτό το κείμενο συνεχίστηκε στο μεταξύ σε άλλο παράθυρο, οπότε δεν "
+"απορρίφθηκε."
+
+#: src/engine/project_plans.py
+msgid "This text was written on in another window since, so nothing was kept."
+msgstr ""
+"Αυτό το κείμενο συνεχίστηκε στο μεταξύ σε άλλο παράθυρο, οπότε δεν "
+"διατηρήθηκε τίποτα."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This text is {size} bytes long, and a text that is not saved is kept up to "
+"{most} bytes, so it was not kept."
+msgstr ""
+"Αυτό το κείμενο έχει μήκος {size} byte, και ένα μη αποθηκευμένο κείμενο "
+"διατηρείται έως {most} byte, οπότε δεν διατηρήθηκε."
+
+#: src/engine/project_plans.py
 msgid "The plan was cleared in this version, so it has no text."
 msgstr "Το σχέδιο εκκαθαρίστηκε σε αυτή την έκδοση, οπότε δεν έχει κείμενο."
 
@@ -18021,6 +18043,12 @@ msgstr "Σε σύγκριση με την έκδοση {n}: {counts}"
 msgid "Compared with the answer: {counts}"
 msgstr "Σε σύγκριση με την απάντηση: {counts}"
 
+#. Translators: over a version of a plan document compared with the text the person is writing for it and has not saved; {counts} is like "3 added, 1 removed".
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Compared with your text: {counts}"
+msgstr "Σε σύγκριση με το κείμενό σας: {counts}"
+
 #. Translators: under a block of a plan document that was changed: opens to the block as it was.
 #: src/widgets/plan_window.py
 msgid "Before"
@@ -18416,6 +18444,101 @@ msgstr ""
 "Ένα κείμενο που γράψατε για μια εργασία δεν έχει αποθηκευτεί. Χάνεται αν "
 "κλείσετε το παράθυρο."
 
+#. Translators: a button in a plan that has no document yet, over its tasks.
+#: src/widgets/project_plan_window.py
+msgid "Write a Document"
+msgstr "Γράψτε ένα έγγραφο"
+
+#. Translators: a button beside "You wrote a text that is not saved": asks first.
+#: src/widgets/project_plan_window.py
+msgid "Discard…"
+msgstr "Απόρριψη…"
+
+#: src/widgets/project_plan_window.py
+msgid "Discard"
+msgstr "Απόρριψη"
+
+#: src/widgets/project_plan_window.py
+msgid "Discard This Text?"
+msgstr "Απόρριψη αυτού του κειμένου;"
+
+#: src/widgets/project_plan_window.py
+msgid "What you wrote is deleted. This cannot be undone."
+msgstr "Ό,τι γράψατε διαγράφεται. Αυτό δεν μπορεί να αναιρεθεί."
+
+#: src/widgets/project_plan_window.py
+msgid ""
+"The text you wrote for the document cannot be kept as it is. It is lost if "
+"you close the window."
+msgstr ""
+"Το κείμενο που γράψατε για το έγγραφο δεν μπορεί να διατηρηθεί ως έχει. "
+"Χάνεται αν κλείσετε το παράθυρο."
+
+#: src/widgets/project_plan_window.py
+msgid ""
+"The text you wrote for the document cannot be kept as it is. It is lost if "
+"you close the editor."
+msgstr ""
+"Το κείμενο που γράψατε για το έγγραφο δεν μπορεί να διατηρηθεί ως έχει. "
+"Χάνεται αν κλείσετε τον επεξεργαστή."
+
+#. Translators: a question as the person closes the editor of a plan with a text that is not saved, and its two answers.
+#: src/widgets/project_plan_window.py
+msgid "Keep This Text for Later?"
+msgstr "Διατήρηση αυτού του κειμένου για αργότερα;"
+
+#: src/widgets/project_plan_window.py
+msgid ""
+"It is not saved as a version. Kept, it is there when you choose Edit again, "
+"also after you quit Tureen."
+msgstr ""
+"Δεν έχει αποθηκευτεί ως έκδοση. Αν διατηρηθεί, θα είναι εκεί όταν επιλέξετε "
+"ξανά «Επεξεργασία», ακόμη και μετά την έξοδο από το Tureen."
+
+#: src/widgets/project_plan_window.py
+msgid "Keep for Later"
+msgstr "Διατήρηση για αργότερα"
+
+#. Translators: among the versions of a plan's document in a list: the text the person is writing.
+#: src/widgets/project_plan_window.py
+msgid "Your text, not saved"
+msgstr "Το κείμενό σας, μη αποθηκευμένο"
+
+#: src/widgets/project_plan_window.py
+msgid "The text you wrote for it and did not save is deleted too."
+msgstr "Διαγράφεται και το κείμενο που γράψατε για αυτό και δεν αποθηκεύσατε."
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "A text you wrote is not saved. Last change: {time}."
+msgstr ""
+"Ένα κείμενο που γράψατε δεν έχει αποθηκευτεί. Τελευταία αλλαγή: {time}."
+
+#. Translators: under a plan's document: a text that the person wrote, beginning with version {n}, is kept and is no version yet.
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "A text you wrote from version {n} is not saved. Last change: {time}."
+msgstr ""
+"Ένα κείμενο που γράψατε με αφετηρία την έκδοση {n} δεν έχει αποθηκευτεί. "
+"Τελευταία αλλαγή: {time}."
+
+#. Translators: as "Version 3 shown · newest: 5 · approved: 4", while the text is shown that the person writes and has not saved.
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Your text shown · newest: {newest} · none approved"
+msgstr "Εμφανίζεται το κείμενό σας · νεότερη: {newest} · καμία εγκεκριμένη"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Your text shown · newest: {newest} · approved: {approved}"
+msgstr ""
+"Εμφανίζεται το κείμενό σας · νεότερη: {newest} · εγκεκριμένη: {approved}"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "This project has no diagram named {name}."
+msgstr "Αυτό το έργο δεν έχει διάγραμμα με όνομα {name}."
+
 #: src/widgets/project_plan_window.py
 msgid "Close Without Saving"
 msgstr "Κλείσιμο χωρίς αποθήκευση"
@@ -18548,6 +18671,123 @@ msgstr "Από πράκτορα στο «{session}», {time}."
 #: src/widgets/writing_in_place.py
 msgid "Save All the Same"
 msgstr "Αποθήκευση παρ’ όλα αυτά"
+
+#: src/widgets/plan_links.py
+msgid "Link to a Plan"
+msgstr "Σύνδεσμος προς σχέδιο"
+
+#: src/widgets/plan_links.py
+msgid "Search Plans"
+msgstr "Αναζήτηση στα σχέδια"
+
+#: src/widgets/plan_links.py
+msgid "No plan has this name."
+msgstr "Κανένα σχέδιο δεν έχει αυτό το όνομα."
+
+#. Translators: a plan of a project in a list, one that the person has marked as finished.
+#: src/widgets/plan_links.py
+#, python-brace-format
+msgid "{name} (finished)"
+msgstr "{name} (ολοκληρωμένο)"
+
+#. Translators: the first of what a link to a plan can lead to, before its headings.
+#: src/widgets/plan_links.py
+msgid "The Whole Plan"
+msgstr "Ολόκληρο το σχέδιο"
+
+#. Translators: a button: puts a link to another plan of the project, or to one of its headings, into the text.
+#: src/widgets/plan_editor.py
+msgid "Link to a Plan…"
+msgstr "Σύνδεσμος προς σχέδιο…"
+
+#. Translators: these three stand over the text a person is writing for a plan: another version of it was written meanwhile.
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "Version {n} was written since."
+msgstr "Στο μεταξύ γράφτηκε η έκδοση {n}."
+
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "Version {n} was written since, by an agent."
+msgstr "Στο μεταξύ γράφτηκε η έκδοση {n}, από πράκτορα."
+
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "Version {n} was written since, by you."
+msgstr "Στο μεταξύ γράφτηκε η έκδοση {n}, από εσάς."
+
+#. Translators: the field in which a person writes the document of a plan, for a reader of the screen.
+#: src/widgets/plan_editor.py
+msgid "Text of the plan, in Markdown"
+msgstr "Κείμενο του σχεδίου, σε Markdown"
+
+#. Translators: two buttons where a text was written on in two windows: this window goes on with the other window's, or with its own.
+#: src/widgets/plan_editor.py
+msgid "Use the Other Text"
+msgstr "Χρήση του άλλου κειμένου"
+
+#: src/widgets/plan_editor.py
+msgid "Keep This Text"
+msgstr "Διατήρηση αυτού του κειμένου"
+
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "This text begins with version {n}. The newest is version {newest}."
+msgstr ""
+"Αυτό το κείμενο ξεκινά από την έκδοση {n}. Η νεότερη είναι η έκδοση "
+"{newest}."
+
+#. Translators: over the text a person is writing for a plan, with the buttons Keep This Text and Use the Other Text; {time} is when the other window kept what was written there.
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid ""
+"This text was written on in another window, {time}. What you write here is "
+"not kept until you choose one of the two. If you keep this text, the other "
+"one is deleted. If you use the other one, you can undo that."
+msgstr ""
+"Αυτό το κείμενο συνεχίστηκε σε άλλο παράθυρο, {time}. Ό,τι γράφετε εδώ δεν "
+"διατηρείται μέχρι να επιλέξετε ένα από τα δύο. Αν διατηρήσετε αυτό το "
+"κείμενο, το άλλο διαγράφεται. Αν χρησιμοποιήσετε το άλλο, μπορείτε να το "
+"αναιρέσετε."
+
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "{size} bytes of at most {most}."
+msgstr "{size} byte από {most} το πολύ."
+
+#: src/widgets/plan_editor.py
+msgid ""
+"This text is too long to be saved. Move some of its sections to a plan of "
+"their own, and link to that from this one."
+msgstr ""
+"Αυτό το κείμενο είναι πολύ μεγάλο για να αποθηκευτεί. Μεταφέρετε κάποιες "
+"ενότητές του σε δικό τους σχέδιο και βάλτε εδώ σύνδεσμο προς αυτό."
+
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "This text is not kept while it is longer than {most} bytes."
+msgstr "Αυτό το κείμενο δεν διατηρείται όσο είναι μεγαλύτερο από {most} byte."
+
+#. Translators: a button over the preview of a plan that goes to a diagram in the text, and why it is not drawn.
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "Diagram at line {n}: {fault}"
+msgstr "Διάγραμμα στη γραμμή {n}: {fault}"
+
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "{n} diagram cannot be drawn:"
+msgid_plural "{n} diagrams cannot be drawn:"
+msgstr[0] "{n} διάγραμμα δεν μπορεί να σχεδιαστεί:"
+msgstr[1] "{n} διαγράμματα δεν μπορούν να σχεδιαστούν:"
+
+#. Translators: after a version of a plan was saved; the tasks are listed under it.
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "The document no longer has the section of {n} task:"
+msgid_plural "The document no longer has the sections of {n} tasks:"
+msgstr[0] "Το έγγραφο δεν έχει πια την ενότητα {n} εργασίας:"
+msgstr[1] "Το έγγραφο δεν έχει πια τις ενότητες {n} εργασιών:"
 
 #: src/widgets/plan_task_dialogs.py
 msgid "Tasks Changed Since"

@@ -481,11 +481,11 @@ class SeenTests(TasksCase):
             form.save.connect('clicked', lambda _button: clicked.append(True))
             pump_until(lambda: form.anyway.get_visible() and bool(clicked), timeout=WAIT)
         self.assertTrue(holds_focus(form.view))
-        form._begins(10_000)
-        form._begins(10_200)  # the second press of a double click
+        form.presses.begins(10_000)
+        form.presses.begins(10_200)  # the second press of a double click
         form.anyway.emit('clicked')
         self.assertEqual((form.busy, self.task(plan, 1)['text']), (False, 'Theirs'))
-        form._begins(20_000)
+        form.presses.begins(20_000)
         form.anyway.emit('clicked')
         self.has(window, lambda: self.listed(window)[0][0] == '1. Mine')
 

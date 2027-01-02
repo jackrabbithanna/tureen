@@ -13394,6 +13394,24 @@ msgstr ""
 "أي موافقة."
 
 #: src/engine/project_plans.py
+msgid ""
+"This text was written on in another window since, so it was not discarded."
+msgstr "تواصلت كتابة هذا النص في نافذة أخرى منذ ذلك الحين، لذا لم يُتجاهل."
+
+#: src/engine/project_plans.py
+msgid "This text was written on in another window since, so nothing was kept."
+msgstr "تواصلت كتابة هذا النص في نافذة أخرى منذ ذلك الحين، لذا لم يُحتفظ بشيء."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This text is {size} bytes long, and a text that is not saved is kept up to "
+"{most} bytes, so it was not kept."
+msgstr ""
+"طول هذا النص {size} بايت، والنص غير المحفوظ يُحتفظ به حتى {most} بايت، لذا "
+"لم يُحتفظ به."
+
+#: src/engine/project_plans.py
 msgid "The plan was cleared in this version, so it has no text."
 msgstr "مُسحت الخطة في هذا الإصدار، لذا لا يوجد فيه نص."
 
@@ -18219,6 +18237,12 @@ msgstr "مقارنةً بالإصدار {n}: {counts}"
 msgid "Compared with the answer: {counts}"
 msgstr "مقارنةً بالإجابة: {counts}"
 
+#. Translators: over a version of a plan document compared with the text the person is writing for it and has not saved; {counts} is like "3 added, 1 removed".
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Compared with your text: {counts}"
+msgstr "مقارنةً بنصك: {counts}"
+
 #. Translators: under a block of a plan document that was changed: opens to the block as it was.
 #: src/widgets/plan_window.py
 msgid "Before"
@@ -18640,6 +18664,95 @@ msgid ""
 "window."
 msgstr "ثمة نص كتبته لمهمة لم يُحفظ. سيضيع إذا أغلقت النافذة."
 
+#. Translators: a button in a plan that has no document yet, over its tasks.
+#: src/widgets/project_plan_window.py
+msgid "Write a Document"
+msgstr "كتابة وثيقة"
+
+#. Translators: a button beside "You wrote a text that is not saved": asks first.
+#: src/widgets/project_plan_window.py
+msgid "Discard…"
+msgstr "تجاهل…"
+
+#: src/widgets/project_plan_window.py
+msgid "Discard"
+msgstr "تجاهل"
+
+#: src/widgets/project_plan_window.py
+msgid "Discard This Text?"
+msgstr "أتريد تجاهل هذا النص؟"
+
+#: src/widgets/project_plan_window.py
+msgid "What you wrote is deleted. This cannot be undone."
+msgstr "يُحذف ما كتبته. لا يمكن التراجع عن ذلك."
+
+#: src/widgets/project_plan_window.py
+msgid ""
+"The text you wrote for the document cannot be kept as it is. It is lost if "
+"you close the window."
+msgstr ""
+"لا يمكن الاحتفاظ بالنص الذي كتبته للوثيقة كما هو. سيضيع إذا أغلقت النافذة."
+
+#: src/widgets/project_plan_window.py
+msgid ""
+"The text you wrote for the document cannot be kept as it is. It is lost if "
+"you close the editor."
+msgstr ""
+"لا يمكن الاحتفاظ بالنص الذي كتبته للوثيقة كما هو. سيضيع إذا أغلقت المحرر."
+
+#. Translators: a question as the person closes the editor of a plan with a text that is not saved, and its two answers.
+#: src/widgets/project_plan_window.py
+msgid "Keep This Text for Later?"
+msgstr "أتريد الاحتفاظ بهذا النص لوقت لاحق؟"
+
+#: src/widgets/project_plan_window.py
+msgid ""
+"It is not saved as a version. Kept, it is there when you choose Edit again, "
+"also after you quit Tureen."
+msgstr ""
+"لم يُحفظ كإصدار. إذا احتفظت به فستجده عندما تختار «تحرير» مجددًا، حتى بعد "
+"إنهاء Tureen."
+
+#: src/widgets/project_plan_window.py
+msgid "Keep for Later"
+msgstr "الاحتفاظ لوقت لاحق"
+
+#. Translators: among the versions of a plan's document in a list: the text the person is writing.
+#: src/widgets/project_plan_window.py
+msgid "Your text, not saved"
+msgstr "نصك، غير محفوظ"
+
+#: src/widgets/project_plan_window.py
+msgid "The text you wrote for it and did not save is deleted too."
+msgstr "يُحذف أيضًا النص الذي كتبته لها ولم تحفظه."
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "A text you wrote is not saved. Last change: {time}."
+msgstr "ثمة نص كتبته لم يُحفظ. آخر تغيير: {time}."
+
+#. Translators: under a plan's document: a text that the person wrote, beginning with version {n}, is kept and is no version yet.
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "A text you wrote from version {n} is not saved. Last change: {time}."
+msgstr "ثمة نص كتبته انطلاقًا من الإصدار {n} لم يُحفظ. آخر تغيير: {time}."
+
+#. Translators: as "Version 3 shown · newest: 5 · approved: 4", while the text is shown that the person writes and has not saved.
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Your text shown · newest: {newest} · none approved"
+msgstr "المعروض نصك · الأحدث: {newest} · لا إصدار موافق عليه"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Your text shown · newest: {newest} · approved: {approved}"
+msgstr "المعروض نصك · الأحدث: {newest} · الموافق عليه: {approved}"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "This project has no diagram named {name}."
+msgstr "لا يوجد في هذا المشروع مخطط باسم {name}."
+
 #: src/widgets/project_plan_window.py
 msgid "Close Without Saving"
 msgstr "إغلاق دون حفظ"
@@ -18769,6 +18882,128 @@ msgstr "بواسطة وكيل في «{session}»، {time}."
 #: src/widgets/writing_in_place.py
 msgid "Save All the Same"
 msgstr "حفظ على أي حال"
+
+#: src/widgets/plan_links.py
+msgid "Link to a Plan"
+msgstr "رابط إلى خطة"
+
+#: src/widgets/plan_links.py
+msgid "Search Plans"
+msgstr "البحث في الخطط"
+
+#: src/widgets/plan_links.py
+msgid "No plan has this name."
+msgstr "لا توجد خطة بهذا الاسم."
+
+#. Translators: a plan of a project in a list, one that the person has marked as finished.
+#: src/widgets/plan_links.py
+#, python-brace-format
+msgid "{name} (finished)"
+msgstr "{name} (منتهية)"
+
+#. Translators: the first of what a link to a plan can lead to, before its headings.
+#: src/widgets/plan_links.py
+msgid "The Whole Plan"
+msgstr "الخطة كاملة"
+
+#. Translators: a button: puts a link to another plan of the project, or to one of its headings, into the text.
+#: src/widgets/plan_editor.py
+msgid "Link to a Plan…"
+msgstr "رابط إلى خطة…"
+
+#. Translators: these three stand over the text a person is writing for a plan: another version of it was written meanwhile.
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "Version {n} was written since."
+msgstr "كُتب الإصدار {n} منذ ذلك الحين."
+
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "Version {n} was written since, by an agent."
+msgstr "كتب وكيل الإصدار {n} منذ ذلك الحين."
+
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "Version {n} was written since, by you."
+msgstr "كتبتَ الإصدار {n} منذ ذلك الحين."
+
+#. Translators: the field in which a person writes the document of a plan, for a reader of the screen.
+#: src/widgets/plan_editor.py
+msgid "Text of the plan, in Markdown"
+msgstr "نص الخطة، بصيغة Markdown"
+
+#. Translators: two buttons where a text was written on in two windows: this window goes on with the other window's, or with its own.
+#: src/widgets/plan_editor.py
+msgid "Use the Other Text"
+msgstr "استخدام النص الآخر"
+
+#: src/widgets/plan_editor.py
+msgid "Keep This Text"
+msgstr "إبقاء هذا النص"
+
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "This text begins with version {n}. The newest is version {newest}."
+msgstr "يبدأ هذا النص من الإصدار {n}. الأحدث هو الإصدار {newest}."
+
+#. Translators: over the text a person is writing for a plan, with the buttons Keep This Text and Use the Other Text; {time} is when the other window kept what was written there.
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid ""
+"This text was written on in another window, {time}. What you write here is "
+"not kept until you choose one of the two. If you keep this text, the other "
+"one is deleted. If you use the other one, you can undo that."
+msgstr ""
+"تواصلت كتابة هذا النص في نافذة أخرى، {time}. لا يُحتفظ بما تكتبه هنا حتى "
+"تختار أحد النصين. إذا أبقيت هذا النص يُحذف الآخر. وإذا استخدمت الآخر يمكنك "
+"التراجع عن ذلك."
+
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "{size} bytes of at most {most}."
+msgstr "{size} بايت من {most} كحد أقصى."
+
+#: src/widgets/plan_editor.py
+msgid ""
+"This text is too long to be saved. Move some of its sections to a plan of "
+"their own, and link to that from this one."
+msgstr ""
+"هذا النص أطول من أن يُحفظ. انقل بعض أقسامه إلى خطة مستقلة، واربط بها من هذه "
+"الخطة."
+
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "This text is not kept while it is longer than {most} bytes."
+msgstr "لا يُحتفظ بهذا النص ما دام أطول من {most} بايت."
+
+#. Translators: a button over the preview of a plan that goes to a diagram in the text, and why it is not drawn.
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "Diagram at line {n}: {fault}"
+msgstr "المخطط في السطر {n}: {fault}"
+
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "{n} diagram cannot be drawn:"
+msgid_plural "{n} diagrams cannot be drawn:"
+msgstr[0] "لا مخططات يتعذّر رسمها ({n}):"
+msgstr[1] "يتعذّر رسم مخطط واحد ({n}):"
+msgstr[2] "يتعذّر رسم مخططين ({n}):"
+msgstr[3] "يتعذّر رسم {n} مخططات:"
+msgstr[4] "يتعذّر رسم {n} مخططًا:"
+msgstr[5] "يتعذّر رسم {n} مخطط:"
+
+#. Translators: after a version of a plan was saved; the tasks are listed under it.
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "The document no longer has the section of {n} task:"
+msgid_plural "The document no longer has the sections of {n} tasks:"
+msgstr[0] "لم تفقد الوثيقة قسم أي مهمة ({n}):"
+msgstr[1] "لم يعد في الوثيقة قسم مهمة واحدة ({n}):"
+msgstr[2] "لم يعد في الوثيقة قسما مهمتين ({n}):"
+msgstr[3] "لم تعد في الوثيقة أقسام {n} مهام:"
+msgstr[4] "لم تعد في الوثيقة أقسام {n} مهمة:"
+msgstr[5] "لم تعد في الوثيقة أقسام {n} مهمة:"
 
 #: src/widgets/plan_task_dialogs.py
 msgid "Tasks Changed Since"

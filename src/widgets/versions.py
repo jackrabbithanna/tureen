@@ -3,12 +3,12 @@
 from gettext import gettext as _
 from typing import Any, List, Optional
 
-from gi.repository import Gtk, Pango
+from gi.repository import GLib, Gtk, Pango
 
 
 class Choice(Gtk.DropDown):
     """A drop-down of versions, or of what else is known by a key: `offer` lists them as (number, words), the chosen one kept; `chosen(number)` is told of the
-    person's own choice alone."""
+    person's own choice alone. Where that changes what is listed, the new list is put in once GTK is done with the choice: one that is taken away under it ends the process."""
 
     def __init__(self, label: str, chosen) -> None:
         factory = Gtk.SignalListItemFactory()
@@ -17,16 +17,32 @@ class Choice(Gtk.DropDown):
         super().__init__(model=Gtk.StringList(), factory=factory)
         self.update_property([Gtk.AccessibleProperty.LABEL], [label])
         self.listed: List[tuple] = []
-        self._offering = False
+        self._offering = self._choosing = False
+        self._waits: Optional[tuple] = None  # what was offered meanwhile
         self._chosen = chosen
         self.connect('notify::selected', self._picked)
 
     def _picked(self, *_args) -> None:
         at = self.get_selected()
         if not self._offering and at < len(self.listed):
-            self._chosen(self.listed[at][0])
+            self._choosing = True
+            try:
+                self._chosen(self.listed[at][0])
+            finally:
+                self._choosing = False
+            if self._waits is not None:
+                GLib.idle_add(self._offer_waiting)
+
+    def _offer_waiting(self) -> bool:
+        waits, self._waits = self._waits, None
+        if waits is not None:
+            self.offer(*waits)
+        return GLib.SOURCE_REMOVE
 
     def offer(self, listed: List[tuple], number: Any) -> None:
+        self._waits = (listed, number) if self._choosing and listed != self.listed else None
+        if self._waits is not None:
+            return
         self._offering = True
         try:
             if listed != self.listed:

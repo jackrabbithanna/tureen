@@ -13068,6 +13068,22 @@ msgid ""
 msgstr "그사이 이 계획의 버전 {version}이(가) 승인되어 어떤 승인도 취소되지 않았습니다."
 
 #: src/engine/project_plans.py
+msgid ""
+"This text was written on in another window since, so it was not discarded."
+msgstr "그사이 이 텍스트가 다른 창에서 계속 작성되어 버리지 않았습니다."
+
+#: src/engine/project_plans.py
+msgid "This text was written on in another window since, so nothing was kept."
+msgstr "그사이 이 텍스트가 다른 창에서 계속 작성되어 아무것도 보관되지 않았습니다."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This text is {size} bytes long, and a text that is not saved is kept up to "
+"{most} bytes, so it was not kept."
+msgstr "이 텍스트는 {size}바이트인데 저장하지 않은 텍스트는 {most}바이트까지 보관되므로 보관되지 않았습니다."
+
+#: src/engine/project_plans.py
 msgid "The plan was cleared in this version, so it has no text."
 msgstr "이 버전에서 계획이 지워졌으므로 텍스트가 없습니다."
 
@@ -17650,6 +17666,12 @@ msgstr "버전 {n}과(와) 비교: {counts}"
 msgid "Compared with the answer: {counts}"
 msgstr "답변과 비교: {counts}"
 
+#. Translators: over a version of a plan document compared with the text the person is writing for it and has not saved; {counts} is like "3 added, 1 removed".
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Compared with your text: {counts}"
+msgstr "내 텍스트와 비교: {counts}"
+
 #. Translators: under a block of a plan document that was changed: opens to the block as it was.
 #: src/widgets/plan_window.py
 msgid "Before"
@@ -18034,6 +18056,91 @@ msgid ""
 "window."
 msgstr "작업에 대해 작성한 텍스트가 저장되지 않았습니다. 창을 닫으면 사라집니다."
 
+#. Translators: a button in a plan that has no document yet, over its tasks.
+#: src/widgets/project_plan_window.py
+msgid "Write a Document"
+msgstr "문서 작성"
+
+#. Translators: a button beside "You wrote a text that is not saved": asks first.
+#: src/widgets/project_plan_window.py
+msgid "Discard…"
+msgstr "버리기…"
+
+#: src/widgets/project_plan_window.py
+msgid "Discard"
+msgstr "버리기"
+
+#: src/widgets/project_plan_window.py
+msgid "Discard This Text?"
+msgstr "이 텍스트를 버릴까요?"
+
+#: src/widgets/project_plan_window.py
+msgid "What you wrote is deleted. This cannot be undone."
+msgstr "작성한 내용이 삭제됩니다. 되돌릴 수 없습니다."
+
+#: src/widgets/project_plan_window.py
+msgid ""
+"The text you wrote for the document cannot be kept as it is. It is lost if "
+"you close the window."
+msgstr "문서에 대해 작성한 텍스트를 이대로 보관할 수 없습니다. 창을 닫으면 사라집니다."
+
+#: src/widgets/project_plan_window.py
+msgid ""
+"The text you wrote for the document cannot be kept as it is. It is lost if "
+"you close the editor."
+msgstr "문서에 대해 작성한 텍스트를 이대로 보관할 수 없습니다. 편집기를 닫으면 사라집니다."
+
+#. Translators: a question as the person closes the editor of a plan with a text that is not saved, and its two answers.
+#: src/widgets/project_plan_window.py
+msgid "Keep This Text for Later?"
+msgstr "이 텍스트를 나중을 위해 보관할까요?"
+
+#: src/widgets/project_plan_window.py
+msgid ""
+"It is not saved as a version. Kept, it is there when you choose Edit again, "
+"also after you quit Tureen."
+msgstr "버전으로 저장되지 않았습니다. 보관하면 Tureen을 종료한 뒤에도 편집을 다시 선택할 때 그대로 있습니다."
+
+#: src/widgets/project_plan_window.py
+msgid "Keep for Later"
+msgstr "나중을 위해 보관"
+
+#. Translators: among the versions of a plan's document in a list: the text the person is writing.
+#: src/widgets/project_plan_window.py
+msgid "Your text, not saved"
+msgstr "내 텍스트, 저장되지 않음"
+
+#: src/widgets/project_plan_window.py
+msgid "The text you wrote for it and did not save is deleted too."
+msgstr "이 계획에 대해 작성하고 저장하지 않은 텍스트도 삭제됩니다."
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "A text you wrote is not saved. Last change: {time}."
+msgstr "작성한 텍스트가 저장되지 않았습니다. 마지막 변경: {time}."
+
+#. Translators: under a plan's document: a text that the person wrote, beginning with version {n}, is kept and is no version yet.
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "A text you wrote from version {n} is not saved. Last change: {time}."
+msgstr "버전 {n}에서 시작해 작성한 텍스트가 저장되지 않았습니다. 마지막 변경: {time}."
+
+#. Translators: as "Version 3 shown · newest: 5 · approved: 4", while the text is shown that the person writes and has not saved.
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Your text shown · newest: {newest} · none approved"
+msgstr "내 텍스트 표시 중 · 최신: {newest} · 승인된 버전 없음"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Your text shown · newest: {newest} · approved: {approved}"
+msgstr "내 텍스트 표시 중 · 최신: {newest} · 승인됨: {approved}"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "This project has no diagram named {name}."
+msgstr "이 프로젝트에는 이름이 {name}인 다이어그램이 없습니다."
+
 #: src/widgets/project_plan_window.py
 msgid "Close Without Saving"
 msgstr "저장하지 않고 닫기"
@@ -18163,6 +18270,114 @@ msgstr "“{session}”의 에이전트가, {time}."
 #: src/widgets/writing_in_place.py
 msgid "Save All the Same"
 msgstr "그래도 저장"
+
+#: src/widgets/plan_links.py
+msgid "Link to a Plan"
+msgstr "계획 링크"
+
+#: src/widgets/plan_links.py
+msgid "Search Plans"
+msgstr "계획 검색"
+
+#: src/widgets/plan_links.py
+msgid "No plan has this name."
+msgstr "이 이름의 계획이 없습니다."
+
+#. Translators: a plan of a project in a list, one that the person has marked as finished.
+#: src/widgets/plan_links.py
+#, python-brace-format
+msgid "{name} (finished)"
+msgstr "{name}(완료됨)"
+
+#. Translators: the first of what a link to a plan can lead to, before its headings.
+#: src/widgets/plan_links.py
+msgid "The Whole Plan"
+msgstr "전체 계획"
+
+#. Translators: a button: puts a link to another plan of the project, or to one of its headings, into the text.
+#: src/widgets/plan_editor.py
+msgid "Link to a Plan…"
+msgstr "계획 링크…"
+
+#. Translators: these three stand over the text a person is writing for a plan: another version of it was written meanwhile.
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "Version {n} was written since."
+msgstr "그사이 버전 {n}이(가) 작성되었습니다."
+
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "Version {n} was written since, by an agent."
+msgstr "그사이 에이전트가 버전 {n}을(를) 작성했습니다."
+
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "Version {n} was written since, by you."
+msgstr "그사이 사용자가 버전 {n}을(를) 작성했습니다."
+
+#. Translators: the field in which a person writes the document of a plan, for a reader of the screen.
+#: src/widgets/plan_editor.py
+msgid "Text of the plan, in Markdown"
+msgstr "계획의 텍스트, Markdown"
+
+#. Translators: two buttons where a text was written on in two windows: this window goes on with the other window's, or with its own.
+#: src/widgets/plan_editor.py
+msgid "Use the Other Text"
+msgstr "다른 텍스트 사용"
+
+#: src/widgets/plan_editor.py
+msgid "Keep This Text"
+msgstr "이 텍스트 유지"
+
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "This text begins with version {n}. The newest is version {newest}."
+msgstr "이 텍스트는 버전 {n}에서 시작합니다. 최신은 버전 {newest}입니다."
+
+#. Translators: over the text a person is writing for a plan, with the buttons Keep This Text and Use the Other Text; {time} is when the other window kept what was written there.
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid ""
+"This text was written on in another window, {time}. What you write here is "
+"not kept until you choose one of the two. If you keep this text, the other "
+"one is deleted. If you use the other one, you can undo that."
+msgstr ""
+"이 텍스트가 다른 창에서 계속 작성되었습니다, {time}. 둘 중 하나를 선택할 때까지 여기서 쓰는 내용은 보관되지 않습니다. 이 텍스트를 유지하면 다른 텍스트는 삭제됩니다. 다른 텍스트를 사용하면 실행 취소할 수 있습니다."
+
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "{size} bytes of at most {most}."
+msgstr "최대 {most}바이트 중 {size}바이트."
+
+#: src/widgets/plan_editor.py
+msgid ""
+"This text is too long to be saved. Move some of its sections to a plan of "
+"their own, and link to that from this one."
+msgstr "이 텍스트는 너무 길어 저장할 수 없습니다. 일부 섹션을 별도의 계획으로 옮기고 이 계획에서 링크하세요."
+
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "This text is not kept while it is longer than {most} bytes."
+msgstr "이 텍스트는 {most}바이트보다 긴 동안 보관되지 않습니다."
+
+#. Translators: a button over the preview of a plan that goes to a diagram in the text, and why it is not drawn.
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "Diagram at line {n}: {fault}"
+msgstr "{n}행의 다이어그램: {fault}"
+
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "{n} diagram cannot be drawn:"
+msgid_plural "{n} diagrams cannot be drawn:"
+msgstr[0] "그릴 수 없는 다이어그램 {n}개:"
+
+#. Translators: after a version of a plan was saved; the tasks are listed under it.
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "The document no longer has the section of {n} task:"
+msgid_plural "The document no longer has the sections of {n} tasks:"
+msgstr[0] "문서에 더 이상 섹션이 없는 작업 {n}개:"
 
 #: src/widgets/plan_task_dialogs.py
 msgid "Tasks Changed Since"

@@ -261,7 +261,7 @@ A plan that is deleted is no longer worked on, and a tab moved to another projec
 
 A plan of a project opens in a window of its own, beside the main window and with no session open. Press **Open** beside it on [the project's page](#plans-on-the-page), **Open** over **Works On** in the **Plan** panel, **Open** on the timeline's line of an agent's change of the plan, or a link to it in another plan. Each plan has one window. It stays when you close the tab you opened it from, and closes when the plan or its project is deleted.
 
-It shows the document as [the plan window](planning.md#the-plan-window) of a session does, with the same **Contents**, **Version**, **Compare with**, **Restore This Version**, **Copy** and **Save as Markdown…**. A version can be restored at any time, also while a run works on the plan and when the plan is finished. The window takes no comments. A plan with no document shows its [tasks](#the-tasks-in-the-plans-window) in place of it.
+It shows the document as [the plan window](planning.md#the-plan-window) of a session does, with the same **Contents**, **Version**, **Compare with**, **Restore This Version**, **Copy** and **Save as Markdown…**. A version can be restored at any time, also while a run works on the plan and when the plan is finished. The window takes no comments. A plan with no document shows its [tasks](#the-tasks-in-the-plans-window) in place of it, with **Write a Document** above them.
 
 - **At the top** always stands which version is shown, which one is the newest and which is approved, and how many agents work on the plan and wait for you.
 - **Who wrote it** stands under that: an agent, with its session and **Show**; you; or a session's plan that became this one. Of an agent's version that was not shown to you on a card first, it says **This version was not shown to you before it was kept.** That happens where you allowed changes without a question.
@@ -271,6 +271,19 @@ It shows the document as [the plan window](planning.md#the-plan-window) of a ses
 
 **Links.** A link to a heading of the document goes there. One to another plan of the project opens its window, at the heading if the link names one. Where that plan was deleted, the words stay and say **(deleted plan)**. A link to a file stays words: Tureen opens no file because a document says so. In the column, **Linked Plans** lists the plans that the newest version leads to, and those that link here.
 
+**Writing it yourself.** **Edit**, over the document, opens the version shown as Markdown text, also in a finished plan. Where that is not the newest version, the editor says so. Tab leaves the text, and Ctrl+Z takes a change back.
+
+- **Save**, or Ctrl+S, writes the next version, by you. An agent at work on the plan is told of it as of any other version. Where the text is the same as the newest version, nothing is written. A plan may have 256 KiB: as your text gets near that, the editor says how long it is, and a longer one cannot be saved until you shorten it.
+- **Preview** shows the text drawn, with its diagrams, at the heading you were at. Over it stands which diagrams cannot be drawn or have a name that no diagram of the project has. Press one to go to it in the text.
+- **Link to a Plan…**, or Ctrl+K, puts in a link. Choose one of the project's plans and, if you want, one of its headings. The words you selected become the link; with none selected, it has the plan's name.
+- **Somebody else writes a version meanwhile:** the editor says which and by whom. **Compare** shows your text beside it. **Save All the Same** then stands in place of **Save**, and Ctrl+S does not press it. Both versions are kept.
+- **What you have not saved is kept** with the plan as you write, also when you close the window or quit Tureen. Under the document stands that it is there, with **Edit** to go on and **Discard…**. Under **Version** it is **Your text, not saved**, so you can look at another version, restore one or approve one, and come back to it. Only a text of more than 512 KiB is not kept, and closing the window then asks first.
+- **The same text in two windows:** where another window wrote on it since, nothing is overwritten, and what you write here is not kept until you choose. **Keep This Text** deletes the other one. **Use the Other Text** puts it in place of yours, which Ctrl+Z brings back.
+- **Quitting Tureen asks nothing** about a text that is not kept. One of more than 512 KiB is lost then, and so is one for which you have not chosen between the two windows.
+- **Cancel**, or Escape, closes the editor. If you changed something, it asks whether to **Keep for Later** or **Discard**.
+
+After you save or restore a version, the window names the tasks whose section the document no longer has, each with **Open**.
+
 **For Every Agent** is in the menu at a heading under **Contents**. It marks the section, and every agent that works on the plan is sent it, also one that does a single task. Mark what holds for all work, such as shared rules. Choose it again to take the mark back. Under the contents stands about how many tokens the marked sections take together; one inside another counts once. Where that is more than a quarter of what an agent is told of a plan at once, by the model the project begins with, the window says that some are only named to the agent as required reading. A marked section that the newest version no longer has is listed there too, with **Remove**. The menu is offered while the newest version is shown.
 
 **Sessions**, in the column, lists who works on the plan: each session's title, its state, what it is there for, such as **does task 5** or **reviews task 5**, and **Show**. Those with no run at work are under a line that opens. Where the agents at work do not all use the newest version, each says which it uses, such as **Using v4**.
@@ -279,7 +292,7 @@ It shows the document as [the plan window](planning.md#the-plan-window) of a ses
 
 - **Rename…**.
 - **Mark as Finished**, or **Reopen**. Agents take no more tasks of a finished plan, add none and write no version of it. Where runs work on it, a question names them first. Those at work may still mark the tasks they hold. Of those in the queue, the ones that are to do a task do not begin; any other begins, but takes no task, adds none and writes no version.
-- **Delete…**, which asks first, and names the plans that link to this one. A plan that a run works on is not deleted: the window names the sessions, with **Show**, and offers **Mark as Finished** in its place.
+- **Delete…**, which asks first, names the plans that link to this one, and says where a text you have not saved goes with it. A plan that a run works on is not deleted: the window names the sessions, with **Show**, and offers **Mark as Finished** in its place.
 
 ### The tasks in the plan's window
 

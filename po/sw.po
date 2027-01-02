@@ -13316,6 +13316,28 @@ msgstr ""
 "hakuna idhini iliyoondolewa."
 
 #: src/engine/project_plans.py
+msgid ""
+"This text was written on in another window since, so it was not discarded."
+msgstr ""
+"Maandishi haya yaliendelea kuandikwa katika dirisha jingine tangu wakati "
+"huo, kwa hiyo hayakutupwa."
+
+#: src/engine/project_plans.py
+msgid "This text was written on in another window since, so nothing was kept."
+msgstr ""
+"Maandishi haya yaliendelea kuandikwa katika dirisha jingine tangu wakati "
+"huo, kwa hiyo hakuna kilichowekwa."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This text is {size} bytes long, and a text that is not saved is kept up to "
+"{most} bytes, so it was not kept."
+msgstr ""
+"Maandishi haya yana urefu wa baiti {size}, na maandishi ambayo "
+"hayajahifadhiwa huwekwa hadi baiti {most}, kwa hiyo hayakuwekwa."
+
+#: src/engine/project_plans.py
 msgid "The plan was cleared in this version, so it has no text."
 msgstr "Mpango ulifutwa katika toleo hili, kwa hiyo halina maandishi."
 
@@ -17979,6 +18001,12 @@ msgstr "Ikilinganishwa na toleo la {n}: {counts}"
 msgid "Compared with the answer: {counts}"
 msgstr "Ikilinganishwa na jibu: {counts}"
 
+#. Translators: over a version of a plan document compared with the text the person is writing for it and has not saved; {counts} is like "3 added, 1 removed".
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Compared with your text: {counts}"
+msgstr "Ikilinganishwa na maandishi yako: {counts}"
+
 #. Translators: under a block of a plan document that was changed: opens to the block as it was.
 #: src/widgets/plan_window.py
 msgid "Before"
@@ -18374,6 +18402,103 @@ msgstr ""
 "Maandishi uliyoandika kwa ajili ya kazi hayajahifadhiwa. Yatapotea ukifunga "
 "dirisha."
 
+#. Translators: a button in a plan that has no document yet, over its tasks.
+#: src/widgets/project_plan_window.py
+msgid "Write a Document"
+msgstr "Andika Hati"
+
+#. Translators: a button beside "You wrote a text that is not saved": asks first.
+#: src/widgets/project_plan_window.py
+msgid "Discard…"
+msgstr "Tupa…"
+
+#: src/widgets/project_plan_window.py
+msgid "Discard"
+msgstr "Tupa"
+
+#: src/widgets/project_plan_window.py
+msgid "Discard This Text?"
+msgstr "Utupe Maandishi Haya?"
+
+#: src/widgets/project_plan_window.py
+msgid "What you wrote is deleted. This cannot be undone."
+msgstr "Ulichoandika kinafutwa. Hili haliwezi kutenduliwa."
+
+#: src/widgets/project_plan_window.py
+msgid ""
+"The text you wrote for the document cannot be kept as it is. It is lost if "
+"you close the window."
+msgstr ""
+"Maandishi uliyoandika kwa ajili ya hati hayawezi kuwekwa kama yalivyo. "
+"Yatapotea ukifunga dirisha."
+
+#: src/widgets/project_plan_window.py
+msgid ""
+"The text you wrote for the document cannot be kept as it is. It is lost if "
+"you close the editor."
+msgstr ""
+"Maandishi uliyoandika kwa ajili ya hati hayawezi kuwekwa kama yalivyo. "
+"Yatapotea ukifunga kihariri."
+
+#. Translators: a question as the person closes the editor of a plan with a text that is not saved, and its two answers.
+#: src/widgets/project_plan_window.py
+msgid "Keep This Text for Later?"
+msgstr "Uweke Maandishi Haya kwa Baadaye?"
+
+#: src/widgets/project_plan_window.py
+msgid ""
+"It is not saved as a version. Kept, it is there when you choose Edit again, "
+"also after you quit Tureen."
+msgstr ""
+"Hayajahifadhiwa kama toleo. Yakiwekwa, yatakuwepo utakapochagua Hariri "
+"tena, hata baada ya kutoka Tureen."
+
+#: src/widgets/project_plan_window.py
+msgid "Keep for Later"
+msgstr "Weka kwa Baadaye"
+
+#. Translators: among the versions of a plan's document in a list: the text the person is writing.
+#: src/widgets/project_plan_window.py
+msgid "Your text, not saved"
+msgstr "Maandishi yako, hayajahifadhiwa"
+
+#: src/widgets/project_plan_window.py
+msgid "The text you wrote for it and did not save is deleted too."
+msgstr "Maandishi uliyoandika kwa ajili yake bila kuyahifadhi yanafutwa pia."
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "A text you wrote is not saved. Last change: {time}."
+msgstr "Maandishi uliyoandika hayajahifadhiwa. Badiliko la mwisho: {time}."
+
+#. Translators: under a plan's document: a text that the person wrote, beginning with version {n}, is kept and is no version yet.
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "A text you wrote from version {n} is not saved. Last change: {time}."
+msgstr ""
+"Maandishi uliyoandika kutoka toleo la {n} hayajahifadhiwa. Badiliko la "
+"mwisho: {time}."
+
+#. Translators: as "Version 3 shown · newest: 5 · approved: 4", while the text is shown that the person writes and has not saved.
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Your text shown · newest: {newest} · none approved"
+msgstr ""
+"Maandishi yako yanaonyeshwa · jipya zaidi: {newest} · hakuna "
+"lililoidhinishwa"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Your text shown · newest: {newest} · approved: {approved}"
+msgstr ""
+"Maandishi yako yanaonyeshwa · jipya zaidi: {newest} · lililoidhinishwa: "
+"{approved}"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "This project has no diagram named {name}."
+msgstr "Mradi huu hauna mchoro unaoitwa {name}."
+
 #: src/widgets/project_plan_window.py
 msgid "Close Without Saving"
 msgstr "Funga Bila Kuhifadhi"
@@ -18505,6 +18630,122 @@ msgstr "Na wakala katika “{session}”, {time}."
 #: src/widgets/writing_in_place.py
 msgid "Save All the Same"
 msgstr "Hifadhi Hata Hivyo"
+
+#: src/widgets/plan_links.py
+msgid "Link to a Plan"
+msgstr "Kiungo cha Mpango"
+
+#: src/widgets/plan_links.py
+msgid "Search Plans"
+msgstr "Tafuta katika Mipango"
+
+#: src/widgets/plan_links.py
+msgid "No plan has this name."
+msgstr "Hakuna mpango wenye jina hili."
+
+#. Translators: a plan of a project in a list, one that the person has marked as finished.
+#: src/widgets/plan_links.py
+#, python-brace-format
+msgid "{name} (finished)"
+msgstr "{name} (umekamilika)"
+
+#. Translators: the first of what a link to a plan can lead to, before its headings.
+#: src/widgets/plan_links.py
+msgid "The Whole Plan"
+msgstr "Mpango Wote"
+
+#. Translators: a button: puts a link to another plan of the project, or to one of its headings, into the text.
+#: src/widgets/plan_editor.py
+msgid "Link to a Plan…"
+msgstr "Kiungo cha Mpango…"
+
+#. Translators: these three stand over the text a person is writing for a plan: another version of it was written meanwhile.
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "Version {n} was written since."
+msgstr "Toleo la {n} liliandikwa tangu wakati huo."
+
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "Version {n} was written since, by an agent."
+msgstr "Toleo la {n} liliandikwa na wakala tangu wakati huo."
+
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "Version {n} was written since, by you."
+msgstr "Toleo la {n} liliandikwa na wewe tangu wakati huo."
+
+#. Translators: the field in which a person writes the document of a plan, for a reader of the screen.
+#: src/widgets/plan_editor.py
+msgid "Text of the plan, in Markdown"
+msgstr "Maandishi ya mpango, katika Markdown"
+
+#. Translators: two buttons where a text was written on in two windows: this window goes on with the other window's, or with its own.
+#: src/widgets/plan_editor.py
+msgid "Use the Other Text"
+msgstr "Tumia Maandishi Mengine"
+
+#: src/widgets/plan_editor.py
+msgid "Keep This Text"
+msgstr "Baki na Maandishi Haya"
+
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "This text begins with version {n}. The newest is version {newest}."
+msgstr ""
+"Maandishi haya yanaanza na toleo la {n}. Jipya zaidi ni toleo la {newest}."
+
+#. Translators: over the text a person is writing for a plan, with the buttons Keep This Text and Use the Other Text; {time} is when the other window kept what was written there.
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid ""
+"This text was written on in another window, {time}. What you write here is "
+"not kept until you choose one of the two. If you keep this text, the other "
+"one is deleted. If you use the other one, you can undo that."
+msgstr ""
+"Maandishi haya yaliendelea kuandikwa katika dirisha jingine, {time}. "
+"Unachoandika hapa hakiwekwi hadi uchague moja kati ya hayo mawili. Ukibaki "
+"na maandishi haya, yale mengine yanafutwa. Ukitumia yale mengine, unaweza "
+"kutendua hilo."
+
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "{size} bytes of at most {most}."
+msgstr "Baiti {size} kati ya {most} zinazoruhusiwa."
+
+#: src/widgets/plan_editor.py
+msgid ""
+"This text is too long to be saved. Move some of its sections to a plan of "
+"their own, and link to that from this one."
+msgstr ""
+"Maandishi haya ni marefu mno kuhifadhiwa. Hamisha baadhi ya sehemu zake "
+"kwenye mpango wa peke yake, na uweke kiungo chake katika huu."
+
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "This text is not kept while it is longer than {most} bytes."
+msgstr "Maandishi haya hayawekwi yakiwa marefu kuliko baiti {most}."
+
+#. Translators: a button over the preview of a plan that goes to a diagram in the text, and why it is not drawn.
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "Diagram at line {n}: {fault}"
+msgstr "Mchoro kwenye mstari wa {n}: {fault}"
+
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "{n} diagram cannot be drawn:"
+msgid_plural "{n} diagrams cannot be drawn:"
+msgstr[0] "Mchoro {n} hauwezi kuchorwa:"
+msgstr[1] "Michoro {n} haiwezi kuchorwa:"
+
+#. Translators: after a version of a plan was saved; the tasks are listed under it.
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "The document no longer has the section of {n} task:"
+msgid_plural "The document no longer has the sections of {n} tasks:"
+msgstr[0] "Hati haina tena sehemu ya kazi {n}:"
+msgstr[1] "Hati haina tena sehemu za kazi {n}:"
 
 #: src/widgets/plan_task_dialogs.py
 msgid "Tasks Changed Since"

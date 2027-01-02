@@ -95,7 +95,7 @@ class Link(NamedTuple):
     section: Optional[str]
 
 
-def _code_spans(text: str) -> List[Tuple[int, int, int]]:
+def code_spans(text: str) -> List[Tuple[int, int, int]]:
     """The code spans of a text of one block: where each begins and ends, and how many backticks enclose it."""
     runs = [(found.start(), found.end()) for found in _TICKS.finditer(text)]
     after: Dict[int, int] = {}
@@ -170,7 +170,7 @@ def drawn(text: str) -> str:
 
     def outside(piece: str) -> str:
         return re.sub(_HELD, lambda _found: hold(_HELD), piece)  # one that is written there stands for itself
-    for begin, end, ticks in _code_spans(text):
+    for begin, end, ticks in code_spans(text):
         pieces += [outside(text[at:begin]), hold(text[begin + ticks:end - ticks].strip())]
         at = end
     said = ''.join([*pieces, outside(text[at:])])
@@ -376,7 +376,7 @@ def _said(text: str, table: bool) -> Iterator[str]:
         parts[-1].append(line)
     for lines in parts:
         said, pieces, at = '\n'.join(lines), [], 0
-        for begin, end, _ticks in _code_spans(said):
+        for begin, end, _ticks in code_spans(said):
             pieces += [said[at:begin], '`']
             at = end
         yield ''.join([*pieces, said[at:]])
@@ -395,4 +395,4 @@ def links(text: str) -> List[Link]:
     return list(found)
 
 
-__all__ = ['FOUND', 'GONE', 'LOST', 'Link', 'Section', 'Sections', 'drawn', 'links', 'outer_tokens', 'paired', 'place', 'titles']
+__all__ = ['FOUND', 'GONE', 'LOST', 'Link', 'Section', 'Sections', 'code_spans', 'drawn', 'links', 'outer_tokens', 'paired', 'place', 'titles']

@@ -35,6 +35,7 @@ from .plan_sections import links
 from .project_diagram_store import copy_named, newest_of
 from .project_store import AUTOMATIC, PlanFinished, PlanGone, ProjectError, VersionGone, Work, check_open, unfinished
 from .project_task_store import AGENT, COPIED, HOLDS, PERSON, Who, copy_steps, counts, left_without, revisions, since
+from .project_text_store import take_away
 from .project_words import PLAN_NAME_BYTES, told_plans
 from .run_store import MOST_DOCUMENT_BYTES, MOST_DOCUMENT_VERSIONS, DocumentTooLarge, SessionGone
 from .store_common import NameTaken, Repository
@@ -349,18 +350,21 @@ class ProjectPlanDatabase(Repository):
 
     def write(self, plan_id: str, make: Callable[[Optional[dict]], str], author: str, session_id: Optional[str] = None,
               run_id: Optional[str] = None, seen: bool = False, file_name: Optional[str] = None, keep: Iterable[int] = (),
-              at: Optional[float] = None) -> tuple:
+              at: Optional[float] = None, kept_text: Optional[int] = None) -> tuple:
         """Write the next version of a plan's document, in one transaction: `make(newest)` is given the newest version, with its `text`
         ('' for one that cleared it), or None for none, and gives the next one's text; what it raises is raised. So of two that change one
         passage, the second is given what the first wrote. A text over the bound raises `DocumentTooLarge`, and a finished plan refuses an agent's
         (`PlanFinished`): nothing is written. Those older than the newest `MOST_DOCUMENT_VERSIONS` are removed, but none whose number is in `keep`, and
-        never the approved one; `keep` is gone through in that transaction, and only where one would be removed. The text the newest one has makes no version, and neither does no text where there is no document. Returns (the version, without
+        never the approved one; `keep` is gone through in that transaction, and only where one would be removed. The text the newest one has makes no version, and neither does no text where there is no document. `kept_text` is the revision
+        of the text that was not saved and is this one (`project_text_store`): it is taken away, one kept since stays. Returns (the version, without
         its text, None for none; whether it was written now; the tasks it left without their section, `project_task_store.left_without`)."""
         with self._get_conn() as conn:
             conn.execute('BEGIN IMMEDIATE')
             try:
                 found = self._write(conn, plan_id, make, author, session_id, run_id, seen, file_name, keep,
                                     time.time() if at is None else at)
+                if kept_text is not None:
+                    take_away(conn, plan_id, kept_text)
             except BaseException:
                 conn.rollback()
                 raise

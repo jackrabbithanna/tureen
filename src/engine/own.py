@@ -846,6 +846,7 @@ PLAN_TASK_BY = {'at': TIME, 'by': {'enum': ['agent', 'person', 'copied']}}
 PLAN_TASK_FROM = {'contextId': ID, 'taskId': ID}
 NAMED_SECTION = {'oneOf': [{'type': 'null'}, _object({'version': PLAN_NUMBER, 'name': NAME})]}
 AFTER = {'oneOf': [{'type': 'null'}, PLAN_NUMBER]}
+NULL_NUMBER = {'oneOf': [{'type': 'null'}, PLAN_NUMBER]}
 # The most tasks of a plan that the project's page is given (`projectPlans/list`, `overview`).
 PLAN_NEXT = 5
 _TASK = {
@@ -878,7 +879,8 @@ DEFS.update({
         'linksTo': {'type': 'array', 'items': _ref('ProjectPlanName')}, 'linkedFrom': {'type': 'array', 'items': _ref('ProjectPlanName')},
         'versions': {'type': 'array', 'items': _ref('ProjectPlanVersion')},
         'tasks': {'type': 'array', 'items': _ref('ProjectTask')}, 'tasksOut': {'type': 'array', 'items': _ref('ProjectTask')},
-        'workers': {'type': 'array', 'items': _ref('ProjectPlanWorker')}, 'workersMore': COUNT, 'noteShare': {'type': ['integer', 'null'], 'minimum': 1}}),
+        'workers': {'type': 'array', 'items': _ref('ProjectPlanWorker')}, 'workersMore': COUNT, 'noteShare': {'type': ['integer', 'null'], 'minimum': 1},
+        'unsaved': {'oneOf': [{'type': 'null'}, _object({'from': NULL_NUMBER, 'at': TIME})]}}),
     # A task that a version written has left without its section.
     'ProjectTaskLeft': _object({'number': PLAN_NUMBER, 'text': TEXT, 'section': KEPT_SECTION, 'state': {'enum': ['gone', 'lost']}}),
     # What the page of a project shows of a plan that is not finished, where it is asked for (`overview`): the agents at work on it, its next tasks, and how many more are not done.
@@ -900,9 +902,15 @@ DEFS.update({
     'projectPlans/version#result': {'oneOf': [{'type': 'null'}, _object({
         **PROJECT_PLAN_VERSION, 'text': TEXT, 'sections': {'type': 'array', 'items': _object(
             {'level': {'type': 'integer', 'minimum': 0, 'maximum': 6}, 'words': TEXT, 'name': TEXT, 'tokens': COUNT})}}, PROJECT_PLAN_FROM)]},
-    'projectPlans/write#params': _object({'id': ID, 'text': TEXT, 'from': {'oneOf': [{'type': 'null'}, PLAN_NUMBER]}}),
+    # `keptText`: the revision of the text that was not saved and is this one (`projectPlans/text`).
+    'projectPlans/write#params': _object({'id': ID, 'text': TEXT, 'from': NULL_NUMBER}, {'keptText': PLAN_NUMBER}),
     'projectPlans/write#result': _object({'version': {'oneOf': [{'type': 'null'}, _ref('ProjectPlanVersion')]}, 'written': FLAG,
                                              'tasksLeft': {'type': 'array', 'items': _ref('ProjectTaskLeft')}}),
+    # The text the person writes and has not saved. `revision`: of the one it was written on, null for none; of what is given up, null too.
+    'projectPlans/text#params': _object({'id': ID}),
+    'projectPlans/text#result': {'oneOf': [{'type': 'null'}, _object({'text': TEXT, 'from': NULL_NUMBER, 'revision': PLAN_NUMBER, 'at': TIME})]},
+    'projectPlans/keepText#params': _object({'id': ID, 'text': {'type': ['string', 'null']}, 'from': NULL_NUMBER, 'revision': NULL_NUMBER}),
+    'projectPlans/keepText#result': _object({'revision': NULL_NUMBER}),
     'projectPlans/restore#params': _object({'id': ID, 'version': PLAN_NUMBER}),
     'projectPlans/restore#result': _object({'version': _ref('ProjectPlanVersion'), 'written': FLAG,
                                                'tasksLeft': {'type': 'array', 'items': _ref('ProjectTaskLeft')}}),
@@ -1750,6 +1758,7 @@ CALLS = {
     'projectPlans/delete': 'delete_project_plan', 'projectPlans/version': 'project_plan_version', 'projectPlans/write': 'write_plan_version',
     'projectPlans/restore': 'restore_plan_version', 'projectPlans/approve': 'approve_plan_version', 'projectPlans/takeBack': 'take_back_plan_version',
     'projectPlans/changeTasks': 'change_plan_tasks', 'projectPlans/copySession': 'copy_session_plan',
+    'projectPlans/text': 'project_plan_text', 'projectPlans/keepText': 'keep_plan_text',
     'projectDiagrams/list': 'list_project_diagrams', 'projectDiagrams/get': 'get_project_diagram', 'projectDiagrams/remove': 'remove_project_diagram',
     'skills/list': 'list_skills', 'skills/get': 'get_skill', 'skills/update': 'update_skill',
     'skills/remove': 'remove_skill', 'skills/unpack': 'unpack_skills', 'skills/fetch': 'fetch_skills',
@@ -2032,6 +2041,7 @@ class Part:
     project_plan_store: Any
     project_task_store: Any
     project_diagram_store: Any
+    project_text_store: Any
     plan_work_store: Any
     instructions_store: Any
     skill_store: Any

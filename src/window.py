@@ -544,7 +544,7 @@ class TureenWindow(Adw.ApplicationWindow):
                 tab.draft.flush()
             self._drafts_flushed = True
         # Each draft's writes are calls, answered once stored: the drafts are saved when their lanes are idle.
-        drafts = {tab.draft for tab in self.tabs()} | self._failed_drafts
+        drafts = {tab.draft for tab in self.tabs()} | self._failed_drafts | {*self.project_windows.texts.values()}
         # The settings' lane too: what Preferences wrote as it closed is stored before the engine stops.
         if not all(draft.idle for draft in drafts) or writing():
             return True
@@ -1119,6 +1119,9 @@ class TureenWindow(Adw.ApplicationWindow):
         self._failed_drafts.add(draft)
         if not self.link.connection_lost(error):
             self._on_save_error(error)
+
+    # A text written for a project's plan that could not be kept (`widgets.plan_keeping`) is held and made again as a draft is.
+    text_failed = _draft_failed
 
     def _in_worker(self, call, then=None):
         """Make a call on a worker, and `then()` on the main loop once it is made. A refusal (the session is gone)

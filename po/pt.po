@@ -13321,6 +13321,28 @@ msgstr ""
 "aprovação foi retirada."
 
 #: src/engine/project_plans.py
+msgid ""
+"This text was written on in another window since, so it was not discarded."
+msgstr ""
+"Entretanto este texto continuou a ser escrito noutra janela, por isso não "
+"foi descartado."
+
+#: src/engine/project_plans.py
+msgid "This text was written on in another window since, so nothing was kept."
+msgstr ""
+"Entretanto este texto continuou a ser escrito noutra janela, por isso nada "
+"foi conservado."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This text is {size} bytes long, and a text that is not saved is kept up to "
+"{most} bytes, so it was not kept."
+msgstr ""
+"Este texto tem {size} bytes, e um texto não guardado é conservado até "
+"{most} bytes, por isso não foi conservado."
+
+#: src/engine/project_plans.py
 msgid "The plan was cleared in this version, so it has no text."
 msgstr "O plano foi limpo nesta versão, por isso não tem texto."
 
@@ -17980,6 +18002,12 @@ msgstr "Em comparação com a versão {n}: {counts}"
 msgid "Compared with the answer: {counts}"
 msgstr "Em comparação com a resposta: {counts}"
 
+#. Translators: over a version of a plan document compared with the text the person is writing for it and has not saved; {counts} is like "3 added, 1 removed".
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Compared with your text: {counts}"
+msgstr "Em comparação com o seu texto: {counts}"
+
 #. Translators: under a block of a plan document that was changed: opens to the block as it was.
 #: src/widgets/plan_window.py
 msgid "Before"
@@ -18375,6 +18403,99 @@ msgstr ""
 "Um texto que escreveu para uma tarefa não está guardado. Perde-se se fechar "
 "a janela."
 
+#. Translators: a button in a plan that has no document yet, over its tasks.
+#: src/widgets/project_plan_window.py
+msgid "Write a Document"
+msgstr "Escrever um documento"
+
+#. Translators: a button beside "You wrote a text that is not saved": asks first.
+#: src/widgets/project_plan_window.py
+msgid "Discard…"
+msgstr "Descartar…"
+
+#: src/widgets/project_plan_window.py
+msgid "Discard"
+msgstr "Descartar"
+
+#: src/widgets/project_plan_window.py
+msgid "Discard This Text?"
+msgstr "Descartar este texto?"
+
+#: src/widgets/project_plan_window.py
+msgid "What you wrote is deleted. This cannot be undone."
+msgstr "O que escreveu é eliminado. Não é possível anular."
+
+#: src/widgets/project_plan_window.py
+msgid ""
+"The text you wrote for the document cannot be kept as it is. It is lost if "
+"you close the window."
+msgstr ""
+"O texto que escreveu para o documento não pode ser conservado tal como "
+"está. Perde-se se fechar a janela."
+
+#: src/widgets/project_plan_window.py
+msgid ""
+"The text you wrote for the document cannot be kept as it is. It is lost if "
+"you close the editor."
+msgstr ""
+"O texto que escreveu para o documento não pode ser conservado tal como "
+"está. Perde-se se fechar o editor."
+
+#. Translators: a question as the person closes the editor of a plan with a text that is not saved, and its two answers.
+#: src/widgets/project_plan_window.py
+msgid "Keep This Text for Later?"
+msgstr "Conservar este texto para mais tarde?"
+
+#: src/widgets/project_plan_window.py
+msgid ""
+"It is not saved as a version. Kept, it is there when you choose Edit again, "
+"also after you quit Tureen."
+msgstr ""
+"Não está guardado como versão. Se o conservar, estará lá quando voltar a "
+"escolher Editar, mesmo depois de sair do Tureen."
+
+#: src/widgets/project_plan_window.py
+msgid "Keep for Later"
+msgstr "Conservar para mais tarde"
+
+#. Translators: among the versions of a plan's document in a list: the text the person is writing.
+#: src/widgets/project_plan_window.py
+msgid "Your text, not saved"
+msgstr "O seu texto, não guardado"
+
+#: src/widgets/project_plan_window.py
+msgid "The text you wrote for it and did not save is deleted too."
+msgstr "O texto que escreveu para ele e não guardou também é eliminado."
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "A text you wrote is not saved. Last change: {time}."
+msgstr "Um texto que escreveu não está guardado. Última alteração: {time}."
+
+#. Translators: under a plan's document: a text that the person wrote, beginning with version {n}, is kept and is no version yet.
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "A text you wrote from version {n} is not saved. Last change: {time}."
+msgstr ""
+"Um texto que escreveu a partir da versão {n} não está guardado. Última "
+"alteração: {time}."
+
+#. Translators: as "Version 3 shown · newest: 5 · approved: 4", while the text is shown that the person writes and has not saved.
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Your text shown · newest: {newest} · none approved"
+msgstr "O seu texto mostrado · mais recente: {newest} · nenhuma aprovada"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Your text shown · newest: {newest} · approved: {approved}"
+msgstr "O seu texto mostrado · mais recente: {newest} · aprovada: {approved}"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "This project has no diagram named {name}."
+msgstr "Este projeto não tem nenhum diagrama chamado {name}."
+
 #: src/widgets/project_plan_window.py
 msgid "Close Without Saving"
 msgstr "Fechar sem guardar"
@@ -18504,6 +18625,120 @@ msgstr "Por um agente em “{session}”, {time}."
 #: src/widgets/writing_in_place.py
 msgid "Save All the Same"
 msgstr "Guardar mesmo assim"
+
+#: src/widgets/plan_links.py
+msgid "Link to a Plan"
+msgstr "Ligação para um plano"
+
+#: src/widgets/plan_links.py
+msgid "Search Plans"
+msgstr "Procurar nos planos"
+
+#: src/widgets/plan_links.py
+msgid "No plan has this name."
+msgstr "Nenhum plano tem este nome."
+
+#. Translators: a plan of a project in a list, one that the person has marked as finished.
+#: src/widgets/plan_links.py
+#, python-brace-format
+msgid "{name} (finished)"
+msgstr "{name} (terminado)"
+
+#. Translators: the first of what a link to a plan can lead to, before its headings.
+#: src/widgets/plan_links.py
+msgid "The Whole Plan"
+msgstr "O plano inteiro"
+
+#. Translators: a button: puts a link to another plan of the project, or to one of its headings, into the text.
+#: src/widgets/plan_editor.py
+msgid "Link to a Plan…"
+msgstr "Ligação para um plano…"
+
+#. Translators: these three stand over the text a person is writing for a plan: another version of it was written meanwhile.
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "Version {n} was written since."
+msgstr "Entretanto foi escrita a versão {n}."
+
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "Version {n} was written since, by an agent."
+msgstr "Entretanto um agente escreveu a versão {n}."
+
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "Version {n} was written since, by you."
+msgstr "Entretanto escreveu a versão {n}."
+
+#. Translators: the field in which a person writes the document of a plan, for a reader of the screen.
+#: src/widgets/plan_editor.py
+msgid "Text of the plan, in Markdown"
+msgstr "Texto do plano, em Markdown"
+
+#. Translators: two buttons where a text was written on in two windows: this window goes on with the other window's, or with its own.
+#: src/widgets/plan_editor.py
+msgid "Use the Other Text"
+msgstr "Usar o outro texto"
+
+#: src/widgets/plan_editor.py
+msgid "Keep This Text"
+msgstr "Manter este texto"
+
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "This text begins with version {n}. The newest is version {newest}."
+msgstr "Este texto parte da versão {n}. A mais recente é a versão {newest}."
+
+#. Translators: over the text a person is writing for a plan, with the buttons Keep This Text and Use the Other Text; {time} is when the other window kept what was written there.
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid ""
+"This text was written on in another window, {time}. What you write here is "
+"not kept until you choose one of the two. If you keep this text, the other "
+"one is deleted. If you use the other one, you can undo that."
+msgstr ""
+"Este texto continuou a ser escrito noutra janela, {time}. O que escrever "
+"aqui não é conservado até escolher um dos dois. Se mantiver este texto, o "
+"outro é eliminado. Se usar o outro, pode anular essa ação."
+
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "{size} bytes of at most {most}."
+msgstr "{size} bytes de um máximo de {most}."
+
+#: src/widgets/plan_editor.py
+msgid ""
+"This text is too long to be saved. Move some of its sections to a plan of "
+"their own, and link to that from this one."
+msgstr ""
+"Este texto é demasiado longo para ser guardado. Mova algumas das suas "
+"secções para um plano próprio e crie uma ligação para ele a partir deste."
+
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "This text is not kept while it is longer than {most} bytes."
+msgstr "Este texto não é conservado enquanto tiver mais de {most} bytes."
+
+#. Translators: a button over the preview of a plan that goes to a diagram in the text, and why it is not drawn.
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "Diagram at line {n}: {fault}"
+msgstr "Diagrama na linha {n}: {fault}"
+
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "{n} diagram cannot be drawn:"
+msgid_plural "{n} diagrams cannot be drawn:"
+msgstr[0] "{n} diagrama não pode ser desenhado:"
+msgstr[1] "{n} diagramas não podem ser desenhados:"
+
+#. Translators: after a version of a plan was saved; the tasks are listed under it.
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "The document no longer has the section of {n} task:"
+msgid_plural "The document no longer has the sections of {n} tasks:"
+msgstr[0] "O documento já não tem a secção de {n} tarefa:"
+msgstr[1] "O documento já não tem as secções de {n} tarefas:"
 
 #: src/widgets/plan_task_dialogs.py
 msgid "Tasks Changed Since"

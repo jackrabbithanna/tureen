@@ -81,6 +81,36 @@ class Place(Gtk.Box):
             line.ask()
 
 
+class Presses:
+    """Which presses of buttons that save count, where one of them saves over what another wrote: none that began before the last answer (`answered`), and not the second of a double click."""
+
+    def __init__(self) -> None:
+        self._answers = 0  # what came back of a save, or began anew
+        self._press: Optional[tuple] = None  # the press under way: after how many answers it began, and whether it is the second of a double click
+        self._pressed = 0  # when the pointer pressed one of them last, as its events say it
+
+    def watch(self, button: Gtk.Button, pressed: Callable[[], None]) -> None:
+        """`pressed` is told of each press of the button that counts."""
+        pointer = Gtk.GestureClick(propagation_phase=Gtk.PropagationPhase.CAPTURE)
+        pointer.connect('pressed', lambda pointer, *_args: self.begins(pointer.get_current_event_time()))
+        button.add_controller(pointer)
+        button.connect('activate', lambda _button: self.begins(None))  # by a key, a moment before it is clicked
+        button.connect('clicked', lambda _button: pressed() if self._counts() else None)
+
+    def begins(self, at: Optional[int]) -> None:
+        """One of them is being pressed, by the pointer `at` a time in milliseconds, or by a key."""
+        double = at is not None and 0 < at - self._pressed <= Gtk.Settings.get_default().get_property('gtk-double-click-time')
+        self._pressed = self._pressed if at is None else at
+        self._press = self._answers, double
+
+    def _counts(self) -> bool:
+        press, self._press = self._press, None
+        return press in (None, (self._answers, False))
+
+    def answered(self) -> None:
+        self._answers += 1
+
+
 class Writing(Gtk.Box):
     """See the module. `label` says what is written, `of` which task it is of; `save(text)` is asked by Save and Ctrl+Enter, `given_up()` told of Cancel and Escape. `busy` while it is being saved."""
 
@@ -91,9 +121,7 @@ class Writing(Gtk.Box):
         self.busy = self._preedit = False
         self.began = ''  # what the field was opened with
         self._over = False  # what is there now is another's text, and Save All the Same is offered
-        self._answers = 0  # what came back of a save, or began anew: a press that began before the last does not count
-        self._press: Optional[tuple] = None  # the press under way: after how many answers it began, and whether it is the second of a double click
-        self._pressed = 0  # when the pointer pressed one of the two last, as its events say it
+        self.presses = Presses()
         self.view = Gtk.TextView(wrap_mode=Gtk.WrapMode.WORD_CHAR, accepts_tab=False, top_margin=6, bottom_margin=6, left_margin=6, right_margin=6)
         self.view.update_property([Gtk.AccessibleProperty.LABEL], [label])
         describe(self.view, of)
@@ -141,23 +169,8 @@ class Writing(Gtk.Box):
     def _saving(self, label: str, over: bool) -> Gtk.Button:
         """One of the two buttons that save, of which one is there at a time."""
         button = Gtk.Button(child=Gtk.Label(label=label, wrap=True, justify=Gtk.Justification.CENTER), css_classes=['suggested-action'])
-        pointer = Gtk.GestureClick(propagation_phase=Gtk.PropagationPhase.CAPTURE)
-        pointer.connect('pressed', lambda pointer, *_args: self._begins(pointer.get_current_event_time()))
-        button.add_controller(pointer)
-        button.connect('activate', lambda _button: self._begins(None))  # by a key, a moment before it is clicked
-        button.connect('clicked', lambda _button: self._clicked(over))
+        self.presses.watch(button, lambda: self.press() if over == self._over else None)
         return button
-
-    def _begins(self, at: Optional[int]) -> None:
-        """One of the two is being pressed, by the pointer `at` a time in milliseconds, or by a key."""
-        double = at is not None and 0 < at - self._pressed <= Gtk.Settings.get_default().get_property('gtk-double-click-time')
-        self._pressed = self._pressed if at is None else at
-        self._press = self._answers, double
-
-    def _clicked(self, over: bool) -> None:
-        press, self._press = self._press, None
-        if over == self._over and press in (None, (self._answers, False)):
-            self.press()
 
     def open(self, text: str = '') -> None:
         """Begin with a text; one that is being written is gone on with."""
@@ -184,7 +197,7 @@ class Writing(Gtk.Box):
         for label in (self.refused, self.now):
             said(label, '')
         self.by.show(None, Gtk.Label, self.view)
-        self._answers += 1
+        self.presses.answered()
         self._offer(False)
 
     def _offer(self, over: bool) -> None:
@@ -223,4 +236,4 @@ class Writing(Gtk.Box):
             self.view.grab_focus()
 
 
-__all__ = ['NamedLine', 'Place', 'Writing', 'by_line', 'said', 'words_label']
+__all__ = ['NamedLine', 'Place', 'Presses', 'Writing', 'by_line', 'said', 'words_label']

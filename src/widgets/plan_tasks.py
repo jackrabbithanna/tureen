@@ -317,6 +317,13 @@ class TaskList(Gtk.Box):
             each.row.set_expanded(True)
             field.view.grab_focus()
 
+    def open(self, number: int) -> None:
+        """A task unfolded, with the keyboard's focus."""
+        row = self.row(number)
+        if row is not None:
+            row.set_expanded(True)
+            row.grab_focus()
+
     def renamed(self, session_ids: Collection[str]) -> None:
         """These sessions may have another title: it is asked for again where a line names one."""
         for each in self._details():

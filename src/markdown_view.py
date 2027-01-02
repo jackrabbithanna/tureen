@@ -455,6 +455,14 @@ def snapshot_equation(snapshot: Gtk.Snapshot, texture: Gdk.Texture, bounds: Grap
     snapshot.pop()
 
 
+def set_scheme(buffer: Any) -> None:
+    """The colours of a `GtkSource.Buffer`'s text, by whether the application is light or dark now."""
+    dark = Adw is None or Adw.StyleManager.get_default().get_dark()
+    scheme = GtkSource.StyleSchemeManager.get_default().get_scheme('oblivion' if dark else 'classic')
+    if scheme:
+        buffer.set_style_scheme(scheme)
+
+
 class MathLabel(Gtk.Label):
     """A label that draws the inline equations in its markup as images on the text's baseline.
     Equations that cannot be rendered are shown as text."""
@@ -1144,17 +1152,7 @@ class MarkdownView(Gtk.Box):
             if language:
                 buffer.set_language(language)
             
-            sm = GtkSource.StyleSchemeManager.get_default()
-            scheme_name = "oblivion"
-            if Adw:
-                style_manager = Adw.StyleManager.get_default()
-                if not style_manager.get_dark():
-                    scheme_name = "classic"
-                    
-            scheme = sm.get_scheme(scheme_name) 
-            if scheme:
-                buffer.set_style_scheme(scheme)
-                
+            set_scheme(buffer)
             view = GtkSource.View.new_with_buffer(buffer)
             view.set_show_line_numbers(False)
         else:
