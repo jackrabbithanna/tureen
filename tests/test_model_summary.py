@@ -537,6 +537,24 @@ class ModelSettingsTests(unittest.TestCase):
         rows[0].set_selected(0)
         pump_until(lambda: kept() is None and shown() == ['None'] and not view.fallbacks.notes.get_visible())
 
+    def test_what_is_said_of_fallbacks_chosen_before_is_not_said_of_those_chosen_now(self):
+        """Each choice has its own read, made on a worker, and an older one may end after a newer one."""
+        from src import fallbacks
+        from src.widgets.fallback_rows import FallbackRows
+        free, dear = {'prompt': '0', 'completion': '0'}, {'prompt': '0.000001', 'completion': '0.000002'}
+        own, other = ({'capabilities': ['completion', 'tools'], 'context_length': 100000, 'pricing': pricing} for pricing in (free, dear))
+        capabilities = self.context.directory.capabilities(self.storage.get_all_hosts()[0])
+        read = [own, fallbacks.of('test', own, capabilities, None).window, [fallbacks.of('dear', other, capabilities, None)], ['test', 'dear']]
+        rows = FallbackRows(3, lambda _names: None)
+        rows.offer(['dear'])
+        rows.show(['dear'])
+        rows.judge(*read)
+        self.assertEqual(rows.notes.get_text(), 'dear is paid, and comes after a free model: a request may then cost.')
+        rows.show([])
+        rows.judge(own, read[1], [], ['test', 'dear'])
+        rows.judge(*read)
+        self.assertEqual((rows.notes.get_text(), rows.notes.get_visible()), ('', False))
+
     def test_the_list_marks_a_model_priced_over_the_host_s_ceiling(self):
         from src.model_manager import ModelManagerDialog
         self.gateway({'test': {'prompt': '0.000001', 'completion': '0.000002'}, 'free': {'prompt': '0', 'completion': '0'}},
