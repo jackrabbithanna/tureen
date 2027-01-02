@@ -2168,6 +2168,7 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
                                                 {'reason': names.SESSION_DELETED})
             raise UnsupportedOperationError('The engine is not running')
         at = time.time()
+        stored: list = []  # the run's changes, once they are
 
         def job():
             if refusal is None and profile != names.MCP and project_words.finds_collections(record):
@@ -2199,6 +2200,7 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
             changes: list = [(1, rec.stamp(first, 1, at), rec.SUBMITTED)]
             changes += [(generation, rec.stamp(change.record, generation, at), change.state)
                         for generation, change in enumerate(following, 2)]
+            stored.extend((generation, at, item) for generation, item, _state in changes)
             for generation, item, state in changes:
                 feed.change(generation, item)
                 if state is not None:
@@ -2238,20 +2240,22 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
             if isinstance(exc, ProjectError):  # deleted or archived since it was looked at, or a task of its plan not to be had
                 raise not_started(exc) from None
             raise EngineFault(f'The request could not be stored: {exc}') from exc
-        self.plan_work_changed(task_id)
-        if session is not None:
-            self.kept(context_id)  # a session not kept that has a second turn is kept from now on
-        task = self._task(task_id)  # as stored: a session not kept may be gone once the run has ended
-        if run is not None:
-            with self._lock:
-                if not run.terminal:  # one that ended at once is forgotten (`ended`)
-                    self._starters[task_id] = holder
-            self._enqueue(run)  # a stop that came first has cancelled it
-        else:
-            with self._lock:
-                self._feeds.pop(task_id, None)
-            if keep == rec.NOT_KEPT:
-                self.unkept_ended(context_id)  # rejected: the run has ended
+        try:
+            self.plan_work_changed(task_id)
+            if session is not None:
+                self.kept(context_id)  # a session not kept that has a second turn is kept from now on
+            task = self._just_stored(task_id, context_id, stored)  # before it is queued: a session not kept may be gone once the run has ended
+        finally:  # whatever fails above: the run is stored, and its session busy until it has ended
+            if run is not None:
+                with self._lock:
+                    if not run.terminal:  # one that ended at once is forgotten (`ended`)
+                        self._starters[task_id] = holder
+                self._enqueue(run)  # a stop that came first has cancelled it
+            else:
+                with self._lock:
+                    self._feeds.pop(task_id, None)
+                if keep == rec.NOT_KEPT:
+                    self.unkept_ended(context_id)  # rejected: the run has ended
         return task
 
     def compact_session(self, params: Any, holder=None) -> dict:
@@ -2680,11 +2684,12 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
             self._feeds[task_id] = feed
             self._runs[task_id] = run
         at = time.time()
+        first = rec.task_item(rec.task(task_id, context_id, rec.status(rec.SUBMITTED), 1))
+        stored = rec.stamp(first, 1, at)
 
         def job():
-            first = rec.task_item(rec.task(task_id, context_id, rec.status(rec.SUBMITTED), 1))
             self.run_store.start_run(context_id, task_id, rec.COMPACT, record, first, at, settle=functools.partial(_settled, looks) if part else None)
-            feed.change(1, rec.stamp(first, 1, at))
+            feed.change(1, stored)
             self._notice(context_id, task_id)
         try:
             with run.lock:  # a stop that finds the run waits until its row is stored
@@ -2701,9 +2706,11 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
             if isinstance(exc, EngineError):
                 raise
             raise EngineFault(f'The request could not be stored: {exc}') from exc
-        self.plan_work_changed(task_id)
-        task = self._task(task_id)
-        self._enqueue(run)
+        try:
+            self.plan_work_changed(task_id)
+            task = self._just_stored(task_id, context_id, [(1, at, stored)])
+        finally:  # as in `_start`
+            self._enqueue(run)
         return {'task': self._out(task)}
 
     @staticmethod
@@ -2952,7 +2959,12 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
         if self._lines is not None:
             self._lines.session_deleted(context_id)  # what its last run left for a next one
         worked = self._also_told(self.plan_work_store.plans_of_sessions, [context_id]) if tell else []
-        found = self.write(lambda: self.run_store.delete_session(context_id))
+        try:
+            found = self.write(lambda: self.run_store.delete_session(context_id))
+        except BaseException:
+            with self._lock:
+                self._deleted.discard(context_id)  # it is there still, and takes the next message
+            raise
         with self._lock:
             feeds = [feed for feed in self._feeds.values() if feed.context_id == context_id]
             for feed in feeds:
@@ -3292,6 +3304,16 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
     def _task(self, task_id) -> dict:
         row = self._row(task_id)
         return task_from(row, self.run_store.read_changes(task_id))
+
+    def _just_stored(self, task_id: str, context_id: str, stored: list) -> dict:
+        """The task of a run that was stored now, for who sent it: as it is read, or else as it was `stored`, its changes as `RunStore.read_changes` gives them. Told of a fault, the sender would send it again."""
+        try:
+            return self._task(task_id)
+        except TaskNotFoundError:
+            raise  # its session was deleted meanwhile
+        except Exception:
+            log.exception('The run %s was stored, and could not be read for the answer', task_id)
+            return task_from({'id': task_id, 'session_id': context_id, 'created_at': stored[0][1]}, _wire(stored))  # a copy, as one that is read
 
     def list_tasks(self, params: Any = None) -> dict:
         """`ListTasks`: newest first, by `contextId` and by `status`, a page at a time."""
