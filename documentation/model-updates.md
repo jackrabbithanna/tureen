@@ -491,12 +491,12 @@ Before release, recheck the linked terms, disclosures and supported requests. Sc
 - **Check:** compact a long chat on a small model and read the summary under **Show the summary**. Free on a model of one's own.
 - **Held by:** `tests/test_compact_chat.py`; the user's page [Chats and responses](chats.md#compact).
 
-**`trimmed-result`: what stands for an old tool result no longer sent.** `src/agent/trimming.py`: `WORDS`, `LEAST`, `SHARE`
-- **Holds:** the English line an agent's model is sent in place of a large old result: the tool, about how many tokens it took, the handle it is kept as and how to read it again. A result is trimmed from 1,024 tokens, and only where what is left is at most a quarter of it.
+**`trimmed-result`: what stands for an old tool result no longer sent.** `src/agent/trimming.py`: `WORDS`, `LEAST`, `SHARE`, `PLAN_WORDS`, `PLAN_LEFT`, `DIAGRAM_WORDS`, `DIAGRAM_LEFT`, `PLAN_GONE`, `PLAN_SHARE`
+- **Holds:** the English line an agent's model is sent in place of a large old result: the tool, about how many tokens it took, the handle it is kept as and how to read it again. A result is trimmed from 1,024 tokens, and only where what is left is at most a quarter of it. What was read of a project's plan has no handle: the old reads of one plan in one version go together, each from half of what the model reads of one result and from 1,024 tokens at most, where what is left is at most half of them all; the first has a line that names them and the call that reads one again, each other a few words. The pages read of one diagram of the project go the same way. A run that cannot read that plan again, since it is another project's or **Project Plans** is off, is sent one fixed line for each, with no name and no call.
 - **When stale:** a model takes the line for the tool's answer, says a file is empty, or runs the tool again rather than read the handle.
-- **A decision:** the words and both figures.
+- **A decision:** the words and the figures.
 - **Check:** let an agent on a small model read several large files or pages past its context's share, then ask about the first. Free on a model of one's own.
-- **Held by:** `tests/test_trimming.py`; the user's page [Agents](agents.md#compact).
+- **Held by:** `tests/test_trimming.py`, `tests/test_project_plan_long.py`, `tests/test_project_plan_left.py`, `tests/test_project_diagrams.py`; the user's page [Agents](agents.md#compact).
 
 **`host-search-most`: searches a request may make.** `src/settings_policy.py`: `DEFAULT_HOST_SEARCHES`
 - **Holds:** five, the default of a setting, whose help repeats it in all 14 catalogues.
@@ -505,13 +505,21 @@ Before release, recheck the linked terms, disclosures and supported requests. Sc
 - **Check:** none.
 - **Held by:** `tests/test_host_search.py`, `tests/test_sent_figures.py`; the user's pages [Agent runs](agents.md#web-search-by-the-host) and [Chats and responses](chats.md#web-search-by-the-host).
 
-**`plan-words`: what a model is told of the plan.** `src/settings_registry.py`: `DEFAULT_PLANNING`, `DEFAULT_LATER_TASK`; `src/agent/plan_first.py`: `INSTRUCTIONS`, `DOCUMENT_INSTRUCTIONS`, `CHILD`; `src/agent/plan_document.py`: `DESCRIPTION`, `GIVEN`, `NOT_THIS`; `src/tools/policy.py`: `PLANNING_WORDS`, `PLANNING_DOCUMENT_WORDS`
-- **Holds:** the instructions of a run that plans first, what a call refused while it plans is answered, the words of `write_plan`, and those of the note that gives a later run the session's plan document. The two in `settings_registry.py` are the defaults of `agent.planning_instructions` and `agent.later_task_instructions`: a text a person set is sent in their place.
-- **When stale:** a new model writes a thin plan or no document, stops to ask where it should plan, clears a plan nobody asked it to clear, or adds nothing to the plan for work done since.
+**`plan-note`: what a run is told of the project's plan it works on.** `src/agent/project_note.py`: `ON_PLAN_WORDS`, `TASK_WORDS`, `REVIEW_WORDS`, `HOLDS`, `HOLDS_LATER`, `HOLDS_AGAIN`, `STILL_HOLDS`, `STILL_PARTS`, `STILL_BUT`, `NOT_GIVEN`, `NEW_TEXT`, `NEW_NAMES`, `MARKING`, `SECTION_BEGINS`, `SECTION_GOES_ON`, `SECTION_HAS_MORE`, `GOES_ON`, `REFERS`, `THIS_RUN_DID`, `IS_DONE`, `WHAT_IS_LEFT`, `NOT_WHOLE`, `SHORT`, `DONE_TASK`, `DONE_TASK_ALONE`, `BEGINNING`, `TASKS_MOST`, `CHANGES_MOST`, `LINKS_MOST`; `src/agent/project_news.py`: `SAID`, `HEAD`, `AS_NOW`, `NO_MORE`, `REVIEW_GOES_ON`, `SECTION`, `TOO_LONG`
+- **Holds:** the English words of the note a run that works on a project's plan begins with: what a run on the plan, one that does a task and one that reviews a task are to do, that the note takes the place of what was said before, and that it is short; what a later note says of the text of the document given before it, which still holds, and of what is new or changed; the call that marks the task, written out, and what stands in the place of the order once it is done; that a section is not all there, and where it leads; the least it has of the task's section, and the most tasks, changed sections and links it names. And what a run at work is told when somebody else changes its task or that task's section.
+- **When stale:** a new model takes a second task, marks one done that it did not check or leaves its own unmarked, answers from the beginning of a section as if it were all, changes files in a review, reads the whole document though the note has its section, asks for what the note says, reads again in a later run what an earlier note gave, or goes on by the old words of a task after news of it.
+- **Truth:** only a run shows it: a run for each of the three on a larger model and on a small one, and a second run of each session, read by a person.
+- **Check:** one short run for each of the three. Paid on a paid host.
+- **A decision:** the words and the figures.
+- **Held by:** `tests/test_project_note.py`, `tests/test_project_note_sent.py`, `tests/test_project_note_later.py`, `tests/test_project_news.py`; the user's page [Projects](projects.md#instructions-notes-and-collections).
+
+**`plan-words`: what a model is told of the plan.** `src/settings_registry.py`: `DEFAULT_PLANNING`, `DEFAULT_LATER_TASK`; `src/agent/plan_first.py`: `INSTRUCTIONS`, `DOCUMENT_INSTRUCTIONS`, `CHILD`; `src/agent/plan_document.py`: `DESCRIPTION`, `GIVEN`, `NOT_THIS`; `src/agent/own_note.py`: `STANDS`, `PART_STANDS`, `IS_LONG`, `NO_ROOM`, `PASSAGES`; `src/agent/plan.py`: `DESCRIPTION`, `ONE_OF`, `NO_LIST`, `NO_STEP`; `src/agent/own_plan.py`: `UNSEEN_DOCUMENT`, `UNREADABLE_DOCUMENT`, `LONG_DOCUMENT`, `UNSEEN_STEPS`, `UNREADABLE_STEPS`; `src/tools/policy.py`: `PLANNING_WORDS`, `PLANNING_DOCUMENT_WORDS`
+- **Holds:** the instructions of a run that plans first, what a call refused while it plans is answered, the words of `write_plan` and `update_plan`, what a call of either is answered that would replace a plan the model was not given whole, and the words of the note that gives a later run the session's plan document, says that it stands above, or that it has no room, and after how many changed passages it is given once more. The two in `settings_registry.py` are the defaults of `agent.planning_instructions` and `agent.later_task_instructions`: a text a person set is sent in their place.
+- **When stale:** a new model writes a thin plan or no document, stops to ask where it should plan, clears a plan nobody asked it to clear, adds nothing to the plan for work done since, says `new` of a plan it only changes, so as not to read it, or goes on by an older text of the plan than the one it was told of.
 - **Truth:** only a run shows it: a planning run on a larger model and on a small one, read by a person.
 - **Check:** one short planning run a model. Paid on a paid host.
 - **A decision:** the instructions' words.
-- **Held by:** `tests/test_plan_first.py`, `tests/test_plan_approval.py`, `tests/test_plan_document.py`, `tests/test_plan_given.py`.
+- **Held by:** `tests/test_plan_first.py`, `tests/test_plan_approval.py`, `tests/test_plan_document.py`, `tests/test_plan_given.py`, `tests/test_own_plan_seen.py`, `tests/test_own_plan_note.py`, `tests/test_own_plan_sent.py`.
 
 ## Knowledge and decisions
 
@@ -593,4 +601,4 @@ Each was recorded from the host and is read by the tests in place of it. Refresh
 - **An image model:** `openai-images` or `gemini-image-models` (paid to measure), `vercel-images`, then the user's page on images.
 - **An embedding model:** `openai-embedding-context`, `gemini-embeddings`, `preset-by-name` and `retrieval-presets`, `vector-dimensions`.
 - **A changed API version or tool version:** `openai-api`, `anthropic-api-version`, `anthropic-search-tool`, `gemini-api`, `gemini-search`, then `too-long-wordings`.
-- **Any model you plan with:** `plan-words`.
+- **Any model you plan with:** `plan-words`, `plan-note`.

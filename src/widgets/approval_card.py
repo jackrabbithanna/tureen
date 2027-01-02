@@ -40,7 +40,7 @@ from ..engine import reader as rd
 from ..import_words import thinking_line
 from ..asked_together import group_words, option_words
 from ..rule_words import covers_folder, covers_folder_words, risk_words, skill_file_words
-from ..run_words import adding_lines, boxes_of, note_lines
+from ..run_words import adding_lines, boxes_of, diagram_change_lines, note_lines, plan_change_lines, plan_change_titles, plan_task_lines
 from . import timeline as tl
 from .json_view import diff_view, lines_view
 from .ask_question import AskQuestionCard, ask_question
@@ -513,8 +513,46 @@ def note_parts(notes: List[dict]) -> List[Gtk.Widget]:
             for note in notes]
 
 
+def plan_parts(fields: dict, call: Optional[dict] = None) -> List[Gtk.Widget]:
+    """What the question about a change of a project's plan shows of it (WP-466): of its document the diff, or a new one's beginning, after its headings where that
+    is not all, with **Open** for the whole text the call gives where some of it is not shown; of its tasks a line for each thing that would change. Of a diagram of the project (WP-468)
+    the same of its source, after its title and the plans that show it."""
+    ours = fields.get('metadata') or {}
+    made: List[Gtk.Widget] = [_line(tl.visible_line(line)) for line in (*plan_change_lines(ours), *diagram_change_lines(ours))]
+    diagram = ours.get('diagramChange')
+    found = ours.get('planChange') if diagram is None else diagram
+    if not isinstance(found, dict):
+        lines = plan_task_lines(ours)
+        return [tl._text('\n'.join(tl.visible_line(line) for line in lines))] if lines else []
+    if isinstance(found.get('added'), int) and isinstance(found.get('removed'), int):
+        made.append(_line(counts_words(found['added'], found['removed']), 'dim-label'))
+    long = found.get('diff') or found.get('text') or ''
+    more = found.get('lines', 0) - len(long.split('\n')) if long else 0
+    if more > 0:
+        made.append(more_line(more))
+    if long:
+        made.append(diff_view(long) if found.get('diff') else lines_view(long.split('\n'), _('Plan document') if diagram is None else _('Diagram')))
+    arguments = arguments_of(call)
+    whole = arguments.get('content' if diagram is None else 'source') or arguments.get('new_text')
+    if (more > 0 or found.get('hidden')) and isinstance(whole, str):
+        button = Gtk.Button(label=_('Open'), halign=Gtk.Align.START, tooltip_text=_('Show the whole text the agent wrote'))
+        tool = 'write_project_plan' if diagram is None else 'draw_project_diagram'
+        button.connect('clicked', lambda pressed: _open_whole(pressed, whole, tool))
+        made.append(button)
+    return made
+
+
+def _open_whole(button: Gtk.Button, text: str, tool: str) -> None:
+    from .tool_view import WholeText  # it draws cards itself
+    WholeText(plan_change_titles()[tool], '', lambda _id: text.encode('utf-8', 'surrogatepass'), lambda work: work()).present(button)
+
+
+def _of_plan(ours: dict) -> bool:
+    return any(isinstance(ours.get(key), dict) for key in ('planChange', 'diagramChange')) or isinstance(ours.get('planTasks'), list)
+
+
 def os_parts(fields: dict, notes: List[dict], call: Optional[dict] = None) -> List[Gtk.Widget]:
-    """What an OS tool's question shows beyond its facts: a change, a command or a git operation, then its notes."""
+    """What an OS tool's question shows beyond its facts: a change, a command or a git operation; or one about a project's plan (`plan_parts`); then its notes."""
     ours = fields.get('metadata') or {}
     if isinstance(ours.get('change'), dict):
         made = change_parts(fields, arguments_of(call))
@@ -522,6 +560,8 @@ def os_parts(fields: dict, notes: List[dict], call: Optional[dict] = None) -> Li
         made = command_parts(fields)
     elif isinstance(ours.get('git'), dict):
         made = git_parts(fields)
+    elif _of_plan(ours):
+        made = plan_parts(fields, call)
     else:
         made = []
     return made + note_parts(notes)
@@ -529,10 +569,10 @@ def os_parts(fields: dict, notes: List[dict], call: Optional[dict] = None) -> Li
 
 def shows_work(fields: dict) -> bool:
     """Whether an approval is an OS tool's that its card shows in its own form (a change, a command, a git
-    operation) in place of the arguments as written."""
+    operation), or one about a project's plan, in place of the arguments as written."""
     ours = fields.get('metadata') or {}
     return fields.get('reason') == ev.APPROVAL and (isinstance(ours.get('change'), dict) or isinstance(
-        ours.get('command'), str) or isinstance(ours.get('git'), dict))
+        ours.get('command'), str) or isinstance(ours.get('git'), dict) or _of_plan(ours))
 
 
 def expires_words(value) -> Optional[str]:
@@ -815,6 +855,11 @@ class ApprovalRow(tl.InterruptRow):
         if timeline is not None:
             timeline.emit('open-plan', version)
 
+    def _compare_plan(self, version: int) -> None:
+        timeline = self.timeline
+        if timeline is not None:
+            timeline.emit('compare-plan', version)
+
     def _picker(self, kind: str, role: str, interrupt_id: str):
         """The owner's picker for a role's question (`timeline.pickers`, a callable of the kind, the role and the
         question's interrupt id)."""
@@ -826,7 +871,7 @@ class ApprovalRow(tl.InterruptRow):
         self.started.set_visible(bool(said.get('started')))
         plan = plan_question(fields)
         if plan and self.planned is None:
-            self.planned = PlanQuestionCard(self._send, self._open_plan)
+            self.planned = PlanQuestionCard(self._send, self._open_plan, self._compare_plan)
             self.append(self.planned)
         if self.planned is not None:
             self.planned.set_visible(plan)
@@ -895,7 +940,7 @@ class ApprovalRow(tl.InterruptRow):
         super().draw(fields)
         waiting = fields.get('state') == rd.OPEN and not fields.get('ended')
         options = fields.get('options') or []
-        answers = self.buttons[:-1] if waiting else []  # the last is Stop, always to be pressed
+        answers = self.buttons[:len(options) or -1] if waiting else []  # after them is Stop, always to be pressed
         for index, button in enumerate(answers):
             button.set_sensitive(bool(said.get('ready')))
             option = options[index] if index < len(options) else None

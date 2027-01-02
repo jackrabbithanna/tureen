@@ -7,7 +7,9 @@ read as a zombie child of this process. The reaper itself never signals anything
 
 The children this process starts itself are its own code's to wait for, with their exit status. They are
 started with `spawn` and waited for with `wait` (or `poll`), which name a child (`own`) under the reaper's lock
-before it can be looked at and let it go (`disown`) once waited for; the reaper passes over every child so named. No
+before it can be looked at and let it go (`disown`) once waited for; the reaper passes over every child so named. Of a
+child started for a run (`spawn`'s `for_run`, a command of the shell tool's) that is kept beside it, with a pidfd,
+so that `run_of` gives it for that one process while it lives, and never for another that has its number by now. No
 other module of the daemon starts a process (a test of the architecture holds to that), since a child the
 reaper did not know of could lose its status to it. A zombie is taken only once it has been seen on two
 looks, which is a margin, not a protection.
@@ -20,10 +22,13 @@ reaped as any other. A test of the architecture fails for a signal sent anywhere
 """
 import logging
 import os
+import select
 import signal
 import subprocess
 import threading
 from typing import NamedTuple, Optional, TypeAlias
+
+from .peer import ForRun
 
 log = logging.getLogger(__name__)
 
@@ -42,28 +47,68 @@ STDOUT = subprocess.STDOUT
 DEVNULL = subprocess.DEVNULL
 Child: TypeAlias = subprocess.Popen
 
+
+class _Owned(NamedTuple):
+    """A child this process waits for itself, and the run it was started for, None for none, with the pidfd that holds
+    it to that process."""
+    child: subprocess.Popen
+    for_run: Optional[ForRun] = None
+    pidfd: Optional[int] = None
+
+    def close(self):
+        if self.pidfd is not None:
+            os.close(self.pidfd)
+
+
 _lock = threading.RLock()
-_owned: set = set()
+_owned: dict = {}  # each such child's number -> _Owned
 
 
-def own(pid: int):
-    """A child this process started and will wait for itself: never the reaper's. See `spawn`."""
+def own(child: subprocess.Popen, for_run: Optional[ForRun] = None):
+    """A child this process started and will wait for itself: never the reaper's. See `spawn`. It takes the place of an ended one of
+    its number that was not let go yet."""
+    pidfd = None
+    if for_run is not None:
+        try:
+            pidfd = os.pidfd_open(child.pid)
+        except (OSError, AttributeError):
+            for_run = None  # nothing would hold the run to this process alone: it is told for none
     with _lock:
-        _owned.add(pid)
+        before = _owned.get(child.pid)
+        _owned[child.pid] = _Owned(child, for_run, pidfd)
+        if before is not None:
+            before.close()
 
 
-def disown(pid: int):
-    """Its owner has waited for it."""
+def disown(child: subprocess.Popen):
+    """Its owner has waited for it. Another child that was given its number since is still its own owner's."""
     with _lock:
-        _owned.discard(pid)
+        held = _owned.get(child.pid)
+        if held is None or held.child is not child:
+            return
+        del _owned[child.pid]
+        held.close()
 
 
-def spawn(args, **options) -> subprocess.Popen:
+def run_of(pid: int) -> Optional[ForRun]:
+    """The run that child `pid` of this process was started for, while it lives; None for any other process, for a child
+    started for no run, and for one that has ended, whoever has its number by now."""
+    with _lock:
+        held = _owned.get(pid)
+        if held is None or held.pidfd is None:
+            return None
+        poller = select.poll()
+        poller.register(held.pidfd, select.POLLIN)
+        return None if poller.poll(0) else held.for_run  # a pidfd polls readable once its process has exited
+
+
+def spawn(args, for_run: Optional[ForRun] = None, **options) -> subprocess.Popen:
     """Start a child that this process's code waits for with `wait`: `subprocess.Popen(args, **options)`,
-    named before the reaper can look."""
+    named before the reaper can look. `for_run` is the run it is started for (`run_of`): a command of the shell tool's.
+    Whatever serves more than one run, or is Tureen's own doing, names none."""
     with _lock:
         child = subprocess.Popen(args, **options)
-        own(child.pid)
+        own(child, for_run)
     return child
 
 
@@ -73,7 +118,7 @@ def wait(child: subprocess.Popen, timeout: Optional[float] = None) -> int:
     thread, and looked at elsewhere only with `poll`: a wait from another thread could reap it between `end`'s look
     and its signal."""
     code = child.wait(timeout)
-    disown(child.pid)
+    disown(child)
     return code
 
 
@@ -84,7 +129,7 @@ def poll(child: subprocess.Popen) -> Optional[int]:
     with _lock:
         code = child.poll()
     if code is not None:
-        disown(child.pid)
+        disown(child)
     return code
 
 
@@ -126,7 +171,7 @@ def end(child: subprocess.Popen, seconds: tuple = ENDING_SECONDS, kill_seconds: 
         except subprocess.TimeoutExpired:
             previous = stage
     log.error('Process %s did not end on SIGKILL; it is left to the reaper', child.pid)
-    disown(child.pid)
+    disown(child)
     return Ended(None, STUCK)
 
 

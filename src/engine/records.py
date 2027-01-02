@@ -11,7 +11,7 @@ import binascii
 import json
 import re
 from datetime import datetime, timezone
-from typing import Any, Callable, Iterable, NamedTuple, Optional
+from typing import Any, Callable, Iterable, NamedTuple, Optional, Sequence
 
 from .. import project_models, project_words
 from ..settings_descriptors import LAYERS, PROFILES
@@ -363,6 +363,17 @@ def item_generation(item: dict) -> Optional[int]:
 
 # What a client sends: start, steer and answer are all `SendMessage`.
 
+# In the metadata of a message, a window's alone: of one that starts a run in a session that is to do a task of a project's plan, or to review one, the task's revision as the tab
+# shows it; of an answer, what the person chose once a task the run works on had changed (`engine.plan_work`): `{run, tasks}`, `run` whether the calls run all the same,
+# and `tasks` each task as they were shown it, `TASK_SEEN` of what `ProjectTaskChangedError` holds; of one that starts a run, the ids of the person's comments on a plan that
+# its text was made of (`project_comment_store.carry`), `MOST_CARRIED` at most.
+TASK_REVISION, TASKS_AGREED, CARRIED, MOST_CARRIED = 'planTaskRevision', 'tasksAgreed', 'planComments', 200
+TASK_SEEN = ('planId', 'number', 'revision', 'done', 'out')
+# In the settings of an agent's draft, which its tab alone writes and reads (`drafts.DraftController`): the ids of the comments on a plan that its message was made of, which the send names (`CARRIED`) until a run
+# was made; and whether the tab was there to review a task. Both tell of a plan (`calls._unplanned`).
+DRAFT_CARRIES, DRAFT_REVIEWS = 'planCommentsCarried', 'planReviewed'
+
+
 class Sent(NamedTuple):
     """A `SendMessage` read: `use` is `start`, `steer` or `answer`; `request` the record a start carries; `draft`
     the (id, revision) of the draft a start was written in, which its run consumes."""
@@ -377,6 +388,9 @@ class Sent(NamedTuple):
     chosen: tuple = ()  # the run's models that are the person's own choice, as they chose each (`project_models.CHOSEN`)
     agreed: tuple = ()  # the models the person said yes to (`project_models.AGREED`), of a start or an answer
     named: bool = False  # the person named the run's model in the command they typed (`project_models.NAMED`)
+    task_revision: Optional[int] = None  # the revision of its session's task a start was written for (`TASK_REVISION`)
+    tasks: Optional[dict] = None  # what the person chose of the tasks that changed, of an answer (`TASKS_AGREED`)
+    carried: tuple = ()  # the ids of the comments on a plan that a start carries (`CARRIED`)
 
 
 def draft_metadata(draft_id: str, revision: int) -> dict:
@@ -386,9 +400,10 @@ def draft_metadata(draft_id: str, revision: int) -> dict:
 
 
 def start_metadata(draft: Optional[tuple] = None, session_settings: Optional[dict] = None,
-                   project_id: Optional[str] = None) -> Optional[dict]:
+                   project_id: Optional[str] = None, task_revision: Optional[int] = None, carried: Sequence[int] = ()) -> Optional[dict]:
     """A starting message's `metadata`: the (id, revision) of the `draft` it was written in, and of the session it makes the
-    settings (`sessionSettings`, as `sessions/update` takes a session's `settings`) and the project (`projectId`); None
+    settings (`sessionSettings`, as `sessions/update` takes a session's `settings`) and the project (`projectId`), and the revision of its session's task it was
+    written for (`TASK_REVISION`), as its tab showed it, and the comments on a plan that are `carried` by it (`CARRIED`); None
     for none of them. They are kept out of the request record and dropped from the message the run stores."""
     ours: dict = {}
     if draft is not None:
@@ -397,6 +412,10 @@ def start_metadata(draft: Optional[tuple] = None, session_settings: Optional[dic
         ours['sessionSettings'] = session_settings
     if project_id is not None:
         ours['projectId'] = project_id
+    if task_revision is not None:
+        ours[TASK_REVISION] = task_revision
+    if carried:
+        ours[CARRIED] = list(carried)
     return {EXT: ours} if ours else None
 
 
@@ -441,6 +460,53 @@ def read_models(message: dict) -> tuple:
         raise InvalidRequest(f'message/metadata/{EXT}/{project_models.NAMED}: true, or left out',
                              ('message', 'metadata', EXT, project_models.NAMED))
     return chosen, tuple(named.get(project_models.AGREED) or ()), project_models.NAMED in named
+
+
+def _whole(value: Any) -> bool:
+    return type(value) is int and value > 0
+
+
+def read_task_revision(message: dict) -> Optional[int]:
+    """The revision of its session's task a starting message was written for (`TASK_REVISION`), or None; refused when malformed."""
+    named = ((message.get('metadata') or {}).get(EXT) or {})
+    if not isinstance(named, dict) or TASK_REVISION not in named:
+        return None
+    if not _whole(named[TASK_REVISION]):
+        raise InvalidRequest(f'message/metadata/{EXT}/{TASK_REVISION}: a whole number from 1', ('message', 'metadata', EXT, TASK_REVISION))
+    return named[TASK_REVISION]
+
+
+def read_carried(message: dict) -> tuple:
+    """The ids of the comments on a plan that a starting message carries (`CARRIED`); none where it says none, and refused when malformed."""
+    named = ((message.get('metadata') or {}).get(EXT) or {})
+    if not isinstance(named, dict) or CARRIED not in named:
+        return ()
+    found = named[CARRIED]
+    if not isinstance(found, list) or not 0 < len(found) <= MOST_CARRIED or not all(_whole(each) for each in found):
+        raise InvalidRequest(f'message/metadata/{EXT}/{CARRIED}: a list of the ids of comments', ('message', 'metadata', EXT, CARRIED))
+    return tuple(found)
+
+
+def read_tasks_agreed(message: dict) -> Optional[dict]:
+    """What the person chose of the tasks that changed (`TASKS_AGREED`), or None; refused when malformed."""
+    named = ((message.get('metadata') or {}).get(EXT) or {})
+    if not isinstance(named, dict) or TASKS_AGREED not in named:
+        return None
+    found = named[TASKS_AGREED]
+    if not (isinstance(found, dict) and set(found) == {'run', 'tasks'} and isinstance(found['run'], bool) and isinstance(found['tasks'], list) and all(
+            isinstance(task, dict) and set(task) == set(TASK_SEEN) and isinstance(task['planId'], str) and _whole(task['number']) and _whole(task['revision'])
+            and isinstance(task['done'], bool) and isinstance(task['out'], bool) for task in found['tasks'])):
+        raise InvalidRequest(f'message/metadata/{EXT}/{TASKS_AGREED}: run, and tasks, each with {", ".join(TASK_SEEN)}',
+                             ('message', 'metadata', EXT, TASKS_AGREED))
+    return found
+
+
+def with_tasks_agreed(params: dict, tasks: Iterable[dict], run: bool) -> dict:
+    """The params of an answer that was refused since `tasks` had changed (`ProjectTaskChangedError`), with what the person chose; what else its metadata says stays."""
+    sent = params['message']
+    metadata = sent.get('metadata') or {}
+    said = {'run': run, 'tasks': [{key: task[key] for key in TASK_SEEN} for task in tasks]}
+    return {**params, 'message': {**sent, 'metadata': {**metadata, EXT: {**(metadata.get(EXT) or {}), TASKS_AGREED: said}}}}
 
 
 def read_draft(message: dict) -> Optional[tuple]:
@@ -504,12 +570,14 @@ def read_send(params: Any) -> Sent:
     match = params.get('configuration', {}).get('ifGenerationMatch')
     answers = answers_in(sent)
     if 'taskId' not in sent:
+        chosen, agreed, named = read_models(sent)
         if request is None:
             raise InvalidRequest(f'metadata/{EXT}: a message that starts a run carries a request record', ('metadata', EXT))
         if answers:
             raise InvalidRequest('message: a message that starts a run answers nothing', ('message',))
         return Sent('start', sent, check_request(request), None if match is None else read_int64(match), answers,
-                    read_draft(sent), read_session_settings(sent), read_session_project(sent), *read_models(sent))
+                    read_draft(sent), read_session_settings(sent), read_session_project(sent), chosen, agreed, named,
+                    read_task_revision(sent), carried=read_carried(sent))
     if read_session_settings(sent) is not None:
         raise InvalidRequest(f'message/metadata/{EXT}/sessionSettings: only a message that starts a run, and makes its '
                              'session, gives the session its settings', ('message', 'metadata', EXT, 'sessionSettings'))
@@ -521,9 +589,17 @@ def read_send(params: Any) -> Sent:
     if chosen or named or agreed and use != 'answer':
         raise InvalidRequest(f'message/metadata/{EXT}: only a message that starts a run says of its models, and an answer that the '
                              f'person said yes to them ({project_models.AGREED})', ('message', 'metadata', EXT))
+    if read_task_revision(sent) is not None:
+        raise InvalidRequest(f'message/metadata/{EXT}/{TASK_REVISION}: only a message that starts a run was written for a task',
+                             ('message', 'metadata', EXT, TASK_REVISION))
+    if read_carried(sent):
+        raise InvalidRequest(f'message/metadata/{EXT}/{CARRIED}: only a message that starts a run says it', ('message', 'metadata', EXT, CARRIED))
+    tasks = read_tasks_agreed(sent)
+    if tasks is not None and use != 'answer':
+        raise InvalidRequest(f'message/metadata/{EXT}/{TASKS_AGREED}: only an answer says it', ('message', 'metadata', EXT, TASKS_AGREED))
     if request is not None:
         raise InvalidRequest(f'metadata/{EXT}: only a message that starts a run carries a request record', ('metadata', EXT))
-    return Sent(use, sent, None, None if match is None else read_int64(match), answers, agreed=agreed)
+    return Sent(use, sent, None, None if match is None else read_int64(match), answers, agreed=agreed, tasks=tasks)
 
 
 # Parts: A2A in, AG-UI out, and back.
@@ -696,13 +772,16 @@ COMMON: dict = {
     # The collections of the project the run began in (step 23, WP-437, `project_words`), written as the run is stored, where a tool
     # that finds collections is on; left out where the project has none.
     'projectCollections': project_words.reads_collections,
+    # Its plans that are not finished (step 25, WP-467), written then too, where the run's agents are told of them
+    # (`agent.presets.told_of_plans`); left out where there is none. Not for a program an agent started (`plan_work.untold`).
+    'projectPlans': project_words.reads_plans,
     # What each model the run is sent for was as it was sent (step 23, WP-445, `project_models`): its host's id, type and address, and
     # whether it was near and paid. Every stretch, a restart's too, goes by it; left out in a quick ask's and in a run from before.
     project_models.SENT: project_models.sent_reads,
     'keep': lambda v: v in KEEPS, 'askClient': lambda v: v is True, 'quick': lambda v: v is True,
 }
 # What the daemon writes into a request record, and a client may not send.
-DAEMON_FIELDS = ('settings', 'profile', 'typed', 'cacheHourHosts', 'noPlan', 'projectCollections', project_models.SENT)
+DAEMON_FIELDS = ('settings', 'profile', 'typed', 'cacheHourHosts', 'noPlan', 'projectCollections', 'projectPlans', project_models.SENT)
 # What only a client of kind `command` may send (the `cli` profile, `names.CLIENT_KINDS`); from any other the
 # request is refused (`engine`). `runGrants` among them (WP-184): an agent's run's, and that of a recipe that works in
 # a folder (WP-230).
@@ -832,8 +911,8 @@ def request_record(kind: str, **fields) -> dict:
 def check_request(record: Any, from_client: bool = True) -> dict:
     """Refuse a request record that is unknown or malformed; return it if not.
 
-    From a client it may not carry `settings`, `profile`, `typed`, `noPlan`, `cacheHourHosts`, `projectCollections` or `sentFor`: the daemon
-    writes what the run started with. Whether the client may send `canAnswer`, `askWindow`, `yes` and `keep` depends on its kind, which only the engine knows. A chat's, a comparison's or a
+    From a client it may not carry `settings`, `profile`, `typed`, `noPlan`, `cacheHourHosts`, `projectCollections`, `projectPlans` or `sentFor`:
+    the daemon writes what the run started with. Whether the client may send `canAnswer`, `askWindow`, `yes` and `keep` depends on its kind, which only the engine knows. A chat's, a comparison's or a
     conversation's `editor` is client state, kept and echoed, which no reader but its client reads; it may hold no more than
     `EDITOR_BYTES`.
     """

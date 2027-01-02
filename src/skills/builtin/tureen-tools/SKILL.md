@@ -1,6 +1,6 @@
 ---
 name: tureen-tools
-description: How to use Tureen's tools for asking other models for text, images and decisions, searching collections and web pages, and passing stored results between calls. Load it before work that chains such calls, or when one of them gives an error.
+description: How to use Tureen's tools for asking other models for text, images and decisions, searching collections and web pages, working on a project's plans, and passing stored results between calls. Load it before work that chains such calls, or when one gives an error.
 license: GPL-3.0-or-later
 ---
 
@@ -28,6 +28,10 @@ You may have some of these tools and not others. Use only those among your tools
 | Read on in a result that was too large | `read_result` |
 | Find a tool of an outside server that is not listed | `find_tools` |
 | Call a tool that `find_tools` found | `call_tool` |
+| Read a plan of the project, one section of it or one task | `project_plans` |
+| Make a plan of the project, or change its document | `write_project_plan` |
+| Take a task of such a plan, mark it, give its result or add one | `update_project_tasks` |
+| Draw a diagram that the project's plans show, or change one | `draw_project_diagram` |
 
 Do yourself what you can do yourself. Another model costs time, and on a paid host money.
 
@@ -92,6 +96,17 @@ Say in your answer which document a fact came from.
 ## Find an outside tool
 
 If you have `find_tools`, some tools of outside servers are too many to list. Give in `find_tools.query` the tool's name, or a few words on what it is to do, such as "create an issue". It gives each tool's name, description and parameters. Call the tool through `call_tool`: its name in `call_tool.name`, and in `call_tool.arguments` an object with what its parameters ask for. A tool found stays found: do not search for it again. Its result comes once, also where its server sent it both as text and as data.
+
+## Work on a project's plan
+
+A project's plan is shared: the person and other sessions read it and work by it. Your own small steps do not belong there: keep them with `update_plan`, and a plan for this session alone with `write_plan`.
+
+- **Read a part, not the whole.** `project_plans` with nothing lists the plans; with `project_plans.plan` it gives the sections and the tasks of one; with `project_plans.section` or `project_plans.task` one of them.
+- **Take a task before you begin it:** mark it "in progress" with `update_project_tasks`. If another session has it, leave it alone.
+- **Mark it "done" only once it is checked,** with a result: what was done, what came out otherwise than planned, what the next one should know.
+- **Do not ask in words whether you may change a plan.** Make the call: Tureen asks the person where that is needed.
+- **"Has not approved yet" in an answer is no refusal.** The change is kept: go on, and do not send it again.
+- **Where a call is refused because something changed,** the answer gives the newest words, or the call that reads them. Read them, and call again in your next reply.
 
 ## Pass results on
 

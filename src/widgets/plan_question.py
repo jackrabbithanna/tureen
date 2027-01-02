@@ -13,13 +13,18 @@ the field's words) and **Stop**. Answered, the card says what was answered, with
 Approve waits until the document is read; where it could not be, or the question names none, the beginning of the answer
 the question carries is drawn in its place. An answer names the version the card showed.
 The answer is given through `answer(payload)`, which the owner keeps with the run's other answers until all are
-given."""
+given.
+
+**A question about the answer itself** (WP-477) names no version, but the one the answer would take the place of though the agent saw only a part of it (`replaces`): the
+card says so under its heading (`run_words.plan_replaces_words`), draws the whole answer, which the question carries, and has **Compare** in the place of **Open Plan**
+while it waits, which opens the window at the answer, against that version. What answers it names no version."""
 from gettext import gettext as _
 from typing import Any, Callable, List, Optional
 
 from gi.repository import Gtk
 
 from .. import run_words
+from ..agent.plan import cleaned
 from ..engine import events as ev
 from ..engine import reader as rd
 from ..markdown_view import MarkdownView
@@ -37,10 +42,23 @@ def plan_question(fields: dict) -> bool:
 
 
 def asked(fields: dict) -> dict:
-    """What the question keeps: `version`, the plan document's, `plan` (`{steps, explanation?}`), `answer`, `messageId`
+    """What the question keeps: `version`, the plan document's, or `replaces`, the one the answer would take the place of, `plan` (`{steps, explanation?}`), `answer`, `messageId`
     and `models` where the two models differ."""
     found = (fields.get('metadata') or {}).get(KEY)
     return found if isinstance(found, dict) else {}
+
+
+def replaced(fields: dict) -> Optional[int]:
+    """The version of the plan document the answer a question asks about would take the place of; None for a question about a version, and one of an older build that names neither."""
+    found = asked(fields)
+    version = found.get('replaces')
+    return version if type(version) is int and type(found.get('version')) is not int else None
+
+
+def answer_text(fields: dict) -> str:
+    """The answer the question carries, as it would be kept as the plan document: cleaned as outside text."""
+    found = asked(fields).get('answer')
+    return cleaned(found) if isinstance(found, str) else ''
 
 
 def is_answer(payload: Any) -> bool:
@@ -52,12 +70,14 @@ class PlanQuestionCard(Gtk.Box):
     """The card: see the module. `draw(fields, said)` with the question's fields and what the owner says of it:
     `ready` (its buttons may be pressed), `offer` (False: no answer is offered here), `choice` and `chosen` (an answer
     kept until the run's other questions have theirs), `document` (the text of the version asked about) and `reading`
-    (it is being read). `open_plan(version)` opens the plan's window at the version asked about."""
+    (it is being read). `open_plan(version)` opens the plan's window at the version asked about, and `compare(version)` at the answer asked about, against the version it would take the
+    place of."""
 
-    def __init__(self, answer: Callable[[dict], None], open_plan: Optional[Callable[[int], Any]] = None) -> None:
+    def __init__(self, answer: Callable[[dict], None], open_plan: Optional[Callable[[int], Any]] = None,
+                 compare: Optional[Callable[[int], Any]] = None) -> None:
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=8, css_classes=['card', 'timeline-card'],
                          accessible_role=Gtk.AccessibleRole.GROUP)
-        self._answer = answer
+        self._answer, self._open_plan, self._compare = answer, open_plan, compare
         top = Gtk.Box(spacing=12)
         self.heading = tl._caption(_('Approve the plan?'), 'heading')
         self.heading.set_hexpand(True)
@@ -65,6 +85,7 @@ class PlanQuestionCard(Gtk.Box):
         top.append(self.heading)
         top.append(self.state)
         self.update_property([Gtk.AccessibleProperty.LABEL], [_('Approve the plan?')])
+        self.replaces_words = tl._label()
         self.models = tl._label(css_classes=['dim-label'])
         self.plan = tl.PlanDrawing(_('Plan'))
         self.view = MarkdownView()
@@ -72,8 +93,7 @@ class PlanQuestionCard(Gtk.Box):
                                        hscrollbar_policy=Gtk.PolicyType.NEVER)
         # The document at full size, in the plan's window (WP-332).
         self.open = Gtk.Button(label=_('Open Plan'), halign=Gtk.Align.START)
-        self.open.connect('clicked', lambda _button: open_plan(self.version)
-                          if open_plan is not None and self.version is not None else None)
+        self.open.connect('clicked', lambda _button: self._opened())
         self.words = Gtk.Entry(placeholder_text=_('What to change'), hexpand=True)
         self.words.update_property([Gtk.AccessibleProperty.LABEL], [_('What to change')])
         self.expires = tl._label(css_classes=['dim-label'])
@@ -91,11 +111,18 @@ class PlanQuestionCard(Gtk.Box):
             self._ids.append(option_id)
         self.chosen = tl._label(css_classes=['dim-label'])
         self.answered = tl._label(css_classes=['dim-label'])
-        for widget in (top, self.models, self.text, self.open, self.plan, self.words, self.expires, self.actions,
+        for widget in (top, self.replaces_words, self.models, self.text, self.open, self.plan, self.words, self.expires, self.actions,
                        self.chosen, self.answered):
             self.append(widget)
         self._shown: Optional[str] = None
         self.version: Optional[int] = None  # the one drawn
+        self.replaced: Optional[int] = None  # the one the answer drawn would take the place of
+
+    def _opened(self) -> None:
+        if self.version is not None and self._open_plan is not None:
+            self._open_plan(self.version)
+        elif self.replaced is not None and self._compare is not None:
+            self._compare(self.replaced)
 
     def _pressed(self, option_id: str) -> None:
         payload: dict = {'optionId': option_id, **({'version': self.version} if self.version is not None else {})}
@@ -112,7 +139,13 @@ class PlanQuestionCard(Gtk.Box):
         found = asked(fields)
         version = found.get('version')
         self.version = version if type(version) is int else None
-        self.open.set_visible(self.version is not None)
+        self.replaced = replaced(fields)
+        waiting = fields.get('state') == rd.OPEN and not fields.get('ended')
+        # Translators: a button on the card that asks for a plan's approval: it opens the plan beside the version it would take the place of.
+        self.open.set_label(_('Open Plan') if self.replaced is None else _('Compare'))
+        self.open.set_visible(self.version is not None or self.replaced is not None and waiting)  # once answered it is no entry of the window's
+        self.replaces_words.set_text(run_words.plan_replaces_words(self.replaced))
+        self.replaces_words.set_visible(self.replaced is not None)
         # Translators: the heading of the card that asks for a plan's approval; {n} is the plan document's version.
         heading = (_('Approve the plan, version {n}?').format(n=self.version) if self.version is not None
                    else _('Approve the plan?'))
@@ -124,13 +157,11 @@ class PlanQuestionCard(Gtk.Box):
         self.plan.draw(plan)
         self.plan.set_visible(bool(run_words.plan_steps(plan)))
         reading = bool(said.get('reading'))
-        given = '' if reading else said.get('document') or found.get('answer')
-        text: str = given if isinstance(given, str) else ''
+        text = '' if reading else said.get('document') or answer_text(fields)
         if text != self._shown:
             self._shown = text
             self.view.update(text)
         self.text.set_visible(bool(text))
-        waiting = fields.get('state') == rd.OPEN and not fields.get('ended')
         offer = waiting and said.get('offer', True)
         self.state.set_text(_('Waiting for an answer') if waiting else '')
         self.words.set_visible(offer)
@@ -152,5 +183,5 @@ class PlanQuestionCard(Gtk.Box):
         self.answered.set_visible(not waiting)
 
 
-__all__ = ['APPROVE', 'KEY', 'PlanQuestionCard', 'REVISE', 'STOP', 'TEXT_HEIGHT', 'asked', 'is_answer',
-           'plan_question']
+__all__ = ['APPROVE', 'KEY', 'PlanQuestionCard', 'REVISE', 'STOP', 'TEXT_HEIGHT', 'answer_text', 'asked', 'is_answer',
+           'plan_question', 'replaced']

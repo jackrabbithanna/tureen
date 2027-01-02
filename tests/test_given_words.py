@@ -32,11 +32,11 @@ from test_compact_now import NowCase
 from test_plan_document import WHOLE, writing
 from test_plan_first import ANSWER, PlanFirstCase
 
-# Each setting, its default, and the default's SHA-256 as the words stood before they were settings.
+# Each setting, its default, and the default's SHA-256 as the words stood before they were settings; of the third, since WP-477 ("where you were not given all of it").
 FOUR = {
     PLANNING_INSTRUCTIONS: (DEFAULT_PLANNING, '4a957255a5bdcffce7e9d0eb41b23f4961226fba9edb0724dff73c88435ed13b'),
     DELEGATING_INSTRUCTIONS: (DEFAULT_DELEGATING, 'a53636b89185bbeb580e27c03d58e4d3e23b15bd0fe6ffa2ae520feeffc480c8'),
-    LATER_TASK_INSTRUCTIONS: (DEFAULT_LATER_TASK, '96ac369ea8c08344ad4e742f9389554a63b621fcbbe109e9676c5ed600288e29'),
+    LATER_TASK_INSTRUCTIONS: (DEFAULT_LATER_TASK, 'b32668b6a7d1c4dc44f18e8c7a9d9d67084dc701259c619a616f152c8140e120'),
     SUMMARY_INSTRUCTIONS: (DEFAULT_SUMMARY, 'c296fb30674f339a36a670de7f4e398a59b0bda798e3f213f8be23c50c8a2590')}
 # Words with what a format would trip over.
 MINE, OWN = 'Mine, {0} and {more}.\nA second line.', 'The session’s own, 100 %.'

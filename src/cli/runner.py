@@ -104,7 +104,8 @@ from ..engine import names
 from ..engine import records as rec
 from ..engine.client import HOLD_SECONDS, CallTimedOut
 from ..engine.connection import ConnectionClosed
-from ..engine.errors import EngineError, ProjectModelsError, TaskGenerationMismatchError, TaskNotCancelableError, TaskNotFoundError
+from ..engine.errors import (EngineError, ProjectModelsError, ProjectTaskChangedError, TaskGenerationMismatchError, TaskNotCancelableError,
+                             TaskNotFoundError)
 from ..engine.feed import STOPPED, UNCLOSED
 from ..engine.reader import Follower, RunReader
 from . import chatgpt, statuses
@@ -151,6 +152,8 @@ PLAN = 'plan'
 PLAN_DOCUMENT = 'planDocument'
 # And of a version of a named diagram (`run_words.NAMED_DIAGRAM`, WP-401).
 NAMED_DIAGRAM = 'namedDiagram'
+# And of the three of an agent's change of a project's plan and its diagrams (`run_words.PROJECT_PLAN`, `PROJECT_TASKS`, WP-466; `PROJECT_DIAGRAM`, WP-468).
+PROJECT_PLAN_CHANGES = ('projectPlanDocument', 'projectPlanTasks', 'projectDiagram')
 # Each piece's type, and the field that names what it belongs to.
 _PIECES = {piece: key for piece, key in ev.CONTENT.values()}
 # What each end closes: its pieces' type.
@@ -445,7 +448,7 @@ def ran_words(name, arguments, facts, titled: Optional[Callable[[str], Optional[
 def note_text(event: dict) -> Optional[str]:
     """The words of a note a run gives a person (`NOTES`: uncommitted changes where it started, the other edit
     format, the project's instructions file read, the skills offered and those Tureen loaded, what came of a compact
-    asked for that wrote no summary, the old tool results trimmed (WP-341); and where the
+    asked for that wrote no summary, the old tool results trimmed (WP-341), that an agent was not given all of the session's plan (WP-477); and where the
     orchestrator's model takes over at a plan's approval, `run_words.took_over_words`, WP-289), or None for any other
     event."""
     if event.get('type') == ev.CUSTOM and event.get('name') == ev.STRETCH_MODEL:
@@ -454,6 +457,9 @@ def note_text(event: dict) -> Optional[str]:
     if event.get('type') == ev.CUSTOM and event.get('name') == ev.TRIMMED:
         from ..run_words import trimmed_words
         return trimmed_words(event)
+    if event.get('type') == ev.CUSTOM and event.get('name') == ev.PLAN_GIVEN:
+        from ..run_words import plan_short_words
+        return plan_short_words(event)
     if event.get('type') != ev.CUSTOM or event.get('name') not in NOTES:
         return None
     value = event.get('value')
@@ -471,8 +477,10 @@ def new_output(before: str, after: str) -> str:
 
 
 def unapproved(event: Optional[dict]) -> bool:
-    """Whether a closing says its run ended with its plan not approved (`agent.plan_first.NOT_APPROVED`)."""
-    return bool((((event or {}).get('metadata') or {}).get(ev.TUREEN) or {}).get('planNotApproved'))
+    """Whether a closing says its run ended with its plan not approved (`agent.plan_first.NOT_APPROVED`), and that plan is the session's document: not where it is in the answer
+    alone, and the document is an older plan it would have taken the place of (`agent.plan_first.REPLACES`)."""
+    ours = ((event or {}).get('metadata') or {}).get(ev.TUREEN) or {}
+    return bool(ours.get('planNotApproved')) and ours.get('planReplaces') is None
 
 
 class Steps:
@@ -489,7 +497,7 @@ the step under way, and the call under way in
     outside server's subagent's are not shown. An agent's plan (WP-265) is said as it changes (`_plan`): the whole, a
     line a step under `Plan:`, the first time or where its steps' texts changed, else the steps whose status changed;
     a sub-agent's marked with its name. A version written of the session's plan document is a line, in the timeline's
-    words (`run_words.plan_written_words`)."""
+    words (`run_words.plan_written_words`), and a second where it took the place of one the agent had not read whole (`plan_unread_words`)."""
 
     def __init__(self, output: Output, titles: dict, in_place: bool,
                  titled: Optional[Callable[[str], Optional[str]]] = None):
@@ -533,13 +541,21 @@ the step under way, and the call under way in
             if self.in_place and self.step is not None:
                 self._place(self.step)
         elif kind == ev.ACTIVITY_SNAPSHOT and event.get('activityType') == PLAN_DOCUMENT:
-            from ..run_words import plan_written_words
+            from ..run_words import plan_unread_words, plan_written_words
             self._say(cell_text(plan_written_words(event) or ''))
+            unread = plan_unread_words(event)
+            if unread:
+                self._say(unread)
             if self.in_place and self.step is not None:
                 self._place(self.step)
         elif kind == ev.ACTIVITY_SNAPSHOT and event.get('activityType') == NAMED_DIAGRAM:
             from ..run_words import diagram_written_words
             self._say(cell_text(diagram_written_words(event) or ''))
+            if self.in_place and self.step is not None:
+                self._place(self.step)
+        elif kind == ev.ACTIVITY_SNAPSHOT and event.get('activityType') in PROJECT_PLAN_CHANGES:
+            from ..run_words import project_plan_words
+            self._say(cell_text(project_plan_words(event) or ''))
             if self.in_place and self.step is not None:
                 self._place(self.step)
         elif note_text(event) is not None:
@@ -578,6 +594,8 @@ the step under way, and the call under way in
         elif kind == ev.ACTIVITY_SNAPSHOT and event.get('activityType') == NAMED_DIAGRAM:
             from ..run_words import diagram_written_words
             self._agent_say(name, cell_text(diagram_written_words(event) or ''))
+        elif kind == ev.CUSTOM and event.get('name') == ev.PLAN_GIVEN and note_text(event) is not None:
+            self._agent_say(name, note_text(event) or '')
         elif kind in (ev.SUBAGENT_FINISHED, ev.SUBAGENT_ERROR):
             state = agent_state({'state': 'failed' if kind == ev.SUBAGENT_ERROR else
                                  'suspended' if (event.get('outcome') or {}).get('type') == 'suspended' else 'finished',
@@ -1591,7 +1609,7 @@ class Runner:
                     return  # another answer came first
             except ConnectionClosed:
                 return  # the service went, which the follower says
-            except ProjectModelsError as error:
+            except (ProjectModelsError, ProjectTaskChangedError) as error:
                 self.printer.say(str(error))  # what changed, and that the window asks: a command says no yes
                 self._wait_for_window(asked)
                 return

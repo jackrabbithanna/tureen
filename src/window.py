@@ -99,6 +99,7 @@ class TureenWindow(Adw.ApplicationWindow):
         self.projects_view = ProjectsView(self.context)
         self.projects_view.page.new_session = self.new_in_project
         self.projects_view.page.use_in_chat = self.use_in_project
+        self.projects_view.page.new_agent = self.new_agent_on_plan
         self.projects_view.page.show_plan = lambda session_id: self.open_session(session_id, 'plan')
         self.projects_view.page.show_rules = self.show_project_rules
         self.section_stack.add_titled_with_icon(self.projects_view, 'projects', _('Projects'), PROJECTS_ICON)
@@ -153,6 +154,9 @@ class TureenWindow(Adw.ApplicationWindow):
         self._skill_lane = None  # what its imports are read on, kept over its closing (`skill_import.ImportLane`)
         # The Activity window, while it is open: one at a time.
         self.activity = None
+        # The windows of projects' plans and diagrams that are open (WP-469), one for each.
+        from .widgets.project_windows import ProjectWindows
+        self.project_windows = ProjectWindows(self)
         from .widgets.history_sidebar import HistorySidebar
         self._sidebar_menu = Gio.Menu()
         for section in self.sections.values():
@@ -500,6 +504,7 @@ class TureenWindow(Adw.ApplicationWindow):
         self.imports.close()
         if self.activity is not None:
             self.activity.close()
+        self.project_windows.close()
         # Quick ask goes with the application: it deletes its session as it closes, which the quit waits for.
         quick = self._quick()
         if quick is not None:
@@ -540,7 +545,7 @@ class TureenWindow(Adw.ApplicationWindow):
                 tab.draft.flush()
             self._drafts_flushed = True
         # Each draft's writes are calls, answered once stored: the drafts are saved when their lanes are idle.
-        drafts = {tab.draft for tab in self.tabs()} | self._failed_drafts
+        drafts = {tab.draft for tab in self.tabs()} | self._failed_drafts | {*self.project_windows.texts.values()}
         # The settings' lane too: what Preferences wrote as it closed is stored before the engine stops.
         if not all(draft.idle for draft in drafts) or writing():
             return True
@@ -896,6 +901,14 @@ class TureenWindow(Adw.ApplicationWindow):
             self.activity.open_session(session_id)
         return self.activity
 
+    def show_plan(self, plan_id, version=None, section=None, task=None):
+        """Open the window of a project's plan, or present the one open, at a `version` of its document and the heading named `section`, or at a `task`, by its number. Returns it."""
+        return self.project_windows.show_plan(plan_id, version, section, task)
+
+    def show_project_diagram(self, where, name, version=None):
+        """The same of a project's diagram: `where` is its `projectId`, or its `id`."""
+        return self.project_windows.show_diagram(where, name, version)
+
     def _forget_preferences(self, dialog):
         if self.preferences is dialog:
             self.preferences = None
@@ -1003,6 +1016,20 @@ class TureenWindow(Adw.ApplicationWindow):
         tab.project.giving.begin(project_id)
         return tab
 
+    def new_agent_on_plan(self, plan, work, text, task=None, comments=()):
+        """A new agent's tab of the project of this `plan` (`projectPlans/get`), as New makes one there, to work on it: for this `work`, as the calls say it (`planWork`), with the `task` of it as the person was shown
+        it, and the message `text` written out, where that is made of the person's `comments` on the plan with the ids of those. Nothing is sent. Where a tab opened for the same has not been touched, that one is shown. This window comes to the front."""
+        begun = plan['id'], work, text
+        tab = next((tab for tab in self.sections['agents'].tabs() if getattr(tab, 'begun_with', None) == begun and tab.untouched()), None)
+        if tab is not None:
+            tab.carries(comments)
+            self.select_tab(tab)
+        else:
+            tab = self.new_in_project('agent', plan['projectId'])
+            tab.begin_on(plan, work, text, task, comments)
+        self.present()
+        return tab
+
     def use_in_project(self, project_id, collection):
         """A new chat of a project that answers from this collection alone: Use in Chat on the project's page. It takes the project's
         defaults as any new chat of it does; they hold no sources, so neither waits for the other."""
@@ -1107,6 +1134,9 @@ class TureenWindow(Adw.ApplicationWindow):
         self._failed_drafts.add(draft)
         if not self.link.connection_lost(error):
             self._on_save_error(error)
+
+    # A text written for a project's plan that could not be kept (`widgets.plan_keeping`) is held and made again as a draft is.
+    text_failed = _draft_failed
 
     def _in_worker(self, call, then=None):
         """Make a call on a worker, and `then()` on the main loop once it is made. A refusal (the session is gone)

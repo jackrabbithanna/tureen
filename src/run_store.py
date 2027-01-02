@@ -20,10 +20,14 @@ from typing import Any, Optional
 from . import called, project_models, run_costs
 from .attached_text import is_text_type, served_of
 from .citations import file_names
+from .context import HOST
 from .engine import events, records
 from .engine.records import OPEN, TERMINAL, supersedes
 from .history import QUICK
-from .project_store import ProjectGone, check_open
+from .plan_work_store import start as start_work, words_at
+from .project_comment_store import carry
+from .project_store import (AUTOMATIC, ProjectError, ProjectGone, Work, check_open, check_plan, check_work, how_sent, how_worked,
+                            work_of)
 from .run_derived import DERIVING, READ, SEARCHED, Fold, fold_run
 from .store_common import Repository
 
@@ -129,9 +133,9 @@ CREATE TABLE draft_artifacts(
 '''
 
 
-# A session's plan document (step 14, WP-330, `agent.plan_document`): the most bytes of UTF-8 one version may have, and
-# how many versions a session keeps, the oldest removed as a newer is written.
-MOST_DOCUMENT_BYTES = 65536
+# A session's plan document (step 14, WP-330, `agent.plan_document`), and a project plan's (step 25, WP-465, `project_plan_store`): the most
+# bytes of UTF-8 one version may have, and how many versions are kept of one, the oldest removed as a newer is written.
+MOST_DOCUMENT_BYTES = 256 * 1024
 MOST_DOCUMENT_VERSIONS = 50
 PLAN_DOCUMENTS = """CREATE TABLE plan_documents(
     session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
@@ -161,11 +165,13 @@ CONTENT = events.CONTENT
 RUN_COLUMNS = ('id, session_id, ordinal, kind, state, status_message, generation, last_sequence, request, usage, '
                'created_at, updated_at, finished_at')
 # What `context_details` reads of a message's end, under Tureen's key: whether it failed, and what a reply asked of
-# the next request (`agent.loop`'s `again`, `callsAsText` and the stuck-loop warning's `warned`), which the notes sent
+# the next request (`agent.loop`'s `again`, `callsAsText`, `cutPlan` and the stuck-loop warning's `warned`), which the notes sent
 # with later requests are made from (`chat_run.context_of`). Never the whole metadata: it may hold log probabilities.
-END_KEYS = ('status', 'again', 'callsAsText', 'warned')
+END_KEYS = ('status', 'again', 'callsAsText', 'cutPlan', 'warned')
 ENDS = ', '.join(f"'{key}', json_extract(e.event, '$.metadata.\"{events.TUREEN}\".{key}')" for key in END_KEYS)
 # Of a table `runs`: a compact made between runs that completed, whose summary is read.
+# How many of the newest runs of agents are looked at for the context a host said a model was loaded with (`RunStore.learned_context`).
+LEARNED_RUNS = 200
 COMPACTED = f"(kind='{records.COMPACT}' AND state='{records.COMPLETED}')"
 EVENT_COLUMNS = 'e.ordinal, e.sequence, e.stretch_id, e.type, e.at, e.event, e.content'
 MESSAGE_COLUMNS = 'uid, run_id, position, role, name, content, tool_calls, tool_call_id'
@@ -384,10 +390,11 @@ class RunDatabase(Repository):
             conn.commit()
         return self.get_session(session_id)
 
-    def _insert_session(self, conn, session_id, kind, title, origin, settings, at, project_id=None):
-        conn.execute('INSERT INTO sessions(id,kind,title,origin,settings,created_at,updated_at,project_id) '
-                     'VALUES (?,?,?,?,?,?,?,?)',
-                     (session_id, kind, title, origin, _dump(settings or {}), at, at, project_id))
+    def _insert_session(self, conn, session_id, kind, title, origin, settings, at, project_id=None,
+                        plan=(None, AUTOMATIC, *Work())):
+        conn.execute('INSERT INTO sessions(id,kind,title,origin,settings,created_at,updated_at,project_id,plan_id,plan_sent,plan_purpose,plan_task,plan_may_change) '
+                     'VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)',
+                     (session_id, kind, title, origin, _dump(settings or {}), at, at, project_id, *plan))
         self._index_title(conn, session_id)
 
     def rename_session(self, session_id, title):
@@ -416,21 +423,23 @@ class RunDatabase(Repository):
         with self._get_conn() as conn:
             conn.execute('BEGIN IMMEDIATE')
             try:
-                row = conn.execute('SELECT settings FROM sessions WHERE id=?', (session_id,)).fetchone()
-                if row is None:
-                    conn.rollback()
-                    return None
-                old = json.loads(row[0])
-                new = change(json.loads(row[0]))
-                if new == old:
-                    conn.rollback()
-                    return False
-                self.settings.check_session(new)
-                conn.execute('UPDATE sessions SET settings=? WHERE id=?', (_dump(new), session_id))
+                changed = self._change_settings(conn, session_id, change)
             except BaseException:
                 conn.rollback()
                 raise
             conn.commit()
+        return changed
+
+    def _change_settings(self, conn, session_id, change):
+        """The same in a caller's transaction."""
+        row = conn.execute('SELECT settings FROM sessions WHERE id=?', (session_id,)).fetchone()
+        if row is None:
+            return None
+        new = change(json.loads(row[0]))
+        if new == json.loads(row[0]):
+            return False
+        self.settings.check_session(new)
+        conn.execute('UPDATE sessions SET settings=? WHERE id=?', (_dump(new), session_id))
         return True
 
     def approve_plan(self, session_id, approval):
@@ -578,10 +587,14 @@ class RunDatabase(Repository):
         """A command's session (origin `cli`), or with `origin` `quick` a quick ask's, becomes one of the history's
         (`window`); any other is left. Returns whether it moved."""
         with self._get_conn() as conn:
-            changed = conn.execute("UPDATE sessions SET origin='window' WHERE id=? AND origin=?",
-                                   (session_id, origin)).rowcount
+            moved = self._move_to_history(conn, session_id, origin)
             conn.commit()
-        return bool(changed)
+        return moved
+
+    @staticmethod
+    def _move_to_history(conn, session_id, origin='cli'):
+        """The same in a caller's transaction."""
+        return conn.execute("UPDATE sessions SET origin='window' WHERE id=? AND origin=?", (session_id, origin)).rowcount > 0
 
     def stale_sessions(self, before, limit, session_id=None):
         """The ids of the activity's sessions last active before `before` (a time), oldest first, `limit` at most, or
@@ -715,7 +728,12 @@ class RunDatabase(Repository):
         A draft older than the one kept is refused (`DraftConflict`, with the kept revision), and so is one whose
         session is gone (`SessionGone`). An id that cannot be named raises KeyError: one there is none of, one another session holds or a run of another session took, and an untaken one another draft
         holds (that draft's next send takes it). A draft of a quick ask's session is refused (`QuickSession`), and one whose
-        project (`project_id`, of a draft with no session) is gone (`ProjectGone`)."""
+        project (`project_id`, of a draft with no session) is gone (`ProjectGone`).
+
+        `plan_id` is the project plan a draft with no session works on, None for none, and `plan_sent` how that is sent: a plan that is
+        gone is refused, and one of another project (`project_store.check_plan`). Where the draft names no `plan_id`, it keeps the one it has while
+        it stays in its project, and works on none once it is moved. `plan_work` is what the work on it is for (`project_store.Work`; `TaskGone`, and `NotForTask` for a draft that is not an agent's), None or left out for what it was for
+        on the same plan; and `plan_task_revision` the revision of the task as it was opened, None or left out for the one kept for the same task, and else the newest."""
         session_id = draft.get('session_id')
         with self._get_conn() as conn:
             conn.execute('BEGIN IMMEDIATE')
@@ -730,10 +748,23 @@ class RunDatabase(Repository):
             if project_id is not None and not conn.execute('SELECT 1 FROM projects WHERE id=?', (project_id,)).fetchone():
                 conn.rollback()
                 raise ProjectGone(project_id)
-            old = conn.execute('SELECT revision FROM drafts WHERE id=?', (draft['id'],)).fetchone()
+            old = conn.execute('''SELECT revision, project_id, plan_id, plan_sent, plan_purpose, plan_task, plan_may_change, plan_task_revision, plan_task_was
+                FROM drafts WHERE id=?''', (draft['id'],)).fetchone()
             if old and old[0] > draft.get('revision', 0):
                 conn.rollback()
                 raise DraftConflict(old[0])
+            kept = old['plan_id'] if old is not None and not session_id and old['project_id'] == project_id else None
+            plan_id = draft.get('plan_id', kept)
+            work = how_worked(old, plan_id, draft.get('plan_work'))
+            try:
+                if plan_id is not None:
+                    check_plan(conn, plan_id, project_id)
+                check_work(conn, plan_id, work, draft['mode'])
+            except ProjectError:
+                conn.rollback()
+                raise
+            draft = {**draft, 'plan_id': plan_id, 'plan_sent': how_sent(old, plan_id, draft.get('plan_sent')),
+                     'work': (*work, *self._opened(conn, old, plan_id, work, draft.get('plan_task_revision')))}
             named = []
             for artifact_id in attachments:
                 row = conn.execute('SELECT id, session_id, run_id, media_type FROM artifacts WHERE id=?',
@@ -749,17 +780,34 @@ class RunDatabase(Repository):
         self.artifacts.remove_files(removed)
         return draft.get('revision', 0)
 
+    @staticmethod
+    def _opened(conn, old, plan_id, work, revision):
+        """(the revision a draft's task was opened at, its words then as `words_at` has them) of a draft kept as `old` before; (None, None) for no task."""
+        if work.task is None:
+            return None, None
+        same = old is not None and old['plan_id'] == plan_id and old['plan_task'] == work.task
+        if revision is None:
+            revision = (old['plan_task_revision'] if same else None) or conn.execute(
+                'SELECT revision FROM project_tasks WHERE plan_id=? AND number=?', (plan_id, work.task)).fetchone()[0]
+        return revision, words_at(conn, plan_id, work.task, revision) or (
+            old['plan_task_was'] if same and old['plan_task_revision'] == revision else None)
+
     def _write_draft(self, conn, draft, session_id, ids):
         """In a draft's transaction: its row, and its attachments `ids` in order; returns the ids of the files of the
         artifacts it no longer names that are removed, to remove once it commits."""
-        conn.execute("""INSERT INTO drafts(id,mode,session_id,text,settings,targets,revision,updated_at,project_id)
-            VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET mode=excluded.mode,
+        conn.execute("""INSERT INTO drafts(id,mode,session_id,text,settings,targets,revision,updated_at,project_id,plan_id,plan_sent,
+                plan_purpose,plan_task,plan_may_change,plan_task_revision,plan_task_was)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET mode=excluded.mode,
             session_id=excluded.session_id, text=excluded.text, settings=excluded.settings,
             targets=excluded.targets, revision=excluded.revision, updated_at=excluded.updated_at,
-            project_id=excluded.project_id""",
+            project_id=excluded.project_id, plan_id=excluded.plan_id, plan_sent=excluded.plan_sent,
+            plan_purpose=excluded.plan_purpose, plan_task=excluded.plan_task, plan_may_change=excluded.plan_may_change,
+            plan_task_revision=excluded.plan_task_revision,
+            plan_task_was=excluded.plan_task_was""",
                      (draft['id'], draft['mode'], session_id, draft.get('text', ''),
                       _dump(draft.get('settings') or {}), _dump(draft.get('targets') or []),
-                      draft.get('revision', 0), time.time(), draft.get('project_id')))
+                      draft.get('revision', 0), time.time(), draft.get('project_id'), draft['plan_id'], draft['plan_sent'],
+                      *draft['work']))
         before = [row[0] for row in conn.execute(
             'SELECT artifact_id FROM draft_artifacts WHERE draft_id=? ORDER BY position', (draft['id'],))]
         conn.execute('DELETE FROM draft_artifacts WHERE draft_id=?', (draft['id'],))
@@ -787,7 +835,7 @@ class RunDatabase(Repository):
     # Writing a run.
 
     def start_run(self, session_id, run_id, kind, request, change, at=None, changes=(), artifacts=(), session=None,
-                  taken=(), draft=None, new_only=False, events=()):
+                  taken=(), draft=None, new_only=False, events=(), task_revision=None, carried=(), settle=None, to_history=False):
         """Accept a request, in one transaction: the session's next run, submitted, at generation 1 with its
         first change, stamped 1.
 
@@ -795,20 +843,27 @@ class RunDatabase(Repository):
         session, with its title's search entry, when there is none of that id; one there already is refused (`SessionTaken`)
         when `session` gives settings or a project, which are only for a session the request makes. A project there is none
         of, or an archived one, is refused (`project_store.check_open`). The run's own project is the one its session is in
-        now, which no move of the session changes. `changes` are `RunChange`s that follow, each its own generation (the arriving
+        now, and so is its project plan (`runs.plan_id`) and, but for a compact's, what the work on that is for, which no move of the session changes. A session made here
+        works on the plan its `draft` worked on, sent as that said and for the same, where both are in one project. A run that is to do a task of the plan holds it, sent for as the
+        task was at `task_revision`, None for the draft's revision where it makes the session and else for what the session's last run went by
+        (`plan_work_store.start`, whose refusals are among those below). `changes` are `RunChange`s that follow, each its own generation (the arriving
         message; a refusal, which ends the run rejected). `artifacts` are `ArtifactFile`s already written: the
         request's attachments, whose rows are the run's; `taken` the ids of artifacts stored before, untaken (a
         draft's images, an upload), that the run takes. `draft` is the (id, revision) of the draft the message was
         written in: the artifacts the run takes leave it, and it is deleted when it is still at that revision (a
         newer one stays, as edits made since); an id there is none of is ignored. With `new_only` the run must make
         its session: one of that id already there is refused (`SessionTaken`). `events`, (stretch id, event) each, are its whole
-        log, for a run that is over as it is written (a compact's undo), which `changes` then end. A refusal (`SessionBusy`,
+        log, for a run that is over as it is written (a compact's undo), which `changes` then end. `carried` are the ids of the person's comments on a plan that the message was made of: those it does hold are marked as on
+        their way in it (`project_comment_store.carry`), but for a run that is over as it is written. Of a session that is there already, `settle` changes the settings, as
+        `change_session_settings` takes it, and with `to_history` a command's becomes one of the history's (`move_to_history`): with the run or not at all, since a run that was stored must not be taken for one
+        that was not. A refusal (`SessionBusy`,
         `SessionTaken`) or any other failure leaves nothing: no session, no run, no change, no artifact row, the
         draft as it was.
         """
         at = time.time() if at is None else at
         with self._get_conn() as conn:
             conn.execute('BEGIN IMMEDIATE')
+            opened = None  # the draft a new session is made of, where it works on the same plan
             if conn.execute('SELECT 1 FROM sessions WHERE id=?', (session_id,)).fetchone():
                 if new_only or (session is not None and any(
                         session.get(key) is not None for key in ('settings', 'project_id'))):
@@ -819,23 +874,40 @@ class RunDatabase(Repository):
                 project_id = session.get('project_id')
                 if project_id is not None:
                     check_open(conn, project_id)
+                opened = self._plan_of(conn, draft, project_id)
+                if opened is not None:
+                    check_work(conn, opened['plan_id'], work_of(opened), session['kind'])
                 self._insert_session(conn, session_id, session['kind'], session['title'],
-                                     session.get('origin', 'window'), session.get('settings'), at, project_id)
+                                     session.get('origin', 'window'), session.get('settings'), at, project_id,
+                                     *([(opened['plan_id'], opened['plan_sent'], *work_of(opened))] if opened is not None else []))
             ordinal = conn.execute('SELECT coalesce(max(ordinal),0)+1 FROM runs WHERE session_id=?',
                                    (session_id,)).fetchone()[0]
             try:
-                conn.execute(f"""INSERT INTO runs({RUN_COLUMNS}, project_id)
-                    VALUES (?,?,?,?,'TASK_STATE_SUBMITTED',NULL,1,0,?,NULL,?,?,NULL,
-                            (SELECT project_id FROM sessions WHERE id=?))""",
-                             (run_id, session_id, ordinal, kind, _dump(request), at, at, session_id))
+                works = kind != records.COMPACT
+                conn.execute(f"""INSERT INTO runs({RUN_COLUMNS}, project_id, plan_id{', plan_sent, plan_purpose, plan_task, plan_may_change' if works else ''})
+                    SELECT ?,?,?,?,'TASK_STATE_SUBMITTED',NULL,1,0,?,NULL,?,?,NULL, project_id, plan_id{', plan_sent, plan_purpose, plan_task, plan_may_change' if works else ''}
+                    FROM sessions WHERE id=?""", (run_id, session_id, ordinal, kind, _dump(request), at, at, session_id))
             except sqlite3.IntegrityError:
                 # runs_one_open: a session has at most one run that is not finished.
                 if conn.execute(f'SELECT 1 FROM runs WHERE session_id=? AND state IN {OPEN}', (session_id,)).fetchone():
                     raise SessionBusy(session_id) from None
                 raise
+            # One that is over as it is written, rejected, takes no task, nor has one back: the session that had it in progress still has it.
+            if works and not any(item.state in records.TERMINAL for item in changes):
+                revision, was = (opened['plan_task_revision'], opened['plan_task_was']) if opened is not None else (None, None)
+                if task_revision not in (None, revision):
+                    revision, was = task_revision, None
+                start_work(conn, run_id, session_id, revision, was)
+                if carried:
+                    arrives = next(item.record['messageUpdate']['message'] for item in changes if 'messageUpdate' in item.record)
+                    carry(conn, carried, run_id, arrives['messageId'], ''.join(part['text'] for part in arrives['parts'] if 'text' in part))
             conn.execute('INSERT INTO run_changes(run_id,generation,at,change) VALUES (?,1,?,?)',
                          (run_id, at, _dump(records.stamp(change, 1, at))))
             conn.execute('UPDATE sessions SET updated_at=? WHERE id=?', (at, session_id))
+            if settle is not None:
+                self._change_settings(conn, session_id, settle)
+            if to_history:
+                self._move_to_history(conn, session_id)
             for file in artifacts:
                 self.artifacts.add(file, run_id=run_id, at=at, conn=conn)
             for artifact_id in taken:
@@ -853,6 +925,13 @@ class RunDatabase(Repository):
             self._keep(held)
         self.artifacts.remove_files(removed)
         return run
+
+    @staticmethod
+    def _plan_of(conn, draft, project_id):
+        """The row of `draft`, as `start_run` is given one, where the session made of it is to work on its project plan; else None."""
+        found = conn.execute('''SELECT project_id, plan_id, plan_sent, plan_purpose, plan_task, plan_may_change, plan_task_revision, plan_task_was
+            FROM drafts WHERE id=?''', (draft[0],)).fetchone() if draft else None
+        return None if found is None or found['plan_id'] is None or found['project_id'] != project_id else found
 
     def _consume_draft(self, conn, draft, taken):
         """In a run's transaction: what the run takes leaves the draft, and the draft goes when it is still at the
@@ -872,15 +951,15 @@ class RunDatabase(Repository):
                                                    (artifact_id,))]
 
     def append_event(self, run_id, stretch_id, event, at=None, change=None, artifacts=(), changes=(),
-                     expected_generation=None):
+                     expected_generation=None, check=None):
         """Store an AG-UI event as the run's next and, given `RunChange`s, those changes with it.
 
         `change` and then each of `changes` is applied in order in the event's transaction, each its own
         generation: a closing event, its artifacts and its state are committed together or not at all.
         `artifacts` are the `ArtifactFile`s the event names, already written; their rows, with their
         handles, go in the event's transaction as the run's. Given `expected_generation`, it is refused
-        unless the run is still at that generation. Returns the event's sequence and the run's generation
-        after it.
+        unless the run is still at that generation. `check`, given the transaction's connection, is called before anything is written, and what it
+        raises refuses the event. Returns the event's sequence and the run's generation after it.
         """
         at = time.time() if at is None else at
         applied = ([] if change is None else [change]) + list(changes)
@@ -889,6 +968,8 @@ class RunDatabase(Repository):
             run = self._open_run(conn, run_id)
             if expected_generation is not None and run['generation'] != expected_generation:
                 raise StaleGeneration(run_id, run['generation'])
+            if check is not None:
+                check(conn)
             # Before the event, so that the messages derived from it can name them.
             for file in artifacts:
                 self.artifacts.add(file, run_id=run_id, at=at, conn=conn)
@@ -1023,7 +1104,8 @@ class RunDatabase(Repository):
         `ours`: Tureen's metadata of a call's start, a result, a carried part or a closing event, and of a message's
         end what `END_KEYS` name, those it has; and each summary of an agent's earlier work (`CUSTOM` named
         `events.SUMMARY`), the old tool results a run trimmed (`events.TRIMMED`, WP-341), each plan a
-        run was given (`events.PLAN_GIVEN`), the skills Tureen loaded for one (`events.SKILLS_GIVEN`) and each answer to a plan's question
+        run was given (`events.PLAN_GIVEN`), the note of its project's plan (`events.PROJECT_NOTE`, WP-467), the news of that
+        plan it was told as it worked (`events.PROJECT_NEWS`) and that earlier ones were left out (`events.PROJECT_NOTES_LEFT`), the skills Tureen loaded for one (`events.SKILLS_GIVEN`) and each answer to a plan's question
         (`events.PLAN_ANSWERED`), and each model a stretch was asked of where it is not the run's record's
         (`events.STRETCH_MODEL`, WP-289), its `value` as `ours` and its `name` as `name`. `given`: {message id: sequence} of the user's messages each
         stretch was given as it started (its `RUN_STARTED`), the first stretch to give one; a text attached to one has among
@@ -1078,9 +1160,9 @@ class RunDatabase(Repository):
                       AND (e.type IN ('TEXT_MESSAGE_START', 'TEXT_MESSAGE_END', 'REASONING_MESSAGE_START',
                                       'REASONING_MESSAGE_END', 'REASONING_ENCRYPTED_VALUE', 'TOOL_CALL_START', 'TOOL_CALL_RESULT',
                                       'RUN_FINISHED', 'RUN_ERROR')
-                           OR (e.type='CUSTOM' AND json_extract(e.event, '$.name') IN (?, ?, ?, ?, ?, ?, ?)))
+                           OR (e.type='CUSTOM' AND json_extract(e.event, '$.name') IN (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)))
                     ORDER BY r.ordinal, e.sequence""", (ours, session_id, session_id, *after, events.SUMMARY,
-                                                       events.PLAN_GIVEN, events.SKILLS_GIVEN,
+                                                       events.PLAN_GIVEN, events.PROJECT_NOTE, events.PROJECT_NEWS, events.PROJECT_NOTES_LEFT, events.SKILLS_GIVEN,
                                                        events.PLAN_ANSWERED, events.STRETCH_MODEL,
                                                        events.TRIMMED, events.COMPACT_UNDONE)).fetchall()
                 for row in conn.execute(f"""SELECT r.ordinal, e.sequence, json_extract(e.event, '$.input.messages') AS given
@@ -1172,6 +1254,22 @@ class RunDatabase(Repository):
             content = json.loads(row['content']) if isinstance(row['content'], str) else None
             found = {'taskId': row['run_id'], 'content': content}
         return {'newest': newest['id'] if newest is not None else None, 'found': found}
+
+    def learned_context(self, host_id: str, model: str) -> Optional[int]:
+        """The context the host last said this model was loaded with, by what the newest earlier run of an agent asked of it kept of a request (its
+        reply's end, `context`): for a host that says it only once a model is loaded. None for none among the newest `LEARNED_RUNS` runs of agents. A run
+        that was asked of more than one model is passed over, since a reply does not say which it is of."""
+        ours = f'$.metadata."{events.TUREEN}".context'
+        with self._get_conn() as conn:
+            row = conn.execute("""SELECT json_extract(e.event, ?1 || '.limit') FROM (
+                    SELECT session_id, ordinal, created_at, json_extract(request, '$.target.hostId') AS host, json_extract(request, '$.target.model') AS model FROM runs WHERE kind='agent' ORDER BY created_at DESC LIMIT ?2) r
+                JOIN run_events e ON e.session_id=r.session_id AND e.ordinal=r.ordinal
+                WHERE r.host=?3 AND r.model=?4 AND e.type='TEXT_MESSAGE_END'
+                    AND json_extract(e.event, '$.subagentRunId') IS NULL AND json_extract(e.event, ?1 || '.source')=?5
+                    AND NOT EXISTS (SELECT 1 FROM run_events m WHERE m.session_id=r.session_id AND m.ordinal=r.ordinal AND m.type='CUSTOM'
+                                    AND json_extract(m.event, '$.name')=?6)
+                ORDER BY r.created_at DESC, e.sequence DESC LIMIT 1""", (ours, LEARNED_RUNS, host_id, model, HOST, events.STRETCH_MODEL)).fetchone()
+        return row[0] if row is not None and type(row[0]) is int and row[0] > 0 else None
 
     def outside_resources(self, session_id, server_id) -> list:
         """What the results of an outside MCP server's tools in a session name of its resources (WP-366), the newest

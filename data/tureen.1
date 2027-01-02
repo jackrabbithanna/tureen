@@ -501,6 +501,46 @@ List the projects, the archived last and marked: each one's name, main folder, h
 Their descriptions are left out.
 They are made and changed in the window.
 .BR \-\-json .
+.SS "tureen projects plans PROJECT"
+List the plans of a project that are not finished: each one's number, name, where its document stands, and how many of
+its tasks are done.
+PROJECT is a name, whatever its case, or an ID; an archived project is read as any.
+Plans are written in the window and by agents, and nothing is changed here.
+.TP
+.B \-\-all
+List the finished ones too, marked so.
+.TP
+.B \-\-json
+Print the plans as the daemon gives them.
+.SS "tureen projects plan PROJECT PLAN"
+Print a plan of a project: the newest version of its document as it is written, in Markdown, and then its tasks, each
+with its box,
+.B [x]
+done,
+.B [>]
+in progress and
+.B "[ ]"
+to do, its number, its words and the state it is in, and under it its result.
+A diagram of the project that the document shows by its name is that name, without its source.
+PLAN is a number, else an ID, else a name, whatever its case.
+One the project does not have is bad arguments, said with the names near it.
+Nothing is changed.
+.TP
+.BI \-\-version " N"
+Print this version of the document alone, without the tasks.
+A version the plan does not keep is bad arguments.
+.TP
+.B \-\-json
+Print the plan as the daemon gives it, with the document as its
+.BR document ;
+with
+.B \-\-version
+that alone.
+.PP
+A command that an agent started may read the plans of the project its run began in alone, and only where the agent is
+given them itself.
+Any other is refused, with status 3, and told nothing of a plan; so is one of which Tureen cannot tell which agent
+started it.
 .SS "tureen quick\-ask"
 Open quick ask: a small window of Tureen's, with no main window, to ask a model a question and read its answer, and
 ask more in the same exchange.

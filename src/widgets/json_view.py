@@ -3,7 +3,7 @@ from gettext import gettext as _, ngettext
 from typing import Any, Optional
 
 from gi.repository import Adw, Gtk, Gio, GLib, Pango
-from ..markdown_view import GtkSource
+from ..markdown_view import GtkSource, set_scheme
 from ..structured import formatted_json, request_format
 
 
@@ -16,11 +16,8 @@ def code_view(editable=False, *, language='json'):
         view.set_auto_indent(True)
         view.set_tab_width(2)
         manager = Adw.StyleManager.get_default()
-        def style(*args):
-            name = 'oblivion' if manager.get_dark() else 'classic'
-            buffer.set_style_scheme(GtkSource.StyleSchemeManager.get_default().get_scheme(name))
-        style()
-        handler = manager.connect('notify::dark', style)
+        set_scheme(buffer)
+        handler = manager.connect('notify::dark', lambda *args: set_scheme(buffer))
         view.connect('destroy', lambda *args: manager.disconnect(handler))
     else:
         view = Gtk.TextView(monospace=True)

@@ -22,7 +22,7 @@ The examples below use a host named **Lab Box** with the short name `lab`, a cha
 | `tureen search COLLECTION QUERY` | Prints the passages of a collection nearest a query |
 | `tureen models` | Lists the models commands may use, by host |
 | `tureen hosts list`, `hosts test [NAME]`, `hosts account NAME` | Lists the hosts; asks whether they answer; shows what is left on a gateway's account |
-| `tureen projects list` | Lists your [projects](#projects), so that one can be named with `--project` |
+| `tureen projects list`, `plans PROJECT`, `plan PROJECT PLAN` | Lists your [projects](#projects), so that one can be named with `--project`; lists a project's plans; prints one |
 | `tureen tools list`, `tools call NAME` | Lists Tureen's tools, and the outside MCP servers' tools you accepted; calls one |
 | `tureen history list`, `show ID`, `plan ID`, `changes ID`, `compact ID`, `export ID` | Lists, shows, [compacts](#history) and exports sessions, and prints an agent's plan and the files its runs changed |
 | `tureen revert SESSION` | Puts back the [files a run changed](#revert), once asked |
@@ -71,7 +71,7 @@ tureen run --project "Garden survey" "Sort the notes of this week."
 - **What the session takes:**
   - `chat`: the project's model for chats, and its instructions as the system prompt.
   - `decide` and `image`: its model for decisions, or for images.
-  - `run`: its default agent, its instructions, its folders, its collections' names and its notes, as a new tab in the project does (see [What a project gives a new session](projects.md#what-a-project-gives-a-new-session)).
+  - `run`: its default agent, its instructions, its folders, the names of its collections and unfinished plans, and its notes, as a new tab in the project does (see [What a project gives a new session](projects.md#what-a-project-gives-a-new-session)).
   - `recipe run`: no default, no folder, no instructions and no notes, as a recipe started in the window takes none. Its run has the project's [approval rules](projects.md#approval-rules-of-a-project), and the names of its collections where its tools search them.
 - **What the command names itself wins:** a model over the default one, `--agent` over the default agent, `--folder` over the main folder (the further ones stay), `--system` over a chat's or the agent's instructions, and `--tools` over the default agent's tools. A run is sent the project's own instructions besides, whichever agent it has. A default never has a command ask you less than your settings for commands say; what is left out for that is said on standard error.
 - **Its folders** are asked about on the terminal as [`--folder`](#run)'s is, where no granted folder holds them. A main folder that is not there any more is bad arguments, and a further one is left out; both are said.
@@ -82,6 +82,23 @@ tureen run --project "Garden survey" "Sort the notes of this week."
 **What becomes of such a session,** where it is seen, how long it is kept, and what is left of one with `--no-log` or with **Record commands** off, is under [From a terminal](projects.md#from-a-terminal) on the page of projects.
 
 `tureen projects list` prints each project's name, main folder, number of sessions and ID, the active ones first and then the archived, marked **(archived)**. In a pipe each is one line, parted by tabs. `--json` prints `{"projects": [{"id", "name", "archived", "folder", "folders", "sessions"}]}`. Neither prints a project's description, and a command Tureen's agent started is not given one by the background service either.
+
+**A project's [plans](projects.md#plans-on-the-page)** can be read from a terminal:
+
+```sh
+tureen projects plans "Garden survey"
+tureen projects plan "Garden survey" 3
+```
+
+- **`projects plans PROJECT`** lists the plans that are not finished: each one's number, its name, where its document stands, such as **v5 Draft · v4 Approved**, and how many of its tasks are done. `--all` has the finished ones too, marked **(finished)**. In a pipe each is one line, parted by tabs.
+- **`projects plan PROJECT PLAN`** prints the newest version of the document as it is written, in Markdown, and then **Tasks**: each with its box, `[x]` done, `[>]` in progress, `[ ]` to do, its number, its words and its state, such as **Working** or **Interrupted**, and under it its result. A plan that has only one of the two prints that. A [named diagram](diagrams.md#diagrams-of-a-project) the document shows stands there as its name, without its source.
+- **PROJECT** is a name, whatever its case, or an ID. An archived project is read as any.
+- **PLAN** is a number, else an ID, else a name, whatever its case. So `12` is plan number 12, and a plan named `12` only where there is no such number. A plan the project does not have is bad arguments, said with the names near it.
+- **`--version N`** prints that version of the document alone, without the tasks, which are of now. A version the plan does not keep is bad arguments.
+- **`--json`** prints what the background service gives: for `plans`, `{"plans": [...]}`; for `plan`, the plan with its versions and tasks, and the version printed under `document`; with `--version`, `{"document": {...}}` alone. Each task names the session that has it. The list of who works on the plan, your comments and a text you have not saved are in the window, and neither command prints them.
+- **Characters you would not see,** such as a zero-width space, are shown on a terminal by their code, as `⟨U+200B⟩`. A pipe gets the text as it is.
+
+Neither changes anything: plans are written in the window and by agents. Which plans a command that an agent started may read is under [A command started by Tureen's agent](#a-command-started-by-tureens-agent).
 
 ### ChatGPT
 
@@ -211,7 +228,7 @@ tureen run --tools list_models,generate_text "Which of my models can see images?
 - `--max-turns N` lowers the most turns the model may take before it is asked whether to go on. It can only lower the setting `limits.max_turns`, which is 50 for a command unless changed, though the window has no limit; a higher value is bad arguments. Where you emptied that setting, no limit, any N of 1 or more is taken. No option raises a limit or takes it away: that is the setting's, in the window.
 - `--max-minutes N` stops the run after N minutes of work, every agent's together, unless it is allowed more (see [Run time limit](agents.md#run-time-limit)). N is a whole number, 1 or more. It can only lower the setting `limits.max_minutes`, which sets no limit unless changed; a higher value is bad arguments.
 - A [question with options](planning.md#questions-with-options) the agent asks is put on the terminal one question at a time, its options numbered and the one recommended marked: a number picks an option, any other line is your own answer, and Enter alone takes the one recommended; the end of input leaves it unanswered. With no terminal (and no `--ask-window`) nobody is asked, and the model takes the option it recommended and says so.
-- `--plan-first` switches [Plan first](planning.md#plan-first) on for the run, and in a session whose plan was approved, it plans again. While it plans, the model bound to the role `planner` is asked where one is bound; from the approval on, the run's own model goes on. The terminal asks **Approve the plan?** with the plan document and the steps: `y` approves it, `e` sends it back with a line of words read next, `n` stops the run; Enter alone is asked again, and the end of input leaves it unanswered. With no terminal (and no `--ask-window`), the run plans and ends, the status is 3, and the command says: **--plan-first needs someone to approve the plan: run it on a terminal, or give --ask-window with Tureen open to approve it in the window.** A run that ends with its plan not approved, for that or because nobody answered, prints its [plan document](planning.md#the-plan-document) on standard output before its answer, as **Plan and approve apart** below says.
+- `--plan-first` switches [Plan first](planning.md#plan-first) on for the run, and in a session whose plan was approved, it plans again. While it plans, the model bound to the role `planner` is asked where one is bound; from the approval on, the run's own model goes on. The terminal asks **Approve the plan?** with the plan document and the steps: `y` approves it, `e` sends it back with a line of words read next, `n` stops the run; Enter alone is asked again, and the end of input leaves it unanswered. With no terminal (and no `--ask-window`), the run plans and ends, the status is 3, and the command says: **--plan-first needs someone to approve the plan: run it on a terminal, or give --ask-window with Tureen open to approve it in the window.** A run that ends with its plan not approved, for that or because nobody answered, prints its [plan document](planning.md#the-plan-document) on standard output before its answer, unless the plan is that answer alone, as **Plan and approve apart** below says.
 - **Thinking** is at the model's default (see [Thinking](agents.md#thinking)): the model thinks as much as it does by itself. No option of `run` sets a level; a saved agent given with `--agent` may hold one.
 - `--no-skills` gives the run no skills, whatever is switched on, and whatever the agent of `--agent` says of them.
 - `--skill NAME` loads a skill for this run before it begins, whatever the agent of `--agent` says of it, and keeps nothing for the next run. It may be given up to eight times. The name is one of a skill that is on, or of one of the project in `--folder`, where a granted folder holds it and its **Skills** switch reads them or asks. Any other is bad arguments, said before anything is sent: **There is no skill named … that is on. tureen skills list gives the skills.** It cannot be given with `--no-skills`. A prompt that begins with a skill's name after a slash does the same, `tureen run "/tureen-tools List the files."`: the name is taken off, and the model is given the rest. Where no skill that is on has that name, the prompt is sent as you wrote it.
@@ -246,9 +263,9 @@ In a pipe each is a line of its own (`tureen: Turn 1`, `tureen: Turn 1: Look: do
 tureen run --plan-first --folder ~/projects/site "Plan the move to one stylesheet." < /dev/null > plan.md
 ```
 
-The file then holds a line with the version, **Plan document, version 1**, an empty line, the document as the model wrote it, another empty line, and the run's answer, often one sentence that the plan is ready. Where the model wrote no document and its answer was kept as one, it is printed once. With `--json`, the run's last event, its `RUN_FINISHED`, has the document as `planDocument`, `{"version", "text"}`, in its `result`, and every other event is as it came. The status is 3 either way. `tureen history plan` prints the plan again later.
+The file then holds a line with the version, **Plan document, version 1**, an empty line, the document as the model wrote it, another empty line, and the run's answer, often one sentence that the plan is ready. Where the model wrote no document and its answer was kept as one, it is printed once; and where that answer would have taken the place of an older document the model had not read whole, the answer alone is printed, and the document stays as it was. With `--json`, the run's last event, its `RUN_FINISHED`, has the document as `planDocument`, `{"version", "text"}`, in its `result`, but for that last case, and every other event is as it came. The status is 3 either way. `tureen history plan` prints the plan again later, or in that case the older document.
 
-**Sub-agents, the plan and the instructions file.** Each line of a [sub-agent](agents.md#sub-agents)'s work starts with its name, its trace lines too, and its ending is said in a word, such as **Ended** or **Failed**. The [plan](planning.md#the-plan)'s steps are printed whole under **Plan:**, a step a line with its mark, `[x]` done, `[>]` in progress and `[ ]` pending, when they change, and otherwise only the steps whose mark changed; a sub-agent's under its name. A version of the plan document is one line, such as **Plan written, version 1: Tidy the notes**, and never its text, and so is a [named diagram](diagrams.md#named-diagrams), such as **Diagram drawn, version 1: How a report is made**. A run that read the project's [`AGENTS.md`](os-agent.md#the-projects-instructions-file) says so, with its size and never its text. In a pipe:
+**Sub-agents, the plan and the instructions file.** Each line of a [sub-agent](agents.md#sub-agents)'s work starts with its name, its trace lines too, and its ending is said in a word, such as **Ended** or **Failed**. The [plan](planning.md#the-plan)'s steps are printed whole under **Plan:**, a step a line with its mark, `[x]` done, `[>]` in progress and `[ ]` pending, when they change, and otherwise only the steps whose mark changed; a sub-agent's under its name. A version of the plan document is one line, such as **Plan written, version 1: Tidy the notes**, and never its text, with a second where it took the place of one the agent had not read whole, and so is a [named diagram](diagrams.md#named-diagrams), such as **Diagram drawn, version 1: How a report is made**. A run whose agent was not given the whole plan says so, and whether it was given a part of it. A run that read the project's [`AGENTS.md`](os-agent.md#the-projects-instructions-file) says so, with its size and never its text. In a pipe:
 
 ```text
 tureen: Read the project’s instructions, AGENTS.md (1.4 KiB).
@@ -712,11 +729,35 @@ Two settings, under **Command Line** on the **General** page of Preferences, cha
 
 ## A command started by Tureen's agent
 
-A command that Tureen's own agent started may only read. `tools list`, `hosts list`, `hosts test`, `hosts account`, `history list`, `show`, `plan` and `changes`, `settings list`, `get`, `export` and `model` without `--context-size` and `--fallback`, `rules list`, `projects list`, `collections list`, `models --kind embedding`, `recipe list`, `show`, `export` and `run --explain`, `agents list`, `show` and `export`, `skills list` and `show`, and `diagram` work; `hosts test`, `hosts account` and `models --kind embedding` have the daemon ask the hosts. A command that starts a run (`chat`, `decide`, `image`, `run`, `recipe run`, `search`, `models` of the other kinds, `tools call`) or writes (`history export`, `revert`, `recipe import`, `agents import` and `delete`, `skills on`, `off`, `add`, `update`, `remove`, `check` and `search`, `settings import`, `settings model` with `--context-size` or `--fallback`, and the other `collections` commands) ends with status 3, as `memory list` does, which only reads: an agent finds the notes of its own folder with its own tool. The command says:
+A command that Tureen's own agent started may only read. `tools list`, `hosts list`, `hosts test`, `hosts account`, `history list`, `show`, `plan` and `changes`, `settings list`, `get`, `export` and `model` without `--context-size` and `--fallback`, `rules list`, `projects list`, `plans` and `plan`, `collections list`, `models --kind embedding`, `recipe list`, `show`, `export` and `run --explain`, `agents list`, `show` and `export`, `skills list` and `show`, and `diagram` work; `hosts test`, `hosts account` and `models --kind embedding` have the daemon ask the hosts. A command that starts a run (`chat`, `decide`, `image`, `run`, `recipe run`, `search`, `models` of the other kinds, `tools call`) or writes (`history export`, `revert`, `recipe import`, `agents import` and `delete`, `skills on`, `off`, `add`, `update`, `remove`, `check` and `search`, `settings import`, `settings model` with `--context-size` or `--fallback`, and the other `collections` commands) ends with status 3, as `memory list` does, which only reads: an agent finds the notes of its own folder with its own tool. The command says:
 
 ```text
 tureen: This command was started by Tureen’s agent, and such a command may only read: it cannot start a run or change anything.
 ```
+
+**A project's plans** (`projects plans` and `projects plan`) are the exception among what it may read. It reads those of the project its run began in, wherever the session is now, and no other's. Otherwise it ends with status 3, is told nothing of a plan, and says which of these it is:
+
+| The command was started | It says |
+| --- | --- |
+| By an agent of another project | **This command was started by an agent of another project, and may read the plans of its own project alone.** |
+| By an agent that is not given any plans itself: in no project, a [recipe's](recipes.md), with **Project Plans** off, as a sub-agent that was started without it, or in a project deleted since | **This command was started by an agent that is not given the plans of a project, so it may read none.** |
+| By Tureen, which cannot tell for which agent: by an outside MCP server, which serves every agent, or by a program that set itself apart from the command that started it. With a Linux kernel before 6.5 this is every agent's command | **This command was started by Tureen, and it cannot be told for which agent, so it may read no plans.** |
+
+It is also not given your comments, a text you have not saved, or the list of who works on the plan, with `--json` or by asking the background service directly. A task names the session that has it, to such a command as to you.
+
+**The record of a run** keeps the same back. `history show` prints a session of any project, and `--json` gives it whole. Where a run in it began in a project whose plans the command may not read, by the table above, it shows of each call of the four tools for plans (**Read Project Plans**, **Write Project Plan**, **Update Project Tasks** and **Draw Project Diagram**) that it was made, with the tool's name, how it ended and its times. In the place of what the agent asked for, what it was given, what you were asked about it and what you answered beside your choice stands:
+
+```text
+This is of a project’s plan, which this command may not read.
+```
+
+This holds for runs of earlier versions of Tureen too. Your own terminal and the window show all of it.
+
+**This is no wall.** It keeps an agent from coming upon another project's plan by accident, and no more:
+
+- **In the sandbox** a command does not reach Tureen at all. One that is [not contained](os-agent.md#ask-by-rule) can read what you can, the files Tureen keeps its plans in among them.
+- **What a service of the desktop starts for it** counts as yours, since Tureen does not see that an agent asked for it: a program started with `systemd-run --user`, for instance. It reads every project's plans, as you do.
+- **Messages, answers, summaries and titles that quote a plan** are read as before, with `history list` and `history show`: nothing marks that they do. So is the plan an agent keeps for its own session.
 
 ## Without a session
 

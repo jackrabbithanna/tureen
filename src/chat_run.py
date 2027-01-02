@@ -69,9 +69,9 @@ from .agent.blocks import result_note
 from .agent.recipe import fix_note
 from .tools import host_search
 from .tools.executor import released
-from .tools.registry import HOST
+from .tools.registry import HOST, PLANS
 from .tools.tureen import GENERATE_TEXT, search
-from .tools.types import IMAGE_SHOWN, READ_DOCUMENT, READ_RESOURCE, UNACCEPTED, UNMARKED, Caller, chat_may_choose
+from .tools.types import EARLIER, IMAGE_SHOWN, PLAN_CHANGES, PLAN_GIVEN, READ_DOCUMENT, READ_RESOURCE, UNACCEPTED, UNMARKED, Caller, chat_may_choose
 
 log = logging.getLogger(__name__)
 
@@ -104,6 +104,10 @@ NOTE = 'tureen:note'
 # The origin `context_of` gives the note of the session's plan a run of an agent was given (`agent.plan.given`,
 # WP-282), followed by the run's id: no message row holds it, and `agent.summary` reads its sequence from its event.
 GIVEN = 'tureen:planGiven:'
+# The origin it gives a note of the project's plan a run works on (`events.PROJECT_NOTE`, WP-467), followed by the run's id.
+PROJECT_NOTE = 'tureen:projectNote:'
+# And that of the news of that plan (`events.PROJECT_NEWS`), followed by the run's id, a colon and the event's sequence.
+PROJECT_NEWS = 'tureen:projectNews:'
 # The origin it gives a note of skills Tureen loaded for a run (`events.SKILLS_GIVEN`, WP-300), followed by the run's id,
 # a colon and the event's sequence.
 SKILLS_GIVEN = 'tureen:skillsGiven:'
@@ -747,7 +751,7 @@ def _makers(details):
     return maker
 
 
-def context_of(details, run_id=None, origins=None, notes=None, owner=None):
+def context_of(details, run_id=None, origins=None, notes=None, owner=None, gave=None, earlier=False):
     """The messages a turn's context is built from, as a model is sent them, from `RunStore.context_details`:
     each a chat message whose `images` are artifact ids yet. Where `origins` is a list, it is given, for each
     message in turn, the uid of the message row it was made from (a result's, for what is added after a result;
@@ -799,11 +803,19 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None):
 
     The session's plan a run was given as it began (`events.PLAN_GIVEN`, `agent.plan.given`, WP-282) follows that run's
     first message from the user, its words as the event keeps them, as the user's words marked `NOTE`, joined to the
-    message before it: the same bytes in every request that sends the run, its own and a later run's, the earlier
-    runs' messages before it as they were. Its origin is `GIVEN` and the run's id. The skills Tureen loaded for a run
+    message before it: here the same bytes in every request that sends the run, its own and a later run's, the earlier
+    runs' messages before it as they were. The loop then takes out what such a note says of a plan document that stands in the request
+    no more, as after a summary (`AgentKind._own_notes`, WP-477). Its origin is `GIVEN` and the run's id. The skills Tureen loaded for a run
     (`events.SKILLS_GIVEN`, `agent.skill_tools.give`, WP-300) are such a note too, one for each event, after the run's
     last message from the user before the event, and after the plan's note where both follow one message; one whose words are empty
     is none.
+
+    The note of the project's plan a run works on (`events.PROJECT_NOTE`, step 25, WP-467) is such a note too, after the
+    session's plan and before the skills, the newest of each run that has several: that of the run `run_id`, and with `earlier` those
+    of the runs before it that `details` holds, from which the loop has left out those that are not to be sent
+    (`agent.summary.project_notes`). Its origin is `PROJECT_NOTE` and the run's id. The news of that plan which such a run was told as it
+    worked (`events.PROJECT_NEWS`) is one too, for each event, after all that goes with the last message of the run that is sent and older than the event, by
+    their sequences: a reply's results and what it was told after it, or a message of the user's. So nothing before it is changed. Its origin is `PROJECT_NEWS`, the run's id and the sequence.
 
     The person's answer to a plan's question (`events.PLAN_ANSWERED`, `agent.plan_first`, WP-285) follows the reply
     that ended planning, as what the model was told after it (`notes`) is, after any such words: approved, or sent
@@ -811,6 +823,12 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None):
 
     An old tool result a run trimmed to make room (`events.TRIMMED`, `agent.trimming`, WP-341) is sent as the words that
     event keeps, in every later request, whichever run of the session makes it: the first event that names a call holds.
+
+    Where `gave` is a list, it is given what the messages say of a project's plans and of the agent's own, in their order (`tools.plan_looks`): for
+    each result sent whole, each note of what a run was given (the session's plan's has a list of them), and each reply kept as the plan document
+    (`events.PLAN_ANSWERED`), whose facts have a `types.PLAN_GIVEN`, (the mark of the
+    reply that made the call, None for a note, that, what it came from: the call's id, or the note's origin), that of an earlier run
+    marked so (`types.EARLIER`). So nothing a summary took in, or that is sent in short, is among them.
 
     The context is one agent's (`agent.owner`): `owner`'s, None for the run's first. Only its events are read, and
     only its message rows are sent, each row's owner that of the event that made it (`_makers`): a sub-agent's
@@ -820,6 +838,10 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None):
     comparison's columns do, in sessions of their own that no request reads this way)."""
     calls, results, thinking, unspoken, last, moved = {}, {}, {}, {}, {}, set()
     parts, ends, summary, planned, approvals = {}, {}, None, {}, {}
+    looks: dict = {}  # what a message says of plans, by its id: its mark, all it gave, and what it came from
+    planned_looks, answer_looks = {}, {}  # and a run's note of its session's, by the run; and a reply that became the document, by the message
+    noted: dict = {}  # the note of the project's plan a run was given, by the run
+    news: list = []  # and the news of it the run was told after that: (the run's id, the event's sequence, its value)
     trimmed: dict = {}  # each call whose result is sent in short: the words
     skilled = []  # the notes of skills Tureen loaded: (the run's id, the event's sequence, the words)
     asked, thought = {}, {}  # each run's model as its log last said it (WP-289), and each reply's where it said one
@@ -840,12 +862,22 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None):
         elif kind == ev.CUSTOM and event.get('name') == ev.PLAN_GIVEN:
             if isinstance(event.get('ours'), dict) and isinstance(event['ours'].get('content'), str):
                 planned.setdefault(event['run_id'], event['ours']['content'])
+                planned_looks.setdefault(event['run_id'], event['ours'].get(PLAN_GIVEN))
+        elif kind == ev.CUSTOM and event.get('name') == ev.PROJECT_NOTE:
+            if (earlier or event['run_id'] == run_id) and isinstance(event.get('ours'), dict) and isinstance(event['ours'].get('content'), str):
+                noted[event['run_id']] = event['ours']
+                news = [each for each in news if each[0] != event['run_id']]
+        elif kind == ev.CUSTOM and event.get('name') == ev.PROJECT_NEWS:
+            if (earlier or event['run_id'] == run_id) and isinstance(event.get('ours'), dict) and isinstance(event['ours'].get('content'), str):
+                news.append((event['run_id'], event['sequence'], event['ours']))
         elif kind == ev.CUSTOM and event.get('name') == ev.SKILLS_GIVEN:
             if isinstance(event.get('ours'), dict) and isinstance(event['ours'].get('content'), str) \
                     and event['ours']['content']:  # empty where Tureen loaded none and says so to the person alone
                 skilled.append((event['run_id'], event['sequence'], event['ours']['content']))
         elif kind == ev.CUSTOM and event.get('name') == ev.PLAN_ANSWERED:
             ours = event.get('ours') if isinstance(event.get('ours'), dict) else {}
+            if isinstance(ours.get('messageId'), str) and isinstance(ours.get(PLAN_GIVEN), dict):
+                answer_looks[ours['messageId']] = [ours[PLAN_GIVEN]]
             if isinstance(ours.get('messageId'), str) and isinstance(ours.get('content'), str) and ours['content']:
                 approvals.setdefault(ours['messageId'], []).append(ours['content'])
         elif kind == ev.CUSTOM and event.get('name') == ev.TRIMMED:
@@ -883,6 +915,7 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None):
         first.setdefault(row['run_id'], len(first))
     before = first.get(run_id)
     made, children, beside, order, holder, sent_ids, answered = {}, {}, {}, [], {}, {}, set()
+    tails: dict = {}  # of each message of the user's and each reply that is sent, or something after it: its run, and the last in `order` that goes with it
     blocked = {}  # a block's call (WP-181): its (number, path); and the replies whose block results began
     began = set()
     checked = {}  # a recipe's check's call (WP-231): its command
@@ -892,6 +925,10 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None):
     for message_id, words in approvals.items():  # what the person's answer to the plan said, after that answer
         told = {**told, message_id: [*told.get(message_id, ()), *words]}
     maker = _makers(details)
+
+    def look(message, mark, given, source, run):
+        """Keep what a message gave of plans, that of an earlier run marked so."""
+        looks[id(message)] = mark, [each if run == run_id else {**each, EARLIER: True} for each in given], source
     loads = _after_users(details, [row for row in ordered if owners.mine(maker(row), owner)], skilled) if skilled else {}
     for row in ordered:
         if row['run_id'] in dropped or (before is not None and first[row['run_id']] > before):
@@ -940,6 +977,7 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None):
                     made[f'{uid}#told{number}'] = note
                     origin[id(note)] = uid
                     order.append(f'{uid}#told{number}')
+                    tails[uid] = (row['run_id'], order[-1])
                 continue
             kept = _carried(parts.get(uid, ()), own, summary)
             if kept:
@@ -977,6 +1015,9 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None):
             elif call_id in sent_ids:
                 answered.add(call_id)
                 message = _tool_message(trimmed.get(call_id, content), started['name'], sent_ids[call_id])
+                given = (result.get('facts') or {}).get(PLAN_GIVEN)
+                if given is not None and call_id not in trimmed:
+                    look(message, ours.get('round'), [given], call_id, row['run_id'])
                 image = _viewed(started, result)
                 if image is not None:
                     added.append({'role': 'user', 'content': f'The image {result.get("artifact")}, from {started["name"]}.',
@@ -998,6 +1039,8 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None):
             continue
         made[uid] = message
         origin[id(message)] = uid
+        if uid in answer_looks and role == 'assistant':
+            look(message, None, answer_looks[uid], uid, row['run_id'])
         order.append(uid)
         for number, extra in enumerate(added):
             origin[id(extra)] = uid
@@ -1008,18 +1051,41 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None):
             note = {'role': 'user', 'content': planned.pop(row['run_id']), NOTE: True}
             made[GIVEN + row['run_id']] = note
             origin[id(note)] = GIVEN + row['run_id']
+            if planned_looks.get(row['run_id']):
+                look(note, None, planned_looks[row['run_id']], GIVEN + row['run_id'], row['run_id'])
             order.append(GIVEN + row['run_id'])
+        if role == 'user' and row['run_id'] in noted:
+            # The note of the project's plan it works on, after that, once.
+            value, source = noted.pop(row['run_id']), PROJECT_NOTE + row['run_id']
+            note = {'role': 'user', 'content': value['content'], NOTE: True}
+            made[source] = note
+            origin[id(note)] = source
+            if value.get(PLAN_GIVEN) is not None:
+                look(note, None, [value[PLAN_GIVEN]], source, row['run_id'])
+            order.append(source)
         for sequence, words in loads.get(uid, ()):
             note = {'role': 'user', 'content': words, NOTE: True}
             made[f'{SKILLS_GIVEN}{row["run_id"]}:{sequence}'] = note
             origin[id(note)] = f'{SKILLS_GIVEN}{row["run_id"]}:{sequence}'
             order.append(f'{SKILLS_GIVEN}{row["run_id"]}:{sequence}')
+        if role != 'tool':
+            tails[uid] = (row['run_id'], order[-1])
     # A call sent with no result is answered, so that a host is never sent a call left open.
     for call_id, model_id in sent_ids.items():
         if call_id not in answered and holder.get(call_id) in made:
             answer = _tool_message(NO_RESULT, calls[call_id]['name'], model_id)
             origin[id(answer)] = holder[call_id]
             children.setdefault(holder[call_id], []).append(answer)
+    after: dict = {}  # the news by what in `order` it follows
+    said = _sequences(details) if news else {}
+    for task_id, sequence, value in news:
+        follows = next((last for uid, (owns, last) in reversed(tails.items()) if owns == task_id and said.get(uid, 0) < sequence), None)
+        if follows is not None:
+            note, source = {'role': 'user', 'content': value['content'], NOTE: True}, f'{PROJECT_NEWS}{task_id}:{sequence}'
+            after.setdefault(follows, []).append(note)
+            origin[id(note)] = source
+            if value.get(PLAN_GIVEN) is not None:
+                look(note, None, [value[PLAN_GIVEN]], source, task_id)
     messages = []
     for uid in order:
         messages.append(made[uid])
@@ -1030,19 +1096,28 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None):
                 note = {'role': 'user', 'content': words, NOTE: True}
                 origin[id(note)] = uid
                 messages.append(note)
+        messages += after.get(uid, [])  # and last the news of its plan
     if origins is not None:
         origins.extend(origin[id(message)] for message in messages)
+    if gave is not None:
+        for mark, given, source in (looks[id(message)] for message in messages if id(message) in looks):
+            gave.extend((mark, each, source) for each in given)
     return messages, retrieval
+
+
+def _sequences(details):
+    """The sequence by which each message row of a user's or a reply came into its run, by its uid: the start of the stretch it was given to, or its own start."""
+    said = dict(details.get('given') or {})
+    for event in details['events']:
+        if event['type'] == ev.TEXT_MESSAGE_START:
+            said.setdefault(event['message_id'], event['sequence'])
+    return said
 
 
 def _after_users(details, ordered, notes):
     """The notes of a run (`notes`, each (its run's id, its event's sequence, its words)) by the uid of the message row
     of the user's each follows: the last of its run before the event, else the run's first; as (sequence, words)."""
-    said = dict(details.get('given') or {})
-    for event in details['events']:
-        if event['type'] == ev.TEXT_MESSAGE_START and event['role'] == 'user':
-            said.setdefault(event['message_id'], event['sequence'])
-    found = {}
+    said, found = _sequences(details), {}
     for run_id, sequence, words in notes:
         rows = [row['uid'] for row in ordered if row['run_id'] == run_id and row['role'] == 'user']
         if rows:
@@ -1159,6 +1234,13 @@ def _sendable(messages):
     index = next((i for i in range(len(messages) - 1, -1, -1)
                   if messages[i]['role'] == 'user' and not messages[i].get(NOTE)), len(messages) - 1)
     return messages[:index + 1], messages[index + 1:]
+
+
+def measured(said, wire, connection, model):
+    """`said` (`context_of`) as `prepare` makes a request of it, for its size alone to be reckoned: nothing is read and nobody asked. An image or a PDF is counted by what its message
+    says of it."""
+    messages = [*([{'role': 'system', 'content': wire.system}] if wire.system else []), *(dict(message) for message in said)]
+    return carried_for(_joined(messages), connection.capabilities, connection.host_id, connection.kind, model, getattr(connection, 'registration', None))
 
 
 def _joined(messages):
@@ -2144,7 +2226,7 @@ class ChatKind(RunKind):
                 schema_validator(record['format'])
             except (ValueError, RecursionError) as exc:
                 return str(exc) if isinstance(exc, ValueError) else _('The schema nests too deep.')
-        registered = set(self.app.tools.listed((HOST,)))
+        registered = set(self.app.tools.listed((HOST, PLANS))) - set(PLAN_CHANGES)  # those are an agent's
         names = tool_names_of(record)
         for name in names:
             if name not in registered:
@@ -2188,12 +2270,13 @@ class ChatKind(RunKind):
     def title(self, record, message):
         return chat_title(''.join(part['text'] for part in message.get('parts', []) if 'text' in part))
 
-    def _tool_set(self, record):
+    def _tool_set(self, record, in_project=False):
         """Tureen's tools the record switches on that are registered and listed now (`ToolRegistry.listed`: never
         the OS tools), the host's search among them where the chat's switch is on (`tools.host_search`); a name no
-        longer registered is left out, and a call to it is settled as unknown."""
+        longer registered is left out, and a call to it is settled as unknown. So is the tool that reads a project's plans unless the
+        turn began in one (`in_project`, WP-466), which its record does not say."""
         registry = self.app.tools
-        known = set(registry.listed((HOST,)))
+        known = set(registry.listed((HOST, PLANS) if in_project else (HOST,))) - set(PLAN_CHANGES)
         return registry.tool_set([name for name in tool_names_of(record) if name in known])
 
     def run(self, context):
@@ -2220,7 +2303,8 @@ class ChatKind(RunKind):
         app, record = self.app, context.request
         settings = settings_from_record(record)
         wire, knowledge = settings.wire, settings.view.knowledge
-        tools = self._tool_set(record)
+        stores = app.storage.db
+        tools = self._tool_set(record, stores.projects.of_run(context.task_id) is not None)
         # Over the most outside tools a run may send, they are held back and the model finds among them, those a chat
         # may use alone (`tools.finding`).
         search = finding.over(tools, context.settings)
@@ -2379,7 +2463,7 @@ class ChatKind(RunKind):
         from .agent.loop import _calls_tools
         from .tools import finding, switched_off
         app, wire, target = self.app, settings_from_record(record).wire, record['target']
-        chosen = self._tool_set(record)
+        chosen = self._tool_set(record, reading.project_id is not None)
         tools = finding.searching(chosen, finding.over(chosen, values), chat=True)
         offered = [*(wire.tools or []), *tools.wire_tools()] or None
         attached = _attachments(files, attached_text.served_of((reading.message or {}).get('parts'), rec.EXT))

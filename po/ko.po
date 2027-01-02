@@ -2674,7 +2674,7 @@ msgstr "실행이 답을 기다립니다"
 msgid "Open Tureen to answer it."
 msgstr "답하려면 Tureen을 여세요."
 
-#: src/notifications.py src/window_notices.py src/widgets/attention.py
+#: src/notifications.py src/window_notices.py src/widgets/attention.py src/widgets/task_line.py
 msgid "Open"
 msgstr "열기"
 
@@ -10150,6 +10150,18 @@ msgid "This command was started by Tureen’s agent, and such a command may only
 msgstr "이 명령은 Tureen의 에이전트가 시작했으며, 그런 명령은 읽기만 할 수 있습니다. 실행을 시작하거나 무엇이든 바꿀 수 없습니다."
 
 #: src/cli/service.py
+msgid "This command was started by Tureen, and it cannot be told for which agent, so it may read no plans."
+msgstr "이 명령은 Tureen이 시작했지만 어느 에이전트를 위한 것인지 알 수 없어 어떤 계획도 읽을 수 없습니다."
+
+#: src/cli/service.py
+msgid "This command was started by an agent that is not given the plans of a project, so it may read none."
+msgstr "이 명령은 프로젝트의 계획을 받지 않는 에이전트가 시작했으므로 어떤 계획도 읽을 수 없습니다."
+
+#: src/cli/service.py
+msgid "This command was started by an agent of another project, and may read the plans of its own project alone."
+msgstr "이 명령은 다른 프로젝트의 에이전트가 시작했으며, 자기 프로젝트의 계획만 읽을 수 있습니다."
+
+#: src/cli/service.py
 msgid "Only Tureen’s window, or the command that started the run, may answer its question."
 msgstr "실행의 질문에는 Tureen 창이나 그 실행을 시작한 명령만 답할 수 있습니다."
 
@@ -10714,6 +10726,72 @@ msgstr "프로젝트를 설명 없이 JSON으로 출력"
 #: src/cli/projects.py
 msgid "There is no project. Projects are made in Tureen’s window."
 msgstr "프로젝트가 없습니다. 프로젝트는 Tureen 창에서 만듭니다."
+
+#: src/cli/projects.py
+msgid "PROJECT"
+msgstr "프로젝트"
+
+#: src/cli/projects.py
+msgid "PLAN"
+msgstr "계획"
+
+#: src/cli/projects.py
+msgid "List the projects and read their plans"
+msgstr "프로젝트를 나열하고 그 계획 읽기"
+
+#: src/cli/projects.py
+msgid "List the plans of a project"
+msgstr "프로젝트의 계획 나열"
+
+#: src/cli/projects.py
+msgid "List the plans of a project that are not finished: each one’s number, name, where its document stands, and how many of its tasks are done. Nothing is changed: plans are written in Tureen’s window and by agents."
+msgstr "프로젝트의 계획 중 끝나지 않은 것을 나열합니다. 각 계획의 번호, 이름, 문서의 상태, 완료된 작업 수를 보여 줍니다. 아무것도 바뀌지 않습니다. 계획은 Tureen 창에서, 그리고 에이전트가 작성합니다."
+
+#: src/cli/projects.py
+msgid "List the finished plans too"
+msgstr "끝난 계획도 나열"
+
+#: src/cli/projects.py
+msgid "Print a plan of a project"
+msgstr "프로젝트의 계획 하나 출력"
+
+#: src/cli/projects.py
+msgid "Print a plan of a project: its document, in Markdown, and then its tasks, each with its mark and its result. Nothing is changed: plans are written in Tureen’s window and by agents."
+msgstr "프로젝트의 계획 하나를 출력합니다. 먼저 Markdown 문서를, 이어서 작업을 각각의 표시와 결과와 함께 출력합니다. 아무것도 바뀌지 않습니다. 계획은 Tureen 창에서, 그리고 에이전트가 작성합니다."
+
+#: src/cli/projects.py
+msgid "The plan, by its number or its name, as tureen projects plans gives them, or by its ID"
+msgstr "계획. tureen projects plans가 보여 주는 번호나 이름, 또는 ID로 지정합니다"
+
+#: src/cli/projects.py
+msgid "Print this version of the document alone, without the tasks"
+msgstr "작업 없이 문서의 이 버전만 출력"
+
+#: src/cli/projects.py
+msgid "The project, by its name or its ID, as tureen projects list gives it"
+msgstr "프로젝트. tureen projects list가 보여 주는 이름이나 ID로 지정합니다"
+
+#: src/cli/projects.py
+msgid "Every plan of this project is finished. --all lists them."
+msgstr "이 프로젝트의 계획은 모두 끝났습니다. --all이 나열합니다."
+
+#: src/cli/projects.py
+msgid "This project has no plan. Plans are written in Tureen’s window and by agents."
+msgstr "이 프로젝트에는 계획이 없습니다. 계획은 Tureen 창에서, 그리고 에이전트가 작성합니다."
+
+#: src/cli/projects.py
+#, python-brace-format
+msgid "This project has no plan {0}. tureen projects plans --all gives its plans."
+msgstr "이 프로젝트에는 계획 {0}이(가) 없습니다. tureen projects plans --all이 계획을 보여 줍니다."
+
+#: src/cli/projects.py
+#, python-brace-format
+msgid "This plan keeps no version {0}."
+msgstr "이 계획에는 버전 {0}이(가) 보관되어 있지 않습니다."
+
+#: src/cli/projects.py
+msgid "This plan has neither a document nor tasks."
+msgstr "이 계획에는 문서도 작업도 없습니다."
 
 #: src/cli/rules.py
 msgid "List the rules"
@@ -11923,6 +12001,22 @@ msgid "Clients using the current token stop working until they are given the new
 msgstr "현재 토큰을 사용하는 클라이언트는 새 토큰을 받을 때까지 작동하지 않습니다."
 
 #: src/agent/loop.py
+msgid "The run ended after its earlier work was compacted: the model’s context has no room for what the agent has to be told of the project’s plan."
+msgstr "이전 작업을 압축한 뒤 실행이 끝났습니다: 프로젝트 계획에 대해 에이전트에게 알려야 할 내용이 모델의 컨텍스트에 들어갈 자리가 없습니다."
+
+#: src/agent/loop.py
+msgid "The run’s first request was not sent: the model’s context has no room for what the agent has to be told of the project’s plan."
+msgstr "실행의 첫 요청을 보내지 않았습니다: 프로젝트 계획에 대해 에이전트에게 알려야 할 내용이 모델의 컨텍스트에 들어갈 자리가 없습니다."
+
+#: src/agent/loop.py
+msgid "Context: {0} tokens. Instructions: about {1}. Tools: about {2}. Earlier conversation: about {3}. Your message with what is attached: about {4}. Kept for the reply: {5}. Kept for a tool’s result: {6}. Needed for the project’s plan: at least {7}."
+msgstr "컨텍스트: {0}개 토큰. 지침: 약 {1}. 도구: 약 {2}. 이전 대화: 약 {3}. 첨부를 포함한 메시지: 약 {4}. 응답용으로 남긴 토큰: {5}. 도구 결과용으로 남긴 토큰: {6}. 프로젝트 계획에 필요한 토큰: 최소 {7}."
+
+#: src/agent/loop.py
+msgid "What would help: fewer tools, the agent Small Model, or a model with a larger context."
+msgstr "도움이 되는 것: 더 적은 도구, ‘작은 모델’ 에이전트, 또는 컨텍스트가 더 큰 모델."
+
+#: src/agent/loop.py
 #, python-brace-format
 msgid "The next request was not sent: with {0} tokens kept for the reply it would need about {1} tokens, and the model’s context holds {2}."
 msgstr "다음 요청을 보내지 않았습니다: 응답용으로 {0}개 토큰을 남기면 약 {1}개 토큰이 필요하지만 모델의 컨텍스트는 {2}개입니다."
@@ -13017,9 +13111,410 @@ msgstr "그런 에이전트가 없습니다."
 msgid "{field}: another project is named {name}."
 msgstr "{field}: 다른 프로젝트의 이름이 {name}입니다."
 
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Another plan of this project is named {name}."
+msgstr "이 프로젝트의 다른 계획의 이름이 {name}입니다."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This project has {most} plans that are not finished, which is the most it "
+"may have. Mark one as finished or delete one first."
+msgstr "이 프로젝트에는 끝나지 않은 계획이 {most}개 있으며, 이것이 최대입니다. 먼저 하나를 완료로 표시하거나 삭제하세요."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This plan would be {size} bytes long, and a plan may have at most {most}, so"
+" nothing was saved. Move some of its sections to a plan of their own, and "
+"link to that from this one, as plan:N with its number."
+msgstr ""
+"이 계획은 {size}바이트가 되는데 계획은 최대 {most}바이트까지 가능하므로 아무것도 저장되지 않았습니다. 일부 섹션을 별도의 "
+"계획으로 옮기고 이 계획에서 그 번호를 넣어 plan:N으로 링크하세요."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Version {version} of this plan was written since, so nothing was saved."
+msgstr "그사이 이 계획의 버전 {version}이(가) 작성되어 아무것도 저장되지 않았습니다."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"Version {version} of this plan was approved since, so no approval was taken "
+"back."
+msgstr "그사이 이 계획의 버전 {version}이(가) 승인되어 어떤 승인도 취소되지 않았습니다."
+
+#: src/engine/project_plans.py
+msgid ""
+"This text was written on in another window since, so it was not discarded."
+msgstr "그사이 이 텍스트가 다른 창에서 계속 작성되어 버리지 않았습니다."
+
+#: src/engine/project_plans.py
+msgid "This text was written on in another window since, so nothing was kept."
+msgstr "그사이 이 텍스트가 다른 창에서 계속 작성되어 아무것도 보관되지 않았습니다."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This text is {size} bytes long, and a text that is not saved is kept up to "
+"{most} bytes, so it was not kept."
+msgstr "이 텍스트는 {size}바이트인데 저장하지 않은 텍스트는 {most}바이트까지 보관되므로 보관되지 않았습니다."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"A plan may have at most {most} comments that no agent has read, so nothing "
+"was saved. Send or remove some first."
+msgstr ""
+"계획에는 어떤 에이전트도 읽지 않은 댓글이 최대 {most}개까지 있을 수 있어 "
+"아무것도 저장되지 않았습니다. 먼저 일부를 보내거나 제거하세요."
+
+#: src/engine/project_plans.py
+msgid ""
+"This comment is on its way to an agent, so it can be neither changed nor "
+"removed."
+msgstr "이 댓글은 에이전트에게 가는 중이므로 변경하거나 제거할 수 없습니다."
+
+#: src/engine/project_plans.py
+msgid "The comments have changed since, so none was sent. Look at them again."
+msgstr "그사이 댓글이 바뀌어 아무것도 보내지 않았습니다. 다시 확인하세요."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This comment has {size} characters, and a comment may have at most {most}, "
+"so nothing was saved."
+msgstr ""
+"이 댓글은 {size}자이고 댓글은 최대 {most}자까지 가능하므로 아무것도 저장되지 "
+"않았습니다."
+
+#: src/engine/project_plans.py
+msgid "The plan was cleared in this version, so it has no text."
+msgstr "이 버전에서 계획이 지워졌으므로 텍스트가 없습니다."
+
+#: src/engine/project_plans.py
+msgid ""
+"Runs that work on this plan are not finished, so it cannot be deleted yet. "
+"You can mark it as finished instead."
+msgstr "이 계획으로 작업하는 실행이 끝나지 않아 아직 삭제할 수 없습니다. 대신 완료로 표시할 수 있습니다."
+
+#: src/engine/project_plans.py src/widgets/task_line.py src/widgets/works_on.py
+#, python-brace-format
+msgid "This plan has no task {number}."
+msgstr "이 계획에는 작업 {number}이(가) 없습니다."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} was taken out, so nothing was saved."
+msgstr "작업 {number}이(가) 제외되어 아무것도 저장되지 않았습니다."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} was marked or given a result since, so nothing was saved."
+msgstr "그사이 작업 {number}에 표시나 결과가 추가되어 아무것도 저장되지 않았습니다."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} was changed since, so nothing was saved."
+msgstr "그사이 작업 {number}이(가) 변경되어 아무것도 저장되지 않았습니다."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"A plan may have at most {most} tasks that are not taken out, so nothing was "
+"saved."
+msgstr "계획에는 제외되지 않은 작업이 최대 {most}개까지 있을 수 있어 아무것도 저장되지 않았습니다."
+
+#: src/engine/project_plans.py
+msgid "A task must have a text."
+msgstr "작업에는 텍스트가 있어야 합니다."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This task has {size} characters, and a task may have at most {most}, so "
+"nothing was saved."
+msgstr "이 작업은 {size}자이고 작업은 최대 {most}자까지 가능하므로 아무것도 저장되지 않았습니다."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This result has {size} characters, and a result may have at most {most}, so "
+"nothing was saved."
+msgstr "이 결과는 {size}자이고 결과는 최대 {most}자까지 가능하므로 아무것도 저장되지 않았습니다."
+
+#: src/engine/project_plans.py
+msgid ""
+"This session is in no project, so its plan cannot become a project plan."
+msgstr "이 세션은 어떤 프로젝트에도 속하지 않아 그 계획을 프로젝트 계획으로 만들 수 없습니다."
+
+#: src/engine/project_plans.py
+msgid ""
+"A diagram that this plan shows was drawn again or removed since you looked "
+"at it, so nothing was approved. Look at it again."
+msgstr "이 계획에 표시되는 다이어그램이 확인한 뒤에 다시 그려졌거나 제거되어 아무것도 승인되지 않았습니다. 다시 확인하세요."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This project already has diagrams named {names}, so nothing was saved. Give "
+"each another name, or use the one of the project."
+msgstr ""
+"이 프로젝트에는 이름이 {names}인 다이어그램이 이미 있어 아무것도 저장되지 않았습니다. 각각 다른 이름을 지정하거나 프로젝트의 "
+"다이어그램을 사용하세요."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "The name {name} is used for another diagram, so nothing was saved."
+msgstr "이름 {name}이(가) 다른 다이어그램에 사용되고 있어 아무것도 저장되지 않았습니다."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"The name of a diagram has only lower-case letters, digits and hyphens, "
+"begins with a letter and is at most {most} characters long, so nothing was "
+"saved."
+msgstr ""
+"다이어그램의 이름은 영문 소문자, 숫자, 하이픈으로만 이루어지고 글자로 시작하며 최대 {most}자이므로 아무것도 저장되지 않았습니다."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "This project has no diagram named {name}, so nothing was saved."
+msgstr "이 프로젝트에는 이름이 {name}인 다이어그램이 없어 아무것도 저장되지 않았습니다."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This project would have more than {most} diagrams, which is the most it may "
+"have, so nothing was saved. Remove one first."
+msgstr "이 프로젝트의 다이어그램이 최대 개수인 {most}개를 넘게 되어 아무것도 저장되지 않았습니다. 먼저 하나를 제거하세요."
+
+#: src/task_words.py src/widgets/task_line.py
+#, python-brace-format
+msgid "Task {number} of the plan was taken out."
+msgstr "계획의 작업 {number}이(가) 제외되었습니다."
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Task {number} of the plan was marked done."
+msgstr "계획의 작업 {number}이(가) 완료로 표시되었습니다."
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Task {number} of the plan was reworded."
+msgstr "계획의 작업 {number}의 문구가 변경되었습니다."
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Task {number} of the plan was given another section."
+msgstr "계획의 작업 {number}에 다른 섹션이 지정되었습니다."
+
+#: src/task_words.py
+#, python-brace-format
+msgid "It was: {text}"
+msgstr "이전: {text}"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "It is now: {text}"
+msgstr "현재: {text}"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "It reads: {text}"
+msgstr "내용: {text}"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Its section was: {section}"
+msgstr "이전 섹션: {section}"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Its section is now: {section}"
+msgstr "현재 섹션: {section}"
+
+#: src/task_words.py
+msgid ""
+"This run waited meanwhile and has not begun. Is it to go on with the task "
+"as it is now?"
+msgstr "이 실행은 그사이 대기했으며 아직 시작되지 않았습니다. 현재의 작업으로 계속할까요?"
+
+#: src/task_words.py
+msgid ""
+"This run waited meanwhile, so it did not begin, and no model was asked."
+msgstr "이 실행은 그사이 대기하고 있어서 시작되지 않았고, 어떤 모델에도 요청하지 않았습니다."
+
+#: src/task_words.py
+msgid "The plan was marked as finished."
+msgstr "계획이 종료로 표시되었습니다."
+
+#: src/task_words.py
+msgid "You stopped this run before it began, and no model was asked."
+msgstr "이 실행이 시작되기 전에 중지했으며, 어떤 모델에도 요청하지 않았습니다."
+
+#: src/task_words.py
+msgid ""
+"Nobody said whether this run is to go on, so it did not begin, and no "
+"model was asked."
+msgstr "이 실행을 계속할지 아무도 답하지 않아 시작되지 않았고, 어떤 모델에도 요청하지 않았습니다."
+
+#: src/task_words.py
+msgid ""
+"What waits for an answer was asked for before that, so nothing was run "
+"yet. It can be answered in Tureen’s window."
+msgstr "답을 기다리는 것은 그 전에 요청된 것이므로 아직 아무것도 실행되지 않았습니다. Tureen 창에서 답할 수 있습니다."
+
+#. Translators: these three say how the run ended that worked on a task of a plan.
+#: src/task_states.py
+msgid "Its run failed."
+msgstr "해당 실행이 실패했습니다."
+
+#. Translators: these three say how the run ended that worked on a task of a plan.
+#: src/task_states.py
+msgid "Its run was stopped."
+msgstr "해당 실행이 중지되었습니다."
+
+#. Translators: these three say how the run ended that worked on a task of a plan.
+#: src/task_states.py
+msgid "Its run ended and did not mark it."
+msgstr "해당 실행이 끝났지만 표시하지 않았습니다."
+
+#. Translators: these three say how a task of a plan is marked, where somebody else marked it.
+#: src/task_states.py
+msgid "It is marked done now."
+msgstr "지금은 완료로 표시되어 있습니다."
+
+#. Translators: these three say how a task of a plan is marked, where somebody else marked it.
+#: src/task_states.py
+msgid "It is marked in progress now."
+msgstr "지금은 진행 중으로 표시되어 있습니다."
+
+#. Translators: these three say how a task of a plan is marked, where somebody else marked it.
+#: src/task_states.py
+msgid "It is marked as still to do."
+msgstr "아직 할 일로 표시되어 있습니다."
+
+#: src/task_states.py
+#, python-brace-format
+msgid "Its result is now: {text}"
+msgstr "현재 결과: {text}"
+
+#: src/task_states.py
+msgid "It has no result now."
+msgstr "지금은 결과가 없습니다."
+
+#. Translators: beside an agent at work on a plan: the version of the plan's document it goes by; {n} is its number.
+#: src/task_states.py
+#, python-brace-format
+msgid "Using v{n}"
+msgstr "v{n} 사용"
+
+#. Translators: these three say what a session of an agent does for a plan, after its state, as in "Working · does task 5".
+#: src/task_states.py
+msgid "works on the plan"
+msgstr "계획 작업"
+
+#. Translators: these three say what a session of an agent does for a plan, after its state, as in "Working · does task 5".
+#: src/task_states.py
+#, python-brace-format
+msgid "reviews task {number}"
+msgstr "작업 {number} 검토"
+
+#. Translators: these three say what a session of an agent does for a plan, after its state, as in "Working · does task 5".
+#: src/task_states.py
+#, python-brace-format
+msgid "does task {number}"
+msgstr "작업 {number} 수행"
+
+#. Translators: these two stand over a plan, as in "2 agents working · 1 waiting for you".
+#: src/task_states.py
+#, python-brace-format
+msgid "{n} agent working"
+msgid_plural "{n} agents working"
+msgstr[0] "에이전트 {n}개 작업 중"
+
+#. Translators: these two stand over a plan, as in "2 agents working · 1 waiting for you".
+#: src/task_states.py
+#, python-brace-format
+msgid "{n} waiting for you"
+msgid_plural "{n} waiting for you"
+msgstr[0] "{n}개가 사용자를 기다리는 중"
+
+#: src/engine/plan_work.py
+msgid "Go On with the New Words"
+msgstr "새 문구로 계속"
+
+#: src/engine/plan_work.py
+msgid "What this run works on was changed."
+msgstr "이 실행이 다루는 내용이 변경되었습니다."
+
+#: src/engine/plan_work.py
+msgid "This is of a project’s plan, which this command may not read."
+msgstr "이것은 프로젝트 계획의 내용이며, 이 명령은 읽을 수 없습니다."
+
+#: src/widgets/task_question.py
+msgid ""
+"You allowed something the agent asked for before that. Do Not Run tells "
+"the agent that it was not run, with the task as it is now."
+msgstr ""
+"에이전트가 그 전에 요청한 것을 허용했습니다. ‘실행 안 함’을 선택하면 실행되지 않았다는 사실이 현재의 작업과 함께 에이전트에게 "
+"전달됩니다."
+
+#: src/widgets/task_question.py
+msgid "Do Not Run"
+msgstr "실행 안 함"
+
+#: src/widgets/task_question.py
+msgid "Run It All the Same"
+msgstr "그래도 실행"
+
+#: src/widgets/task_question.py
+msgid "Run It All the Same?"
+msgstr "그래도 실행할까요?"
+
+#: src/cli/approver.py
+msgid "yes, go on with the new words"
+msgstr "예, 새 문구로 계속"
+
+#: src/engine/project_plans.py src/widgets/task_line.py
+#, python-brace-format
+msgid ""
+"The plan {name} is marked as finished, so no agent takes a task of it."
+msgstr "계획 {name}은(는) 종료로 표시되어 있어 어떤 에이전트도 그 작업을 맡지 않습니다."
+
+#: src/engine/project_plans.py src/widgets/task_line.py
+#, python-brace-format
+msgid "Another agent is at work on task {number}, in {title}."
+msgstr "다른 에이전트가 {title}에서 작업 {number}을(를) 진행하고 있습니다."
+
+#: src/engine/project_plans.py src/widgets/task_line.py
+#, python-brace-format
+msgid "Task {number} is marked done."
+msgstr "작업 {number}이(가) 완료로 표시되어 있습니다."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} was taken out, so nothing was sent."
+msgstr "작업 {number}이(가) 제외되어 아무것도 전송되지 않았습니다."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} was changed since, so nothing was sent."
+msgstr "그사이 작업 {number}이(가) 변경되어 아무것도 전송되지 않았습니다."
+
 #: src/engine/projects.py
 msgid "There is no such project."
 msgstr "그런 프로젝트가 없습니다."
+
+#: src/engine/projects.py
+msgid "There is no such plan."
+msgstr "그런 계획이 없습니다."
+
+#: src/engine/projects.py
+msgid "A session works only on a plan of the project it is in."
+msgstr "세션은 자신이 속한 프로젝트의 계획으로만 작업합니다."
 
 #: src/engine/projects.py
 #, python-brace-format
@@ -16767,6 +17262,39 @@ msgstr "{0}에 승인됨"
 msgid "(version {0} was approved on {1})"
 msgstr "(버전 {0}은(는) {1}에 승인됨)"
 
+#. Translators: under "Approve the plan?"; the plan asked about is new, and {0} is the number of the version there is now.
+#: src/run_words.py
+#, python-brace-format
+msgid "This takes the place of version {0}, of which the agent saw a part."
+msgstr "이것이 버전 {0}을(를) 대신합니다. 에이전트는 그 버전의 일부를 보았습니다."
+
+#. Translators: under "Plan document cleared"; {0} is the number of the version that was the plan document until then.
+#: src/run_words.py
+#, python-brace-format
+msgid "It took away version {0}, which the agent had not read whole."
+msgstr "이로써 버전 {0}이(가) 제거되었습니다. 에이전트는 그 버전을 전부 읽지 않았습니다."
+
+#. Translators: under the line of a version of the plan document written in an agent's run; {0} is an older version's number.
+#: src/run_words.py
+#, python-brace-format
+msgid "A new plan took the place of version {0}, which the agent had not read whole."
+msgstr "새 계획이 버전 {0}을(를) 대신했습니다. 에이전트는 그 버전을 전부 읽지 않았습니다."
+
+#. Translators: a line in an agent's run, as it begins or is compacted; the plan is the session's plan document.
+#: src/run_words.py
+msgid "The plan is too long to be given to this model whole. The agent was given a part of it."
+msgstr "계획이 너무 길어 이 모델에 전체를 줄 수 없습니다. 에이전트에게 계획의 일부가 주어졌습니다."
+
+#. Translators: a line in an agent's run, as it begins or is compacted; the plan is the session's plan document.
+#: src/run_words.py
+msgid "The plan did not fit this model’s context. The agent was given none of it."
+msgstr "계획이 이 모델의 컨텍스트에 들어가지 않았습니다. 에이전트에게 계획의 내용이 전혀 주어지지 않았습니다."
+
+#. Translators: a line in an agent's run, as it begins or is compacted; the steps are those of the agent's plan.
+#: src/run_words.py
+msgid "The steps of the plan did not fit this model’s context. The agent was given none of them."
+msgstr "계획의 단계가 이 모델의 컨텍스트에 들어가지 않았습니다. 에이전트에게 단계가 하나도 주어지지 않았습니다."
+
 #. Translators: a line in an agent's run whose answer was kept as the plan document; {0} is the version's number,
 #. {1} the document's title.
 #: src/run_words.py
@@ -16895,6 +17423,11 @@ msgstr "계획 버전 {n}을(를) 승인할까요?"
 #: src/widgets/plan_page.py src/widgets/plan_question.py
 msgid "Open Plan"
 msgstr "계획 열기"
+
+#. Translators: a button on the card that asks for a plan's approval: it opens the plan beside the version it would take the place of.
+#: src/widgets/plan_question.py
+msgid "Compare"
+msgstr "비교"
 
 #. Translators: a button that asks, and then takes a session's plan document away from its later runs.
 #: src/widgets/plan_page.py
@@ -17112,6 +17645,10 @@ msgid "The run went on without the compact."
 msgstr "압축 없이 실행을 계속했습니다."
 
 #: src/agent/summary.py
+msgid "Autocompact does nothing here: the system prompt, the tools, what the agent is told of the project’s plan and the room kept for a reply alone take {0}% of the model’s context."
+msgstr "자동 압축은 여기서 아무것도 하지 않습니다: 시스템 프롬프트, 도구, 에이전트에게 알리는 프로젝트 계획의 내용, 답변을 위해 남겨 둔 공간만으로 모델 컨텍스트의 {0}%를 차지합니다."
+
+#: src/agent/summary.py
 msgid "Autocompact does nothing here: the system prompt, the tools and the room kept for a reply alone take {0}% of the model’s context."
 msgstr "자동 압축은 여기서 아무것도 하지 않습니다: 시스템 프롬프트, 도구, 답변을 위해 남겨 둔 공간만으로 모델 컨텍스트의 {0}%를 차지합니다."
 
@@ -17233,6 +17770,18 @@ msgstr "차이 없음"
 msgid "Compared with version {n}: {counts}"
 msgstr "버전 {n}과(와) 비교: {counts}"
 
+#. Translators: over a version of a plan document compared with an agent's answer that may take its place; {counts} is like "3 added, 1 removed".
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Compared with the answer: {counts}"
+msgstr "답변과 비교: {counts}"
+
+#. Translators: over a version of a plan document compared with the text the person is writing for it and has not saved; {counts} is like "3 added, 1 removed".
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Compared with your text: {counts}"
+msgstr "내 텍스트와 비교: {counts}"
+
 #. Translators: under a block of a plan document that was changed: opens to the block as it was.
 #: src/widgets/plan_window.py
 msgid "Before"
@@ -17285,16 +17834,16 @@ msgstr "이전 변경"
 msgid "Next Change"
 msgstr "다음 변경"
 
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "Send Back"
 msgstr "돌려보내기"
 
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "Send Back With Words…"
 msgstr "의견과 함께 돌려보내기…"
 
 #. Translators: the title of the window with a session's plan document; {title} is the session's.
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 #, python-brace-format
 msgid "Plan · {title}"
 msgstr "계획 · {title}"
@@ -17305,7 +17854,7 @@ msgid "The plan could not be read: {0}"
 msgstr "계획을 읽을 수 없습니다: {0}"
 
 #. Translators: a version of a plan document with which the agent took the document away.
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "cleared"
 msgstr "지워짐"
 
@@ -17318,7 +17867,7 @@ msgstr "최신"
 msgid "approved"
 msgstr "승인됨"
 
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "from the answer"
 msgstr "답변에서 보관됨"
 
@@ -17351,12 +17900,702 @@ msgstr "이 버전은 더 이상 보관되지 않습니다."
 msgid "The plan was cleared here."
 msgstr "여기에서 계획이 지워졌습니다."
 
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "{n} task added"
+msgid_plural "{n} tasks added"
+msgstr[0] "작업 {n}개 추가"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "{n} task taken out"
+msgid_plural "{n} tasks taken out"
+msgstr[0] "작업 {n}개 제외"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "{n} taken out"
+msgid_plural "{n} taken out"
+msgstr[0] "{n}개 제외"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "{n} task reworded"
+msgid_plural "{n} tasks reworded"
+msgstr[0] "작업 {n}개 문구 변경"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "{n} reworded"
+msgid_plural "{n} reworded"
+msgstr[0] "{n}개 문구 변경"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "{n} task given another section"
+msgid_plural "{n} tasks given another section"
+msgstr[0] "작업 {n}개의 섹션 변경"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "{n} given another section"
+msgid_plural "{n} given another section"
+msgstr[0] "{n}개의 섹션 변경"
+
+#. Translators: what changed in a plan's tasks since the person approved it; {changes} is like "2 tasks added, 1 reworded".
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Since then: {changes}."
+msgstr "그 이후: {changes}."
+
+#: src/widgets/project_plan_window.py
+msgid "by an agent"
+msgstr "에이전트 작성"
+
+#: src/widgets/project_plan_window.py
+msgid "by you"
+msgstr "사용자 작성"
+
+#: src/widgets/project_plan_window.py
+msgid "from a session’s plan"
+msgstr "세션의 계획에서"
+
+#: src/widgets/project_plan_window.py
+msgid "Written by you."
+msgstr "직접 작성했습니다."
+
+#: src/widgets/project_plan_window.py
+msgid "From a session’s plan."
+msgstr "세션의 계획에서 가져왔습니다."
+
+#. Translators: who wrote a version of a plan; {session} is the title of an agent's session.
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Written by an agent in “{session}”."
+msgstr "“{session}”의 에이전트가 작성했습니다."
+
+#: src/widgets/project_plan_window.py
+msgid "Written by an agent, in a session that was deleted."
+msgstr "삭제된 세션의 에이전트가 작성했습니다."
+
+#: src/widgets/project_plan_window.py
+msgid "This plan was deleted."
+msgstr "이 계획은 삭제되었습니다."
+
+#. Translators: in the window of a project's plan: the plans its document leads to, and those whose document leads to it.
+#: src/widgets/project_plan_window.py
+msgid "Linked Plans"
+msgstr "연결된 계획"
+
+#: src/widgets/project_plan_window.py
+msgid "This plan links to"
+msgstr "이 계획이 링크하는 계획"
+
+#: src/widgets/project_plan_window.py
+msgid "Plans that link here"
+msgstr "여기로 링크하는 계획"
+
+#. Translators: a button: the person says that this version of a plan's document is right. It lets no agent do anything.
+#: src/widgets/project_plan_window.py
+msgid "Approve Document Version"
+msgstr "문서 버전 승인"
+
+#. Translators: a button: no version of this plan's document is approved any more.
+#: src/widgets/project_plan_window.py
+msgid "Take Approval Back"
+msgstr "승인 취소"
+
+#: src/widgets/project_plan_window.py
+msgid "Reopen"
+msgstr "다시 열기"
+
+#: src/widgets/project_plan_window.py
+msgid "This plan is marked as finished."
+msgstr "이 계획은 완료로 표시되었습니다."
+
+#: src/widgets/project_plan_window.py
+msgid "It has no tasks yet."
+msgstr "아직 작업이 없습니다."
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Version {n}, the newest, is not approved."
+msgstr "최신 버전 {n}은(는) 승인되지 않았습니다."
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Version {n} is not approved. The newest is version {newest}."
+msgstr "버전 {n}은(는) 승인되지 않았습니다. 최신은 버전 {newest}입니다."
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "The plan was cleared in version {n}, the newest."
+msgstr "최신 버전 {n}에서 계획이 지워졌습니다."
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "The newest is version {n}, which is not approved."
+msgstr "최신은 버전 {n}이며 승인되지 않았습니다."
+
+#: src/widgets/project_plan_window.py
+msgid "No version is approved."
+msgstr "승인된 버전이 없습니다."
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Version {n}, the newest, is approved."
+msgstr "최신 버전 {n}이(가) 승인되었습니다."
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Version {n} is approved."
+msgstr "버전 {n}이(가) 승인되었습니다."
+
+#. Translators: always in view over the document of a project's plan: the number of the version shown, and of the newest.
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Version {shown} shown · newest: {newest} · none approved"
+msgstr "버전 {shown} 표시 중 · 최신: {newest} · 승인된 버전 없음"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Version {shown} shown · newest: {newest} · approved: {approved}"
+msgstr "버전 {shown} 표시 중 · 최신: {newest} · 승인됨: {approved}"
+
+#. Translators: of a version of a plan that an agent wrote with no question to the person first.
+#: src/widgets/project_plan_window.py
+msgid "This version was not shown to you before it was kept."
+msgstr "이 버전은 보관되기 전에 표시되지 않았습니다."
+
+#. Translators: put after the words of a link in a plan, which leads to a plan that was deleted.
+#: src/widgets/project_plan_window.py
+msgid "(deleted plan)"
+msgstr "(삭제된 계획)"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "This document has no heading “{name}”."
+msgstr "이 문서에는 “{name}” 제목이 없습니다."
+
+#: src/widgets/project_plan_window.py
+msgid "Rename Plan"
+msgstr "계획 이름 바꾸기"
+
+#: src/widgets/project_plan_window.py
+msgid "No agent takes another task of it, adds one or writes a version until you choose Reopen."
+msgstr "다시 열기를 선택할 때까지 어떤 에이전트도 이 계획의 다른 작업을 맡거나 작업을 추가하거나 버전을 작성하지 않습니다."
+
+#: src/widgets/project_plan_window.py
+msgid "At work, and they may still mark the tasks they hold:"
+msgstr "작업 중이며, 맡은 작업은 계속 표시할 수 있습니다:"
+
+#: src/widgets/project_plan_window.py
+msgid "In the queue, and they will not begin:"
+msgstr "대기열에 있으며 시작되지 않습니다:"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "“{session}”, task {number}"
+msgstr "“{session}”, 작업 {number}"
+
+#. Translators: in the menu of a project's plan: no agent takes a task of it from then on; and of one that is marked as finished: it is worked on again.
+#: src/widgets/project_plan_window.py
+msgid "Mark as Finished"
+msgstr "완료로 표시"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Mark “{plan}” as Finished?"
+msgstr "“{plan}”을(를) 완료로 표시할까요?"
+
+#: src/widgets/project_plan_window.py
+msgid "Its document with every version, its tasks and their results are deleted. This cannot be undone."
+msgstr "모든 버전의 문서, 작업과 그 결과가 삭제됩니다. 되돌릴 수 없습니다."
+
+#: src/widgets/project_plan_window.py
+msgid "These plans link to it. Their links stay as words:"
+msgstr "다음 계획이 이 계획에 링크합니다. 링크는 글자로 남습니다:"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Delete “{plan}”?"
+msgstr "“{plan}”을(를) 삭제할까요?"
+
+#: src/widgets/project_plan_window.py
+msgid "Plan Not Deleted"
+msgstr "계획이 삭제되지 않음"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "“{plan}” cannot be deleted while a run that works on it or holds a task of it is not finished."
+msgstr "이 계획으로 작업하거나 그 작업을 맡은 실행이 끝나기 전에는 “{plan}”을(를) 삭제할 수 없습니다."
+
+#. Translators: a button beside how many tasks of a plan changed since its approval: shows which.
+#: src/widgets/project_plan_window.py
+msgid "See"
+msgstr "보기"
+
+#: src/widgets/project_plan_window.py
+msgid "At work, with no task of it:"
+msgstr "작업 중, 이 계획의 작업 없음:"
+
+#. Translators: a session of an agent and what it does for a plan, as in "“Pages”: reviews task 5".
+#: src/widgets/project_plan_window.py
+#: src/widgets/project_plan_comments.py
+#, python-brace-format
+msgid "“{session}”: {work}"
+msgstr "“{session}”: {work}"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "The agent was not stopped: {0}"
+msgstr "에이전트가 중지되지 않았습니다: {0}"
+
+#: src/widgets/project_plan_window.py
+msgid ""
+"In the queue, and they still begin, but take no task, add none and write no "
+"version:"
+msgstr "대기열에 있으며 그래도 시작하지만, 작업을 맡거나 추가하지 않고 버전도 쓰지 않습니다:"
+
+#: src/widgets/project_plan_window.py
+msgid "Close Without Saving?"
+msgstr "저장하지 않고 닫을까요?"
+
+#: src/widgets/project_plan_window.py
+msgid ""
+"A text you wrote for a task is not saved. It is lost if you close the "
+"window."
+msgstr "작업에 대해 작성한 텍스트가 저장되지 않았습니다. 창을 닫으면 사라집니다."
+
+#: src/widgets/project_plan_window.py
+msgid "A comment you wrote is not added. It is lost if you close the window."
+msgstr "작성한 댓글이 추가되지 않았습니다. 창을 닫으면 사라집니다."
+
+#. Translators: a button in a plan that has no document yet, over its tasks.
+#: src/widgets/project_plan_window.py
+msgid "Write a Document"
+msgstr "문서 작성"
+
+#. Translators: a button beside "You wrote a text that is not saved": asks first.
+#: src/widgets/project_plan_window.py
+msgid "Discard…"
+msgstr "버리기…"
+
+#: src/widgets/project_plan_window.py
+msgid "Discard"
+msgstr "버리기"
+
+#: src/widgets/project_plan_window.py
+msgid "Discard This Text?"
+msgstr "이 텍스트를 버릴까요?"
+
+#: src/widgets/project_plan_window.py
+msgid "What you wrote is deleted. This cannot be undone."
+msgstr "작성한 내용이 삭제됩니다. 되돌릴 수 없습니다."
+
+#: src/widgets/project_plan_window.py
+msgid ""
+"The text you wrote for the document cannot be kept as it is. It is lost if "
+"you close the window."
+msgstr "문서에 대해 작성한 텍스트를 이대로 보관할 수 없습니다. 창을 닫으면 사라집니다."
+
+#: src/widgets/project_plan_window.py
+msgid ""
+"The text you wrote for the document cannot be kept as it is. It is lost if "
+"you close the editor."
+msgstr "문서에 대해 작성한 텍스트를 이대로 보관할 수 없습니다. 편집기를 닫으면 사라집니다."
+
+#. Translators: a question as the person closes the editor of a plan with a text that is not saved, and its two answers.
+#: src/widgets/project_plan_window.py
+msgid "Keep This Text for Later?"
+msgstr "이 텍스트를 나중을 위해 보관할까요?"
+
+#: src/widgets/project_plan_window.py
+msgid ""
+"It is not saved as a version. Kept, it is there when you choose Edit again, "
+"also after you quit Tureen."
+msgstr "버전으로 저장되지 않았습니다. 보관하면 Tureen을 종료한 뒤에도 편집을 다시 선택할 때 그대로 있습니다."
+
+#: src/widgets/project_plan_window.py
+msgid "Keep for Later"
+msgstr "나중을 위해 보관"
+
+#. Translators: among the versions of a plan's document in a list: the text the person is writing.
+#: src/widgets/project_plan_window.py
+msgid "Your text, not saved"
+msgstr "내 텍스트, 저장되지 않음"
+
+#: src/widgets/project_plan_window.py
+msgid "The text you wrote for it and did not save is deleted too."
+msgstr "이 계획에 대해 작성하고 저장하지 않은 텍스트도 삭제됩니다."
+
+#. Translators: in the question before a plan is deleted.
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "{n} comment that no agent has read is deleted too."
+msgid_plural "{n} comments that no agent has read are deleted too."
+msgstr[0] "어떤 에이전트도 읽지 않은 댓글 {n}개도 삭제됩니다."
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "A text you wrote is not saved. Last change: {time}."
+msgstr "작성한 텍스트가 저장되지 않았습니다. 마지막 변경: {time}."
+
+#. Translators: under a plan's document: a text that the person wrote, beginning with version {n}, is kept and is no version yet.
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "A text you wrote from version {n} is not saved. Last change: {time}."
+msgstr "버전 {n}에서 시작해 작성한 텍스트가 저장되지 않았습니다. 마지막 변경: {time}."
+
+#. Translators: as "Version 3 shown · newest: 5 · approved: 4", while the text is shown that the person writes and has not saved.
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Your text shown · newest: {newest} · none approved"
+msgstr "내 텍스트 표시 중 · 최신: {newest} · 승인된 버전 없음"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Your text shown · newest: {newest} · approved: {approved}"
+msgstr "내 텍스트 표시 중 · 최신: {newest} · 승인됨: {approved}"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "This project has no diagram named {name}."
+msgstr "이 프로젝트에는 이름이 {name}인 다이어그램이 없습니다."
+
+#: src/widgets/project_plan_window.py
+msgid "Close Without Saving"
+msgstr "저장하지 않고 닫기"
+
+#. Translators: over the list of a plan's tasks.
+#: src/widgets/plan_tasks.py
+msgid "Tasks"
+msgstr "작업"
+
+#. Translators: a button under the list of a plan's tasks: the person writes a new one.
+#: src/widgets/plan_tasks.py
+msgid "Add Task…"
+msgstr "작업 추가…"
+
+#. Translators: a line that opens to the tasks taken out of a plan's list; {n} is how many there are.
+#: src/widgets/plan_tasks.py
+#, python-brace-format
+msgid "Taken Out ({n})"
+msgstr "제외됨 ({n})"
+
+#. Translators: a button beside a task that was taken out of a plan's list: puts it back where it was.
+#: src/widgets/plan_tasks.py
+msgid "Bring Back"
+msgstr "되돌리기"
+
+#. Translators: a button: the run of the agent at work on this task of a plan is stopped.
+#: src/widgets/plan_tasks.py
+msgid "Stop Agent"
+msgstr "에이전트 중지"
+
+#: src/widgets/plan_tasks.py
+msgid "The agent at work on it is told with its next request."
+msgstr "이 작업을 하는 에이전트에게는 다음 요청과 함께 알려집니다."
+
+#: src/widgets/plan_tasks.py
+msgid "Its run is in the queue, and looks at the task again before it begins."
+msgstr "해당 실행은 대기열에 있으며 시작하기 전에 작업을 다시 확인합니다."
+
+#: src/widgets/plan_task_open.py
+msgid "Reword…"
+msgstr "문구 바꾸기…"
+
+#. Translators: the section of a plan's document that says how a task is to be done.
+#: src/widgets/plan_task_open.py
+msgid "Section"
+msgstr "섹션"
+
+#. Translators: a button beside the name of a section of a plan: shows it in the document.
+#: src/widgets/plan_task_open.py
+msgid "Go To"
+msgstr "이동"
+
+#: src/widgets/plan_task_open.py
+#, python-brace-format
+msgid "The newest version has no section “{section}”. Choose another one."
+msgstr "최신 버전에는 “{section}” 섹션이 없습니다. 다른 섹션을 선택하세요."
+
+#: src/widgets/plan_task_open.py
+#, python-brace-format
+msgid ""
+"The section “{section}” can no longer be told apart from another one. Choose"
+" it again."
+msgstr "“{section}” 섹션을 더 이상 다른 섹션과 구별할 수 없습니다. 다시 선택하세요."
+
+#. Translators: a button: the person writes what came of a task of a plan.
+#: src/widgets/plan_task_open.py
+msgid "Write a Result"
+msgstr "결과 작성"
+
+#: src/widgets/plan_task_open.py
+msgid "From before the task was reworded or opened again."
+msgstr "작업 문구가 바뀌거나 작업이 다시 열리기 전의 것입니다."
+
+#. Translators: under a task of a plan: the session of the agent that works on it, or did last.
+#: src/widgets/plan_task_open.py
+#, python-brace-format
+msgid "Session: {session}"
+msgstr "세션: {session}"
+
+#. Translators: under a task of a plan that is marked done: the version of the plan's document it was done by.
+#: src/widgets/plan_task_open.py
+#, python-brace-format
+msgid "Done by version {n}."
+msgstr "버전 {n}에 따라 완료되었습니다."
+
+#: src/widgets/plan_task_open.py
+msgid "Its section has changed since."
+msgstr "그 이후 섹션이 바뀌었습니다."
+
+#: src/widgets/plan_task_open.py
+msgid "The agent was given only a part of its section."
+msgstr "에이전트는 해당 섹션의 일부만 받았습니다."
+
+#: src/widgets/plan_task_open.py
+msgid "The agent was not given its section."
+msgstr "에이전트는 해당 섹션을 받지 못했습니다."
+
+#. Translators: a button: takes a task out of a plan's list, from where it can be brought back.
+#: src/widgets/plan_task_open.py
+msgid "Take Out"
+msgstr "제외"
+
+#. Translators: a button at a plan of a project or at a task of it: opens a new agent’s tab for it, with the message written out.
+#: src/widgets/plan_task_open.py
+msgid "Start Agent…"
+msgstr "에이전트 시작…"
+
+#. Translators: a button at a task of a plan: opens a new agent’s tab that looks at what was done for the task.
+#: src/widgets/plan_task_open.py
+msgid "Start a Review Agent…"
+msgstr "검토 에이전트 시작…"
+
+#. Translators: under what a person or an agent wrote or changed in a plan: who, and when.
+#: src/widgets/writing_in_place.py
+#, python-brace-format
+msgid "By you in another window, {time}."
+msgstr "다른 창에서 사용자가, {time}."
+
+#. Translators: under what a person or an agent wrote or changed in a plan: who, and when.
+#: src/widgets/writing_in_place.py
+#, python-brace-format
+msgid "By you, {time}."
+msgstr "사용자가, {time}."
+
+#. Translators: under what a person or an agent wrote or changed in a plan: who, and when.
+#: src/widgets/writing_in_place.py
+#, python-brace-format
+msgid "By an agent, {time}."
+msgstr "에이전트가, {time}."
+
+#. Translators: under what a person or an agent wrote or changed in a plan: who, and when.
+#: src/widgets/writing_in_place.py
+#, python-brace-format
+msgid "By an agent in “{session}”, {time}."
+msgstr "“{session}”의 에이전트가, {time}."
+
+#: src/widgets/writing_in_place.py
+msgid "Save All the Same"
+msgstr "그래도 저장"
+
+#: src/widgets/plan_links.py
+msgid "Link to a Plan"
+msgstr "계획 링크"
+
+#: src/widgets/plan_links.py
+msgid "Search Plans"
+msgstr "계획 검색"
+
+#: src/widgets/plan_links.py
+msgid "No plan has this name."
+msgstr "이 이름의 계획이 없습니다."
+
+#. Translators: a plan of a project in a list, one that the person has marked as finished.
+#: src/widgets/plan_links.py
+#, python-brace-format
+msgid "{name} (finished)"
+msgstr "{name}(완료됨)"
+
+#. Translators: the first of what a link to a plan can lead to, before its headings.
+#: src/widgets/plan_links.py
+msgid "The Whole Plan"
+msgstr "전체 계획"
+
+#. Translators: a button: puts a link to another plan of the project, or to one of its headings, into the text.
+#: src/widgets/plan_editor.py
+msgid "Link to a Plan…"
+msgstr "계획 링크…"
+
+#. Translators: these three stand over the text a person is writing for a plan: another version of it was written meanwhile.
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "Version {n} was written since."
+msgstr "그사이 버전 {n}이(가) 작성되었습니다."
+
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "Version {n} was written since, by an agent."
+msgstr "그사이 에이전트가 버전 {n}을(를) 작성했습니다."
+
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "Version {n} was written since, by you."
+msgstr "그사이 사용자가 버전 {n}을(를) 작성했습니다."
+
+#. Translators: the field in which a person writes the document of a plan, for a reader of the screen.
+#: src/widgets/plan_editor.py
+msgid "Text of the plan, in Markdown"
+msgstr "계획의 텍스트, Markdown"
+
+#. Translators: two buttons where a text was written on in two windows: this window goes on with the other window's, or with its own.
+#: src/widgets/plan_editor.py
+msgid "Use the Other Text"
+msgstr "다른 텍스트 사용"
+
+#: src/widgets/plan_editor.py
+msgid "Keep This Text"
+msgstr "이 텍스트 유지"
+
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "This text begins with version {n}. The newest is version {newest}."
+msgstr "이 텍스트는 버전 {n}에서 시작합니다. 최신은 버전 {newest}입니다."
+
+#. Translators: over the text a person is writing for a plan, with the buttons Keep This Text and Use the Other Text; {time} is when the other window kept what was written there.
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid ""
+"This text was written on in another window, {time}. What you write here is "
+"not kept until you choose one of the two. If you keep this text, the other "
+"one is deleted. If you use the other one, you can undo that."
+msgstr ""
+"이 텍스트가 다른 창에서 계속 작성되었습니다, {time}. 둘 중 하나를 선택할 때까지 여기서 쓰는 내용은 보관되지 않습니다. 이 텍스트를 유지하면 다른 텍스트는 삭제됩니다. 다른 텍스트를 사용하면 실행 취소할 수 있습니다."
+
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "{size} bytes of at most {most}."
+msgstr "최대 {most}바이트 중 {size}바이트."
+
+#: src/widgets/plan_editor.py
+msgid ""
+"This text is too long to be saved. Move some of its sections to a plan of "
+"their own, and link to that from this one."
+msgstr "이 텍스트는 너무 길어 저장할 수 없습니다. 일부 섹션을 별도의 계획으로 옮기고 이 계획에서 링크하세요."
+
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "This text is not kept while it is longer than {most} bytes."
+msgstr "이 텍스트는 {most}바이트보다 긴 동안 보관되지 않습니다."
+
+#. Translators: a button over the preview of a plan that goes to a diagram in the text, and why it is not drawn.
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "Diagram at line {n}: {fault}"
+msgstr "{n}행의 다이어그램: {fault}"
+
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "{n} diagram cannot be drawn:"
+msgid_plural "{n} diagrams cannot be drawn:"
+msgstr[0] "그릴 수 없는 다이어그램 {n}개:"
+
+#. Translators: after a version of a plan was saved; the tasks are listed under it.
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "The document no longer has the section of {n} task:"
+msgid_plural "The document no longer has the sections of {n} tasks:"
+msgstr[0] "문서에 더 이상 섹션이 없는 작업 {n}개:"
+
+#: src/widgets/plan_task_dialogs.py
+msgid "Tasks Changed Since"
+msgstr "그 이후 바뀐 작업"
+
+#: src/widgets/plan_task_dialogs.py
+msgid "A task keeps no words from before: each is shown as it is now."
+msgstr "작업은 이전 문구를 보관하지 않습니다. 각 작업은 현재 모습으로 표시됩니다."
+
+#. Translators: these four stand over the tasks of a plan that changed since the person approved it.
+#: src/widgets/plan_task_dialogs.py
+msgid "Taken Out"
+msgstr "제외됨"
+
+#. Translators: these four stand over the tasks of a plan that changed since the person approved it.
+#: src/widgets/plan_task_dialogs.py
+msgid "Reworded"
+msgstr "문구가 바뀜"
+
+#. Translators: these four stand over the tasks of a plan that changed since the person approved it.
+#: src/widgets/plan_task_dialogs.py
+msgid "Given Another Section"
+msgstr "다른 섹션으로 바뀜"
+
+#: src/widgets/plan_task_dialogs.py
+msgid "Section Then and Now"
+msgstr "당시와 지금의 섹션"
+
+#: src/widgets/plan_task_dialogs.py
+#, python-brace-format
+msgid "The task was done by version {then}. The newest is version {now}."
+msgstr "작업은 버전 {then}에 따라 완료되었습니다. 최신은 버전 {now}입니다."
+
+#: src/widgets/plan_task_dialogs.py
+#, python-brace-format
+msgid "This section cannot be told apart in version {n}."
+msgstr "버전 {n}에서는 이 섹션을 구별할 수 없습니다."
+
+#. Translators: a line that opens to the sessions that are to work on a plan and have no run now; {n} is how many there are.
+#: src/widgets/plan_sessions.py
+#, python-brace-format
+msgid "{n} not at work"
+msgid_plural "{n} not at work"
+msgstr[0] "작업 중이 아님 {n}개"
+
+#. Translators: in the menu of a heading of a plan: its section is sent to every agent that works on the plan.
+#: src/widgets/plan_every_agent.py
+msgid "For Every Agent"
+msgstr "모든 에이전트용"
+
+#: src/widgets/plan_every_agent.py
+msgid "For every agent"
+msgstr "모든 에이전트용"
+
+#. Translators: of a section of a plan that was marked to be sent to every agent.
+#: src/widgets/plan_every_agent.py
+#, python-brace-format
+msgid "For every agent, but not in the newest version: “{section}”"
+msgstr "모든 에이전트용이지만 최신 버전에 없음: “{section}”"
+
+#. Translators: of a section of a plan that was marked to be sent to every agent.
+#: src/widgets/plan_every_agent.py
+#, python-brace-format
+msgid ""
+"For every agent, but no longer to be told apart from another section: "
+"“{section}”"
+msgstr "모든 에이전트용이지만 더 이상 다른 섹션과 구별할 수 없음: “{section}”"
+
+#: src/widgets/plan_every_agent.py
+#, python-brace-format
+msgid "For every agent: about {n} token"
+msgid_plural "For every agent: about {n} tokens"
+msgstr[0] "모든 에이전트용: 약 {n} 토큰"
+
+#: src/widgets/plan_every_agent.py
+msgid ""
+"That is more than a quarter of what an agent is told of a plan at once, so "
+"some are only named to it as required reading."
+msgstr "이는 에이전트에게 계획에 대해 한 번에 알려 주는 양의 4분의 1을 넘으므로, 일부는 필독 항목으로 이름만 알려집니다."
+
 #. Translators: a button that makes the older version of a plan document that is shown the newest one again.
 #: src/widgets/plan_window.py
 msgid "Restore This Version"
 msgstr "이 버전 복원"
 
-#: src/engine/sessions.py src/widgets/plan_window.py
+#: src/engine/sessions.py src/widgets/session_plan_window.py
 msgid "A run of this session is at work or waits for an answer. Stop it or answer it first, then restore the version."
 msgstr "이 세션의 실행이 작업 중이거나 답변을 기다리고 있습니다. 먼저 중지하거나 답변한 다음 버전을 복원하세요."
 
@@ -17376,6 +18615,23 @@ msgstr "이 계획을 작성한 차례가 그 뒤에 대체되었으므로 어�
 #: src/run_words.py
 msgid "Draw a Diagram"
 msgstr "다이어그램 그리기"
+
+#: src/run_words.py
+msgid "Read Project Plans"
+msgstr "프로젝트 계획 읽기"
+
+#: src/run_words.py
+msgid "The model can read the plans of this project."
+msgstr "모델이 이 프로젝트의 계획을 읽을 수 있습니다."
+
+#. Translators: a switch of an agent's tab in a project: whether the agent can use the plans kept with the project.
+#: src/widgets/plan_page.py
+msgid "Project Plans"
+msgstr "프로젝트 계획"
+
+#: src/widgets/plan_page.py
+msgid "The agent can read and change the plans of this project, and draw its diagrams."
+msgstr "에이전트가 이 프로젝트의 계획을 읽고 바꾸며 다이어그램을 그릴 수 있습니다."
 
 #. Translators: a line in an agent's run; {0} is the version's number, {1} the diagram's title.
 #: src/run_words.py
@@ -17419,6 +18675,10 @@ msgstr "여기에서 다이어그램이 제거되었습니다."
 msgid "The diagram could not be read: {0}"
 msgstr "다이어그램을 읽을 수 없습니다: {0}"
 
+#: src/widgets/diagram_versions.py
+msgid "This diagram was deleted."
+msgstr "이 다이어그램은 삭제되었습니다."
+
 #. Translators: over the lines of a diagram's Mermaid text that are not the same in two versions of it.
 #: src/widgets/diagram_window.py
 msgid "Changes in the Source"
@@ -17429,6 +18689,16 @@ msgstr "소스의 변경 사항"
 #, python-brace-format
 msgid "This session has no diagram named {0}."
 msgstr "이 세션에는 이름이 {0}인 다이어그램이 없습니다."
+
+#. Translators: under a block of a project's plan that names a diagram the project has not; {0} is the name.
+#: src/diagram_block.py
+#, python-brace-format
+msgid "This project has no diagram named {0}."
+msgstr "이 프로젝트에는 이름이 {0}인 다이어그램이 없습니다."
+
+#: src/diagram_block.py
+msgid "To approve the plan with the newer one, take the approval back first."
+msgstr "더 최신 버전으로 계획을 승인하려면 먼저 승인을 취소하세요."
 
 #. Translators: under a diagram in the approved text of a plan; {0} is the number of the version shown, {1} of the diagram's newest.
 #: src/diagram_block.py
@@ -17444,10 +18714,20 @@ msgid "Change {n} of {count}: {mark}"
 msgstr "변경 {count}개 중 {n}번째: {mark}"
 
 #. Translators: in the window of a plan document, at another version than the one to approve.
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 #, python-brace-format
 msgid "The question is about version {n}."
 msgstr "질문은 버전 {n}에 관한 것입니다."
+
+#. Translators: in the window of a plan document: the plan to approve is the agent's answer, which is no version yet.
+#: src/widgets/session_plan_window.py
+msgid "The question is about the answer."
+msgstr "질문은 답변에 관한 것입니다."
+
+#. Translators: in the lists of a plan document's versions: the agent's answer that waits for approval and is no version yet.
+#: src/widgets/session_plan_window.py
+msgid "The answer"
+msgstr "답변"
 
 #. Translators: a button that opens a form to comment on the words selected in a plan document.
 #: src/widgets/plan_window.py src/widgets/plan_comment_list.py
@@ -17485,26 +18765,124 @@ msgid "Comments ({n})"
 msgid_plural "Comments ({n})"
 msgstr[0] "댓글({n})"
 
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "Send Back With Comments"
 msgstr "댓글과 함께 돌려보내기"
 
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
+#: src/widgets/project_plan_window.py
 msgid "Send Comments"
 msgstr "댓글 보내기"
 
-#: src/widgets/plan_window.py
+#. Translators: a button under the person’s comments on a plan that no agent is at work on: opens a new agent’s tab with them as its message.
+#: src/widgets/project_plan_window.py
+msgid "Start an Agent With These"
+msgstr "이것으로 에이전트 시작"
+
+#: src/widgets/project_plan_window.py
+msgid "Opens an agent’s tab with them as its message. They stay here until it is run."
+msgstr "이것을 메시지로 하여 에이전트의 탭을 엽니다. 실행될 때까지 여기에 남아 있습니다."
+
+#: src/widgets/session_plan_window.py
 msgid "Put Comments in the Next Message"
 msgstr "다음 메시지에 댓글 넣기"
 
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "They can be sent once the run goes on or has ended."
 msgstr "실행이 계속되거나 끝나면 보낼 수 있습니다."
 
 #: src/widgets/plan_comment_list.py
+#: src/widgets/project_plan_comments.py
 #, python-brace-format
 msgid "The comments could not be sent: {0}"
 msgstr "댓글을 보낼 수 없습니다: {0}"
+
+#: src/widgets/project_plan_comments.py
+msgid ""
+"There was no answer, so what you wrote may not be kept yet. Try again: it is "
+"kept only once."
+msgstr ""
+"응답이 없어서 작성한 내용이 아직 보관되지 않았을 수 있습니다. 다시 "
+"시도하세요. 한 번만 보관됩니다."
+
+#: src/widgets/project_plan_comments.py
+#, python-brace-format
+msgid "The comment was not removed: {0}"
+msgstr "댓글이 제거되지 않았습니다: {0}"
+
+#: src/widgets/project_plan_comments.py
+msgid ""
+"There was no answer as they were sent, so it is not known yet whether they "
+"arrived."
+msgstr "보낼 때 응답이 없어서 도착했는지 아직 알 수 없습니다."
+
+#: src/widgets/project_plan_comments.py
+msgid ""
+"This agent takes messages only from where it was started, so the comments "
+"were not sent."
+msgstr ""
+"이 에이전트는 시작된 곳에서 보낸 메시지만 받으므로 댓글을 보내지 않았습니다."
+
+#. Translators: under a comment on a plan that was sent to an agent at work and that it has not read yet; {session} is the title of its session.
+#: src/widgets/project_plan_comments.py
+#, python-brace-format
+msgid "On its way to “{session}”, which reads it with its next request."
+msgstr "“{session}”(으)로 가는 중이며, 다음 요청에서 읽습니다."
+
+#. Translators: over the person's comments on a plan, which were sent to an agent and are there again; {session} is the title of its session. And where that session was deleted.
+#: src/widgets/project_plan_comments.py
+#, python-brace-format
+msgid "“{session}” ended before it read them."
+msgstr "“{session}”이(가) 읽기 전에 끝났습니다."
+
+#: src/widgets/project_plan_comments.py
+msgid "The agent they were sent to ended before it read them."
+msgstr "댓글을 받은 에이전트가 읽기 전에 끝났습니다."
+
+#. Translators: a list of the sessions whose agents work on a plan: the person chooses which is sent their comments.
+#: src/widgets/project_plan_comments.py
+msgid "Send To"
+msgstr "받는 세션"
+
+#. Translators: the first line of a list of sessions, while none of them is chosen.
+#: src/widgets/project_plan_comments.py
+msgid "Choose a Session"
+msgstr "세션 선택"
+
+#. Translators: under the button that sends comments on a plan: to which session, and what its agent does, as in "To “Pages”: reviews task 5".
+#: src/widgets/project_plan_comments.py
+#, python-brace-format
+msgid "To “{session}”: {work}"
+msgstr "받는 세션 “{session}”: {work}"
+
+#: src/widgets/project_plan_comments.py
+msgid "The agent you chose takes no message now. Choose again."
+msgstr "선택한 에이전트는 지금 메시지를 받지 않습니다. 다시 선택하세요."
+
+#: src/widgets/project_plan_comments.py
+msgid "No agent is at work on this plan. They are kept with it."
+msgstr ""
+"이 계획을 진행하고 있는 에이전트가 없습니다. 댓글은 계획과 함께 보관됩니다."
+
+#: src/widgets/project_plan_comments.py
+msgid "The agents at work on this plan take no message now."
+msgstr "이 계획을 진행하고 있는 에이전트는 지금 메시지를 받지 않습니다."
+
+#: src/widgets/project_plan_comments.py
+msgid "They can be sent once the run goes on."
+msgstr "실행이 계속되면 보낼 수 있습니다."
+
+#. Translators: while the person's comments on a plan are being sent to an agent: {session} is the title of its session.
+#: src/widgets/project_plan_comments.py
+#, python-brace-format
+msgid "Sending to “{session}”…"
+msgstr "“{session}”(으)로 보내는 중…"
+
+#. Translators: after an agent has read the person's comments on a plan: {session} is the title of its session.
+#: src/widgets/project_plan_comments.py
+#, python-brace-format
+msgid "Sent to “{session}”."
+msgstr "“{session}”에 보냈습니다."
 
 #: src/widgets/plan_window.py
 msgid "Comment added"
@@ -20194,6 +21572,18 @@ msgid "Its {n} approval rule is deleted with it."
 msgid_plural "Its {n} approval rules are deleted with it."
 msgstr[0] "이 프로젝트의 승인 규칙 {n}개도 함께 삭제됩니다."
 
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "Its {n} plan is deleted with it."
+msgid_plural "Its {n} plans are deleted with it."
+msgstr[0] "이 프로젝트의 계획 {n}개도 함께 삭제됩니다."
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "Its {n} diagram is deleted with it."
+msgid_plural "Its {n} diagrams are deleted with it."
+msgstr[0] "이 프로젝트의 다이어그램 {n}개도 함께 삭제됩니다."
+
 #: src/widgets/project_dialogs.py
 #, python-brace-format
 msgid "Another project is named “{name}”."
@@ -20500,7 +21890,7 @@ msgstr "자체 승인 규칙 없음"
 msgid "Approval Rules"
 msgstr "승인 규칙"
 
-#: src/widgets/project_parts.py
+#: src/widgets/plans_part.py
 #, python-brace-format
 msgid "{done} of {n} step done"
 msgid_plural "{done} of {n} steps done"
@@ -20554,9 +21944,129 @@ msgstr "커밋할 것이 없음"
 msgid "and {n} more"
 msgstr "외 {n}개"
 
+#. Translators: a button: a session's own plan is copied to the project the session is in, as a plan of that project.
+#: src/widgets/plans_part.py
+msgid "Make Project Plan"
+msgstr "프로젝트 계획 만들기"
+
+#. Translators: on the page of a project that has no plan: what one is for.
+#: src/widgets/plans_part.py
+msgid "A plan says what is to be done in this project: in a document, as tasks, or both. Agents read it, do its tasks and mark them."
+msgstr "계획은 이 프로젝트에서 할 일을 문서나 작업, 또는 둘 다로 나타냅니다. 에이전트가 계획을 읽고, 작업을 하고, 표시합니다."
+
+#: src/widgets/plans_part.py
+msgid "Plans"
+msgstr "계획"
+
+#: src/widgets/plans_part.py
+msgid "In Sessions"
+msgstr "세션에 있음"
+
+#. Translators: these two are lines on a project's page that open to plans; {n} is how many there are: those marked as finished, and those that sessions have of their own.
+#: src/widgets/plans_part.py
+#, python-brace-format
+msgid "Finished ({n})"
+msgstr "완료됨 ({n})"
+
+#: src/widgets/plans_part.py
+#, python-brace-format
+msgid "In Sessions ({n})"
+msgstr "세션에 있음 ({n})"
+
+#. Translators: these two are beside the name of a plan, as in "v5 Draft · v4 Approved": {n} is the number of a version of its document, which the person approved or did not.
+#: src/task_states.py
+#, python-brace-format
+msgid "v{n} Draft"
+msgstr "v{n} 초안"
+
+#: src/task_states.py
+#, python-brace-format
+msgid "v{n} Approved"
+msgstr "v{n} 승인됨"
+
+#. Translators: under the title of a diagram on a project's page: {name} is the diagram's own name, {version} the number of its newest version.
+#: src/widgets/diagrams_part.py
+#, python-brace-format
+msgid "{name} · version {version}, shown in {n} plan"
+msgid_plural "{name} · version {version}, shown in {n} plans"
+msgstr[0] "{name} · 버전 {version}, 계획 {n}개에 표시됨"
+
+#: src/widgets/diagrams_part.py
+#, python-brace-format
+msgid "{name} · version {version}, shown in no plan"
+msgstr "{name} · 버전 {version}, 표시하는 계획 없음"
+
 #: src/widgets/project_page.py
-msgid "Unfinished Plans"
-msgstr "끝나지 않은 계획"
+msgid "Remove Diagram?"
+msgstr "다이어그램을 제거할까요?"
+
+#: src/widgets/diagrams_part.py
+#, python-brace-format
+msgid "“{title}” is removed from this project."
+msgstr "“{title}”이(가) 이 프로젝트에서 제거됩니다."
+
+#: src/widgets/diagrams_part.py
+msgid "No plan shows it."
+msgstr "이것을 표시하는 계획이 없습니다."
+
+#: src/widgets/diagrams_part.py
+msgid "These plans show it, and then say in its place that it is not there:"
+msgstr "다음 계획이 이것을 표시하며, 제거하면 그 자리에 없다고 표시합니다:"
+
+#. Translators: in a list of plans, each by its number and its name: the person approved this plan as it showed the diagram that is to be removed.
+#: src/widgets/diagrams_part.py
+#, python-brace-format
+msgid "{number}. {plan} (approved with it)"
+msgstr "{number}. {plan} (이것과 함께 승인됨)"
+
+#: src/widgets/diagrams_part.py
+msgid "The version you approved of a plan goes on showing it as it was."
+msgstr "승인한 계획 버전에는 이전 그대로 계속 표시됩니다."
+
+#. Translators: before a session's own plan is copied to its project: {what} lists what there is of it, as in "the document's newest version, 7 steps as tasks, 2 diagrams".
+#: src/widgets/make_project_plan.py
+#, python-brace-format
+msgid "This is copied to the project: {what}."
+msgstr "다음이 프로젝트에 복사됩니다: {what}."
+
+#: src/widgets/make_project_plan.py
+msgid "the document’s newest version"
+msgstr "문서의 최신 버전"
+
+#: src/widgets/make_project_plan.py
+#, python-brace-format
+msgid "{n} step as a task"
+msgid_plural "{n} steps as tasks"
+msgstr[0] "단계 {n}개(작업으로)"
+
+#: src/widgets/make_project_plan.py
+#, python-brace-format
+msgid "{n} diagram"
+msgid_plural "{n} diagrams"
+msgstr[0] "다이어그램 {n}개"
+
+#: src/widgets/make_project_plan.py
+msgid "From its next run on, this session works on the project’s plan. Its own plan stays as it is. Neither follows the other’s later changes."
+msgstr "다음 실행부터 이 세션은 프로젝트의 계획으로 작업합니다. 세션 자체의 계획은 그대로 남습니다. 어느 쪽도 다른 쪽의 이후 변경을 따르지 않습니다."
+
+#: src/widgets/make_project_plan.py
+#, python-brace-format
+msgid "The project already has a diagram named “{name}”."
+msgstr "프로젝트에 이름이 “{name}”인 다이어그램이 이미 있습니다."
+
+#. Translators: one of two answers, where a plan is copied to a project that has a diagram of the same name: the plan shows the project's diagram.
+#: src/widgets/make_project_plan.py
+msgctxt "diagram"
+msgid "Use the Project’s"
+msgstr "프로젝트의 다이어그램 사용"
+
+#: src/widgets/make_project_plan.py
+msgid "The plan then shows that one, and this session’s is not copied."
+msgstr "그러면 계획에 그것이 표시되고, 이 세션의 것은 복사되지 않습니다."
+
+#: src/widgets/make_project_plan.py
+msgid "Another Name"
+msgstr "다른 이름"
 
 #: src/run_words.py
 #, python-brace-format
@@ -20636,6 +22146,35 @@ msgstr "다음 실행부터 {project}의 승인 규칙을 따릅니다."
 #, python-brace-format
 msgid "Its next runs no longer go by the approval rules of {project}."
 msgstr "다음 실행부터 {project}의 승인 규칙을 더 이상 따르지 않습니다."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "It works on the project plan {plan} now, and will work on none."
+msgstr "지금은 프로젝트 계획 {plan}(으)로 작업하지만, 앞으로는 어떤 계획으로도 작업하지 않습니다."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs are told of the plans of {project}."
+msgstr "다음 실행부터 {project}의 계획을 알려 줍니다."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs are no longer told of the plans of {project}."
+msgstr "다음 실행부터 {project}의 계획을 더 이상 알려 주지 않습니다."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "The plan “{plan}” is no longer sent."
+msgstr "계획 “{plan}”은(는) 더 이상 전송되지 않습니다."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "From its next run on, the plan “{plan}” is no longer sent."
+msgstr "다음 실행부터 계획 “{plan}”은(는) 더 이상 전송되지 않습니다."
+
+#: src/widgets/session_moves.py
+msgid "What was said and read of it stays in the conversation. Start a new session to leave that behind."
+msgstr "이 계획에 대해 말한 것과 읽은 것은 대화에 남습니다. 그것을 남겨 두고 시작하려면 새 세션을 시작하세요."
 
 #: src/engine/rules.py
 msgid "There is no such rule. It may have been removed meanwhile."
@@ -21146,6 +22685,10 @@ msgid "The Project’s Collections"
 msgstr "프로젝트의 컬렉션"
 
 #: src/widgets/what_is_sent.py
+msgid "The Project’s Plans"
+msgstr "프로젝트의 계획"
+
+#: src/widgets/what_is_sent.py
 msgid "Their names, from the project"
 msgstr "이름만, 프로젝트에서"
 
@@ -21253,3 +22796,494 @@ msgstr "호스트에 모델의 세부 정보를 묻지 않고 만들었습니다
 #: src/widgets/what_is_sent.py
 msgid "A run asks before it offers this folder’s skills. They are not in this preview."
 msgstr "실행은 이 폴더의 스킬을 제공하기 전에 묻습니다. 이 미리 보기에는 들어 있지 않습니다."
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "Until this run ends, this agent may change the document and the tasks of “{0}” without asking again. Each version it writes is kept, and is not approved."
+msgstr "이 실행이 끝날 때까지 이 에이전트는 다시 묻지 않고 “{0}”의 문서와 작업을 바꿀 수 있습니다. 작성한 버전은 모두 보관되며 승인된 것이 아닙니다."
+
+#: src/rule_words.py
+msgid "Covers every diagram this run makes, and their later versions: until the run ends, this agent draws them without asking again. Each version it draws is kept."
+msgstr "이 실행이 만드는 모든 다이어그램과 그 이후 버전에 적용됩니다. 실행이 끝날 때까지 이 에이전트는 다시 묻지 않고 다이어그램을 그립니다. 그린 버전은 모두 보관됩니다."
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "Until this run ends, this agent may change the diagram “{0}” without asking again. Each version it draws is kept."
+msgstr "이 실행이 끝날 때까지 이 에이전트는 다시 묻지 않고 다이어그램 “{0}”을(를) 바꿀 수 있습니다. 그린 버전은 모두 보관됩니다."
+
+#: src/run_words.py
+msgid "Write Project Plan"
+msgstr "프로젝트 계획 작성"
+
+#: src/run_words.py
+msgid "Update Project Tasks"
+msgstr "프로젝트 작업 업데이트"
+
+#: src/run_words.py
+msgid "Draw Project Diagram"
+msgstr "프로젝트 다이어그램 그리기"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Allow {0} to make the project plan “{1}”?"
+msgstr "{0}이(가) 프로젝트 계획 “{1}”을(를) 만들도록 허용할까요?"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Allow {0} to change the tasks of the project plan “{1}”?"
+msgstr "{0}이(가) 프로젝트 계획 “{1}”의 작업을 바꾸도록 허용할까요?"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Allow {0} to change the document of the project plan “{1}”?"
+msgstr "{0}이(가) 프로젝트 계획 “{1}”의 문서를 바꾸도록 허용할까요?"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Allow {0} to draw a new diagram of the project, “{1}”?"
+msgstr "{0}이(가) 프로젝트의 새 다이어그램 “{1}”을(를) 그리도록 허용할까요?"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Allow {0} to remove the diagram “{1}” of the project?"
+msgstr "{0}이(가) 프로젝트의 다이어그램 “{1}”을(를) 제거하도록 허용할까요?"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Allow {0} to change the diagram “{1}” of the project?"
+msgstr "{0}이(가) 프로젝트의 다이어그램 “{1}”을(를) 바꾸도록 허용할까요?"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Project plan “{0}”, version {1}"
+msgstr "프로젝트 계획 “{0}”, 버전 {1}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Project diagram removed: {0}"
+msgstr "프로젝트 다이어그램 제거됨: {0}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Project diagram drawn, version {0}: {1}"
+msgstr "프로젝트 다이어그램 그려짐, 버전 {0}: {1}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Tasks of “{0}”: {1} done"
+msgstr "“{0}”의 작업: {1}개 완료"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Project plan “{0}” made"
+msgstr "프로젝트 계획 “{0}”을(를) 만들었습니다"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Project plan “{0}” cleared, version {1}"
+msgstr "프로젝트 계획 “{0}”을(를) 지웠습니다, 버전 {1}"
+
+#: src/run_words.py
+msgid "A new plan."
+msgstr "새 계획입니다."
+
+#: src/run_words.py
+msgid "A new plan, with no document yet."
+msgstr "새 계획이며 아직 문서가 없습니다."
+
+#: src/run_words.py
+msgid "Its headings:"
+msgstr "제목:"
+
+#: src/run_words.py
+msgid "It begins:"
+msgstr "시작 부분:"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "The document is too long to show the change line by line: it has {0} lines now, and would have {1}."
+msgstr "문서가 너무 길어 변경 내용을 한 줄씩 보여 줄 수 없습니다. 지금은 {0}줄이고, 바꾸면 {1}줄이 됩니다."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "You removed this diagram in version {0}."
+msgstr "버전 {0}에서 이 다이어그램을 제거하셨습니다."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Title before: {0}"
+msgstr "이전 제목: {0}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Shown in the plan “{0}”."
+msgstr "계획 “{0}”에 표시됩니다."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Shown in the plan “{0}”, which was approved with version {1} of it."
+msgstr "계획 “{0}”에 표시됩니다. 이 계획은 다이어그램의 버전 {1}과(와) 함께 승인되었습니다."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Shown in {0} more plan."
+msgid_plural "Shown in {0} more plans."
+msgstr[0] "계획 {0}개에 더 표시됩니다."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "The diagram is too long to show the change line by line: it has {0} lines now, and would have {1}."
+msgstr "다이어그램이 너무 길어 변경 내용을 한 줄씩 보여 줄 수 없습니다. 지금은 {0}줄이고, 바꾸면 {1}줄이 됩니다."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} now: {words}"
+msgstr "작업 {number}의 현재 내용: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} gets the section “{section}”: {words}"
+msgstr "작업 {number}에 섹션 “{section}” 지정: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is taken out: {words}"
+msgstr "작업 {number} 제외: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is brought back: {words}"
+msgstr "작업 {number} 되돌리기: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is moved to the first place: {words}"
+msgstr "작업 {number}을(를) 맨 앞으로 이동: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is moved after task {after}: {words}"
+msgstr "작업 {number}을(를) 작업 {after} 뒤로 이동: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is marked to do: {words}"
+msgstr "작업 {number}을(를) 할 일로 표시: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is marked done: {words}"
+msgstr "작업 {number}을(를) 완료로 표시: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is marked in progress: {words}"
+msgstr "작업 {number}을(를) 진행 중으로 표시: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Result of task {number}: {words}"
+msgstr "작업 {number}의 결과: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "New task: {words}"
+msgstr "새 작업: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Section of the new task: {section}"
+msgstr "새 작업의 섹션: {section}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "New task, in the first place: {words}"
+msgstr "맨 앞에 새 작업: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "New task, after task {after}: {words}"
+msgstr "작업 {after} 뒤에 새 작업: {words}"
+
+#: src/settings_policy.py
+msgid "Project plans"
+msgstr "프로젝트 계획"
+
+#: src/settings_policy.py
+msgid "When to ask before an agent changes a plan of its project: the document, or the tasks. Asked once per run, a yes covers the later changes of that plan. Marking a task’s status never asks, and the result of a task the agent did asks only with Ask Every Time. The same setting asks before an agent draws, changes or removes a diagram of the project: once per run, a yes covers every diagram the run makes, and one that was there before asks for itself."
+msgstr "에이전트가 프로젝트의 계획, 곧 문서나 작업을 바꾸기 전에 언제 물을지 정합니다. 실행마다 한 번 물으면 허용은 그 계획의 이후 변경에도 적용됩니다. 작업의 상태 표시는 묻지 않으며, 에이전트가 한 작업의 결과는 “매번 묻기”일 때만 묻습니다. 같은 설정으로 에이전트가 프로젝트의 다이어그램을 그리거나 바꾸거나 제거하기 전에도 묻습니다. 실행마다 한 번 물으면 허용은 그 실행이 만드는 모든 다이어그램에 적용되고, 이전부터 있던 다이어그램은 따로 묻습니다."
+
+#: src/widgets/approval_card.py
+msgid "Show the whole text the agent wrote"
+msgstr "에이전트가 쓴 전체 텍스트 보기"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} more heading"
+msgid_plural "{0} more headings"
+msgstr[0] "제목 {0}개 더 있음"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} more change is not shown."
+msgid_plural "{0} more changes are not shown."
+msgstr[0] "변경 {0}개가 더 있지만 표시되지 않습니다."
+
+#. Translators: which plan of the project an agent’s tab works on: “Works On” is followed by the plan.
+#: src/widgets/works_on.py
+msgid "Works On"
+msgstr "작업할 계획"
+
+#. Translators: how much of a plan an agent is sent: Automatic, Whole or Sections.
+#: src/widgets/works_on.py
+msgid "Is Sent"
+msgstr "보내는 방식"
+
+#. Translators: how a plan is sent to an agent: as Tureen sees fit, the whole of it, or sections of it alone.
+#: src/widgets/works_on.py
+msgid "Whole"
+msgstr "전체"
+
+#. Translators: how a plan is sent to an agent: as Tureen sees fit, the whole of it, or sections of it alone.
+#: src/widgets/works_on.py
+msgid "Sections"
+msgstr "섹션"
+
+#. Translators: a button beside a plan’s task: the agent works on that task no more, but on the plan.
+#: src/widgets/works_on.py src/widgets/task_line.py
+msgid "Take Off"
+msgstr "빼기"
+
+#. Translators: the beginning of a message to an agent, which the person goes on with; {name} is the name of a plan of a project.
+#: src/plan_messages.py
+#, python-brace-format
+msgid "Work on the project plan “{name}”."
+msgstr "프로젝트 계획 “{name}”을(를) 진행해 주세요."
+
+#. Translators: a message to an agent, which the task’s own words follow on lines of their own; {name} is the name of a plan of a project.
+#: src/plan_messages.py
+#, python-brace-format
+msgid "Do task {number} of the project plan “{name}”:"
+msgstr "프로젝트 계획 “{name}”의 작업 {number}을(를) 해 주세요:"
+
+#. Translators: in a message to an agent, after a task’s words: which section of the plan’s document says how it is to be done.
+#: src/plan_messages.py
+#, python-brace-format
+msgid "Its section in the document: “{section}”"
+msgstr "문서에서의 섹션: “{section}”"
+
+#. Translators: a message to an agent, which the task’s own words follow on lines of their own; {name} is the name of a plan of a project.
+#: src/plan_messages.py
+#, python-brace-format
+msgid "Review task {number} of the project plan “{name}”:"
+msgstr "프로젝트 계획 “{name}”의 작업 {number}을(를) 검토해 주세요:"
+
+#. Translators: the end of that message: “its section” and “its result” are the task’s.
+#: src/plan_messages.py
+msgid "Look at what was done for it, by its section and its result, and say what is missing. Change nothing of it yourself."
+msgstr "섹션과 결과를 기준으로 무엇이 이루어졌는지 살펴보고 빠진 것을 알려 주세요. 직접 바꾸지는 마세요."
+
+#: src/widgets/works_on.py
+msgid "New Plan"
+msgstr "새 계획"
+
+#: src/widgets/works_on.py
+msgid "New Plan…"
+msgstr "새 계획…"
+
+#: src/widgets/works_on.py
+msgid "Project Plan"
+msgstr "프로젝트 계획"
+
+#: src/widgets/task_line.py
+#, python-brace-format
+msgid "Task {number}"
+msgstr "작업 {number}"
+
+#. Translators: an agent’s session that looks at how a task of a plan was done, and does not do it.
+#: src/widgets/task_line.py
+#, python-brace-format
+msgid "Reviews task {number}"
+msgstr "작업 {number} 검토"
+
+#. Translators: over an agent’s message: which task of which plan of the project it is for, to do it or to review what was done.
+#: src/widgets/task_line.py
+#, python-brace-format
+msgid "Reviews task {number} of “{plan}”"
+msgstr "“{plan}”의 작업 {number} 검토"
+
+#: src/widgets/task_line.py
+#, python-brace-format
+msgid "Task {number} of “{plan}”"
+msgstr "“{plan}”의 작업 {number}"
+
+#: src/widgets/task_line.py
+msgid "Can change files, as its tools and your rules allow. Its git tool commits nothing."
+msgstr "도구와 사용자의 규칙이 허용하는 범위에서 파일을 바꿀 수 있습니다. git 도구는 아무것도 커밋하지 않습니다."
+
+#: src/widgets/task_line.py
+msgid "Changes no file, unless you allow a command that does."
+msgstr "파일을 바꾸는 명령을 허용하지 않는 한 어떤 파일도 바꾸지 않습니다."
+
+#: src/widgets/task_line.py
+msgid "Can read the project’s folders. Changes no file."
+msgstr "프로젝트의 폴더를 읽을 수 있습니다. 파일을 바꾸지 않습니다."
+
+#. Translators: under what an agent that reviews a task may do: {servers} are the names of MCP servers, whose tools may change something all the same.
+#: src/widgets/task_line.py
+#, python-brace-format
+msgid "This agent may also use these outside servers, which are not held by this: {servers}"
+msgstr "이 에이전트는 다음 외부 서버도 사용할 수 있으며, 이 제한은 여기에 적용되지 않습니다: {servers}"
+
+#: src/widgets/task_line.py
+msgid "This tab no longer reviews a task. It works on the plan as any other agent does, and may change files and commit from now on, as its tools and your rules allow."
+msgstr "이 탭은 더 이상 작업을 검토하지 않습니다. 다른 에이전트와 마찬가지로 계획을 진행하며, 이제부터 도구와 사용자의 규칙이 허용하는 범위에서 파일을 바꾸고 커밋할 수 있습니다."
+
+#: src/widgets/task_line.py
+msgid "This tab no longer reviews a task. It may change files and commit from now on, as its tools and your rules allow."
+msgstr "이 탭은 더 이상 작업을 검토하지 않습니다. 이제부터 도구와 사용자의 규칙이 허용하는 범위에서 파일을 바꾸고 커밋할 수 있습니다."
+
+#. Translators: a switch: whether an agent that reviews a task may change files.
+#: src/widgets/task_line.py
+msgid "May Change Files"
+msgstr "파일 변경 허용"
+
+#. Translators: a button, at an agent’s task that is done already: its message stays, and the agent reviews the task instead of doing it.
+#: src/widgets/task_line.py
+msgid "Review It Instead"
+msgstr "대신 검토"
+
+#. Translators: over an agent’s message for a task of a plan that another agent began and did not finish: {session} is the title of its session.
+#: src/widgets/task_line.py
+#, python-brace-format
+msgid "“{session}” had it last."
+msgstr "마지막으로 “{session}”이(가) 맡았습니다."
+
+#: src/widgets/task_line.py
+msgid "Another agent had it last."
+msgstr "마지막으로 다른 에이전트가 맡았습니다."
+
+#. Translators: how many tasks of a plan are done.
+#: src/widgets/works_on.py
+#, python-brace-format
+msgid "{done} of {count} done"
+msgstr "{count}개 중 {done}개 완료"
+
+#. Translators: a plan of a project that is marked as finished, in the choice of the plan an agent works on.
+#: src/widgets/works_on.py
+#, python-brace-format
+msgid "{plan} (finished)"
+msgstr "{plan}(끝남)"
+
+#: src/widgets/works_on.py
+msgid "The task is done, so the next run works on the plan."
+msgstr "작업이 완료되어 다음 실행은 계획에 대해 일합니다."
+
+#: src/widgets/works_on.py
+msgid "The plan was deleted. This tab works on none now."
+msgstr "계획이 삭제되었습니다. 이 탭은 이제 어떤 계획에 대해서도 일하지 않습니다."
+
+#: src/widgets/works_on.py
+msgid "This window was started by an agent’s command, and is not told all of a plan."
+msgstr "이 창은 에이전트의 명령이 시작했으며, 계획의 모든 내용을 전달받지 않습니다."
+
+#: src/widgets/works_on.py
+msgid "This tab works on the plan as a whole now."
+msgstr "이 탭은 이제 계획 전체를 진행합니다."
+
+#: src/engine/project_plans.py
+#: src/widgets/works_on.py
+msgid "What this tab works on was changed meanwhile, so nothing was sent."
+msgstr "이 탭이 진행하는 대상이 그사이 바뀌어 아무것도 보내지 않았습니다."
+
+#: src/widgets/works_on.py
+#, python-brace-format
+msgid "Task {number} was changed since this message was written. The next run goes by it as it is now."
+msgstr "이 메시지를 쓴 뒤 작업 {number}이(가) 바뀌었습니다. 다음 실행은 지금의 작업을 따릅니다."
+
+#: src/widgets/task_line.py
+msgid "Project Plans is switched off in this tab, so this agent is not told of the plan."
+msgstr "이 탭에서 ‘프로젝트 계획’이 꺼져 있어 이 에이전트에게 계획을 알리지 않습니다."
+
+#: src/widgets/what_is_sent.py
+msgid "The Project’s Plan"
+msgstr "프로젝트의 계획"
+
+#. Translators: where a part of what an agent is sent comes from: beside the conversation, not in the instructions.
+#: src/widgets/what_is_sent.py
+msgid "Sent beside the conversation"
+msgstr "대화와 함께 보냄"
+
+#. Translators: in a list of what takes the room of a model’s context, before a number of tokens.
+#: src/widgets/what_is_sent.py
+msgid "What was sent of the plan before"
+msgstr "이전에 보낸 계획 내용"
+
+#. Translators: in a list of what takes the room of a model’s context, before a number of tokens.
+#: src/widgets/what_is_sent.py
+msgid "The session’s own plan"
+msgstr "세션 자체의 계획"
+
+#. Translators: in a list of what takes the room of a model’s context, before a number of tokens.
+#: src/widgets/what_is_sent.py
+msgid "Kept for the reply"
+msgstr "응답용으로 남긴 토큰"
+
+#. Translators: in a list of what takes the room of a model’s context, before a number of tokens.
+#: src/widgets/what_is_sent.py
+msgid "Kept for a tool’s result"
+msgstr "도구 결과용으로 남긴 토큰"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "About {n} tokens"
+msgstr "약 {n}토큰"
+
+#. Translators: {parts} is a list of what takes the room, each with its number of tokens.
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "What takes the room, of {context} tokens: {parts}"
+msgstr "{context}토큰 중 자리를 차지하는 것: {parts}"
+
+#: src/widgets/what_is_sent.py
+msgid "No room: a run would not begin, since its model’s context does not hold what the agent has to be told of the plan."
+msgstr "자리 없음: 계획에 대해 에이전트에게 알려야 할 내용이 모델의 컨텍스트에 들어가지 않아 실행이 시작되지 않습니다."
+
+#. Translators: “Automatic” is one of the three ways a plan is sent.
+#: src/widgets/what_is_sent.py
+msgid "There is no room for the whole plan, so it is sent as Automatic would."
+msgstr "계획 전체가 들어갈 자리가 없어 ‘자동’처럼 보냅니다."
+
+#: src/widgets/what_is_sent.py
+msgid "Only what is new: the rest was given before."
+msgstr "새로운 내용만: 나머지는 이전에 주었습니다."
+
+#: src/widgets/what_is_sent.py
+msgid "It is not known yet how much the model’s context holds, so the plan is given in short."
+msgstr "모델의 컨텍스트에 얼마나 들어가는지 아직 알 수 없어 계획을 짧게 줍니다."
+
+#: src/widgets/what_is_sent.py
+msgid "Little room: the plan is given in short."
+msgstr "자리가 적음: 계획을 짧게 줍니다."
+
+#: src/widgets/what_is_sent.py
+msgid "The conversation is compacted first, to make room for the plan."
+msgstr "계획이 들어갈 자리를 만들기 위해 먼저 대화를 압축합니다."
+
+#. Translators: the sections of a plan that are marked for every agent: those whose text the agent is given.
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "For every agent, given: {names}"
+msgstr "모든 에이전트용, 제공됨: {names}"
+
+#. Translators: the sections of a plan that are marked for every agent: those the agent is told the names of, and reads itself.
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "For every agent, only named: {names}"
+msgstr "모든 에이전트용, 이름만: {names}"
+
+#. Translators: of the sections of a plan that are marked for every agent, how many more there are whose names the agent is not told.
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "For every agent, not named: {n} more"
+msgstr "모든 에이전트용, 이름 없음: {n}개 더"

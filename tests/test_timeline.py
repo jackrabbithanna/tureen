@@ -44,14 +44,14 @@ ROW_OF = {rd.REASONING: tl.REASONING, rd.TOOL_CALL: tl.TOOL, rd.STEP: tl.STEP, r
 def expected_rows(tree):
     """The rows a reader's tree should make, said again here from the rule: each item a row, a step or a subagent
     a heading before its items, a stretch that stopped, failed or was cut off a row after its items, a run the
-    reader gave up on a row after everything."""
+    reader gave up on a row after everything. The note of the session's plan is one only where it had not the whole."""
     rows = []
 
     def walk(item):
         kind, fields = item['kind'], item['fields']
         if kind == rd.MESSAGE:
             rows.append((item['id'], tl.USER if fields['role'] == 'user' else tl.ASSISTANT))
-        elif kind in ROW_OF:
+        elif kind in ROW_OF and (fields.get('name') != ev.PLAN_GIVEN or fields['value']['document'].get('sent') in ('part', 'none')):
             rows.append((item['id'], ROW_OF[kind]))
         for child in item['children']:
             walk(child)
@@ -706,6 +706,21 @@ class LiveAndReplayedTests(EngineCase):
         written = [row for row in live.store if row.fields.get('activityType') == 'planDocument']
         self.assertEqual([(row.kind, row.fields['content']['version']) for row in written], [(tl.NOTE, 2)])
 
+    def test_a_plan_that_did_not_fit_has_a_row_and_one_that_did_has_none(self):
+        """WP-477: of the session's plan a run was given, a person is told what the agent was not."""
+        def given(context):
+            for sent in ({}, {'sent': 'line'}, {'sent': 'part'}, {'sent': 'none'}):
+                context.emit(ev.custom(ev.PLAN_GIVEN, {'document': {'version': 1, 'title': 'T', 'start': 0, **sent}, 'content': '<b>Words</b>'}))
+        _task_id, live = self.play([[given, finishing]])
+        rows = [row for row in live.store if row.fields.get('name') == ev.PLAN_GIVEN]
+        self.assertEqual([row.fields['value']['document']['sent'] for row in rows], ['part', 'none'])
+        timeline = tl.Timeline()  # held: the row keeps it weakly
+        for row, said in zip(rows, (_('The plan is too long to be given to this model whole. The agent was given a part of it.'),
+                                    _('The plan did not fit this model’s context. The agent was given none of it.'))):
+            note = tl.NoteRow(timeline)
+            note.bind(row)
+            self.assertEqual((note.title.get_text(), note.content.get_text(), note.expander.get_visible()), (_('Plan'), said, False))
+
     def test_a_run_cut_off_shows_the_same_live_and_replayed(self):
         writer = self.runtime.context.storage.writer
         context_id = str(uuid.uuid4())
@@ -971,6 +986,28 @@ class RowTests(unittest.TestCase):
         note.draw(fields(2, 'Go\u202e on'))
         self.assertTrue(note.title.get_text().startswith(_('Plan written, version {0}: {1}').format(2, 'Go')))
         self.assertNotIn('\u202e', note.title.get_text())
+
+    def test_a_change_of_a_project_s_plan_is_one_line_that_opens_its_document(self):
+        """WP-466; and of a diagram of it (WP-468); each with Open, at the version it names, and where tasks changed at the newest, but not where a diagram was removed (WP-469)."""
+        timeline, opened = tl.Timeline(), []  # held: the row keeps it weakly
+        for signal in ('open-project-plan', 'open-project-diagram'):
+            timeline.connect(signal, lambda _timeline, *given: opened.append(given))
+        note = tl.NoteRow(timeline)
+        name = '<b>A</b> & B\u202e'
+        for kind, content, words, opens in (
+                ('projectPlanDocument', {'version': 5, 'size': 9}, _('Project plan “{0}”, version {1}').format('<b>A</b> & B', 5), ('x', 5)),
+                ('projectPlanDocument', {'version': None, 'size': 0}, _('Project plan “{0}” made').format('<b>A</b> & B'), ('x', 0)),
+                ('projectPlanTasks', {'done': 5, 'count': 9}, _('Tasks of “{0}”: {1} done').format('<b>A</b> & B', 5), ('x', 0)),
+                ('projectDiagram', {'version': 2, 'size': 9, 'title': name, 'diagram': 'd'}, _('Project diagram drawn, version {0}: {1}').format(2, '<b>A</b> & B'), ('d', name, 2)),
+                ('projectDiagram', {'version': 3, 'size': 0, 'title': name, 'diagram': 'd'}, _('Project diagram removed: {0}').format('<b>A</b> & B'), None)):
+            note.bind(tl.Row(f't/activity:{kind}-1', tl.NOTE, 't', {'activityType': kind, 'content': {'plan': 'x', 'number': 1, 'name': name, **content}}))
+            self.assertEqual(note.title.get_text().replace('⟨U+202E⟩', ''), words)
+            self.assertIn('⟨U+202E⟩', note.title.get_text())
+            self.assertEqual((note.content.get_visible(), note.expander.get_visible(), note.open.get_visible()), (False, False, opens is not None))
+            opened.clear()
+            if opens is not None:
+                note.open.emit('clicked')
+                self.assertEqual(opened, [opens])
 
     def test_a_row_above_changing_height_moves_nothing(self):
         """A tool result arrives on a call above the view: following, the view stays at the end; scrolled up,

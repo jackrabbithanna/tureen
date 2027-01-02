@@ -186,7 +186,7 @@ class WhatIsSentTests(WordsCase):
             view.read()
             self.until(view, lambda: view.rows['folder'].lead.get_visible())
             for kind, told in (('folder', folder), ('agentsFile', folder), ('own', own), ('project', project),
-                               ('collections', project), ('skills', skills)):
+                               ('collections', project), ('plans', project), ('skills', skills)):
                 with self.subTest(kind=kind):
                     self.click(view.rows[kind].lead)
                     told.assert_called_once_with(*{folder: ['f'], project: ['p']}.get(told, []))

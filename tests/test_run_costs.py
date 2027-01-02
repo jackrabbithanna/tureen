@@ -28,6 +28,7 @@ from test_agent_subagents import SubagentCase, spawn, wait
 from test_chat_run import answering, done, piece, waiting
 from test_comparison_run import ComparisonCase
 from test_project_store import StoreCase
+from test_upgrade import before_trust
 
 LOCAL, PLAN, GONE = rec.target('local', 'one'), rec.target('plan', 'gpt'), rec.target('gone', 'gpt')
 ON_PLAN = [{'provider': 'chatgpt', 'model': 'gpt', 'inputTokens': 5}]
@@ -291,7 +292,7 @@ class UpgradeTests(CostCase):
         expected = [(0.5, 0, 0), UNKNOWN, ON_THE_PLAN, KNOWN, (None, None, None)]
         # The file as version 60 had it.
         with self.db._get_conn() as conn:
-            conn.execute('ALTER TABLE mcp_server_tool_list DROP COLUMN trusted')
+            before_trust(conn)
             conn.execute('DROP TABLE run_instructions')
             conn.execute('DROP INDEX runs_of_project')
             for column in ('cost', 'cost_unknown', 'on_plan'):
@@ -312,7 +313,7 @@ class UpgradeTests(CostCase):
             self.assertEqual((self.db.upgraded_from, self.db.backup_path), (None, None))
             self.assertEqual((worked_out.call_count, [self.figures(run) for run in (*runs, waits)]), (7, expected))
         self.assertEqual(len(list(Path(self.folder).glob('*.bak'))), 1)
-        self.assertEqual(database.target_version(), 64)
+        self.assertEqual(database.target_version(), 73)
 
     def test_the_runs_of_version_62_whose_cost_was_said_to_be_known_are_worked_out_again(self):
         def ran(expected, was, *args, **fields):
@@ -333,13 +334,13 @@ class UpgradeTests(CostCase):
         ran(UNKNOWN, UNKNOWN, reply('m'))  # known not to be known: left as it is
         self.db.hosts.add_host('gone', 'gone', 'http://127.0.0.1:9', False, 'chatgpt')
         ran(ON_THE_PLAN, ON_THE_PLAN, closing=ours(asked=True), code='cancelled', target=GONE)
+        waits = self.begin(bare('m'))
         with self.db._get_conn() as conn:
             conn.execute("DELETE FROM hosts WHERE id='gone'")  # nothing says now that it was a plan's
             conn.executemany('UPDATE runs SET cost=?, cost_unknown=?, on_plan=? WHERE id=?', [(*was, run) for run, was, _now in made])
-            conn.execute('ALTER TABLE mcp_server_tool_list DROP COLUMN trusted')
+            before_trust(conn)
             conn.execute('PRAGMA user_version=62')
             conn.commit()
-        waits = self.begin(bare('m'))
         self.db.close()
         with patch.object(run_costs, 'worked_out', wraps=run_costs.worked_out) as worked_out:
             self.db = self.open()

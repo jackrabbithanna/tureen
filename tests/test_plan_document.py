@@ -6,6 +6,7 @@ never asked about, not counted, run while planning, refused by a deny rule; an a
 size; `sessions/planDocument` and the export; and the person's own clearing, `sessions/clearPlanDocument` (WP-322b), who
 cleared it, and a version restored, `sessions/restorePlanDocument` (WP-418)."""
 import json
+import re
 import tempfile
 import threading
 import unittest
@@ -118,11 +119,11 @@ class StoreTests(unittest.TestCase):
         self.assertEqual(self.numbers(), [*range(53, 3, -1), 2])
 
     def test_a_text_over_the_bound_or_what_make_raises_writes_nothing(self):
-        self.assertEqual(run_store.MOST_DOCUMENT_BYTES, 64 * 1024)
-        self.runs.write_plan_document('s', 'r1', whole('é' * 32768))
+        self.assertEqual(run_store.MOST_DOCUMENT_BYTES, 256 * 1024)
+        self.runs.write_plan_document('s', 'r1', whole('é' * 131072))
         with self.assertRaises(run_store.DocumentTooLarge) as raised:
-            self.runs.write_plan_document('s', 'r1', whole('é' * 32768 + 'x'))
-        self.assertEqual(raised.exception.size, 65537)
+            self.runs.write_plan_document('s', 'r1', whole('é' * 131072 + 'x'))
+        self.assertEqual(raised.exception.size, 262145)
 
         def fail(newest):
             raise ValueError(newest['version'])
@@ -220,7 +221,7 @@ class WordsTests(unittest.TestCase):
         wire = {'type': 'function', 'function': {'name': tool.name, 'description': tool.description,
                                                  'parameters': tool.input_schema}}
         self.assertLessEqual(len(json.dumps(wire)), 1100)
-        self.assertIn('at most 64 KiB', json.dumps(wire))
+        self.assertIsNone(re.search(r'\d', json.dumps(wire)))  # no figure a model could take for a length to reach
 
     def test_the_placeholder_ends_in_words(self):
         placeholder, = documents.document_tools()
@@ -328,9 +329,9 @@ class RunTests(DocumentCase):
         self.assertIn('Goal: one.', self.document(task['contextId'])['document']['text'])
 
     def test_too_long_or_in_no_form_is_the_call_s_error_and_nothing_is_written(self):
-        task = self.run_agent([piece(calls=[writing('x' * 65537), writing('  '), passage('a', None)]), done()],
+        task = self.run_agent([piece(calls=[writing('x' * 262145), writing('  '), passage('a', None)]), done()],
                               [piece('Fine.'), done()])
-        for result, words in zip(self.results_of(task['id']), ('65537 bytes long; it may have at most 65536',
+        for result, words in zip(self.results_of(task['id']), ('262145 bytes long; it may have at most 262144',
                                                                documents.NONE_TO_CLEAR, "None is not of type 'string'")):
             self.assertIn(words, result)
         self.assertEqual(self.written(task['id']), [])

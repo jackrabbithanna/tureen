@@ -321,6 +321,7 @@ def goes_on(record: dict, asked: List[dict], entries: List[dict], results: List[
     """Whether the run of `record`, which waits with the questions `asked`, may ask a model after its answer: resume `entries`, or `results` of calls made
     by hand. It may not after:
 
+    - the question of a run whose task changed before it began, stopped or left;
     - a chat's round of calls by hand that is given up (Cancel); a failed search with the draft kept (Keep Draft, and Adjust); a plan that is stopped;
     - a limit not raised (Finish Here), and a question about a call of the run's own agent, or for a role's model it needs, that is closed with no
       answer, where no other answer of the round lets a call run: the run ends with what it has, its sub-agents stopped as they rest. One of a
@@ -342,6 +343,9 @@ def goes_on(record: dict, asked: List[dict], entries: List[dict], results: List[
         return found if isinstance(found, dict) else {}
     if record['kind'] == 'chat' and asked_after_search(asked):
         return any(payload(item).get('optionId') in (RETRY, WITHOUT) for item in asked)
+    if asked and all(ev.asks_to_begin(item) for item in asked):
+        from .plan_work import GO_ON
+        return any(payload(item).get('optionId') == GO_ON for item in asked)
     if any(plan_first.asked(item) is not None for item in asked):
         return any(payload(item).get('optionId') in (plan_first.APPROVE, plan_first.REVISE) for item in asked)
     if not asked:

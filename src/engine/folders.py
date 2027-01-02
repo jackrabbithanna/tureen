@@ -197,6 +197,12 @@ class FolderCalls(own.Part):
     def _folders_changed(self) -> None:
         self._changed(own.FOLDERS_CHANGED, {})
 
+    def mode_decided(self, found: Any) -> None:
+        """Where commands run, as the daemon decided it now (`containment`). Whoever shows it is told where it is another than before."""
+        before, self.containment = self.containment, found
+        if found != before:
+            self._folders_changed()
+
     def _hides_home(self) -> bool:
         """`agent.hide_home` as an agent's commands get it from the store's global layers; hidden where it cannot
         be read, as the shell tool takes it."""

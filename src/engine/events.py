@@ -12,6 +12,8 @@ from .schema import InvalidEvent, SchemaViolation, validate, validate_event
 PROTOCOL_VERSION = '1.0'
 # Tureen's key in AG-UI `metadata` and `forwardedProps`: the app id.
 TUREEN = 'io.github.jackrabbithanna.Tureen'
+# Under it: what an event says of a task of a project's plan (`engine.plan_work`), which a program an agent started is not given.
+PLAN_TASK = 'planTask'
 
 RUN_STARTED, RUN_FINISHED, RUN_ERROR = 'RUN_STARTED', 'RUN_FINISHED', 'RUN_ERROR'
 STEP_STARTED, STEP_FINISHED = 'STEP_STARTED', 'STEP_FINISHED'
@@ -107,15 +109,37 @@ SKILLS = TUREEN + ':skills'
 # not given, each with why (`left`), and how many more were not (`more`), and the words a person reads (`text`). A view
 # shows its words alone.
 SKILLS_GIVEN = TUREEN + ':skillsGiven'
-# The name of the `CUSTOM` event by which an agent's run keeps, once, before its first request, the session's plan of
+# The name of the `CUSTOM` event by which an agent's run keeps, once, before its first request is sent, the session's plan of
 # an earlier run it is given (`agent.plan.given`, step 12, WP-282): its `value` holds the plan as written (`plan`), the
 # run it was written in (`taskId`), how many steps are completed of how many (`done`, `count`) and the words every
-# request of the run sends after the person's message (`content`). No view shows it.
+# request of the run sends after the person's message (`content`), and what they give of the steps and of the document, a list of what `tools.types.PLAN_GIVEN` says of each
+# (`agent.own_plan`, WP-477; a log of before has none). Its `document` says how it gives that where it is not whole (`sent`, `agent.own_note`) and what a line that it stands above rests on
+# (`restsOn`); `stepsSent`, that the steps had no room. A person reads a line only where not all was given (`run_words.plan_short_words`). In a log of before WP-467 those words may end with, or be, that the task
+# of a project's plan its session is for is done, which `PLAN_TASK` in the value says too.
 PLAN_GIVEN = TUREEN + ':planGiven'
+# The name of the `CUSTOM` event by which an agent's run keeps, once, before its first request, the note of the project's plan it
+# works on (`agent.project_note`, `agent.loop.AgentKind._give_note`, step 25, WP-467), and a second one after a summary of its work: its `value` holds the exact
+# words that each request sends after the person's message (`content`), of that run and of the session's later ones on that plan, as long as it stands
+# (`agent.summary.project_notes`); the plan (`planId`, `projectId`, `number`, `version`) and what the run is for (`purpose`, `task`);
+# how the document was to be sent and was (`sent`, `sentAs`); whether the note is `whole`, or has only what the session had not, and what it then goes by
+# (`restsOn`: earlier `notes` by their runs' ids, and `reads` by their calls'); whether it is in `short`; its `rows`, the `sections` it has by their text, those
+# it names (`named`) and what it `left` out; of the sections for every agent the names of those `given` and `named` and how many `more` are neither (`everyAgent`); the hash of the task's section as it was (`taskSection`), given or only named; its `tokens` and the figures of the
+# `room` it was made for; and what it gave, as `tools.types.PLAN_GIVEN` says it. Or, with Project Plans off, the one sentence that a task is done, which is no note of a plan (`doneAlone`, its number). No view shows it.
+PROJECT_NOTE = TUREEN + ':projectNote'
+# The name of the `CUSTOM` event by which an agent's run keeps that the earlier notes of the plan it works on are sent no more, for the room they took (WP-467),
+# written before the request is built again without them and a new note is made: its `value` names the plan (`planId`, `projectId`), the runs whose `notes`
+# those were and the `tokens` they took. Every later request leaves out the same. No view shows it.
+PROJECT_NOTES_LEFT = TUREEN + ':projectNotesLeft'
+# The name of the `CUSTOM` event by which an agent's run keeps that it was told of a change of the plan it works on, as it worked (`agent.project_news`, WP-467), written before the
+# first request that says so: its `value` names the plan (`planId`, `projectId`, `number`) and the `version` of its document then; the `tasks` it is of, each its `number`, `revision`,
+# `state`, whether it is `done` and `out`, the hash of its `words`, its section as it is `kept` and the hash of that `section`'s text; that of the section of the note's task (`taskSection`); its `tokens`; what it gave, as
+# `tools.types.PLAN_GIVEN` says it; and the exact words (`content`), which each later request sends after the last message that was older, as long as the run's note stands. No view shows it.
+PROJECT_NEWS = TUREEN + ':projectNews'
 # The name of the `CUSTOM` event by which an agent's run keeps the person's answer to its plan's question (`agent.plan_first`,
 # step 12, WP-285): its `value` names the answer that ended planning (`messageId`), what was answered (`choice`:
 # `approved` or `sentBack`) and the words every later request sends after that answer (`content`; none where the
-# person's own words were sent as their message). No view shows it.
+# person's own words were sent as their message); and, where that answer was kept as the plan document, what it gives of it, as `tools.types.PLAN_GIVEN` says it
+# (`agent.own_plan`, WP-477). No view shows it.
 PLAN_ANSWERED = TUREEN + ':planAnswered'
 # A run that plans first (`agent.plan_first`, step 12, WP-285): written once by the agent's loop before the run's first
 # request where the run begins by planning, and nowhere else; from then on the run plans until its log holds the
@@ -451,6 +475,17 @@ def uncovered(entries: Iterable[dict], interrupts: Iterable[dict]):
     asked = [item['id'] for item in interrupts]
     named = [entry['interruptId'] for entry in entries]
     return [i for i in asked if i not in named], [i for i in named if i not in asked]
+
+
+def plan_task(item: dict) -> Any:
+    """What an interrupt, an answer or an ending holds under `PLAN_TASK`; None for nothing."""
+    return ((item.get('metadata') or {}).get(TUREEN) or {}).get(PLAN_TASK)
+
+
+def asks_to_begin(item: dict) -> bool:
+    """Whether an interrupt is the question of a run whose task changed while it waited in the queue (`engine.plan_work`)."""
+    found = plan_task(item)
+    return isinstance(found, dict) and found.get('begins') is True
 
 
 # Tureen's own figures.

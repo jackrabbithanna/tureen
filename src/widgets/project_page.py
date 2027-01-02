@@ -13,7 +13,8 @@
     Needs attention                        (sessions that wait, then those that failed and are not read, each with [Open];
                                             Show more)
     In progress                            (those at work, then the queued, then the paused; Show more)
-    Unfinished Plans                       (the agents' sessions with a step of their plan left, each opened at its plan)
+    Plans                                  [New Plan…] (the project's, with who works on them, and its sessions' own: `plans_part`)
+    Diagrams                               (the project's, each with [Open] and [menu: Remove…]: `diagrams_part`; away with none)
     Recent Sessions                        (the others: the pinned, then the last active; Show more. A command's, in each of these parts, is
                                             marked From a command, with the day it is removed on)
     Knowledge                              [Add Collection…], each with [Use in Chat] where a chat can search it, and [Remove]
@@ -24,8 +25,8 @@
 The parts are `project_parts`', where it is said when the repository is read.
 
 **It follows by reading again** (`refresh`), on a worker and only while it is in view, else as it comes into view: the
-project, its sessions, its plans and what it cost, its approval rules, the granted folders and which of the project's are there. Its view (`projects_view`)
-tells it of the notices of projects, folders, collections and rules and of sessions and runs that moved. One read at a time, and one more after it
+project, its sessions, its plans and its diagrams, its sessions' plans and what it cost, its approval rules, the granted folders and which of the project's are there. Its view (`projects_view`)
+tells it of the notices of projects, folders, collections, rules, plans and diagrams and of sessions and runs that moved. One read at a time, and one more after it
 at most. A row that is as it was is kept, with the keyboard's focus.
 
 **Every change is a call**, whose notice then shows it. What the engine refuses is said in a toast, or for a deletion in
@@ -39,23 +40,27 @@ from typing import Any, Callable, Dict, List, Optional
 
 from gi.repository import Adw, Gio, GLib, Gtk
 
-from .. import flatpak
+from .. import flatpak, plan_messages
 from ..engine import names, own
 from ..engine.errors import ProjectBusyError
 from ..history import ACTIVITY_KINDS, COMMAND, HISTORY, LISTED
+from ..task_states import DO_TASK
 from ..tools.paths import there
-from . import other_sessions
+from . import other_sessions, project_windows
 from .agent_folders import Granting, ask, holder, select_folder
+from .diagrams_part import DiagramsPart, remove_words
 from .feedback import toast
 from .history_sidebar import ICONS
 from .knowledge_common import unready_words
+from .make_project_plan import MakeProjectPlan
+from .plans_part import PlansPart
 from .session_state import StateMark
 from .project_defaults import InstructionsDialog, default_row, defaults_rows
 from .project_dialogs import CollectionChoice, ProjectDialog, UnfinishedRuns
-from .project_parts import (Part, RepositoryPart, describe, plain_label, plan_row, spending_part, spending_row,
-                            spending_rows)
+from .project_parts import Part, RepositoryPart, describe, plain_label, spending_part, spending_row, spending_rows
 from .project_rules import AddNeverDialog, never_button, replaced_words
 from .timeline import visible, visible_line
+from .works_on import NewPlanDialog
 
 log = logging.getLogger(__name__)
 # How many sessions the page shows at first, and how many more Show more brings.
@@ -168,6 +173,9 @@ class ProjectPage(Gtk.Box):
         self.use_in_chat: Callable[[str, dict], None] = lambda _project_id, _collection: None
         # A session of an agent's opened at its plan (`show_plan(session)`, the window's).
         self.show_plan: Callable[[str], Any] = lambda _session_id: None
+        # A new agent's tab on a plan (`new_agent(plan, work, text, task)`, the window's `new_agent_on_plan`).
+        self.new_agent: Callable[[dict, dict, str, dict], Any] = lambda _plan, _work, _text, _task: None
+        self._starting: Optional[tuple] = None  # the plan and the task of it that are read for one
         # Preferences at the project's approval rules (`show_rules(project)`, the window's).
         self.show_rules: Callable[[str], Any] = lambda _project_id: None
         self._rules: Optional[tuple] = None  # how many of the project's rules allow, and how many refuse; None until read
@@ -225,7 +233,9 @@ class ProjectPage(Gtk.Box):
         self.defaults.insert_child_after(about, self.defaults.get_first_child())
         self.attention = Part(_('Needs attention'), step=STATED, ask=self.refresh, rest=self.edit_button)
         self.progress = Part(_('In progress'), step=STATED, ask=self.refresh, rest=self.edit_button)
-        self.plans = Part(_('Unfinished Plans'), rest=self.edit_button)
+        self.plans = PlansPart(other_sessions.SessionNames(self.engine, self.directory.call), self.new_plan, self.make_plan, lambda session_id: self.show_plan(session_id), self.start_agent,
+                                self.edit_button)
+        self.diagrams = DiagramsPart(self.remove_diagram, self.edit_button)
         self.sessions = Part(_('Recent Sessions'), step=SESSIONS, ask=self.refresh, rest=self.edit_button)
         self.more = self.sessions.more
         self.add_button = Gtk.Button(label=_('Add Collection…'), valign=Gtk.Align.CENTER, css_classes=['flat'])
@@ -239,7 +249,7 @@ class ProjectPage(Gtk.Box):
         self.approvals = Part(_('Approval Rules'), self.never_button, rest=self.edit_button)
         self.spending = spending_part(self.edit_button)
         for part in (head, self.archived, self.description, folders, self.repository, self.defaults, self.attention, self.progress,
-                     self.plans, self.sessions, self.knowledge, self.approvals, self.spending):
+                     self.plans, self.diagrams, self.sessions, self.knowledge, self.approvals, self.spending):
             self.append(part)
 
         self.granting = Granting(context, self, lambda: self._granted, lambda *_args: self._was_granted(),
@@ -275,8 +285,8 @@ class ProjectPage(Gtk.Box):
             self.project_id, self.project = project_id, project
             self._attention, self._folders, self.states, self._rules = set(), None, {}, None
             self.expander.set_expanded(False)
-            for part in (self.defaults, self.attention, self.progress, self.plans, self.sessions, self.knowledge, self.approvals,
-                         self.spending):
+            for part in (self.defaults, self.attention, self.progress, self.plans, self.diagrams, self.sessions, self.knowledge,
+                         self.approvals, self.spending):
                 part.clear()
             self.repository.stands(None)
             self._draw()
@@ -313,7 +323,8 @@ class ProjectPage(Gtk.Box):
                       for path in (project['folder'], *project['folders']) if path is not None}
             effects = [rule['effect'] for rule in engine.list_rules({'project': project_id})['rules']]
             return (project, parts, folders, stand, (effects.count('allow'), effects.count('deny')),
-                    engine.project_overview({'id': project_id}), has_repository(project['folder'], folders['folders']))
+                    engine.project_overview({'id': project_id}), engine.list_project_plans({'projectId': project_id, 'overview': True})['plans'],
+                    engine.list_project_diagrams({'projectId': project_id})['diagrams'], has_repository(project['folder'], folders['folders']))
 
         def done(found: Optional[tuple], error: Any) -> None:
             self._reading = False
@@ -323,12 +334,14 @@ class ProjectPage(Gtk.Box):
                 self._stale = self.project_id is not None
             elif error is not None:
                 log.info('The project could not be read: %s', error)
-            elif found is not None:  # None: deleted meanwhile, which its notice tells the view
-                self.project, parts, folders, self.states, self._rules, overview, repository = found
+            elif found is not None and project_id is not None:  # None: deleted meanwhile, which its notice tells the view
+                self.project, parts, folders, self.states, self._rules, overview, plans, diagrams, repository = found
                 self._granted, self._trust = folders['folders'], folders['newTrust']
                 self._draw()
                 self._draw_sessions(parts)
-                self._draw_overview(overview)
+                self.plans.show(project_id, plans, overview.get('plans') or [], self.project['archivedAt'] is not None)
+                self.diagrams.show(diagrams)
+                self.spending.show(spending_rows(overview.get('spending')), spending_row)
                 self.repository.stands((project_id, self.project['folder']) if repository else None)
             if self.get_mapped():
                 self._read_stale()
@@ -407,12 +420,6 @@ class ProjectPage(Gtk.Box):
                                             command_words(each)))
                        for each in sessions], partial(self._session_row, offered=part is self.attention), more)
 
-    def _draw_overview(self, overview: dict) -> None:
-        """The plans with a step left, and what the project cost."""
-        self.plans.show([(each['contextId'], (each['contextId'], each['title'], each['done'], each['steps']))
-                         for each in overview.get('plans', ())], partial(plan_row, lambda session_id: self.show_plan(session_id)))
-        self.spending.show(spending_rows(overview.get('spending')), spending_row)
-
     @staticmethod
     def _session_row(data: tuple, offered: bool = False) -> Gtk.Widget:
         """A session's row, which opens it; with `offered`, by a button too."""
@@ -461,6 +468,49 @@ class ProjectPage(Gtk.Box):
         return row
 
     # What a person does.
+
+    def new_plan(self) -> None:
+        """New Plan…: an empty plan of the project, by its name, whose window opens."""
+        project_id, engine = self.project_id, self.engine
+
+        def make(name: str, done: Callable[[str], None]) -> None:
+            def made(answer: Any, error: Any) -> None:
+                closed = dialog.closed
+                done('' if error is None else str(error) or _('Error occurred.'))
+                if error is None and not closed:
+                    project_windows.open_plan(answer['plan']['id'])
+            self.directory.call(engine.put_project_plan, made, {'projectId': project_id, 'name': name})
+        if project_id is not None:
+            dialog = NewPlanDialog(make)
+            self.present(dialog)
+
+    def start_agent(self, plan_id: str, number: int) -> None:
+        """Start Agent… at a task: a new agent's tab for it, the plan read for that, since the list says neither the task's revision nor its section. Pressed again meanwhile it does nothing."""
+        if self._starting is not None:
+            return
+        asked = self._starting = plan_id, number
+
+        def done(plan: Any, error: Any) -> None:
+            if self._starting != asked or self.closed:
+                return
+            self._starting = None
+            task = next((task for key in ('tasks', 'tasksOut') for task in plan[key] if task['number'] == number), None) if error is None else None
+            if error is not None:
+                self.say(error)
+            elif task is not None:
+                self.new_agent(plan, {'for': DO_TASK, 'task': number}, plan_messages.to_do(plan, task), task)
+        self.directory.call(lambda: self.engine.get_project_plan({'id': plan_id}), done)
+
+    def make_plan(self, session_id: str) -> None:
+        """Make Project Plan: a session's own plan copied to the project."""
+        self.present(MakeProjectPlan(self.engine, self.directory.call, session_id))
+
+    def remove_diagram(self, diagram: dict) -> None:
+        """Remove… of a diagram of the project: asked first, with the plans that show it."""
+        self.present(ask(self, _('Remove Diagram?'), remove_words(diagram), 'remove', _('Remove'), partial(self._remove_diagram, diagram['id']), destructive=True), shown=True)
+
+    def _remove_diagram(self, diagram_id: str) -> None:
+        self.directory.call(self.engine.remove_project_diagram, lambda _found, error: self._refused(error), {'id': diagram_id})
 
     def add_never(self) -> None:
         """Add Never…: what the project is to refuse. The line follows by the rules' notice."""
@@ -577,7 +627,9 @@ def delete_words(project: dict) -> str:
             ('collections', lambda n: ngettext('{n} collection stays in the library.',
                                                '{n} collections stay in the library.', n)),
             ('notes', lambda n: ngettext('Its {n} note is deleted with it.', 'Its {n} notes are deleted with it.', n)),
-            ('rules', lambda n: ngettext('Its {n} approval rule is deleted with it.', 'Its {n} approval rules are deleted with it.', n))):
+            ('rules', lambda n: ngettext('Its {n} approval rule is deleted with it.', 'Its {n} approval rules are deleted with it.', n)),
+            ('plans', lambda n: ngettext('Its {n} plan is deleted with it.', 'Its {n} plans are deleted with it.', n)),
+            ('diagrams', lambda n: ngettext('Its {n} diagram is deleted with it.', 'Its {n} diagrams are deleted with it.', n))):
         count = counts.get(name, 0)
         if count:
             words.append(said(count).format(n=count))

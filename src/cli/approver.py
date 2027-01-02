@@ -26,7 +26,8 @@ ASCII letters, never translated (a script's answers and a keyboard without the l
 key), and only those of options the interrupt offers are shown: **y** `allow_once`, **a** `allow_run` (the rest of
 this run), **n** `reject_once`; the limit's **c** `limit_raise` and **f** `limit_finish`; whether a run reads its
 project's instructions file (WP-264), **y** read it and **n** not; whether it reads its project's skills (WP-302), the
-same two, every name the question gives shown; the plan's question of a run that plans first
+same two, every name the question gives shown; whether it goes on with a task of its project's plan that was changed before it began
+(WP-465), the same two, both texts shown; the plan's question of a run that plans first
 (WP-285), **y** approve it, **e** send it back with words, a line of them read next, and **n** stop the run, where
 Enter alone is asked again and the end of input leaves it unanswered (never Stop, nor Approve). The agent's questions
 (`ask_user`, WP-290) are asked one after another, each with its options numbered and the recommended marked: the answer
@@ -111,7 +112,7 @@ from .. import asked_together
 from ..engine import events as ev
 from ..engine import names
 from ..rule_words import covers_folder, covers_folder_words, risk_words, skill_file_words
-from ..run_words import SCRIPTS_BOX, boxes_of, written_skill
+from ..run_words import SCRIPTS_BOX, boxes_of, diagram_change_lines, plan_change_lines, plan_task_lines, written_skill
 from ..tools import questions
 from . import form, statuses
 from .output import INDENT, MARK, PROGRAM, clean, visible, visible_line, width_of, wrap
@@ -124,20 +125,24 @@ LIMIT_RAISE, LIMIT_FINISH = 'limit_raise', 'limit_finish'
 # Whether a run reads its project's instructions file (`agent.instructions.READ`, `SKIP`, WP-264), named here so that
 # a command loads none of the agent: answered as any other question, never a rule.
 READ_INSTRUCTIONS, SKIP_INSTRUCTIONS = 'read_instructions', 'skip_instructions'
+# Whether a run goes on with a task of its project's plan that was changed before it began (`engine.plan_work`; a test holds the two together).
+TASK_GO_ON, TASK_STOP = 'task_go_on', 'task_stop'
 # Whether it is offered its project's skills (`agent.project_skills`, WP-302): that question's member and options, and how
 # long its message is shown, whose names of skills the run has bounded.
 SKILLS_KEY = 'skills'
 READ_SKILLS, SKIP_SKILLS = 'read_skills', 'skip_skills'
 SKILLS_WIDTH = 4000
+# And of the question of a run whose task changed before it began: both texts, of up to 500 characters each, and its two sections.
+TASK_WIDTH = 4000
 # The plan's question of a run that plans first (`agent.plan_first`, WP-285), its member and its options.
 PLAN_KEY = 'planApproval'
 PLAN_APPROVE, PLAN_REVISE, PLAN_STOP = 'plan_approve', 'plan_revise', 'plan_stop'
 # The most characters of an answer in words of the person's own (`agent.ask_user.WORDS_CHARS`).
 WORDS_CHARS = 2000
 KEYS = {ALLOW_ONCE: 'y', ALLOW_RUN: 'a', REJECT_ONCE: 'n', LIMIT_RAISE: 'c', LIMIT_FINISH: 'f', READ_INSTRUCTIONS: 'y',
-        SKIP_INSTRUCTIONS: 'n', READ_SKILLS: 'y', SKIP_SKILLS: 'n', PLAN_APPROVE: 'y', PLAN_REVISE: 'e', PLAN_STOP: 'n'}
+        SKIP_INSTRUCTIONS: 'n', TASK_GO_ON: 'y', TASK_STOP: 'n', READ_SKILLS: 'y', SKIP_SKILLS: 'n', PLAN_APPROVE: 'y', PLAN_REVISE: 'e', PLAN_STOP: 'n'}
 # The options that say no: the answer to Enter alone, to the end of input and to what is never understood.
-SAYS_NO = (REJECT_ONCE, LIMIT_FINISH, SKIP_INSTRUCTIONS, SKIP_SKILLS)
+SAYS_NO = (REJECT_ONCE, LIMIT_FINISH, SKIP_INSTRUCTIONS, SKIP_SKILLS, TASK_STOP)
 # A server's question's keys (`tureen:elicitation`), by action, in the order shown.
 FORM_KEYS = {questions.ACCEPT: 'a', questions.DECLINE: 'd', questions.CANCEL: 'c'}
 # How many times an answer not understood is asked for again.
@@ -411,7 +416,9 @@ def _facts(interrupt) -> dict:
 
 
 def _message_width(interrupt) -> int:
-    """The characters a question's message is shown in: more for the one that names a project's skills."""
+    """The characters a question's message is shown in: more for the one that names a project's skills, and all of a task's two texts."""
+    if ev.asks_to_begin(interrupt):
+        return TASK_WIDTH
     return SKILLS_WIDTH if isinstance(_facts(interrupt).get(SKILLS_KEY), dict) else MESSAGE_WIDTH
 
 
@@ -440,6 +447,10 @@ def _option_words(option: str, facts: dict) -> str:
         return _('yes, read it')
     if option == SKIP_INSTRUCTIONS:
         return _('no, do not read it')
+    if option == TASK_GO_ON:
+        return _('yes, go on with the new words')
+    if option == TASK_STOP:
+        return _('stop the run')
     if option == READ_SKILLS:
         return _('yes, read them')
     if option == SKIP_SKILLS:
@@ -493,9 +504,10 @@ def notes_of(interrupt) -> tuple:
 
 def _is_os(facts: dict) -> bool:
     """Whether a question is an OS tool's that shows its change, its command or its git operation, in place of
-    the call's arguments."""
+    the call's arguments; or one about a project's plan or a diagram of it, that shows what would change of it (WP-466, WP-468)."""
     return (isinstance(facts.get('change'), dict) or isinstance(facts.get('command'), str)
-            or isinstance(facts.get('git'), dict))
+            or isinstance(facts.get('git'), dict) or isinstance(facts.get('planChange'), dict) or isinstance(facts.get('planTasks'), list)
+            or isinstance(facts.get('diagramChange'), dict))
 
 
 def counts_words(added: int, removed: int) -> str:
@@ -591,6 +603,19 @@ def os_lines(facts: dict, call: Optional[dict], width: int = WIDTH, room: Option
         whole = int(seconds) if float(seconds).is_integer() else seconds
         item(INDENT, ngettext('Time limit: {0} second', 'Time limit: {0} seconds', int(seconds)).format(whole))
     body: list = []
+    for line in (*plan_change_lines(facts), *plan_task_lines(facts), *diagram_change_lines(facts)):
+        item(INDENT, visible_line(line))
+    plan = facts.get('planChange') or facts.get('diagramChange')
+    if isinstance(plan, dict):
+        if isinstance(plan.get('added'), int) and isinstance(plan.get('removed'), int):
+            item(INDENT, counts_words(plan['added'], plan['removed']))
+        lines = (plan.get('diff') or plan.get('text') or '').split('\n')
+        if lines != ['']:
+            block = _Block(lines, width, room, diff=bool(plan.get('diff')), colour=colour)
+            more = plan.get('lines', len(lines)) - block.shown
+            if more > 0:
+                item(WARN, more_words(more))
+            body = block.rows
     change = facts.get('change')
     if isinstance(change, dict):
         if facts.get('outside'):
@@ -804,11 +829,12 @@ def question_lines(interrupt, call: Optional[dict], number: int = 1, total: int 
 def plan_question_lines(interrupt, number: int = 1, total: int = 1, width: int = WIDTH,
                         documents: Optional[dict] = None) -> list:
     """The lines of the plan's question (WP-285): the question, where the model bound to the role planner planned and
-    another does the work both named as the window's card names them (WP-289), the version of the plan
+    another does the work both named as the window's card names them (WP-289), which version the answer would take the place of where the agent saw only a part
+    of that (WP-477), the version of the plan
     document it asks about under its number (WP-331, its text in `documents`), else the answer that ended planning under
     its heading, each of its lines kept and cleaned, the checklist where there is one as `tureen run` prints one, a line a
     step, then the keys."""
-    from ..run_words import plan_lines, planned_by_words
+    from ..run_words import plan_lines, plan_replaces_words, planned_by_words
     found = _facts(interrupt)[PLAN_KEY]
     message = one_line(interrupt.get('message') or '', MESSAGE_WIDTH)
     lead = _('Question {0} of {1}: {2}').format(number, total, message) if total > 1 else message
@@ -816,6 +842,9 @@ def plan_question_lines(interrupt, number: int = 1, total: int = 1, width: int =
     models = planned_by_words(found.get('models'))
     if models:
         items.append((INDENT, visible_line(models)))
+    replaces = plan_replaces_words(found.get('replaces'))
+    if replaces:
+        items.append((INDENT, replaces))
     version = found.get('version')
     text = (documents or {}).get(version)
     if text is not None:

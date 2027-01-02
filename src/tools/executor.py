@@ -294,6 +294,9 @@ file (`ToolContext.seen`, `_seen`), by what the results of its `read`, `edit`, `
 only for a later reply, whose model was given its result: of the reply under way, told in the log by its mark (`round`),
 only what the changes before the call left counts. `write` refuses to replace a file that holds something else since (`tools.os_write`). It is read from the log, so a restart changes nothing.
 
+What an agent saw of its project's plans (step 25, WP-466) goes by the request instead: the agent's loop says what that held (`looks`), and every call of
+the reply that answered it is handed the same (`ToolContext.plan_looks`), as it is checked, after an answer and a restart too, and as it runs.
+
 Words a model reads are English and not translated; the questions and options shown to a person are.
 
 Decided, and not to change here: every call of a reply is checked before any tool starts, so a rule changed while
@@ -314,7 +317,7 @@ import uuid
 from dataclasses import dataclass, field, replace
 from datetime import datetime
 from decimal import Decimal
-from functools import partial
+from functools import cache, partial
 from gettext import gettext as _, ngettext
 from typing import Any, Callable, Iterable, Optional
 
@@ -328,13 +331,14 @@ from ..called import CALL, NAME as CALLED, called as called_as, fault as form_fa
 from ..cli.output import MARK, clean
 from ..engine import events as ev
 from .. import project_words
+from ..rule_words import covers_diagram_words, covers_plan_words
 from ..asked_together import question_words
 from ..model_summary import amount as _amount
 from ..settings_registry import MAX_RESULT, MCP_TOOLS, RESULT_SHARE
 from . import commands, handles, paths, policy, questions, running
 from .registry import OS, ToolSet
 from .subject import subject_of
-from .types import (ARTIFACT_KINDS, INFO, NAMED, NETWORK, NEVER_OUTSIDE, READ, READ_FILE, READ_RESOURCE, READ_RESULT, RESOURCE_BYTES, RESOURCE_RULE, RISKS,
+from .types import (ARTIFACT_KINDS, DIAGRAM, EXECUTE, INFO, MADE, NAMED, NETWORK, NEVER_OUTSIDE, PAID, PLAN_CHANGES, PLAN_GIVEN, READ, READ_FILE, READ_RESOURCE, READ_RESULT, RESOURCE_BYTES, RESOURCE_RULE, RISKS,
                     SENT, WRITE, Asking,
                     Caller, Look, Preview, Risk, RoleUnbound, Tool, ToolContext, ToolError, ToolResult, as_risk, beginning,
                     begins_in, dotted, how_to_read, only_waited, result_bytes, saw_in, uncounted)
@@ -503,6 +507,17 @@ LIMIT_KINDS = {LIMIT_RAISE: ev.ALLOW_ONCE, LIMIT_FINISH: ev.REJECT_ONCE}
 # The `code` of a result that is not the policy's own refusal.
 OVER_LIMIT = 'limit'  # the run reached a limit and it was not raised
 REJECTED = 'rejected'  # a person answered no
+TASK_CHANGED = 'taskChanged'  # they said Do Not Run, a task of the project's plan the run works on having changed (`engine.plan_work`)
+# On a question whose answer may let a call change something, for a run that keeps a task: not told to a program an agent started, as all under that key.
+MAY_CHANGE = {ev.PLAN_TASK: {'changes': True}}
+PLAN_GONE = 'planGone'  # the plan the question was about is not the one the call would change now (WP-466)
+PLAN_GONE_WORDS = ('Nothing was changed: the project plan this call was about when the user was asked is not there under that number '
+                   'or name any more. Another plan has it now, which nobody was asked about.')
+# The member of a question's facts that says which plan of the project the call changes (`_work`); and the one that says which of its diagrams, a member of its own, so
+# that what is asked of a plan's question is never found in a diagram's (WP-468).
+CHANGES_PLAN, CHANGES_DIAGRAM = 'changesPlan', 'changesDiagram'
+# Why the results a call gives a project's tasks are left out where nobody could be asked about them.
+NOBODY_FOR_RESULTS = 'a result needs approval here, and nobody is there to approve it.'
 UNANSWERED = 'unanswered'  # nobody answered: the question expired, or was walked away from
 NO_RISK = 'risk'  # the tool could not say the call's risk
 MALFORMED = 'malformed'  # the call is not a call: no name, or arguments that are not an object
@@ -546,6 +561,8 @@ ASKER = 'executor'
 # `ToolContext.context_known`, WP-279): an interrupt without it is taken as a context not known.
 RESULT_KEY = 'resultBytes'
 CONTEXT_KEY = 'contextKnown'
+# And how many tokens of a project's plan the calling model can rewrite whole (`ToolContext.rewrites`), written only where that is known (WP-466).
+REWRITES_KEY = 'rewriteTokens'
 # What a sub-agent's question names it by under Tureen's key: `{id, name}` (WP-259).
 AGENT = 'agent'
 # How long an agent waits on another's permit of the host's search being taken up (`permit`), in seconds.
@@ -641,6 +658,7 @@ class _Asked:
     message: Optional[str]
     facts: dict
     ticked: tuple = ()
+    withheld: bool = False  # it allowed the call, which was not to run once a task had changed (`_task_news`)
 
 
 @dataclass
@@ -676,6 +694,8 @@ class _Call:
     earlier: Optional[tuple] = None  # a permit's: (the option a person chose in an earlier turn, that turn's run)
     gone_by: Optional[str] = None  # that run, once the call went by its answer in place of asking
     put_in: dict = field(default_factory=dict)  # what was put into its text for handles (`_put_in`); {} for nothing
+    # why the results it gives a project's tasks are left out (`ToolContext.without_results`), where the rest goes on
+    without: Optional[str] = None
     said_put_in: str = ''  # the same as the model reads it after an outside server's result (`_said_put_in`)
 
 
@@ -704,6 +724,7 @@ class _Log:
     skills: Optional[dict] = None  # the list of skills the run was given (`agent.skill_list.kept`, WP-298)
     planning: bool = False  # the run plans first and its plan is not approved (`_planning`), set as a round settles
     documents: bool = False  # and the agent whose round it is may write the plan document (WP-322a), set with it
+    plans: bool = False  # and it has the tools that change a plan of its project (WP-466), set with it
 
 
 def _text(arguments: Any) -> str:
@@ -730,12 +751,12 @@ def _ours(event: dict) -> dict:
     return (event.get('metadata') or {}).get(ev.TUREEN) or {}
 
 
-def _measured(item: dict, figure: int, known: bool = False) -> dict:
-    """An interrupt with the bytes its round's results were measured by kept under Tureen's key (`RESULT_KEY`), and
-    whether the context they follow is known (`CONTEXT_KEY`), written only where it is."""
+def _measured(item: dict, figure: int, known: bool = False, rewrites: Optional[int] = None) -> dict:
+    """An interrupt with the bytes its round's results were measured by kept under Tureen's key (`RESULT_KEY`),
+    whether the context they follow is known (`CONTEXT_KEY`), written only where it is, and how much of a plan the model can rewrite (`REWRITES_KEY`), where that is."""
     metadata = dict(item.get('metadata') or {})
     metadata[ev.TUREEN] = {**(metadata.get(ev.TUREEN) or {}), RESULT_KEY: figure,
-                           **({CONTEXT_KEY: True} if known else {})}
+                           **({CONTEXT_KEY: True} if known else {}), **({REWRITES_KEY: rewrites} if rewrites is not None else {})}
     return {**item, 'metadata': metadata}
 
 
@@ -1001,6 +1022,19 @@ def _offered(item: dict) -> list:
     return [option.get('optionId') for option in _ours(item).get('options') or () if isinstance(option, dict)]
 
 
+def _task_news(entries: Iterable[dict]) -> Optional[str]:
+    """What the agent is told of the tasks that changed, where the person said that no call that waited and changes something is to run (`engine.plan_work.withheld`);
+    None where nothing of the kind was said. It is on every answer of the stretch, so that each agent of the run has it."""
+    found = next((given for given in map(ev.plan_task, entries) if isinstance(given, dict)), None)
+    return found['words'] if found is not None and isinstance(found.get('words'), str) else None
+
+
+def changes(risk: Risk) -> bool:
+    """Whether a call changes something, or may, so that it is not to run by a yes from before the task it is for changed: a write (a file, a note, a tool of an outside server that
+    does not say it only reads), a paid call, a command, and what its risk says besides (`Risk.changes`). Not one the run is let go on with unasked (`Risk.unasked`)."""
+    return risk.changes or risk.risk_class in (WRITE, PAID, EXECUTE) and not risk.unasked
+
+
 def _approval_of(item: dict) -> bool:
     """Whether an interrupt is one of the executor's approvals: it carries the executor's mark, names its call and
     keeps the call's facts."""
@@ -1228,7 +1262,7 @@ def _answer_of(option: str, facts: dict) -> policy.Answer:
                          facts.get('site'), facts.get('source'), facts.get('path'), facts.get('folder'),
                          facts.get('command'), facts.get('contained'), facts.get('network'),
                          bool(facts.get('reaches')), _reads_kept(facts)[0], _keeps_kept(facts)[0],
-                         facts.get('covers') is True)
+                         facts.get('covers') is True, _covered_kept(facts))
 
 
 def _work(risk: Risk) -> dict:
@@ -1253,6 +1287,11 @@ def _work(risk: Risk) -> dict:
     if risk.reads is not None:  # the server `read_resource` asks, and the address as it is shown (WP-366)
         facts['reads'] = {'serverId': risk.reads.server_id, 'server': clean(risk.reads.server),
                           **({'address': risk.reads.address} if risk.reads.address is not None else {})}
+    if risk.plan is not None and risk.plan.diagram is not None:  # the diagram of the project it draws, or that this run makes it, and the hash (WP-468)
+        facts[CHANGES_DIAGRAM] = {'project': risk.plan.project, 'diagram': risk.plan.diagram, 'name': risk.plan.name, 'asks': risk.plan.asks}
+    elif risk.plan is not None:  # the plan of the project it changes, and a hash of what it would do (WP-466)
+        facts[CHANGES_PLAN] = {'project': risk.plan.project, 'plan': risk.plan.plan, 'name': risk.plan.name,
+                               'asks': risk.plan.asks, 'parts': risk.plan.parts}
     if risk.keeps is not None:  # where it keeps something for later, and the file it takes in (WP-370)
         facts['keeps'] = {'into': risk.keeps.into, 'name': clean(risk.keeps.name),
                           **({'path': risk.keeps.path} if risk.keeps.path is not None else {})}
@@ -1273,23 +1312,78 @@ def _keeps_kept(facts: dict) -> tuple:
     return (found.get('into'), found.get('path')) if isinstance(found, dict) else (None, None)
 
 
+def _plan_kept(facts: dict) -> tuple:
+    """The project, the plan and the hash of what the call would do, as a question's facts have them (`Risk.plan`); None for each of
+    any other's."""
+    found = facts.get(CHANGES_PLAN)
+    return (found.get('project'), found.get('plan'), found.get('asks')) if isinstance(found, dict) else (None, None, None)
+
+
+def _diagram_kept(facts: dict) -> tuple:
+    """The same of a diagram of the project: the project, the diagram as `PlanChange.diagram` has it, and the hash."""
+    found = facts.get(CHANGES_DIAGRAM)
+    return (found.get('project'), found.get('diagram'), found.get('asks')) if isinstance(found, dict) else (None, None, None)
+
+
+def _covered_kept(facts: dict) -> Optional[tuple]:
+    """What a yes to a question is for, as its facts have it (`PlanChange.covered`); None for a call that changes neither a plan nor a diagram of the project."""
+    if CHANGES_DIAGRAM in facts:
+        return (DIAGRAM, *_diagram_kept(facts)[:2])
+    return _plan_kept(facts)[:2] if CHANGES_PLAN in facts else None
+
+
+def _asked_of_parts(facts: dict) -> bool:
+    """Whether the call a question was about marked a task and gave its result, and nothing else (`PlanChange.parts`), so that a no lets the mark go on."""
+    found = facts.get(CHANGES_PLAN)
+    return isinstance(found, dict) and found.get('parts') is True
+
+
+def _plan_gone(facts: dict, risk: Optional[Risk]) -> bool:
+    """Whether a call that was asked about for one plan would now change another: that one was deleted, and its name is another's."""
+    asked = _plan_kept(facts)[1]
+    return asked is not None and risk is not None and risk.plan is not None and risk.plan.plan != asked
+
+
+def _unkept(asked: _Asked) -> str:
+    """Why the results of a call whose question was answered no, or not at all, are left out."""
+    if asked.option is None:
+        return 'nobody answered the request to keep it.'
+    return 'the user did not allow it.' + (f' They said: {asked.message}' if asked.message else '')
+
+
+def _gives_plan(settled: 'Settled') -> bool:
+    """Whether a call was refused with what it changes of a plan as that is now (`tools.project_plan_changes`)."""
+    return PLAN_GIVEN in (settled.metadata.get('facts') or {})
+
+
+def _made_plan(answer: policy.Answer, result: Any) -> policy.Answer:
+    """An answer to a call that was to make a plan, with the plan it made as the call's result says it (`types.PLAN_GIVEN`): its id is
+    in no question, since the plan was not there yet."""
+    given = (_ours(result).get('facts') or {}).get(PLAN_GIVEN) if isinstance(result, dict) else None
+    made = given.get('plan') if isinstance(given, dict) and _ours(result).get('ending') == ev.ENDED_OK else None
+    return replace(answer, plan=(answer.plan[0], made)) if answer.plan is not None and isinstance(made, str) else answer
+
+
 def _compared(risk: Risk) -> tuple:
     """What a call's risk is compared by with the facts its question kept (`_same`, `_kept`), beside its class,
     always-ask mark, site, host and model: its path and folder, its command and how it runs, the outside server and address
-    it reads, and where it keeps something for later, with the file it takes in."""
+    it reads, where it keeps something for later, with the file it takes in, and the plan or the diagram it changes, with what it would do."""
     where = risk.where
     ran = risk.command is not None
+    plan, diagram = (risk.plan, None) if risk.plan is not None and risk.plan.diagram is None else (None, risk.plan)
     return (where.path if where is not None else None,
             where.grant.path if where is not None and where.grant is not None else None,
             risk.command, risk.contained if ran else None, risk.network if ran else None, risk.ask_every,
             risk.reaches, *((risk.reads.server_id, risk.reads.address) if risk.reads is not None else (None, None)),
-            *((risk.keeps.into, risk.keeps.path) if risk.keeps is not None else (None, None)))
+            *((risk.keeps.into, risk.keeps.path) if risk.keeps is not None else (None, None)),
+            *((plan.project, plan.plan, plan.asks) if plan is not None else (None, None, None)),
+            *((diagram.project, diagram.diagram, diagram.asks) if diagram is not None else (None, None, None)))
 
 
 def _kept_work(facts: dict) -> tuple:
     return (facts.get('path'), facts.get('folder'), facts.get('command'), facts.get('contained'),
             facts.get('network'), bool(facts.get('askEvery')), bool(facts.get('reaches')), *_reads_kept(facts),
-            *_keeps_kept(facts))
+            *_keeps_kept(facts), *_plan_kept(facts), *_diagram_kept(facts))
 
 
 def _named_by(context, message: str, facts: dict) -> str:
@@ -1527,13 +1621,15 @@ class Executor:
     record's connection, for the host's lists of models as the catalog holds them), `folders` (an
     `AgentFolderDatabase`, for the folders a run may reach) and `skills` (a `SkillDatabase`, for what the person said of
     the skills of a run's list) and `projects` (a `ProjectDatabase`, for the project a run began in, whose approval rules it
-    goes by: `rules_project`). Holds no run's state. `clock` gives the present in the
+    goes by: `rules_project`) and `plan_work` (a `PlanWorkDatabase`, for what a run on a project's plan is for: `review`). Without one,
+    None, every run counts as no review and is held to nothing for it: for an executor with no runs of plans alone, as a test makes; the
+    app's one construction passes it (`app_context`). Holds no run's state. `clock` gives the present in the
     scale of the log's own times (`run_events.at`), for the time a run has worked; a test hands it another."""
 
     def __init__(self, settings, rules, runs, services=None, hosts=None, connection=None, folders=None,
-                 skills=None, projects=None):
+                 skills=None, projects=None, plan_work=None):
         self.settings, self.rules, self.runs, self.services, self.hosts = settings, rules, runs, services, hosts
-        self.connection, self.folders, self.skills, self.projects = connection, folders, skills, projects
+        self.connection, self.folders, self.skills, self.projects, self.plan_work = connection, folders, skills, projects, plan_work
         self.clock: Callable[[], float] = time.time
 
     def rules_project(self, context) -> Optional[dict]:
@@ -1551,13 +1647,15 @@ class Executor:
 
     def run_calls(self, context, tools: ToolSet, calls: Iterable[Any], parent: Optional[str] = None,
                   caller: Optional[Caller] = None, answerer: Optional[Callable] = None,
-                  blocks: Iterable[tuple] = (), documents: Optional[Callable[[], bool]] = None) -> Round:
+                  blocks: Iterable[tuple] = (), documents: Optional[Callable[[], bool]] = None,
+                  looks: Optional[Callable[[Optional[str]], Any]] = None) -> Round:
         """Write the calls of one model reply and settle them: the `Round`. `calls` are in the wire shape,
         `{'id'?, 'function': {'name', 'arguments'}}`; `parent` is the reply's message id; `caller` the model that made
         them, which each tool is handed (`ToolContext.caller`), when the kind knows it; `answerer(question)` the run's
         model answering a server's question with nobody there (the agent's: see the module); `documents()` whether the
         agent that made them may write the plan document, asked only while the run plans first, for the words of a
-        refusal (`policy.Call.documents`). Raises `Stopped` when the run is stopped meanwhile: the engine then gives
+        refusal (`policy.Call.documents`); `looks(round)` what the agent had seen of its project's plans in the request the
+        reply of that mark (`Written.round_id`) answered (`ToolContext.plan_looks`), asked once and only where a tool asks. Raises `Stopped` when the run is stopped meanwhile: the engine then gives
         each call left open its result.
 
         `blocks` are the search/replace blocks of the reply's text (WP-181), each (its number, its call of `edit` in
@@ -1573,7 +1671,7 @@ class Executor:
             if call.written.block in unfit:
                 call.settled = self._ended(call, ev.ENDED_INVALID, unfit[call.written.block], code=BLOCK)
         return self._settle(context, tools, made, self._read(context), caller=caller, answerer=answerer,
-                            documents=documents)
+                            documents=documents, looks=looks)
 
     # Writing the calls.
 
@@ -1809,7 +1907,7 @@ class Executor:
             path = arguments.get('path') if isinstance(arguments, dict) else None
             if not isinstance(path, str):
                 continue
-            folders = folders or self._folders(context)
+            folders = folders or self.run_folders(context)
             try:
                 path = folders.resolve(path)
             except (paths.PathError, ValueError, OSError):
@@ -1854,10 +1952,11 @@ class Executor:
 
     def resume(self, context, tools: ToolSet, caller: Optional[Caller] = None,
                answerer: Optional[Callable] = None, owner: Optional[str] = None,
-               documents: Optional[Callable[[], bool]] = None) -> Optional[Round]:
+               documents: Optional[Callable[[], bool]] = None,
+               looks: Optional[Callable[[Optional[str]], Any]] = None) -> Optional[Round]:
         """At the start of a stretch: take up the calls of the agent `owner` (`agent.owner`; None, the run's first)
         the stretch before left waiting on the executor's own interrupts, with the answers given, and finish their
-        reply's round (or ask again); another agent's calls are left for it. `documents` is
+        reply's round (or ask again); another agent's calls are left for it. `documents` and `looks` are
         `run_calls`'. None when the stretch before asked nothing of the executor's."""
         entries = {entry.get('interruptId'): entry for entry in context.resume}
         approvals: dict = {}
@@ -1867,10 +1966,13 @@ class Executor:
         limit_items: list = []
         kept: Optional[int] = None  # the bytes the round's results were measured by when it asked (`RESULT_KEY`)
         known = False  # and whether they follow a context known (`CONTEXT_KEY`)
+        rewrites: Optional[int] = None  # and how much of a plan the model that asked can rewrite (`REWRITES_KEY`)
         for item in context.asked():
             figure = _ours(item).get(RESULT_KEY)
             if kept is None and type(figure) is int and figure > 0 and owners.mine(item, owner):
                 kept, known = figure, _ours(item).get(CONTEXT_KEY) is True
+                tokens = _ours(item).get(REWRITES_KEY)
+                rewrites = tokens if type(tokens) is int and tokens >= 0 else None
             if _elicitation_of(item):
                 elicited[item['toolCallId']] = (item, entries.get(item['id']))
             elif _call_question_of(item):
@@ -1880,7 +1982,7 @@ class Executor:
                 option, message = _chosen(entries.get(item['id']), offered)
                 ticked = _ticked(entries.get(item['id']), item)
                 approvals[item['toolCallId']] = _Asked(option if ticked is not None else None, message, _ours(item),
-                                                       ticked or ())
+                                                       ticked or (), (ev.plan_task(entries.get(item['id']) or {}) or {}).get('refused') is True)
             elif _question_of(item):
                 taken = (_ours(item), _picked(entries.get(item['id'])))
                 for call_id in [item['toolCallId'], *(_ours(item).get('calls') or ())]:
@@ -1927,7 +2029,8 @@ class Executor:
                 if call.settled is None and call_id in finished:
                     call.settled = self._over(call, finished[call_id])
             calls.append(call)
-        return self._settle(context, tools, calls, found, finishing, caller, answerer, kept, known, documents)
+        return self._settle(context, tools, calls, found, finishing, caller, answerer, kept, known, documents,
+                            _task_news(context.resume), looks, rewrites)
 
     def close_waiting(self, context, owner: Optional[str]) -> int:
         """At a run's end that the agent `owner` (a sub-agent, `agent.owner`) was not started again to reach: each of
@@ -1961,12 +2064,18 @@ class Executor:
     def _settle(self, context, tools: ToolSet, calls: list, found: _Log, finishing: Optional[dict] = None,
                 caller: Optional[Caller] = None, answerer: Optional[Callable] = None,
                 kept: Optional[int] = None, known: bool = False,
-                documents: Optional[Callable[[], bool]] = None) -> Round:
+                documents: Optional[Callable[[], bool]] = None, news: Optional[str] = None,
+                looks: Optional[Callable[[Optional[str]], Any]] = None, rewrites: Optional[int] = None) -> Round:
         """Decide each call not yet settled, in order, before any tool starts; then run the allowed ones, write each
         result in order, and ask. `finishing` is a limit already answered "finish": a call that reaches a limit now
         is refused with it. The round's results are measured by `kept`, the figure the round asked with, where
         `resume` read one, with whether it followed a context known (`known`); else by the caller's (`_result_bytes`),
-        known where the caller's context is; each interrupt asked keeps the figure (`RESULT_KEY`, `CONTEXT_KEY`).
+        known where the caller's context is; each interrupt asked keeps the figure (`RESULT_KEY`, `CONTEXT_KEY`). So it is with how much of a plan the
+        model can rewrite: `rewrites` where `resume` read the round's (`REWRITES_KEY`), else the caller's (`Caller.rewrites`).
+
+        `looks` is `run_calls`', asked with the round's mark.
+
+        `news` is what `_task_news` found, for the round that waited alone: a call made after the answer is asked for with it known.
 
         How the calls are counted toward `limits.max_tool_calls`, from the log alone: the calls whose result says
         what allowed them, and every call asked about whose approval is open (one the stretch before asked, which
@@ -1982,6 +2091,7 @@ class Executor:
         session = self._session(context)
         found.planning = self._planning(context, found)
         found.documents = found.planning and documents is not None and documents()
+        found.plans = found.planning and all(name in tools and not tools.is_off(name) for name in PLAN_CHANGES)
         tool_context = ToolContext(plan_access=getattr(context, 'plan_access', None), led=getattr(context, 'led', None),
                                    profile=context.profile, kind=context.kind, session_id=context.context_id,
                                    run_id=context.task_id,
@@ -1989,11 +2099,13 @@ class Executor:
                                    store_artifact=_storer(context), read_artifact=context.read_artifact,
                                    is_allowed=lambda host_id, model: self._allowed(context, session, host_id, model),
                                    caller=caller, resolve_role=lambda name: self._role(context, session, name, found),
-                                   folders=self._folders(context), works_in_folders=works_in_folders(context),
+                                   folders=self.run_folders(context), works_in_folders=works_in_folders(context),
                                    commands=None if found.planning else self._commands(context, tools),
                                    planning=found.planning,
                                    result_bytes=kept if kept is not None else self._result_bytes(context, caller),
                                    context_known=known if kept is not None else _known(caller),
+                                   rewrites=rewrites if kept is not None or caller is None else caller.rewrites,
+                                   rewrites_own=None if caller is None else caller.rewrites_own,
                                    # The one call of a `tool` run was typed: no model reads what is wrong with a diagram.
                                    check_diagram=getattr(context, 'check_diagram', None) if context.kind != 'tool' else None,
                                    draw_diagram=getattr(context, 'draw_diagram', None),
@@ -2001,11 +2113,15 @@ class Executor:
                                    project_collections=project_words.collection_ids(context.request))
         tool_context = replace(tool_context, skill_places=lambda outside=False: self.skill_places(
             None if outside else tool_context.folders))
+        if looks is not None:
+            mark = next((call.written.round_id for call in calls), None)
+            tool_context = replace(tool_context, plan_looks=cache(lambda: looks(mark)))
         # Whether the run reads a stored result with `read_result`, for every note that names one (`how_to_read`).
         tool_context = replace(tool_context, reads_results=READ_RESULT in tools and not tools.is_off(READ_RESULT)
                                and not outside_off(tool_context, READ_RESULT),
                                reads_resources=READ_RESOURCE in tools and not tools.is_off(READ_RESOURCE)
-                               and not outside_off(tool_context, READ_RESOURCE))
+                               and not outside_off(tool_context, READ_RESOURCE),
+                               given_plans=presets.given_plans(tools.names(), context.request, context.profile))
         found_handle = lookup(context)
         # The checks of one round share what their tools made ready before the lock (`Tool.before_check`): a host
         # asked once for the reply's calls that name a model of it.
@@ -2034,9 +2150,21 @@ class Executor:
         # the round, a limit reached included, and a "never" writes its deny rule before any call is checked again.
         for call in held:
             call.confirmed = bool(call.asked.facts.get('confirmed'))
-            if call.asked.option not in policy.ALLOWING:
-                if call.asked.option is not None:
+            if call.asked.withheld and news is not None:
+                self._check(call, tools, tool_context, found_handle, only_ours)
+                call.settled = self._not_run(call, news)
+                made -= not call.confirmed
+            elif call.asked.option not in policy.ALLOWING:
+                if call.asked.option is not None or CHANGES_PLAN in call.asked.facts:
                     self._check(call, tools, tool_context, found_handle, only_ours)
+                if (call.settled is None and _asked_of_parts(call.asked.facts) and call.risk is not None and call.risk.plan is not None
+                        and call.risk.plan.parts):
+                    call.without = _unkept(call.asked)  # the marks of its tasks may go on without their results (WP-466)
+                    continue
+                if call.settled is not None and _asked_of_parts(call.asked.facts) and _gives_plan(call.settled):
+                    call.settled.metadata.update({} if call.asked.option is None else {'answer': call.asked.option})
+                    made -= not call.confirmed  # the mark would not go on either: its agent reads why, with the task as it is now
+                    continue
                 call.settled = self._unallowed(context, call, call.asked)
                 made -= not call.confirmed
         # Checks next, one call at a time and in order, before any tool starts: where other agents of the run settle
@@ -2062,6 +2190,11 @@ class Executor:
                         call.waits = _LIMIT
                     continue
                 self._check(call, tools, tool_context, found_handle, only_ours, ask_role)
+                if asked is not None and call.settled is None and _plan_gone(asked.facts, call.risk):
+                    call.settled = self._ended(call, ev.ENDED_ERROR, PLAN_GONE_WORDS, code=PLAN_GONE)
+                if news is not None and call.settled is None and not _unasked(tools, call.written.name) and (call.risk is None or changes(call.risk)):
+                    call.waits = call.role = None
+                    call.settled = self._not_run(call, news)
                 if call.settled is not None:
                     made -= asked is not None and not call.confirmed
                     continue
@@ -2137,21 +2270,44 @@ class Executor:
         for call in waiting:
             if call.waits == _ROLE:
                 on_role.setdefault(call.role, []).append(call)
-        interrupts = [self._approval(context, call, call.verdict, caller, tool_context) if call.waits == _APPROVAL
+        keeps = getattr(context, 'keeps_tasks', None)
+
+        def may_change(on: list) -> bool:
+            """Whether an answer to a question about these calls may let one change something, for a run that keeps a task of a project's plan (`engine.plan_work`)."""
+            return keeps is not None and bool(on) and keeps() and any(
+                self._may_change(call, tools, tool_context, found_handle, only_ours) for call in on)
+        interrupts = [self._approval(context, call, call.verdict, caller, tool_context, may_change([call])) if call.waits == _APPROVAL
                       else self._elicitation(context, call) if call.waits == _ELICIT
                       else self._call_question(context, call) if call.waits == _ASKS
-                      else self._role_question(context, call, on_role[call.role]) for call in waiting
+                      else self._role_question(context, call, on_role[call.role], may_change(on_role[call.role])) for call in waiting
                       if call.waits in (_APPROVAL, _ELICIT, _ASKS)
                       or (call.waits == _ROLE and on_role[call.role][0] is call)]
         if reached is not None and limit is None:
-            interrupts.append(self._limit(context, reached, [call for call in waiting if call.waits == _LIMIT]))
+            on_it = [call for call in waiting if call.waits == _LIMIT]
+            interrupts.append(self._limit(context, reached, on_it, may_change(on_it)))
         if tool_context.result_bytes is not None:
-            interrupts = [_measured(item, tool_context.result_bytes, tool_context.context_known)
+            interrupts = [_measured(item, tool_context.result_bytes, tool_context.context_known, tool_context.rewrites)
                           for item in interrupts]
         return Round([call.settled for call in calls if call.settled is not None],
                      [call.written for call in waiting], context.ask(interrupts) if interrupts else None, limit,
                      any(call.unanswered or (call.asked is not None and call.asked.option is None) for call in calls
                          if not call.written.permit))
+
+    def _not_run(self, call: _Call, news: str) -> Settled:
+        """A call the person did not let run since a task changed, as the agent reads it: that it was not made, why, and the task as it is now."""
+        kept: dict = {'code': TASK_CHANGED, ev.PLAN_TASK: True}
+        return self._ended(call, ev.ENDED_REFUSED, f'The call to {call.written.name} was not made: {news}', **kept)
+
+    def _may_change(self, call: _Call, tools: ToolSet, tool_context: ToolContext, lookup: handles.Lookup, only_ours: bool) -> bool:
+        """Whether a call that waits may change something once it runs (`changes`): by its risk, looked for here where a limit was reached before it was checked; one whose risk is
+        not to be had, its role having no model yet, may."""
+        if _unasked(tools, call.written.name):
+            return False
+        if call.risk is None and call.waits == _LIMIT:
+            looked = _Call(call.written)
+            self._check(looked, tools, tool_context, lookup, only_ours, True)
+            return looked.settled is None and (looked.risk is None or changes(looked.risk))
+        return call.risk is None or changes(call.risk)
 
     def _before_checks(self, context, calls: list, tools: ToolSet, tool_context: ToolContext,
                        lookup: handles.Lookup) -> None:
@@ -2276,7 +2432,8 @@ class Executor:
                 call.settled = self._ended(call, ev.ENDED_ERROR, str(exc), code=NO_RISK)
         except ToolError as exc:
             # The call cannot be made as it stands (a role with no binding): the tool's own words, for the model.
-            call.settled = self._ended(call, ev.ENDED_ERROR, str(exc), code=NO_RISK)
+            kept: dict = {'facts': exc.facts} if exc.facts and len(_compact(exc.facts).encode('utf-8')) <= LOG_BYTES else {}
+            call.settled = self._ended(call, ev.ENDED_ERROR, str(exc), code=NO_RISK, **kept)
         except Exception as exc:
             call.settled = self._ended(call, ev.ENDED_ERROR, f'The tool {written.name} could not say what this '
                                                              f'call may do: {exc}', code=NO_RISK)
@@ -2344,7 +2501,11 @@ class Executor:
                                                                                         window=True)))
         if isinstance(verdict, policy.Allow):
             call.allowed_by = verdict.by
-            if asked is not None:
+            if verdict.without_results and call.without is None:
+                call.without = NOBODY_FOR_RESULTS
+            if asked is not None and asked.option not in policy.ALLOWING:
+                call.answer = asked.option  # the person's no, which the marks went past (`PlanChange.parts`)
+            elif asked is not None:
                 call.answer = asked.option
                 self._remember(context, call, asked)
                 if verdict.by == policy.BY_TYPED:
@@ -2402,7 +2563,7 @@ class Executor:
                            typed=typed(context, call.written, found.starts.values()),
                            yes=frozenset(context.request.get('yes') or ()), source=call.source,
                            command_rules=pieces, command_denies=denies, planning=found.planning,
-                           documents=found.documents, project=project)
+                           documents=found.documents, project=project, plans=found.plans, declined=call.without is not None)
 
     def _allowed(self, context, session: Optional[dict], host_id: str, model: str) -> bool:
         """Whether the run may use `model` on `host_id`: allowed by the profile's list, the session's and the
@@ -2457,7 +2618,7 @@ class Executor:
     # Asking.
 
     def _approval(self, context, call: _Call, verdict: policy.Ask, caller: Optional[Caller] = None,
-                  tool_context: Optional[ToolContext] = None) -> dict:
+                  tool_context: Optional[ToolContext] = None, may_change: bool = False) -> dict:
         """The approval interrupt for a call the policy asks about, with the facts a later stretch takes it up by. A
         file tool's read names where what it reads goes: the model whose call it is (`caller`) and its host. What its
         tool previews of it (`Tool.preview`, a file tool's change) joins the facts, and its words the message."""
@@ -2552,6 +2713,8 @@ class Executor:
             # (`asked_together`).
             facts.update({**({'subject': subject} if subject is not None else {}),
                           **({'round': call.written.round_id} if call.written.round_id else {})})
+        if may_change:
+            facts.update(MAY_CHANGE)  # an Allow is looked at for the run's tasks (`engine.plan_work.lets`)
         if call.confirmed:
             facts['confirmed'] = True  # asked on the risk its tool confirmed
         if call.written.check:
@@ -2569,7 +2732,11 @@ class Executor:
             facts[IN_PROJECT] = {'id': verdict.project['id'], 'name': clean(verdict.project['name']), **(
                 {'folders': _working_first(verdict.project['folders'], risk.where)}
                 if risk is not None and risk.command is not None and policy.ALLOW_PROJECT in offered else {})}
-        if verdict.covers:  # a command under Ask Once per Run: what the one yes covers (`policy`, "Answers")
+        if verdict.covers and risk is not None and risk.plan is not None:  # a change of a project's plan or diagram, asked once per run
+            facts['covers'] = True
+            notes.append({'kind': INFO, 'text': covers_plan_words(risk.plan.name) if risk.plan.diagram is None else
+                          covers_diagram_words(None if risk.plan.diagram == MADE else risk.plan.name)})
+        elif verdict.covers:  # a command under Ask Once per Run: what the one yes covers (`policy`, "Answers")
             facts['covers'] = True
             notes.append({'kind': INFO, 'text': _('If you allow it, this run’s later commands run without asking too, '
                                                   'in the sandbox or not and with the network or not.')})
@@ -2716,7 +2883,7 @@ class Executor:
         question.answer(action, content)
         call.question = question
 
-    def _role_question(self, context, call: _Call, waiting: list) -> dict:
+    def _role_question(self, context, call: _Call, waiting: list, may_change: bool = False) -> dict:
         """The `tureen:question` for a call whose role has no model the run may use: which host and model the role
         is to use, and whether for the run or for the session too (`ROLE_SCHEMA`). Its facts name the role, its kind,
         the tool and every call of the round waiting on the role (`calls`, the asking call first), by which a later
@@ -2725,7 +2892,7 @@ class Executor:
         role, kind = call.role
         message = _('The role {0} has no model. Choose one for {1}.').format(role, call.tool.title or call.tool.name)
         facts = {'asker': ASKER, 'question': ROLE_QUESTION, 'role': role, 'roleKind': kind, 'tool': call.tool.name,
-                 'calls': [one.written.call_id for one in waiting]}
+                 'calls': [one.written.call_id for one in waiting], **(MAY_CHANGE if may_change else {})}
         message = _named_by(context, message, facts)
         return context.interrupt(ev.QUESTION, message, call.written.call_id, ROLE_SCHEMA, None, None, metadata=facts)
 
@@ -2785,7 +2952,7 @@ class Executor:
         except Exception:
             return None
 
-    def _limit(self, context, reached: policy.Limit, waiting: list) -> dict:
+    def _limit(self, context, reached: policy.Limit, waiting: list, may_change: bool = False) -> dict:
         """The `tureen:limit` interrupt: raise the limit, or finish here. A raise of the calls or the turns allows
         as many again as the setting; of the budget, as much again as the budget beyond what the run has spent over it
         (`over`), so the waiting calls have the whole budget again to spend; of the minutes, the setting's minutes beyond
@@ -2822,7 +2989,8 @@ class Executor:
             limit['path'] = reached.path
         return owners.run_of(context).interrupt(ev.LIMIT, message, None, ev.approval_schema(options), options,
                                                 metadata={'asker': ASKER, 'limit': limit,
-                                                          'calls': [call.written.call_id for call in waiting]})
+                                                          'calls': [call.written.call_id for call in waiting],
+                                                          **(MAY_CHANGE if may_change else {})})
 
     def _host_name(self, host_id: str) -> str:
         try:
@@ -2934,7 +3102,7 @@ class Executor:
             ours['risk'] = call.risk.risk_class
             if call.risk.site is not None:
                 ours['site'] = call.risk.site
-            if (call.risk.always_ask or call.risk.keeps is not None) and ending == ev.ENDED_REFUSED:
+            if (call.risk.always_ask or call.risk.keeps is not None or call.risk.plan is not None) and ending == ev.ENDED_REFUSED:
                 ours['alwaysAsk'] = True  # asked every time: no `--yes` and no rule would have let it run
         return Settled(call.written.call_id, call.written.name, ending, words, ours, result,
                        model_id=call.written.model_id, permit=call.written.permit)
@@ -3079,6 +3247,7 @@ class Executor:
                       call_id=call.written.call_id, whole_lines=call.written.block is not None,
                       answered=dict(call.asked.facts) if call.asked is not None and call.asked.option is not None
                       and call.asked.option in policy.ALLOWING else None,
+                      without_results=call.without,
                       ticked=call.asked.ticked if call.asked is not None else (), reply=call.reply,
                       seen=self._seen(context, call, calls),
                       commands=None if call.written.check else tool_context.commands)  # a check is never kept
@@ -3301,6 +3470,7 @@ class Executor:
         call keeps its owner (`Written.owner`), for what is one agent's (`resume`)."""
         found = _Log()
         costs = []
+        making: dict = {}  # the answers to a call that was to make a plan, by the call: their places among `answers`
         asked: Optional[list] = None
         for row in rows:
             kind, event = row['type'], row['event']
@@ -3374,6 +3544,8 @@ class Executor:
                         continue
                     if _approval_of(item):
                         found.latest.append(_answer_of(option, _ours(item)))
+                        if CHANGES_PLAN in _ours(item) and _plan_kept(_ours(item))[1] is None:
+                            making[item['toolCallId']] = len(found.answers) + len(found.latest) - 1
                     elif _limit_of(item) and option == LIMIT_RAISE:
                         limit = _ours(item)['limit']
                         amount = limit.get('raise')
@@ -3393,6 +3565,8 @@ class Executor:
                 found.answers.extend(found.latest)
                 asked = None
         found.spent = sum(costs) if costs else None
+        for call_id, place in making.items():  # a yes to a call that made a plan is for the plan it made (WP-466)
+            found.answers[place] = _made_plan(found.answers[place], found.results.get(call_id))
         return found
 
     @staticmethod
@@ -3484,15 +3658,18 @@ class Executor:
                 most = max(most, found)
         return most
 
-    def _folders(self, context) -> paths.Folders:
-        """The run's folders: its request's working folder and further folders, with the granted folders' trust
-        levels (`paths.run_folders`), and those granted for the run alone (`runGrants`); with no store of folders,
-        none but those."""
-        store = self.folders
-        grants = paths.with_run_grants(store.grants() if store is not None else (), context.request.get('runGrants'))
-        return paths.run_folders(context.request.get('folder'), context.request.get('allowedFolders') or (), grants,
-                                 store.own() if store is not None else (),
-                                 store.workspace() if store is not None else None)
+    def review(self, context) -> Any:
+        """The review of a task of a project's plan that the run is for (`project_store.Work`), as it was stored (`PlanWorkDatabase.review`), for its sub-agents too; for a
+        preview's the one it would be for (`types.beginning`). None for a run that is for none, and for every
+        run where the executor was made without `plan_work`, which has no runs of plans; the app's one construction passes it."""
+        if getattr(context, 'begins', None) is not None:
+            return beginning(context).get('review')
+        return self.plan_work.review(context.task_id) if self.plan_work is not None else None
+
+    def run_folders(self, context) -> paths.Folders:
+        """The run's folders (`paths.folders_of_run`), by its record, the granted folders as they are now and what the run is for: what
+        holds its calls, and what its agent is told of them (`agent.loop.folder_rules`)."""
+        return paths.folders_of_run(context.request, self.folders, self.review(context))
 
 
 __all__ = ['ANSWERED_BY_CLIENT', 'ANSWERED_BY_REQUEST', 'ANSWERED_BY_WINDOW', 'APPROVERS', 'CLIENT_OPTIONS', 'Executor',

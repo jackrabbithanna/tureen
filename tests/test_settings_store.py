@@ -175,6 +175,7 @@ KEYS = {
     'approval.execute': ('once_per_run', {'cli': 'always', 'mcp': 'always'}, True, True),
     'approval.network': ('always', {}, True, True),
     'approval.host_search': ('never', {'cli': 'always', 'mcp': 'always'}, True, True),
+    'approval.project_plans': ('once_per_run', {}, True, True),
     'approval.wait_seconds': (300, {}, False, False),
     'approval.plan_first': (False, {}, True, True),
     'notify.approval': (True, {}, False, False),
@@ -232,6 +233,7 @@ IMPORTS = {
     'limits.chat_tool_rounds': 'confirm', 'limits.host_searches': 'confirm', 'limits.running_commands': 'confirm',
     'approval.paid': 'confirm', 'approval.read': 'confirm', 'approval.write': 'confirm',
     'approval.execute': 'confirm', 'approval.network': 'confirm', 'approval.host_search': 'confirm',
+    'approval.project_plans': 'confirm',
     'approval.wait_seconds': 'confirm', 'approval.plan_first': 'confirm',
     'notify.approval': 'apply', 'notify.run_finished': 'apply', 'notify.reply_finished': 'apply',
     'notify.agent_message': 'apply',
@@ -466,7 +468,7 @@ class DescriptorTests(unittest.TestCase):
                                   'limits.max_minutes', 'limits.chat_tool_rounds', 'limits.host_searches',
                                   'limits.running_commands', 'approval.paid',
                                   'approval.read', 'approval.write', 'approval.execute', 'approval.network',
-                                  'approval.host_search', 'approval.plan_first'})
+                                  'approval.host_search', 'approval.project_plans', 'approval.plan_first'})
         self.assertEqual(registry.get('approval.write').choices, ('never', 'once_per_run', 'always'))
         self.assertEqual(registry.get('limits.parallel_tool_calls').maximum, 4)
 
@@ -546,7 +548,7 @@ class DescriptorTests(unittest.TestCase):
                           'limits.agents_at_once', 'limits.cost_budget', 'limits.max_minutes',
                           'limits.chat_tool_rounds', 'limits.host_searches', 'limits.running_commands',
                           'approval.paid', 'approval.read', 'approval.write', 'approval.execute', 'approval.network',
-                          'approval.host_search', 'approval.wait_seconds', 'approval.plan_first', 'notify.approval', 'notify.run_finished',
+                          'approval.host_search', 'approval.project_plans', 'approval.wait_seconds', 'approval.plan_first', 'notify.approval', 'notify.run_finished',
                           'notify.reply_finished', 'notify.agent_message', 'search.enabled', 'search.message_text',
                           'activity.record_commands', 'activity.keep_days',
                           'agent.max_output_tokens', 'agent.result_share', 'agent.max_result_tokens',
@@ -942,7 +944,8 @@ class SessionSettingsTests(Fixture):
         self.assertTrue(runs.set_session_settings('good', overrides(limits__max_turns=3)))
         self.assertEqual(runs.get_session('good'), dict(id='good', kind='chat', title='Kept', is_pinned=0, origin='window',
                                                         settings={'overrides': {'limits.max_turns': 3}}, created_at=1.0, updated_at=1.0,
-                                                        plan_approval=None, project_id=None, seen_at=None))
+                                                        plan_approval=None, project_id=None, seen_at=None, plan_id=None, plan_sent='automatic',
+                                                        plan_purpose='plan', plan_task=None, plan_may_change=0))
         self.assertFalse(runs.set_session_settings('missing', {}))
 
 

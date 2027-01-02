@@ -57,7 +57,8 @@ NOT_CALLS = {'register', 'kind', 'start', 'stop', 'idle', 'stopped', 'write', 's
              'later', 'arm', 'deleted', 'on_host', 'start_job', 'find_job', 'delete_unkept', 'kept', 'holder',
              'let_go', 'unkept_ended', 'start_sweeping', 'sweep_activity', 'starter_here', 'may_answer',
              'reachable', 'held_by_questions', 'artifact_held', 'window_reachable', 'answer_as_client',
-             'server_moved', 'keep_server_tools', 'look_at_made', 'install_made', 'compact', 'tell_person'}
+             'server_moved', 'keep_server_tools', 'look_at_made', 'install_made', 'compact', 'tell_person',
+             'plan_work_changed', 'plan_version_given', 'message_read', 'message_dropped', 'mode_decided'}
 WRITES = {'hosts/status', 'hosts/signIn', 'hosts/finishSignIn',
                 'hosts/giveUpSignIn', 'hosts/signOut', 'hosts/reviewUsage', 'hosts/planUse', 'plans/ending',
                 'plans/prepare', 'plans/answer',
@@ -80,6 +81,9 @@ WRITES = {'hosts/status', 'hosts/signIn', 'hosts/finishSignIn',
           'workspace/files', 'workspace/export', 'settings/import', 'settings/imports', 'settings/confirmImport',
           'sessions/seen', 'sessions/attention', 'sessions/moveEffects', 'runs/instructions', 'runs/instructionsPreview',
           'projects/put', 'projects/delete', 'projects/usedFolders', 'projects/fromFolders', 'projects/repository',
+          'projectPlans/put', 'projectPlans/delete', 'projectPlans/write', 'projectPlans/restore', 'projectPlans/approve', 'projectPlans/takeBack', 'projectPlans/changeTasks', 'projectPlans/copySession',
+          'projectPlans/text', 'projectPlans/keepText', 'projectPlans/changeComments', 'projectPlans/sendComments',
+          'projectDiagrams/list', 'projectDiagrams/get', 'projectDiagrams/remove',
           'agents/put', 'agents/delete', 'agents/import', 'agents/forClients', 'skills/update', 'skills/remove', 'skills/unpack', 'skills/fetch', 'skills/check', 'skills/preview', 'skills/install',
           'skills/discard', 'skillsmp/setToken', 'skillsmp/search'}
 REFUSED = {'SendMessage', 'SendMessage#steer', 'SendMessage#answer', 'CancelTask', 'runs/pause',
@@ -1228,7 +1232,7 @@ class StreamRaceTests(ServerCase):
             self.release.wait(WAIT)
             return self.engine.subscribe_events(params, deliver, closed, request_id=request_id, replayed=replayed)
         self.service.methods.add(Method('test/slowSubscribe', READ,
-                                        calls._stream(self.engine, slow_subscribe, EVENT_NOTICE), stream=True))
+                                        calls._stream(self.engine, slow_subscribe, EVENT_NOTICE, 'taskId', calls._event_of), stream=True))
 
     @staticmethod
     def readers():

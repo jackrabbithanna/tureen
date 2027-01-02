@@ -25,6 +25,9 @@ src/agent/summary.py
 src/agent_folders.py
 src/ai_bubble.ui
 src/asked_together.py
+src/task_words.py
+src/task_states.py
+src/plan_messages.py
 src/attach_failure.py
 src/bubbles.py
 src/chat_run.py
@@ -83,6 +86,8 @@ src/engine/notes.py
 src/engine/engine.py
 src/engine/plans.py
 src/engine/projects.py
+src/engine/project_plans.py
+src/engine/plan_work.py
 src/engine/project_repository.py
 src/engine/project_defaults.py
 src/engine/project_models.py
@@ -194,6 +199,7 @@ src/tools/collections.py
 src/tools/diagram.py
 src/tools/memory.py
 src/tools/notify.py
+src/tools/project_plans.py
 src/tools/contain.py
 src/tools/documents.py
 src/tools/executor.py
@@ -250,8 +256,24 @@ src/widgets/skillsmp_page.py
 src/widgets/skill_view.py
 src/widgets/skills_page.py
 src/widgets/plan_comment_list.py
+src/widgets/writing_in_place.py
+src/widgets/plan_task_open.py
+src/widgets/task_line.py
+src/widgets/plan_tasks.py
+src/widgets/plan_sessions.py
+src/widgets/plan_task_dialogs.py
+src/widgets/plan_every_agent.py
+src/widgets/plans_part.py
+src/widgets/diagrams_part.py
+src/widgets/make_project_plan.py
 src/widgets/plan_question.py
 src/widgets/plan_window.py
+src/widgets/plan_links.py
+src/widgets/project_plan_comments.py
+src/widgets/plan_editor.py
+src/widgets/session_plan_window.py
+src/widgets/project_plan_window.py
+src/widgets/project_windows.py
 src/widgets/changes_panel.py
 src/widgets/changes_reading.py
 src/widgets/changes_window.py
@@ -289,6 +311,7 @@ src/widgets/mcp_agents.py
 src/widgets/own_instructions.py
 src/widgets/given_words.py
 src/widgets/what_is_sent.py
+src/widgets/works_on.py
 src/widgets/mcp_clients.py
 src/widgets/memory_page.py
 src/widgets/note_rows.py
@@ -301,6 +324,7 @@ src/widgets/projects_view.py
 src/widgets/project_button.py
 src/widgets/project_defaults.py
 src/widgets/session_moves.py
+src/widgets/task_question.py
 src/widgets/used_folders.py
 src/widgets/queued_run.py
 src/widgets/attention.py

@@ -31,6 +31,29 @@ def database_at(path, version, progress=None):
         return database.DatabaseManager(str(path), progress=progress)
 
 
+def before_project_plans(conn):
+    """Take from a database what versions 65 to 73 add (WP-465, WP-467, WP-468, WP-471): the plans of projects and their texts that are not saved and comments that are not sent, what works on them and what for, their tasks, those a run keeps, and the projects' diagrams."""
+    conn.execute('DROP TABLE project_plan_comments')
+    conn.execute('DROP TABLE project_plan_texts')
+    conn.execute('DROP TABLE project_diagram_versions')
+    conn.execute('DROP TABLE project_diagrams')
+    conn.execute('DROP TABLE run_plan_tasks')
+    for table, columns in (('sessions', ('plan_purpose', 'plan_task', 'plan_may_change')),
+                           ('drafts', ('plan_purpose', 'plan_task', 'plan_task_revision', 'plan_task_was', 'plan_may_change')),
+                           ('runs', ('plan_purpose', 'plan_task', 'plan_may_change', 'plan_sent'))):
+        for column in columns:
+            conn.execute(f'ALTER TABLE {table} DROP COLUMN {column}')
+    conn.execute('DROP TABLE project_tasks')
+    for index in ('sessions_of_plan', 'runs_of_plan'):
+        conn.execute(f'DROP INDEX {index}')
+    for table, columns in (('sessions', ('plan_id', 'plan_sent')), ('drafts', ('plan_id', 'plan_sent')), ('runs', ('plan_id',)),
+                           ('projects', ('next_plan',))):
+        for column in columns:
+            conn.execute(f'ALTER TABLE {table} DROP COLUMN {column}')
+    conn.execute('DROP TABLE project_plan_versions')
+    conn.execute('DROP TABLE project_plans')
+
+
 def version_0_21_0(path):
     """An empty database as 0.21.0 left it, at version 16, written from the release's schema."""
     conn = sqlite3.connect(path)

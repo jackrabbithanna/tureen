@@ -92,7 +92,12 @@ class Risk:
     `keeps` marks a call that keeps something for later sessions (`Keeps`; `add_to_collection`, step 17, WP-370), a call of
     the class `write` alone: the policy asks about it whatever `approval.write`, `--yes`, a rule or a typed call would
     allow, and an answer "for this run" covers the same tool keeping in the same place alone. One marked `always_ask` too is
-    offered once or no."""
+    offered once or no.
+
+    `plan` marks a call that changes a plan of the run's project (`PlanChange`, step 25, WP-466), a call of the class `write`
+    alone: the policy goes by `approval.project_plans` and by what the call would change, and a yes for one plan covers the
+    run's later changes of that plan by either tool, and nothing else. It marks a call that draws a named diagram of the
+    project too (WP-468), whose yes covers diagrams alone (`PlanChange.covered`)."""
     risk_class: str
     always_ask: bool = False
     site: Optional[str] = None
@@ -113,6 +118,7 @@ class Risk:
     script: Optional[Script] = field(default=None, compare=False, repr=False)
     reads: Optional['Reads'] = None
     keeps: Optional['Keeps'] = None
+    plan: Optional['PlanChange'] = None
 
     def __post_init__(self):
         if self.risk_class not in RISKS:
@@ -156,6 +162,9 @@ class Risk:
         if self.keeps is not None and (self.risk_class != WRITE or not isinstance(self.keeps, Keeps)
                                        or self.where is not None):
             raise ValueError('Only a write that names no path of its own keeps something for later')
+        if self.plan is not None and (self.risk_class != WRITE or not isinstance(self.plan, PlanChange) or self.reaches
+                                      or self.always_ask or self.ask_every or self.where is not None or self.keeps is not None):
+            raise ValueError('Only a write that says nothing else of where it works changes a project\'s plan')
 
 
 @dataclass(frozen=True)
@@ -181,6 +190,55 @@ class Keeps:
     def __post_init__(self):
         if not isinstance(self.into, str) or not self.into:
             raise ValueError('What is kept is kept somewhere')
+
+
+# What `PlanChange.diagram` is for every diagram the run itself makes, in place of an id, and what the key of a yes for diagrams begins with.
+MADE, DIAGRAM = 'made', 'diagram'
+
+
+@dataclass(frozen=True)
+class PlanChange:
+    """What a call would change of a plan of the run's project (`Risk.plan`): `project`, the project's id; `plan`, the plan's, None
+    for one the call itself makes, which has none before it ran; `name`, what a person calls the plan. `marks` says that the call
+    marks a task's status, `results` that it gives one a result, `words` that it changes anything else: the document, a task's
+    words, its place, its section, a new task, one taken out or brought back, a plan made. `asks` is a hash of what the call would
+    do, by which a call taken up after its question is known for the one that was shown.
+
+    `diagram` says that the call changes no plan but a named diagram of the project (WP-468), always its words: the id of one that
+    was there before the run, or `MADE` for one this run makes or made; `plan` is None then, and `name` the diagram's. `again` says that
+    the call would draw one the person removed: no earlier yes covers it, one for the same id neither, and the yes to it covers the later versions."""
+    project: str
+    plan: Optional[str]
+    name: str = field(default='', compare=False)
+    marks: bool = False
+    results: bool = False
+    words: bool = False
+    asks: str = ''
+    diagram: Optional[str] = None
+    again: bool = False
+
+    def __post_init__(self):
+        if not isinstance(self.project, str) or not self.project or self.plan is not None and not (
+                isinstance(self.plan, str) and self.plan):
+            raise ValueError('A plan is one of a project, named by its id')
+        if not (self.marks or self.results or self.words) or self.plan is None and not self.words:
+            raise ValueError('A call that changes a plan changes something of it')
+        if self.diagram is not None and (not isinstance(self.diagram, str) or not self.diagram or self.plan is not None or self.marks or self.results):
+            raise ValueError('A call that draws a diagram changes no plan')
+        if self.again and self.diagram in (None, MADE):
+            raise ValueError('What the person removed is a diagram, known by its id')
+
+    @property
+    def covered(self) -> tuple:
+        """What a yes to the call is for, compared whole: a later call it covers has the same. A plan's is the ids of the project and of the plan, None for one that is
+        not made yet, which covers nothing until it is; a diagram's is of another length, so that it is never a plan's, whatever the ids are."""
+        return (self.project, self.plan) if self.diagram is None else (DIAGRAM, self.project, self.diagram)
+
+    @property
+    def parts(self) -> bool:
+        """Whether the call goes on without its results where those are not allowed: it marks a status, gives a result and does
+        nothing else."""
+        return self.marks and self.results and not self.words
 
 
 def as_risk(value: Union[str, Risk]) -> Risk:
@@ -221,8 +279,20 @@ NOTIFY = 'notify'
 REMEMBER, RECALL, FORGET = 'remember', 'recall', 'forget'
 # The one that writes a skill into the library (`agent.create_skill`, WP-312; `agent.presets.CREATE_SKILL`).
 CREATE_SKILL = 'create_skill'
+# The one that reads the plans of the project a run began in (`tools.project_plans`, WP-466), and the member of its results' `facts` that
+# says what each gave (the form is that module's); those of the tools of an agent's own plan say the same of that (`agent.own_plan`, WP-477).
+PROJECT_PLANS = 'project_plans'
+PLAN_GIVEN = 'projectPlan'
+# Beside it, how what a result of `project_plans` gave is read again: `{number, what, call}`, for the line that stands for an old one (`agent.trimming`); of one of
+# `draw_project_diagram` `{diagram}`, the name that call reads it by.
+PLAN_READ = 'planRead'
+# The mark `chat_run.context_of` puts on what a result of an earlier run of the session gave of a plan, whose text the request holds too.
+EARLIER = 'earlier'
+# The two that write them (`tools.project_plan_changes`, WP-466), and the one that draws the project's named diagrams (`tools.project_diagram`, WP-468), an agent's own run's alone.
+PLAN_CHANGES = WRITE_PROJECT_PLAN, UPDATE_PROJECT_TASKS, DRAW_PROJECT_DIAGRAM = 'write_project_plan', 'update_project_tasks', 'draw_project_diagram'
 # Tureen's own tools that no outside MCP client's run has, an agent's that one started among them, whatever its record names.
-NEVER_OUTSIDE = (READ_RESOURCE, CREATE_COLLECTION, ADD_TO_COLLECTION, NOTIFY, REMEMBER, RECALL, FORGET, CREATE_SKILL)
+NEVER_OUTSIDE = (READ_RESOURCE, CREATE_COLLECTION, ADD_TO_COLLECTION, NOTIFY, REMEMBER, RECALL, FORGET, CREATE_SKILL, PROJECT_PLANS,
+                 *PLAN_CHANGES)
 # The tools whose arguments are their own text (`Tool.as_written`) that a step of a recipe may name, by name, for a window
 # that saves a run's calls as steps (`agent.saving`).
 AS_WRITTEN = (CREATE_COLLECTION, ADD_TO_COLLECTION, NOTIFY)
@@ -377,7 +447,12 @@ class Asking:
 
 class ToolError(ValueError):
     """Raised by `Tool.risk` for a call that cannot be made as it stands (a role with no binding, a host that does
-    not exist): the call ends as an error whose words, these alone, a model reads."""
+    not exist): the call ends as an error whose words, these alone, a model reads. `facts` are kept with it, as a result's
+    are (`ToolResult.facts`)."""
+
+    def __init__(self, words: str = '', facts: Optional[dict] = None):
+        super().__init__(words)
+        self.facts = facts
 
 
 class RoleUnbound(ToolError):
@@ -435,6 +510,9 @@ class Caller:
     sees_images: Optional[bool] = None
     context: Optional[int] = None
     plan_search: bool = False  # the host's search permit needs the plan's terms
+    # the most tokens of a project's plan it can rewrite whole (`tools.plan_rewrite`); None where not known, and where the run changes none
+    rewrites: Optional[int] = None
+    rewrites_own: Optional[int] = None  # the same of its session's plan document, None where it is not offered the tool that writes it
 
 
 # Whether a chat may use an outside server's tool, and why (`chat_use`): its server marks it read-only; its server says
@@ -537,6 +615,15 @@ class ToolContext:
     session's earlier runs; None where it never looked. `write` refuses to replace a file that changed since
     (`tools.os_write`).
 
+    `plan_looks()` says what the agent whose call this is has seen of its project's plans, and of its own (`tools.plan_looks.PlanLooks`; step 25,
+    WP-466, WP-477): what was in the request its reply answered, so nothing of another call of that reply. Given to every part of a call,
+    `risk` too, and worked out once for a reply; None where the call is no such agent's.
+
+    `rewrites` is the most tokens of a plan's document, or of a section, that the calling model can rewrite whole, as its request was sent
+    (`tools.plan_rewrite`, WP-466): its caller's, or in a round that waited the figure it asked with; None where neither its context nor its
+    reply's cap is known, and where the run changes no plan of a project. `rewrites_own` is the same of the session's own plan document
+    (WP-477), which `agent.own_plan` alone reads: the caller's, and None in a round that waited, since the tool that writes it asks nobody.
+
     `commands` are the run's commands kept running past their call, as the agent whose call this is reaches them
     (`tools.running.Commands`, step 10, WP-266), where the run's tools have `command` on; None in any other call, and in a
     recipe's check, whose command is ended at its time limit (`tools.os_shell`).
@@ -544,6 +631,8 @@ class ToolContext:
     `reads_results` says whether the run has `read_result` (`READ_RESULT`) on, set by the executor for every call: a
     note that names a stored result says how to read it by what the run has (`how_to_read`). `reads_resources` says the
     same of `read_resource` (`READ_RESOURCE`), for the line about a resource a server's tool linked (`tools.mcp`).
+    `given_plans` says whether the agent whose call this is, a sub-agent by its own tools, is given the plans of the run's project
+    (`presets.given_plans`, step 25, WP-473): what a command it has run may read of them when it asks Tureen (`tools.os_shell`).
 
     `result_bytes` is the most the calling model reads of one result, in bytes as UTF-8, set by the executor for every
     call of a round from the caller's context and the run's `agent.result_share` and `agent.max_result_tokens`
@@ -585,9 +674,13 @@ class ToolContext:
     # what it is about to push with them, WP-179); None where nobody was asked
     answered: Optional[dict] = None
     seen: Optional[Callable[[str], Optional['Look']]] = None  # what this agent last saw of a file, handed to `run`
+    plan_looks: Optional[Callable[[], Any]] = None  # what this agent has seen of its project's plans
+    rewrites: Optional[int] = None  # the most tokens of a project's plan the calling model can rewrite whole
+    rewrites_own: Optional[int] = None  # and of its session's plan document
     commands: Any = None  # the run's kept commands as this agent reaches them (`tools.running.Commands`)
     reads_results: bool = False  # the run has `read_result` on
     reads_resources: bool = False  # the run has `read_resource` on
+    given_plans: bool = False  # this agent is given the plans of the run's project
     kind: Optional[str] = None  # the run's kind
     result_bytes: Optional[int] = None  # the most the calling model reads of one result, in bytes
     context_known: bool = False  # `result_bytes` follows a context the calling model is known to be loaded with
@@ -606,6 +699,9 @@ class ToolContext:
     plan_access: Any = None  # daemon-only permission for this run, never part of a result
     # why the run may not ask a model on the host of a row, None where it may (`RunContext.led`)
     led: Optional[Callable[[dict, Any], Optional[str]]] = None
+    # why the results a call gives a project's tasks are not to be kept, though what else it does is (`PlanChange.parts`), as a
+    # sentence for the model, handed to `run`; None where they are
+    without_results: Optional[str] = None
     project_collections: tuple = ()  # the ids of the collections of the project the run began in, from its record
 
 
@@ -648,7 +744,7 @@ def dotted(handle: str, path: str) -> str:
 
 def beginning(context: Any) -> dict:
     """What a preview of a run that is not there says of how it would begin (`agent.preview.Preview.begins`): `settings`, its
-    session's, and `projectId`, its project's id; empty for a run's own context, whose row and session say it."""
+    session's, `projectId`, its project's id, and `review`, the review it would be for (`project_store.Work`), None for none; empty for a run's own context, whose row and session say it."""
     found = getattr(context, 'begins', None)
     return found if isinstance(found, dict) else {}
 

@@ -155,6 +155,13 @@ MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', '
             # On projects.
             'list_projects', 'get_project', 'put_project', 'delete_project', 'used_folders', 'projects_from_folders',
             'project_overview', 'project_repository',
+            # On the plans of a project.
+            'list_project_plans', 'get_project_plan', 'put_project_plan', 'delete_project_plan', 'project_plan_version',
+            'write_plan_version', 'restore_plan_version', 'approve_plan_version', 'take_back_plan_version',
+            'change_plan_tasks', 'copy_session_plan', 'project_plan_text', 'keep_plan_text', 'change_plan_comments',
+            'send_plan_comments',
+            # On the named diagrams of a project.
+            'list_project_diagrams', 'get_project_diagram', 'remove_project_diagram',
             # On skills outside a project.
             'list_skills', 'get_skill', 'update_skill', 'remove_skill', 'unpack_skills', 'fetch_skills', 'check_skills',
             'preview_skill', 'install_skills', 'discard_skills',
@@ -206,7 +213,14 @@ NOT_MIRRORED = {
     'rule_store': 'A view never opens the store.',
     'recipe_store': 'A view never opens the store.',
     'agent_store': 'A view never opens the store.',
-    'project_store': 'A view never opens the store.',
+    'project_store': 'A view never opens the store.', 'project_plan_store': 'A view never opens the store.',
+    'project_task_store': 'A view never opens the store.', 'plan_work_store': 'A view never opens the store.',
+    'project_diagram_store': 'A view never opens the store.', 'project_text_store': 'A view never opens the store.',
+    'project_comment_store': 'A view never opens the store.',
+    'plan_work_changed': "The engine's own, as a run on a project's plan is made, begins, waits and ends; a client hears of it as one that changed.",
+    'plan_version_given': "The engine's own, as a run is given a version of a project's plan; a client hears of it as one that changed.",
+    'message_read': "The engine's own, as a run's agent is given a message that was sent to it; a client hears of a plan's comments that were in it as the plan changed.",
+    'message_dropped': "The engine's own, as a run comes to wait with a message it did not take, or is stopped before it began; a client hears of it likewise.",
     'asking': 'What is asked of a project’s models is decided in the engine, and a client has it as an error.',
     'skill_store': 'A view never opens the store.',
     'server_store': 'A view never opens the store.',
@@ -232,6 +246,7 @@ NOT_MIRRORED = {
                    "`answer_notice`.",
     'version': "The daemon's version, written in the settings file it exports; a client is told it by `initialize`.",
     'containment': "The daemon's start-up check of the commands' mode; a client reads it in `folders/list`.",
+    'mode_decided': "The daemon's, as it has decided that mode; a client's window hears of it as of a change of the granted folders.",
     'server_containment': "The daemon's start-up check of whether stdio MCP servers can run in a sandbox; a client "
                           "reads it in `servers/list`.",
     'window_reachable': "The engine's own, as an outside client's run would ask: whether a person at a window can be "
@@ -266,6 +281,14 @@ NOT_TAKEN = {
     ('answer_plan', 'holder'): "The connection answering its own pending operation.",
     ('ending_plans', 'holder'): "The window whose runs are asked about.",
     ('set_plan_use', 'holder'): "The window whose person chooses.",
+    ('list_project_plans', 'holder'): "The window that asks: whether a run takes a message of its own.",
+    ('get_project_plan', 'holder'): 'The same.',
+    ('list_project_plans', 'caller'): "The server's, who asks: a program an agent started is told only of the plans its run is given; a client is the caller its connection is.",
+    ('get_project_plan', 'caller'): 'The same.',
+    ('project_plan_version', 'caller'): 'The same.',
+    ('put_project_plan', 'holder'): 'The same.',
+    ('copy_session_plan', 'holder'): 'The same.',
+    ('send_plan_comments', 'holder'): "The window that sends them, as of a message (`send`).",
     ('get_project', 'with_notes'): "The server's, by who asks (`calls.may_call`).",
     ('list_projects', 'described'): 'The same.',
     ('send', 'holder'): "The server's, for the connection that sends (`Engine.holder`); a client's connection is "
@@ -277,6 +300,9 @@ NOT_TAKEN = {
                             "the caller its connection is.",
     ('update_session', 'caller'): "The server's, who asks: a session's settings are a window's to change, or a "
                                   "command's for a command's session; a client is the caller its connection is.",
+    ('save_draft', 'caller'): "The server's, who asks: which plan a draft works on is a window's to say.",
+    ('session_context', 'caller'): "The server's, who asks: a program an agent started is told nothing a result says of a "
+                                   "task of a project's plan.",
     ('clear_role', 'caller'): 'The same.',
     ('set_allowed_models', 'caller'): 'The same.',
     ('check_recipe', 'caller'): "The server's, who asks: a recipe is checked for the profile its run would have from "
@@ -661,6 +687,64 @@ class EngineClient:
 
     def project_repository(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('projects/repository', params, timeout)
+
+    # On the plans of a project (`engine.project_plans`).
+
+    def list_project_plans(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('projectPlans/list', params, timeout)
+
+    def get_project_plan(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('projectPlans/get', params, timeout)
+
+    def put_project_plan(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('projectPlans/put', params, timeout)
+
+    def delete_project_plan(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('projectPlans/delete', params, timeout)
+
+    def project_plan_version(self, params: Any, timeout: Optional[float] = None) -> Optional[dict]:
+        return self._call('projectPlans/version', params, timeout)
+
+    def write_plan_version(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('projectPlans/write', params, timeout)
+
+    def restore_plan_version(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('projectPlans/restore', params, timeout)
+
+    def approve_plan_version(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('projectPlans/approve', params, timeout)
+
+    def take_back_plan_version(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('projectPlans/takeBack', params, timeout)
+
+    def change_plan_tasks(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('projectPlans/changeTasks', params, timeout)
+
+    def copy_session_plan(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('projectPlans/copySession', params, timeout)
+
+    def project_plan_text(self, params: Any, timeout: Optional[float] = None) -> Optional[dict]:
+        return self._call('projectPlans/text', params, timeout)
+
+    def keep_plan_text(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('projectPlans/keepText', params, timeout)
+
+    def change_plan_comments(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('projectPlans/changeComments', params, timeout)
+
+    def send_plan_comments(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('projectPlans/sendComments', params, timeout)
+
+    # On the named diagrams of a project (`engine.project_diagrams`).
+
+    def list_project_diagrams(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('projectDiagrams/list', params, timeout)
+
+    def get_project_diagram(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('projectDiagrams/get', params, timeout)
+
+    def remove_project_diagram(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('projectDiagrams/remove', params, timeout)
 
     # On skills outside a project (`engine.skills`).
 

@@ -17,6 +17,8 @@ Every request of an agent's run carries Tureen's instructions, the definition of
 
 A quarter of the context is kept for the reply as well. So with a context of 8,192 tokens, the first request of the agent a new tab starts with is not sent: it does not fit. It fits from 16,384.
 
+A [plan](planning.md#a-plan-across-a-sessions-runs) that does not fit is not lost: the agent is told how long it is and how to read it, or that it cannot, a line in the timeline tells you, and the plan stays as it was.
+
 Tools cost more than room. With all 21 on, the same model called them worse whatever its context was: of four runs that asked a question in two parts about the folder, none was answered rightly, at 16,384 and at 32,768 tokens.
 
 ## Setting the context, by server
@@ -119,7 +121,7 @@ What each definition added to a request, measured as said at the top of this pag
 | `list_models` | 258 | `fetch_url` | 184 | `close_agent` | 84 |
 | `read_result` | 248 | `send_input` | 177 | `list_agents` | 43 |
 
-The five tools of sub-agents are switched together, and cost 1,156 tokens together. The plan's switch turns on `write_plan` (see [The plan document](planning.md#the-plan-document)) and `draw_diagram` too, which came after these measurements and are not in them. `spawn_agent` has grown by 380 characters since it was measured, about 95 tokens, and `read` by about 200 characters, for the pages of a PDF, about 50 tokens; `search_collection` by about 120 characters, about 30 tokens.
+The five tools of sub-agents are switched together, and cost 1,156 tokens together. The plan's switch turns on `write_plan` (see [The plan document](planning.md#the-plan-document)) and `draw_diagram` too, which came after these measurements and are not in them. `spawn_agent` has grown by 500 characters since it was measured, about 125 tokens, and `read` by about 200 characters, for the pages of a PDF, about 50 tokens; `search_collection` by about 120 characters, about 30 tokens; `update_plan` by about 370, about 90 tokens; and `read_result` by about 170, about 45 tokens.
 
 Tools that came after these measurements are not in the table. What follows is reckoned from the length of each definition, at four bytes a token, as Tureen reckons a request before it is sent; a model's own count may differ.
 
@@ -135,8 +137,12 @@ Tools that came after these measurements are not in the table. What follows is r
 | **Create a Skill** (`create_skill`) | 1,720 | 430 |
 | **Export Diagram** (`export_diagram`), in a working folder | 997 | 250 |
 | **Read Resource** (`read_resource`), only while a server has **Resources and Prompts** on | 1,030 | 258 |
+| **Read Project Plans** (`project_plans`), only in a session of a project | 1,146 | 287 |
+| **Write Project Plan** (`write_project_plan`), only in a session of a project | 1,394 | 349 |
+| **Update Project Tasks** (`update_project_tasks`), only in a session of a project | 1,430 | 358 |
+| **Draw Project Diagram** (`draw_project_diagram`), only in a session of a project | 1,376 | 344 |
 
-The agent a new tab starts with has all but the last, and they made its first request in a working folder about 2,000 tokens longer, `search_collection`'s growth included. What you or your agents wrote comes on top: the [notes](agents.md#memory) a run is sent, about 1,000 tokens at most and about 190 for six short ones, and [Your Instructions](agents.md#your-instructions), about 2,100 at most. Reckoned the same way, all its tools take about 9,650 tokens in a working folder and 6,680 with none, and the instructions it starts with about 1,400 and 1,000, Tureen's own three skills named among them. **Small Model** has none of the tools in this list. In a session of a project, **Save Note** can keep a note for the project too, which makes it 778 bytes, about 195 tokens.
+The agent a new tab starts with has all but the last five, and they made its first request in a working folder about 2,000 tokens longer, `search_collection`'s growth included. What you or your agents wrote comes on top: the [notes](agents.md#memory) a run is sent, about 1,000 tokens at most and about 190 for six short ones, and [Your Instructions](agents.md#your-instructions), about 2,100 at most. Reckoned the same way, all its tools take about 9,800 tokens in a working folder and 6,840 with none, and the instructions it starts with about 1,400 and 1,000, Tureen's own three skills named among them. **Small Model** has none of the tools in this list. The four of a project's plans and diagrams have one switch, **Project Plans**. In a session of a project, **Save Note** can keep a note for the project too, which makes it 778 bytes, about 195 tokens.
 
 ## What a small model does badly, whatever is set
 

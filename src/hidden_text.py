@@ -10,8 +10,9 @@ could change how the text round it reads.
 
 **Shown** (`visible`) is its code point, `⟨U+200B⟩`, in its place: nothing is dropped, so that what is shown can be told
 from what is there."""
+import json
 import unicodedata
-from typing import Any
+from typing import Any, Tuple
 
 # Characters that show nothing and are no control or format character: Hangul fillers, the combining grapheme joiner,
 # Khmer's inherent vowels, Mongolian's variation selectors, the blank Braille pattern; and the variation selectors.
@@ -42,3 +43,15 @@ def visible_line(text: Any) -> str:
     """`visible` for what is one line (a name, a path): the newline, the carriage return and the tab shown too, so that
     one value cannot look like two."""
     return _shown(str(text if text is not None else ''), '')
+
+
+def quoted(text: str, most: int) -> Tuple[str, bool]:
+    """A text others wrote in quotes, on one line with nothing in it hidden, in at most `most` bytes, as a model is given one; and whether that is all of it."""
+    piece = text[:most]
+    while True:
+        whole = len(piece) == len(text)
+        said = visible_line(json.dumps(piece if whole else piece.rstrip() + '…', ensure_ascii=False))
+        size = len(said.encode('utf-8', 'replace'))
+        if size <= most or len(piece) <= 1:
+            return said, whole
+        piece = piece[:max(1, min(len(piece) - 1, len(piece) * most // size))]

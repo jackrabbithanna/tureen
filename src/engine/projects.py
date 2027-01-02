@@ -9,7 +9,7 @@ client is told of none, and no session of its is in one. A session is moved by `
 home folder without `homeConfirmed` among them) and kept by its real path. It is not granted, and no grant is looked for. One
 the project has already is not looked at again, so that one gone since stands in the way of nothing.
 
-**Deleting** one deletes no session, no draft and no collection, and with it go the notes kept for it (WP-438, `notes_store`). It is refused while a run that began in it is not finished,
+**Deleting** one deletes no session, no draft and no collection, and with it go the notes kept for it (WP-438, `notes_store`) its plans (WP-465, `project_plan_store`) and its diagrams (WP-468, `project_diagram_store`). It is refused while a run that began in it is not finished,
 wherever its session is now (`ProjectBusyError`, which names the runs): a run keeps to its project's rules to its end.
 
 **Projects from folders used already** (WP-433): `projects/usedFolders` lists the working folders of the agents' sessions that are
@@ -39,7 +39,7 @@ from ..agent.recipe import MOST_NAME
 from .. import flatpak
 from ..agent_folders import FolderRefused, check_path, located
 from ..project_models import agreed_reads
-from ..project_store import CollectionGone, NameTaken, ProjectArchived, ProjectBusy, ProjectError, ProjectGone, further
+from ..project_store import CollectionGone, NameTaken, PlanElsewhere, PlanGone, ProjectArchived, ProjectBusy, ProjectError, ProjectGone, further
 from ..settings_registry import COMMAND_SECONDS, COMMAND_SECONDS_MAX
 from ..tools.paths import run_folders, there
 from ..tools.types import ToolError
@@ -47,7 +47,7 @@ from . import own
 from . import records as rec
 from . import project_defaults as defaults
 from .errors import (ClientNotPermittedError, EngineError, KnowledgeNotFoundError, ProjectBusyError, ProjectNotFoundError,
-                     ProjectRefusedError, invalid)
+                     ProjectPlanNotFoundError, ProjectPlanRefusedError, ProjectRefusedError, invalid)
 from .folders import _refused as folder_refused
 from .names import WINDOW
 from .project_repository import Looks
@@ -95,10 +95,16 @@ def row(found: dict, described: bool = True) -> dict:
 
 
 def whole(found: dict) -> dict:
-    """A project with its defaults, and how much is in it: what a deletion leaves in none, and the `notes` and the approval `rules` it takes."""
+    """A project with its defaults, and how much is in it: what a deletion leaves in none, and the `notes` the approval `rules`, the `plans` and the `diagrams` it takes."""
     return {**row(found), 'defaults': found['defaults'],
             'counts': {'sessions': found['sessions'], 'drafts': found['drafts'], 'collections': len(found['collections']),
-                       'notes': found['notes'], 'rules': found['rules']}}
+                       'notes': found['notes'], 'rules': found['rules'], 'plans': found['plans'], 'diagrams': found['diagrams']}}
+
+
+def unfinished_runs(runs: List[dict]) -> List[dict]:
+    """The runs that a deletion is refused for (`project_store.unfinished`), as its error names them."""
+    return [{'taskId': run['id'], 'contextId': run['session_id'], 'title': run['title'], 'kind': run['kind'], 'origin': run['origin'],
+             'state': run['state'], 'paused': bool(run['paused'])} for run in runs]
 
 
 def refused(exc: ProjectError) -> EngineError:
@@ -111,11 +117,13 @@ def refused(exc: ProjectError) -> EngineError:
     if isinstance(exc, ProjectBusy):
         return ProjectBusyError(
             _('Runs that began in this project are not finished, so it cannot be deleted yet. You can archive it instead.'),
-            {'id': exc.id, 'runs': [{'taskId': run['id'], 'contextId': run['session_id'], 'title': run['title'],
-                                     'kind': run['kind'], 'origin': run['origin'], 'state': run['state'], 'paused': bool(run['paused'])}
-                                    for run in exc.runs]})
+            {'id': exc.id, 'runs': unfinished_runs(exc.runs)})
     if isinstance(exc, CollectionGone):
         return KnowledgeNotFoundError(_('The collection was deleted.'), {'collectionId': exc.id})
+    if isinstance(exc, PlanGone):
+        return ProjectPlanNotFoundError(_('There is no such plan.'), {'id': exc.id})
+    if isinstance(exc, PlanElsewhere):
+        return ProjectPlanRefusedError(_('A session works only on a plan of the project it is in.'), {'reason': 'elsewhere', 'id': exc.id})
     raise exc
 
 
@@ -125,6 +133,13 @@ def move_refusal(caller) -> Optional[ClientNotPermittedError]:
     if caller is None or caller.kind == WINDOW:
         return None
     return ClientNotPermittedError('Only the window may move a session to a project or out of one')
+
+
+def plan_refusal(caller) -> Optional[ClientNotPermittedError]:
+    """Why `caller` may not say which plan a session or a draft works on, or None when it may: a window alone, as `move_refusal` has it."""
+    if caller is None or caller.kind == WINDOW:
+        return None
+    return ClientNotPermittedError('Only the window may say which plan of its project a session works on')
 
 
 def _fault(field: str, words: str, reason: Optional[str] = None, **facts: Any) -> ProjectRefusedError:
@@ -176,14 +191,14 @@ class ProjectCalls(own.Part):
 
     def get_project(self, params: Any, with_notes: bool = True) -> Optional[dict]:
         """`projects/get`: the project of `id`, or of `name` (case set aside), with its `defaults`, its `collectionIds` and
-        its `counts` (`{sessions, drafts, collections, rules, notes}`: every session, a command's too, the drafts with no session, the
-        project's approval rules, and the notes kept for the project, these left out without `with_notes`: for a caller that may not list them, `calls.own_methods`,
+        its `counts` (`{sessions, drafts, collections, rules, notes, plans, diagrams}`: every session, a command's too, the drafts with no session, the
+        project's approval rules, and its notes, its plans and its diagrams that are not removed, these three left out without `with_notes`: for a caller that may not list them, `calls.own_methods`,
         which is given no `description` either); null where there is none."""
         params = own.params('projects/get', self._in(params))
         found = self.project_store.get(params['id']) if 'id' in params else self.project_store.named(params['name'])
         project = None if found is None else whole(found)
         if project is not None and not with_notes:
-            del project['counts']['notes'], project['description']
+            del project['counts']['notes'], project['counts']['plans'], project['counts']['diagrams'], project['description']
         return self._out(project)
 
     def project_overview(self, params: Any) -> dict:
@@ -400,13 +415,14 @@ class ProjectCalls(own.Part):
 
     def delete_project(self, params: Any) -> dict:
         """`projects/delete`: forget a project; whether there was one. Its sessions, drafts and runs are then in none, and its
-        collections stay in the library; the notes kept for it and its approval rules are deleted with it. ProjectBusyError, `data.runs` naming them, while runs that began in it are not
+        collections stay in the library; the notes kept for it, its approval rules, its plans and its diagrams are deleted with it. ProjectBusyError, `data.runs` naming them, while runs that began in it are not
         finished. The sessions that were in it are told as changed."""
         project_id = own.params('projects/delete', self._in(params))['id']
         store, rules = self.project_store, self.rule_store
         try:  # one job of the one writer, so that no session comes in or goes in between
-            sessions, found, gone, deleted = self.write(lambda: (
+            sessions, found, gone, planned, drawn, deleted = self.write(lambda: (
                 store.sessions_in(project_id), store.get(project_id), [str(row['id']) for row in rules.rules(project_id=project_id)],
+                self.project_plan_store.ids(project_id), self.project_diagram_store.names(project_id),
                 store.delete(project_id)))
         except ProjectError as exc:
             raise refused(exc) from None
@@ -414,6 +430,10 @@ class ProjectCalls(own.Part):
             self._changed(own.PROJECTS_CHANGED, {'projectIds': [project_id]})
             if sessions:
                 self._sessions_changed(sessions)
+            if planned:
+                self._changed(own.PROJECT_PLANS_CHANGED, {'projectId': project_id, 'planIds': planned})
+            if drawn:
+                self._changed(own.PROJECT_DIAGRAMS_CHANGED, {'projectId': project_id, 'names': drawn})
             if found is not None and found['notes']:
                 self._changed(own.NOTES_CHANGED, {})
             if gone:

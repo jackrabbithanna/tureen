@@ -21,7 +21,7 @@ Detail, where one is), its folders: `folder`, the working folder, and `allowedFo
 (`skill_choice`), and `memory`, `{"on": false}` for runs with no notes (`agent.notes`). A run records what it uses in its own record, fixed as it starts (`loop.AgentKind.fill`). Pure and
 light."""
 from dataclasses import dataclass
-from typing import Any, Optional
+from typing import Any, Iterable, Optional
 
 from .. import flatpak, project_words
 from ..records import is_thinking
@@ -75,14 +75,23 @@ WRITE_PLAN = 'write_plan'
 DRAW_DIAGRAM = 'draw_diagram'
 # The agent's question to the person (WP-290): the run's first agent alone has it, never a sub-agent.
 ASK = 'ask_user'
-# The tools of an agent's loop's own that a tab switches apart from its list of tools, in the order a default lists them.
-OWN_TOOLS = (PLAN, ASK, *AGENT_TOOLS)
+# The source of the tools of a project's plans (`tools.registry.PLANS`, step 25, WP-466), and the one by whose name their one switch is
+# kept: an agent's run's alone, as `AGENTS`, never a recipe's; in the default, and in a run's request only where the run began in a
+# project (`loop.AgentKind.tool_set`). Any agent of the run has the reading tool.
+PLANS = 'plans'
+PROJECT_PLANS = 'project_plans'
+# The two that change them (`tools.project_plan_changes`), and the one that draws the project's named diagrams (`tools.project_diagram`, WP-468): under the
+# same switch, so in no default and no stored list, and the run's first agent's alone (`with_document`).
+PLAN_CHANGES = ('write_project_plan', 'update_project_tasks', 'draw_project_diagram')
+# The tools of an agent's loop's own that a tab switches apart from its list of tools, in the order a default lists them, that of a
+# project's plans among them.
+OWN_TOOLS = (PLAN, ASK, PROJECT_PLANS, *AGENT_TOOLS)
 # The tool that writes a skill into Tureen's library (`agent.create_skill`, WP-312): in the one default (WP-422), and a row of a
 # tab's list of tools. The run's first agent alone has it, where the run is offered skills and its model calls tools; never a
 # run an outside client starts (`tools.types.NEVER_OUTSIDE`).
 CREATE_SKILL = 'create_skill'
 # Every tool of the loop's own, and those of its notes: never a recipe's, nor a step of one saved from a run.
-LOOP_TOOLS = (*OWN_TOOLS, WRITE_PLAN, DRAW_DIAGRAM, CREATE_SKILL, *MEMORY_TOOLS)
+LOOP_TOOLS = (*OWN_TOOLS, *PLAN_CHANGES, WRITE_PLAN, DRAW_DIAGRAM, CREATE_SKILL, *MEMORY_TOOLS)
 # The tools of an agent's run that has a list of skills (`agent.skill_tools`, WP-299), by name: in no registry and no
 # default, and never a step of a recipe saved from a run.
 SKILL_TOOLS = ('load_skill', 'read_skill_resource', 'search_skills')
@@ -123,8 +132,8 @@ PRESETS = {CONDUCTOR: Preset(CONDUCTOR, (TUREEN, HOST), AGENT_PROMPT, own=(PLAN,
 
 def sources(agents: bool = False) -> tuple:
     """The sources whose tools an agent's or a recipe's run may name: the one default's, every one, the file tools'
-    among them; with `agents` those of an agent's run alone too, its loop's own and its notes'."""
-    return (*PRESETS[AGENT].sources, *((AGENTS, MEMORY) if agents else ()))
+    among them; with `agents` those of an agent's run alone too, its loop's own, its notes' and those of a project's plans."""
+    return (*PRESETS[AGENT].sources, *((AGENTS, MEMORY, PLANS) if agents else ()))
 
 
 def preset(name: Any) -> Preset:
@@ -177,7 +186,7 @@ def _offered(name: str, registry, shell: bool, git: bool) -> bool:
 
 def listed(registry, shell: bool = True, containment: Any = None, agents: bool = False, folder: bool = True) -> list:
     """The tools a run may name: those listed with every source (`sources`, `ToolRegistry.listed`), the file tools
-    only where it works in folders (`folder`), with `agents` an agent's loop's own too and its notes' (`AGENTS`, `MEMORY`:
+    only where it works in folders (`folder`), with `agents` an agent's loop's own too, its notes' and those of a project's plans (`AGENTS`, `MEMORY`, `PLANS`:
     an agent's run, never a recipe's), and `shell` only where commands can run (`shell`), `git` only where it is offered (`has_git`): with
     none, it is not offered at all, and a call of it is an unknown tool's."""
     git = has_git(containment)
@@ -205,7 +214,7 @@ def default_tools(found: Preset, registry, shell: bool = True, containment: Any 
     git = has_git(containment)
     made = [name for name in made if _offered(name, registry, shell, git)]
     if agents and found.own:
-        registered = set(registry.listed((AGENTS,)))
+        registered = set(registry.listed((AGENTS, PLANS)))
         made += [name for name in found.own if name in registered and name not in made]
     return made
 
@@ -219,15 +228,32 @@ def names(value: Any) -> Optional[list]:
 
 def tool_names(value: Any) -> Optional[list]:
     """`value` as a run's or a session's list of tools (`names`): one that names `write_plan` or `draw_diagram`, by
-    hand, names the switch they are under, `update_plan`."""
+    hand, names the switch they are under, `update_plan`; and one that names a tool that changes a project's plans or draws its diagrams, `project_plans`."""
     found = names(value)
-    return None if found is None else list(dict.fromkeys(PLAN if name in (WRITE_PLAN, DRAW_DIAGRAM) else name for name in found))
+    return None if found is None else list(dict.fromkeys(PLAN if name in (WRITE_PLAN, DRAW_DIAGRAM) else PROJECT_PLANS if name in PLAN_CHANGES
+                                                         else name for name in found))
+
+
+def told_of_plans(record: dict, profile: Any) -> bool:
+    """Whether a run of this request and `profile` is told of the plans of its project (WP-467): an agent's run with their switch, `project_plans`, on,
+    and none an outside MCP client started. A chat and a recipe's run are not. By the run's own list of tools, which is fixed as it is stored. Which agent of
+    the run is told is the loop's to say (`loop.AgentKind._plans_told`)."""
+    return (record.get('kind') == 'agent' and profile != 'mcp' and 'startedFor' not in record
+            and PROJECT_PLANS in (tool_names(record.get('tools')) or ()))
+
+
+def given_plans(names: Iterable[str], record: dict, profile: Any) -> bool:
+    """Whether an agent whose tools on are `names` is given the plans of its run's project: in a run that is told of them (`told_of_plans`), with the tool that reads
+    them among its own. A sub-agent too, unless it was started without that tool. The one place that says it: the loop, which tells an agent of them
+    (`loop.AgentKind._plans_told`), and the executor, which says it of the calls that agent makes (`ToolContext.given_plans`), both ask here."""
+    return PROJECT_PLANS in names and told_of_plans(record, profile)
 
 
 def with_document(tools: list) -> list:
     """The tools a run has on, of a list of them that names the plan's switch by `update_plan` alone: `write_plan` and
-    `draw_diagram` after it."""
-    return [made for name in tools for made in ((name, WRITE_PLAN, DRAW_DIAGRAM) if name == PLAN else (name,))]
+    `draw_diagram` after it, and the tools that change a project's plans and draw its diagrams after the one that reads them."""
+    under = {PLAN: (WRITE_PLAN, DRAW_DIAGRAM), PROJECT_PLANS: PLAN_CHANGES}
+    return [made for name in tools for made in (name, *under.get(name, ()))]
 
 
 def memory_of(member: Any, agent: Any) -> Optional[dict]:

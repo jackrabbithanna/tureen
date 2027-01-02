@@ -136,6 +136,8 @@ CHANGES = 'changes'
 _ROW_OF = {rd.REASONING: REASONING, rd.TOOL_CALL: TOOL, rd.STEP: STEP, rd.SUBAGENT: SUBAGENT,
            rd.INTERRUPT: INTERRUPT, rd.ACTIVITY: NOTE, rd.CUSTOM: NOTE}
 _GROUPS = (rd.STEP, rd.SUBAGENT)
+# The activities the Plan panel shows something of: a version of the plan document, and of a diagram it may show by its name, the session's or its project's.
+_PLAN_SHOWS = (run_words.PLAN_DOCUMENT, run_words.NAMED_DIAGRAM, run_words.PROJECT_DIAGRAM)
 # What a run is changed by, beyond its text: what `run-changed` is emitted for. Of a message, a reasoning block
 # and a tool call, their coming, and a message's opening or ending, a call's state.
 _MARKED = frozenset((rd.RUN, rd.STRETCH, rd.STEP, rd.INTERRUPT, rd.SUBAGENT))
@@ -1285,7 +1287,8 @@ class InterruptRow(RowWidget):
                     self._button(_('Send Message'), self._reply, 'suggested-action')
                 else:
                     self._button(_('Continue'), lambda: self._send(None), 'suggested-action')
-                self._button(_('Stop'), self._stop)
+                if not ev.asks_to_begin({'metadata': {ev.TUREEN: fields.get('metadata') or {}}}):  # that question has its own Stop (`engine.plan_work`)
+                    self._button(_('Stop'), self._stop)
         self.entry.set_visible(waiting and reason == ev.QUESTION and not options)
         self.actions.set_visible(waiting)
         self.answered.set_visible(not waiting)
@@ -1324,8 +1327,8 @@ class NoteRow(OutputRow):
     (WP-289), what came of a compact asked for that wrote no summary (WP-337), and how many old tool results were trimmed
     (WP-341). Under a compact made between runs that was undone (WP-342) a line says so (`said['undone']`), and under one
     that can be, Undo (`said['undo']`). A version of the plan document (WP-330) is one line, its number and its title, with
-    Open, which asks the owner for the plan's window at that version (`open-plan`, WP-332), and so is one of a named
-    diagram (`open-diagram`, WP-401). That the run was sent notes of
+    Open, which asks the owner for the plan's window at that version (`open-plan`, WP-332), and a dim sentence where it took the place of one the agent had not
+    read whole (WP-477); and so is one of a named diagram (`open-diagram`, WP-401), of a plan of the project or of its tasks (`open-project-plan`) and of a diagram of it (`open-project-diagram`, WP-469). That the run was sent notes of
     earlier sessions (WP-375) is one button that says how many, which asks the owner to show them (`open-notes`)."""
     KIND = NOTE
 
@@ -1339,6 +1342,7 @@ class NoteRow(OutputRow):
         # The row's line, with Open where it says a version of the plan document.
         self.version: Optional[int] = None
         self.diagram: Optional[tuple] = None  # the same of a version of a named diagram: (its name, the version)
+        self.of_project: Optional[tuple] = None  # the same of what is the project's: the signal that opens it, and what that says
         self.open = Gtk.Button(label=_('Open'), valign=Gtk.Align.CENTER, visible=False)
         self.open.connect('clicked', self._open)
         self.title.set_hexpand(True)
@@ -1359,7 +1363,9 @@ class NoteRow(OutputRow):
 
     def _open(self, _button: Gtk.Button) -> None:
         timeline = self.timeline
-        if timeline is not None and self.diagram is not None:
+        if timeline is not None and self.of_project is not None:
+            timeline.emit(*self.of_project)
+        elif timeline is not None and self.diagram is not None:
             timeline.emit('open-diagram', *self.diagram)
         elif timeline is not None and self.version is not None:
             timeline.emit('open-plan', self.version)
@@ -1386,7 +1392,9 @@ class NoteRow(OutputRow):
         self.undo.offer(said.get('undo'))
         self.version = run_words.plan_version_written(fields)
         self.diagram = run_words.diagram_version_written(fields)
-        self.open.set_visible(self.version is not None or self.diagram is not None)
+        plan, drawn = run_words.project_plan_written(fields), run_words.project_diagram_written(fields)
+        self.of_project = ('open-project-plan', plan[0], plan[1] or 0) if plan is not None else ('open-project-diagram', *drawn) if drawn is not None else None
+        self.open.set_visible(any(each is not None for each in (self.version, self.diagram, self.of_project)))
         output = progress_output(fields)
         self._show_output(output)
         if output is not None:
@@ -1440,19 +1448,27 @@ class NoteRow(OutputRow):
             self.title.set_text(_('Old tool results trimmed'))
             self.content.set_text(trimmed)
             return
+        short = run_words.plan_short_words(fields)
+        if short is not None:
+            # That the agent was not given all of the session's plan as the run began (WP-477).
+            self.title.set_text(_('Plan'))
+            self.content.set_text(short)
+            return
         took_over = run_words.took_over_words(fields)
         if took_over is not None:
             # The orchestrator's model taking over from the planner's at the plan's approval (WP-289).
             self.title.set_text(_('Model Changed'))
             self.content.set_text(visible(took_over))
             return
-        written = run_words.plan_written_words(fields) or run_words.diagram_written_words(fields)
+        written = run_words.plan_written_words(fields) or run_words.diagram_written_words(fields) or run_words.project_plan_words(fields)
         if written is not None:
             # A version of the session's plan document (WP-330), or of a named diagram (WP-401): its number and title, never
-            # its text.
+            # its text; or an agent's change of a plan of its project (WP-466).
             self.expander.set_visible(False)
             self.title.set_text(visible(written))
-            self.content.set_visible(False)
+            unread = run_words.plan_unread_words(fields)
+            self.content.set_text(unread)
+            self.content.set_visible(bool(unread))
             return
         if fields.get('name') == ev.EDIT_FORMAT and isinstance(value, dict) and isinstance(value.get('text'), str):
             # The suggestion of the other edit format (step 7, WP-181): its words, already in the user's language.
@@ -1736,8 +1752,13 @@ class Timeline(Gtk.Overlay):
         'stop': (GObject.SignalFlags.RUN_LAST, None, (str,)),
         'stop-subagent': (GObject.SignalFlags.RUN_LAST, None, (str, str)),
         'open-plan': (GObject.SignalFlags.RUN_LAST, None, (int,)),
+        # The answer the plan's question asks about, against the version of the plan document it would take the place of (WP-477).
+        'compare-plan': (GObject.SignalFlags.RUN_LAST, None, (int,)),
         # A named diagram's name and the version to open it at (WP-401).
         'open-diagram': (GObject.SignalFlags.RUN_LAST, None, (str, int)),
+        # A project's plan, by its id, at a version of its document, 0 for one that has none; and a project's diagram: its id, its name and the version (WP-469).
+        'open-project-plan': (GObject.SignalFlags.RUN_LAST, None, (str, int)),
+        'open-project-diagram': (GObject.SignalFlags.RUN_LAST, None, (str, str, int)),
         'open-notes': (GObject.SignalFlags.RUN_LAST, None, (object,)),
         # A stored text a call's or a question's line names: its handle and its artifact's id (WP-451).
         'open-stored': (GObject.SignalFlags.RUN_LAST, None, (str, str)),
@@ -2115,7 +2136,7 @@ class Timeline(Gtk.Overlay):
         parent.children.insert(place, node)
         self._nodes[item_id] = node
         row_kind = _message_kind(fields) if kind == rd.MESSAGE else _ROW_OF.get(kind)
-        if kind == rd.ACTIVITY and fields.get('activityType') in (run_words.PLAN_DOCUMENT, run_words.NAMED_DIAGRAM):
+        if kind == rd.ACTIVITY and fields.get('activityType') in _PLAN_SHOWS:
             self._plans_touched[task_id or ''] = None  # the Plan panel draws it (WP-331)
         if kind == rd.ACTIVITY and reply_so_far(fields) is not None:
             row_kind = None  # drawn in its call's card
@@ -2124,12 +2145,16 @@ class Timeline(Gtk.Overlay):
             row_kind = None  # drawn at the head of its agent's work, once the rows are in (`_place_plans`)
             self._plans_due.append(node)
             self._plans_touched[task_id or ''] = None
-        elif kind == rd.CUSTOM and fields.get('name') in (ev.PLAN_GIVEN, ev.PLAN_ANSWERED, ev.PLANNING_BEGUN,
+        elif kind == rd.CUSTOM and fields.get('name') == ev.PLAN_GIVEN:
+            # The session's plan a run was given (WP-282), which the model alone reads: a line where it was not given all of it (WP-477).
+            row_kind = row_kind if run_words.plan_short_words(fields) is not None else None
+        elif kind == rd.CUSTOM and fields.get('name') in (ev.PROJECT_NOTE, ev.PROJECT_NEWS, ev.PROJECT_NOTES_LEFT, ev.PLAN_ANSWERED, ev.PLANNING_BEGUN,
                                                                 ev.OWN_INSTRUCTIONS, ev.INSTRUCTIONS_NOT_KEPT, ev.TOOLS_OFF):
-            # The session's plan a run was given (WP-282), the answer to its plan's question and the mark that the run
+            # The answer to a run's plan's question and the mark that the run
             # began by planning (WP-285): the model's words and the run's own facts, no row of their own (the
             # question's row says the answer); nor has the person's own text for every agent (WP-373), nor instructions that
-            # could not be kept, which What Is Sent says (WP-448), nor how many outside tools are switched off (WP-456).
+            # could not be kept, which What Is Sent says (WP-448), nor how many outside tools are switched off (WP-456),
+            # nor yet the note of its project's plan, the news of it, nor that earlier ones are sent no more (WP-467).
             row_kind = None
         elif kind == rd.CUSTOM and fields.get('name') == ev.NOTES and not run_words.notes_read(fields.get('value')):
             row_kind = None  # no note to show
@@ -2212,8 +2237,7 @@ class Timeline(Gtk.Overlay):
             node.row.update(change.fields)  # the row holds the node's own fields
         else:
             node.fields.update(change.fields)
-        if node.kind == rd.ACTIVITY and node.fields.get('activityType') in (run_words.PLAN_DOCUMENT,
-                                                                            run_words.NAMED_DIAGRAM):
+        if node.kind == rd.ACTIVITY and node.fields.get('activityType') in _PLAN_SHOWS:
             self._plans_touched[node.task_id or ''] = None
         if node.kind == rd.ACTIVITY and reply_so_far(node.fields) is not None:
             self._reply_told(node)

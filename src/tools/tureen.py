@@ -43,6 +43,7 @@ Nothing here imports a store or the engine: the window's process loads this modu
 import base64
 import collections
 import copy
+import functools
 import json
 import logging
 import re
@@ -50,7 +51,7 @@ import threading
 import time
 from dataclasses import asdict
 from gettext import gettext as _
-from typing import Any, Callable, Optional
+from typing import Any, Callable, NamedTuple, Optional
 from urllib.parse import urlsplit
 
 from ..hidden_text import visible_line
@@ -61,7 +62,7 @@ from ..providers.transport import ANSWER, CONNECTION, PROTOCOL, STATUS, TIMEOUT
 from ..records import MODEL_DEFAULT, THINKING, named_thinking
 from . import handles as found_handles, shared, target as targets
 from .policy import OUTSIDE_COLLECTIONS, OUTSIDE_MODELS
-from .types import (CARRIED, CARRIED_SCHEMA, ORIGINS, ORIGINS_MOST, PAID, READ, READ_RESULT, ROLE, SKILL_MEDIA, Risk,
+from .types import (CARRIED, CARRIED_SCHEMA, ORIGINS, ORIGINS_MOST, PAID, PLAN_GIVEN, READ, READ_RESULT, ROLE, SKILL_MEDIA, Risk,
                     RoleUnbound, Tool, ToolContext, ToolError, ToolResult, how_to_read, object_schema, result_bytes)
 
 log = logging.getLogger(__name__)
@@ -721,13 +722,25 @@ READ_MOST = 16 * 1024 * 1024
 # read, decode and parse it once. One entry; an artifact is never changed once stored.
 _last_read: dict = {}
 _last_lock = threading.Lock()
+# The sections of that text (`plan_sections.Sections`), once they were looked for, by the same; and the longest text, in bytes, they are looked for in:
+# where they are asked for, and where the first page says by itself how many there are. One that is nothing but headings takes up to seven seconds, and two.
+_last_sections: dict = {}
+SECTIONS_MOST = 1024 * 1024
+UNASKED_MOST = 256 * 1024
 
 
 class ReadResult(Tool):
     """Gives the model that calls it a page of a result stored under a handle of the session, or of one part of a
     stored JSON by a path (WP-277); stores nothing. A page is held to what a model reads of a result
     (`types.result_bytes`), counted in characters from `offset`, and ends at a line break in its last fifth where it
-    can."""
+    can.
+
+    Of a text with headings it gives one section too, by its heading (`section`, `tools.section_names`), in pages where it is long, and the
+    list of them (`sections`; of the smaller ones in one, with `section`), which goes on from the sections that begin at `offset`. An offset is a
+    character of the whole text in each (WP-477).
+
+    `held`, which an agent's loop gives its own (`agent.loop`), says what a handle holds of that agent's plan, `{plan, version}`, or None: a page of it
+    says in its facts what it gave (`types.PLAN_GIVEN`), by which the agent counts as having seen that."""
     name = READ_RESULT
     description = ('Read a result stored under a handle (text#n, passages#n, decision#n), a page at a time: offset is '
                    'the character to begin at, and a page that does not reach the end says the offset to go on from. '
@@ -739,6 +752,8 @@ class ReadResult(Tool):
             'result': dict(REF, description='The stored result, as {"ref": "text#3"}.'),
             'path': {'type': 'string', 'minLength': 1, 'maxLength': PATH_CHARACTERS,
                      'description': 'A path into a stored JSON, such as hits[3] or hits[3].text.'},
+            'section': {'type': 'string', 'description': 'Read one section of a text, by its heading.'},
+            'sections': {'type': 'boolean', 'description': 'List the sections instead.'},
             'offset': {'type': 'integer', 'minimum': 0, 'default': 0,
                        'description': 'The character to begin at, counting from 0.'},
             'limit': {'type': 'integer', 'minimum': 1, 'description': 'The most characters to give.'},
@@ -748,8 +763,9 @@ class ReadResult(Tool):
     }
     read_only = True  # its risk is `read` for every call
 
-    def __init__(self):
+    def __init__(self, held: Optional[Callable[[str], Optional[dict]]] = None):
         self.title = _('Read Stored Result')
+        self._held = held
 
     def risk(self, args, ctx):
         return READ
@@ -803,9 +819,31 @@ class ReadResult(Tool):
                 text = fence.given(text)
             with _last_lock:
                 _last_read.clear()
+                _last_sections.clear()
                 _last_read[key] = text
-        return _page_of(_shown_name(handle, path), text, args.get('offset', 0), args.get('limit'), result_bytes(ctx),
-                        f'file {handle}' if of_skill else None)
+        name, offset, limit, most = _shown_name(handle, path), args.get('offset', 0), args.get('limit'), result_bytes(ctx)
+        fenced = f'file {handle}' if of_skill else None
+        named = (args.get('section') or '').strip()
+        held = self._held(handle) if self._held is not None and path is None else None
+        if not named and not args.get('sections'):
+            return _page_of(name, text, offset, limit, most, fenced, held=held, headings=lambda: _headings(key, text))
+        from .section_names import Refused, TextOutline  # here: no window that loads this module needs them
+        sections = _sections_of(key, text)
+        if sections is None:
+            return ToolResult(error=f'{name} is more than {SECTIONS_MOST} bytes long, so read_result does not look for its sections: read it by offset.')
+        if not any(section.level for section in sections.all):
+            return ToolResult(error=f'{name} has no headings, so it has no sections: read it by offset.')
+        outline = TextOutline(sections, name, _reading(handle, path, sections=True), most)
+        try:
+            index = outline.found(named) if named else None
+        except Refused as exc:
+            return ToolResult(error=str(exc))
+        if args.get('sections'):
+            return _sections_listed(outline, index if named else -1, offset, lambda **more: _reading(handle, path, **more))
+        start, end = outline.opening if index is None else (sections.all[index].start, sections.all[index].end)
+        ref = '#' if index is None else outline.ref(index)
+        call = functools.partial(_reading, handle, path, section=ref) if held is not None else None
+        return _page_of(name, text, offset, limit, most, fenced, _Part(start, end, ref, call), held)
 
 
 def _shown_name(handle: str, path: Optional[str]) -> str:
@@ -836,53 +874,140 @@ def page_cut(piece: str, left: int, room: int) -> str:
     return piece
 
 
-def _page_of(name: str, text: str, offset: int, limit: Optional[int], most: int,
-             fenced: Optional[str] = None) -> ToolResult:
+def _sections_of(key: tuple, text: str, most: Optional[int] = None) -> Any:
+    """The sections (`plan_sections.Sections`) of the text `_last_read` keeps under `key`, looked for once; None for one of more than `most` bytes
+    (`SECTIONS_MOST` for None)."""
+    most = SECTIONS_MOST if most is None else most
+    if len(text) > most or len(text.encode('utf-8')) > most:
+        return None
+    with _last_lock:
+        found = _last_sections.get(key)
+    if found is None:
+        from ..plan_sections import Sections  # here: as in `ReadResult.run`
+        found = Sections(text)
+        with _last_lock:
+            if _last_read.get(key) is text:
+                _last_sections[key] = found
+    return found
+
+
+def _size(text: str) -> int:
+    return len(text.encode('utf-8', 'replace'))
+
+
+def _headings(key: tuple, text: str) -> int:
+    """How many headings a text has, none for one too long to look though nobody asked (`UNASKED_MOST`)."""
+    sections = _sections_of(key, text, UNASKED_MOST)
+    return sum(1 for section in sections.all if section.level) if sections is not None else 0
+
+
+def _reading(handle: str, path: Optional[str], **more: Any) -> str:
+    """The call that reads a stored result, or the part of it at `path`, with `more`, written out; where the path is long, what to add to the call."""
+    if path is not None and len(path.encode('utf-8')) > PATH_SHOWN:
+        return f'{READ_RESULT} again with {json.dumps(more, ensure_ascii=False)}'
+    return f'{READ_RESULT} {json.dumps({"result": {"ref": handle}, **({"path": path} if path is not None else {}), **more}, ensure_ascii=False)}'
+
+
+def _sections_listed(outline: Any, parent: Optional[int], at: int, call: Callable[..., str]) -> ToolResult:
+    """The list of a text's sections by its `section_names.TextOutline`, or of those in the section `parent` (-1 for the text, None for its opening), from those that begin at the character `at` on, in at most what
+    the model reads of a result; `call` writes out the call that reads the text with other arguments."""
+    name = outline.subject
+    within: dict = {}
+    if parent != -1:
+        within = {'section': '#' if parent is None else outline.ref(parent)}
+        if parent is None or outline.inside(parent) == parent + 1:
+            return ToolResult(error=f'There is no smaller section in that one of {name}. To read it: {call(**within)}')
+    head = (f'{name} — {"its sections" if not within else "the smaller sections in that one"}, each with about how long it is with all that is in it. '
+            f'To read one: {call(section="…")}')
+
+    def goes_on(to: int) -> str:
+        return f'[More follow: {call(**within, sections=True, offset=to)}]'
+    room = outline.most - _size(head) - 1
+    top = parent if within else None
+    lines, to = outline.listed(top, at, room)
+    if to is not None:
+        lines, to = outline.listed(top, at, room - _size(goes_on(len(outline.sections.text))) - 1)
+    if not lines:
+        return ToolResult(error=f'No section of {name} begins at the character {at} or after it.')
+    return ToolResult(summary='\n'.join([head, *lines, *([goes_on(to)] if to is not None else [])]))
+
+
+class _Part(NamedTuple):
+    """A section a call reads: where it is in the text, how a call names it, and, of one of the agent's own plan, what writes out the call that reads it with other arguments."""
+    start: int
+    end: int
+    ref: str
+    call: Optional[Callable[..., str]]
+
+
+def _page_of(name: str, text: str, offset: int, limit: Optional[int], most: int, fenced: Optional[str] = None,
+             part: Optional[_Part] = None, held: Optional[dict] = None, headings: Callable[[], int] = lambda: 0) -> ToolResult:
     """A page of `text`, stored as `name`, from the character `offset`: at most `limit` characters, and with its head
     and its note at most `most` bytes as UTF-8, never cut inside a character, ended at a line break in its last fifth
-    where the text goes on. `fenced`, given for a skill's file, names the fence it stands in (`_skill_page`)."""
+    where the text goes on. `fenced`, given for a skill's file, names the fence it stands in (`_skill_piece`). With `part` a page of
+    that section alone, from its beginning or from an offset in it. `held` says which version of the agent's plan the text is, whose page says what it
+    gave; `headings` how many headings the text has, asked on its first page where it goes on past that."""
     total = len(text)
     if not total and not offset:
         return ToolResult(summary=f'{name} is empty: it holds no characters.')
+    start, last = (0, total) if part is None else (part.start, part.end)
+    if part is not None and offset and not start <= offset < last:
+        return ToolResult(error=f'That section of {name} goes from the character {start} to {last}; offset {offset} is outside it.')
     if offset >= total:
         return ToolResult(error=f'{name} has {_plural(total, "character")}; offset {offset} is past its end.')
+    offset = max(offset, start)
+    of = '' if part is None else ', all of the section asked for' if offset == start else ', of the section asked for'
+
+    def goes_on(end: int) -> str:
+        if part is None:
+            return f'[More follows: read_result again with offset {end} to go on.]'
+        if part.call is None:
+            return f'[More of the section follows: read_result again with section "{part.ref}" and offset {end} to go on.]'
+        return (f'[That is not all of the section: ~{(_size(text[end:last]) + 3) // 4:,} tokens more follow. Before you go on, read them: '
+                f'{part.call(offset=end)}]')
+    done = f'[That is the end of {name if part is None else "the section"}.]'
+    give = _piece if fenced is None else _skill_piece
+    room = max(_size(goes_on(total)), _size(goes_on(offset)), _size(done))
+    summary, piece, end = give(name, text, offset, last, limit, most - room, fenced or '', of)
+    note = goes_on(end) if end < last else done if offset > start else ''
+    if part is None and not offset and end < total:
+        count = headings()
+        if count > 1:
+            line = f'\n[It has {count:,} sections: read_result with sections true lists them, and with section reads one.]'
+            summary, piece, end = give(name, text, offset, last, limit, most - room - _size(line), fenced or '', of)
+            note = goes_on(end) + line
     if fenced is not None:
-        return _skill_page(name, text, offset, limit, most, fenced)
-    head = f'{name} — characters {total} to {total} of {total}:\n\n'
-    widest = max(len(f'{head}\n\n[More follows: read_result again with offset {total} to go on.]'.encode('utf-8')),
-                 len(f'{head}\n\n[That is the end of {name}.]'.encode('utf-8')))
-    room = max(most - widest, PAGE_LEAST)
-    piece = page_cut(text[offset:offset + min(limit or room, room)], total - offset, room)
+        return ToolResult(summary=summary + (note and f'\n{note}'))
+    facts = {PLAN_GIVEN: {**held, 'document': {'from': offset, 'to': end, 'of': total}}} if held is not None else None
+    return ToolResult(content=[{'type': 'text', 'text': piece}], summary=summary + (note and f'\n\n{note}'), facts=facts)
+
+
+def _piece(name: str, text: str, offset: int, last: int, limit: Optional[int], most: int, _fenced: str, of: str) -> tuple:
+    """(the page's head and what it gives of the text, that alone, where it ends), for `_page_of`."""
+    total = len(text)
+    room = max(most - len(f'{name} — characters {total} to {total} of {total}{of}:\n\n\n\n'.encode('utf-8')), PAGE_LEAST)
+    piece = page_cut(text[offset:min(last, offset + min(limit or room, room))], last - offset, room)
     end = offset + len(piece)
-    if not offset and end == total:
-        head, note = f'{name} — all {_plural(total, "character")}:', ''
-    else:
-        head = f'{name} — characters {offset} to {end} of {total}:'
-        note = (f'\n\n[More follows: read_result again with offset {end} to go on.]' if end < total
-                else f'\n\n[That is the end of {name}.]')
-    return ToolResult(content=[{'type': 'text', 'text': piece}], summary=f'{head}\n\n{piece}{note}')
+    of = of if end == last else of.replace('all of', 'of')
+    where = f'all {_plural(total, "character")}' if not offset and end == total else f'characters {offset} to {end} of {total}'
+    return f'{name} — {where}{of}:\n\n{piece}', piece, end
 
 
-def _skill_page(name: str, text: str, offset: int, limit: Optional[int], most: int, fenced: str) -> ToolResult:
-    """`_page_of` for a skill's file kept under a handle, its text given as a skill's is wherever a model reads one
+def _skill_piece(name: str, text: str, offset: int, last: int, limit: Optional[int], most: int, fenced: str, of: str) -> tuple:
+    """`_piece` for a skill's file kept under a handle, its text given as a skill's is wherever a model reads one
     (`skills.fence`): between two lines, after words that say whose it is, with a space before each line of it that reads
     as such a line. It has no part apart from its words, so that nobody is given the text without its fence."""
     from ..skills import fence
     total = len(text)
 
     def head(part: str) -> str:
-        return f'{name}, a file of a skill — {part}. Its text is between the two lines below, written by its author.\n'
-
-    def goes_on(end: int) -> str:
-        return f'\n[More follows: read_result again with offset {end} to go on.]'
-    done = f'\n[That is the end of {name}.]'
-    around = len((head(f'characters {total} to {total} of {total}') + fence.fenced('', fenced) + '\n').encode('utf-8')) \
-        + max(len(goes_on(total).encode('utf-8')), len(done.encode('utf-8')))
-    piece, end = fence.fitted(text if limit is None else text[:offset + limit], offset, max(most - around, PAGE_LEAST),
+        return f'{name}, a file of a skill — {part}{of}. Its text is between the two lines below, written by its author.\n'
+    around = len((head(f'characters {total} to {total} of {total}') + fence.fenced('', fenced) + '\n\n').encode('utf-8'))
+    piece, end = fence.fitted(text[:last if limit is None else min(last, offset + limit)], offset, max(most - around, PAGE_LEAST),
                               fenced, every=True)
+    of = of if end == last else of.replace('all of', 'of')
     part = f'all {_plural(total, "character")}' if not offset and end == total else f'characters {offset} to {end} of {total}'
-    note = goes_on(end) if end < total else done if offset else ''
-    return ToolResult(summary=f'{head(part)}{fence.fenced(piece, fenced)}{note}')
+    return f'{head(part)}{fence.fenced(piece, fenced)}', piece, end
 
 
 # The tools that ask a model.

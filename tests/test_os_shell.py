@@ -562,6 +562,7 @@ class TimeTests(ShellCase):
                 given, _made = self.ran_with[-1]
                 self.assertEqual(given['seconds'], seconds)
                 self.assertTrue(all(given[key] is not None for key in ('cancel', 'progress', 'store')))
+                self.assertEqual(self.db.runs.get_run(given['for_run'].id)['kind'], 'agent')  # for which run it was started
                 self.assertEqual((given['cwd'], given['form']), (self.work, runner.PLAIN))
 
     def test_a_command_is_ended_at_its_time_limit(self):

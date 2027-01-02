@@ -52,8 +52,10 @@ its own (`STEP`, no turn). Its `value`:
   still sent, so its note's bytes are the same in every later request;
 - `document`, where the session has a plan document (step 14, WP-334, `agent.loop.AgentKind._kept_document`), with a
   checklist or without: `{version, title, content}`, `content` the words sent after the plan: which version, and its text
-  whole where it fits what the model reads of one result, else the words that name its stored handle and how to read it,
-  with `planTextHeld` beside the member (`agent.loop.HELD`). A record of before has the approved plan's text in its place,
+  whole where it fits what the model reads of one result, else its beginning and the list of its sections, or one sentence (`agent.own_note`, WP-477),
+  with the handle it names beside the member, `planTextHeld` (`agent.own_plan.HELD`), and the one the steps have where there was no room for them (`planLeft`, the
+  sentence in their place), `planStepsHeld`. None where its text is still sent after the summary. What the note so gives of the agent's own plan, its steps and the document, stands
+  beside them too, for what the agent has seen (`types.PLAN_GIVEN`, a list; `Summary.gave`, WP-477). A record of before has the approved plan's text in its place,
   `planText`, with `plan`, and is sent as it was;
 - `diagrams`, where the session has named diagrams and the agent may draw them (step 20, WP-401,
   `agent.loop.AgentKind._kept_diagrams`): `{diagrams, content}`, each one's name, title and version, and the words sent after
@@ -102,15 +104,17 @@ from gettext import gettext as _
 import json
 import math
 import time
-from typing import Any, Callable, Optional
+from typing import Any, Callable, Dict, List, Optional
 
 from .. import called
 from ..context import estimate_tokens
-from ..chat_run import (GIVEN, NOTE, SKILLS_GIVEN, asking, context_of, message_order, reply_cost, stream_model,
+from ..chat_run import (GIVEN, NOTE, PROJECT_NEWS, PROJECT_NOTE, SKILLS_GIVEN, asking, context_of, message_order, reply_cost, stream_model,
                         summary_holds, usage_of)
 from ..engine import events as ev
 from ..providers import RequestCancelled, too_long
 from ..settings_registry import DEFAULT_SUMMARY, DEFAULT_SUMMARY_KEPT, SUMMARY_KEPT, SUMMARY_MODEL, figure
+from ..tools.plan_looks import SESSION
+from ..tools.types import PLAN_GIVEN
 from . import context as contexts
 from . import owner as owners
 from . import plan as plans
@@ -208,10 +212,22 @@ class Summary:
         return found if isinstance(found, str) and found and self.plan is not None else None
 
     @property
+    def plan_left(self) -> Optional[str]:
+        """The sentence in the place of the plan's steps, where they had no room (`planLeft`, WP-477), or None."""
+        found = self.value.get('planLeft')
+        return found if isinstance(found, str) and found else None
+
+    @property
     def document(self) -> Optional[dict]:
         """The plan document as the summary keeps it (`document`, WP-334), or None."""
         found = self.value.get('document')
         return found if isinstance(found, dict) and isinstance(found.get('content'), str) else None
+
+    @property
+    def gave(self) -> list:
+        """What the summary's note gives of the agent's own plan, each as `types.PLAN_GIVEN` says it (`agent.own_plan`, WP-477); none in a record of before."""
+        found = self.value.get(PLAN_GIVEN)
+        return [facts for facts in found if isinstance(facts, dict)] if isinstance(found, list) else []
 
     @property
     def diagrams(self) -> Optional[dict]:
@@ -224,6 +240,10 @@ class Summary:
         """The skills the summary gives again or names (`skills`, WP-300), or None."""
         found = self.value.get('skills')
         return found if isinstance(found, dict) and isinstance(found.get('content'), str) else None
+
+    def note(self, joined: bool = False) -> dict:
+        """The message a model is sent it as, with all it keeps (`note`)."""
+        return note(self.text, self.truncated, joined, self.plan, self.plan_text, self.skills, self.document, diagrams=self.diagrams, plan_left=self.plan_left)
 
 
 @dataclass(frozen=True)
@@ -275,7 +295,7 @@ def sequences(details, owner=None) -> dict:
     that start (`given`); a reply's or a message sent to the working run, its start; a result, its event; of the
     agent `owner`'s events. A row with none follows the row before it in its run, the run's first its first event.
     The note of the session's plan a run was given (`chat_run.GIVEN` and the run's id), its event's, and so a note of
-    skills Tureen loaded (`chat_run.SKILLS_GIVEN`)."""
+    skills Tureen loaded (`chat_run.SKILLS_GIVEN`). The note of a project's plan has none here: no summary takes it in (`sent`)."""
     found: dict = dict(details.get('given') or {})
     for event in details['events']:
         if (event['type'] in (ev.TEXT_MESSAGE_START, ev.TOOL_CALL_RESULT) and event.get('message_id')
@@ -319,13 +339,61 @@ def without(details, summary: Optional[Summary], owner=None):
                     and covers(summary.value, event['run_id'], event['sequence']))])
 
 
+def project_notes(details, plan_id: str, project_id: str) -> List[dict]:
+    """Which notes of a project's plan (`events.PROJECT_NOTE`, WP-467) a request of a session has that works on that plan in that project: of the events
+    of `details`, those of them after the last cut, the newest of each run with the news that run was told after it (`events.PROJECT_NEWS`), in their order. A cut is the latest summary of the first agent that holds
+    (`latest`), which takes all of them along, or that older ones were left out for their room (`events.PROJECT_NOTES_LEFT`). By their places
+    in the log, and not by what the summary covers: one made in a run's middle begins at the run's first reply, and the note stands before that.
+
+    The one place that decides it. The sentence on a done task of a run that is told of no plan names none, so it is not among them."""
+    summary = latest(details)
+    found: Dict[str, List[dict]] = {}
+    for event in details['events']:
+        ours = event.get('ours')
+        if event['type'] != ev.CUSTOM or not owners.mine(event, None) or not isinstance(ours, dict):
+            continue
+        if summary is not None and (event['run_id'], event['sequence']) == (summary.task_id, summary.sequence):
+            found.clear()
+        elif event.get('name') in (ev.PROJECT_NOTE, ev.PROJECT_NEWS, ev.PROJECT_NOTES_LEFT) and (ours.get('planId'), ours.get('projectId')) == (plan_id, project_id):
+            if event['name'] == ev.PROJECT_NOTES_LEFT:
+                found.clear()
+            elif event['name'] == ev.PROJECT_NOTE:
+                found.pop(event['run_id'], None)
+                found[event['run_id']] = [event]
+            elif event['run_id'] in found:
+                found[event['run_id']].append(event)
+    return [event for events in found.values() for event in events]
+
+
+def without_task_words(details, task_id: Optional[str] = None, of: Optional[tuple] = None) -> dict:
+    """`details` without what Tureen said of a task in the result of a call that was not made since a task of a project's plan had changed (`engine.plan_work.agent_words`): that it was not
+    made and why, its first line, stays, and the task's words and section go, which are the plan's and go by its notes' rule. They stay in the run `task_id`'s own results, and in those of a run
+    that was given a note of the plan `of` (its id and its project's), the one the run `task_id` works on. So they go from the results of a run that had **Project Plans** off, which was given
+    no note, whatever a later run works on: one on the same plan is given the task by its own note. With neither, they go from every result."""
+    there: Dict[str, str] = {}  # the run of each such call
+    noted = {task_id}
+    for event in details['events']:
+        ours = event.get('ours')
+        if not isinstance(ours, dict):
+            continue
+        if event['type'] == ev.TOOL_CALL_RESULT and ev.PLAN_TASK in ours:
+            there[event['call_id']] = event['run_id']
+        elif of is not None and event.get('name') == ev.PROJECT_NOTE and (ours.get('planId'), ours.get('projectId')) == of:
+            noted.add(event['run_id'])
+    cut = {call_id for call_id, run_id in there.items() if run_id not in noted}
+    if not cut:
+        return details
+    return dict(details, messages=[dict(row, content=row['content'].split('\n', 1)[0]) if row['role'] == 'tool' and row['tool_call_id'] in cut else row for row in details['messages']])
+
+
 def note(text: str, truncated: bool = False, joined: bool = False, plan: Optional[dict] = None,
          plan_text: Optional[str] = None, skills: Optional[dict] = None, document: Optional[dict] = None,
-         prefix: str = PREFIX, diagrams: Optional[dict] = None) -> dict:
+         prefix: str = PREFIX, diagrams: Optional[dict] = None, plan_left: Optional[str] = None) -> dict:
     """The summary as the model is sent it: a message in the user's role, the summary fenced between fixed marker lines
     (marker lines in its text made harmless) and said to be a record, not an instruction; then, where it keeps the
     agent's plan (`plan`, `Summary.plan`), a blank line, `PLAN` and the plan as compact JSON, word for word, and after
-    it, in a summary of before WP-334, a blank line, `agent.plan.APPROVED` and the approved text (`plan_text`); then, where
+    it, in a summary of before WP-334, a blank line, `agent.plan.APPROVED` and the approved text (`plan_text`), or in the place of `PLAN` and that JSON the sentence that they had no room
+    (`plan_left`); then, where
     it keeps the plan document (`document`, `Summary.document`), a blank line and its words; then the same of the session's diagrams
     (`diagrams`, `Summary.diagrams`); then, where it keeps skills
     (`skills`, `Summary.skills`), a blank line and their words as the record holds them. `joined`
@@ -337,7 +405,9 @@ def note(text: str, truncated: bool = False, joined: bool = False, plan: Optiona
     if truncated:
         lines.append(TRUNCATED)
     lines.append(CLOSING)
-    if plan is not None:
+    if plan is not None and plan_left is not None:
+        lines += ['', plan_left]
+    elif plan is not None:
         lines += ['', PLAN, json.dumps(plan, ensure_ascii=False, separators=(',', ':'))]
         if plan_text:
             lines += ['', plans.APPROVED, plan_text]
@@ -391,7 +461,7 @@ def least_worth(output: int, limit: Optional[int]) -> int:
 
 
 def fixed_alone(size: contexts.Fullness, fixed: int) -> bool:
-    """Whether what every request holds (`fixed`: the system prompt and the tools) and the reply's room alone reach the
+    """Whether what every request holds (`fixed`: the system prompt, the tools and the note of a project's plan) and the reply's room alone reach the
     share of the context at which a request of `size` is nearly full: no summary brings one below it."""
     return replace(size, used=fixed).near
 
@@ -415,18 +485,22 @@ def outline_with(outline: str, words: Optional[str], keep: str = KEEP) -> str:
 
 def standing(found: Optional[Summary], cleared: Callable[[], bool]) -> Optional[Summary]:
     """The summary `found` as a request is sent it now: without the plan document it kept where the session's plan
-    document stands cleared (`cleared()`, asked only of a summary that keeps one), by the agent or the person, since. What
+    document stands cleared (`cleared()`, asked only of a summary that keeps one), by the agent or the person, since, and without what it says it gives of that. What
     a request holds, how full it is and what a compact measures all go by it; the record is left as it was written."""
     if found is None or found.document is None or not cleared():
         return found
-    return replace(found, value={key: value for key, value in found.value.items() if key != 'document'})
+    value = {key: value for key, value in found.value.items() if key not in ('document', PLAN_GIVEN)}
+    return replace(found, value={**value, PLAN_GIVEN: [facts for facts in found.gave if facts.get('plan') != SESSION]})
 
 
-def not_made(state: str, error: Optional[str] = None, auto: bool = False, percent: Optional[int] = None) -> dict:
+def not_made(state: str, error: Optional[str] = None, auto: bool = False, percent: Optional[int] = None, noted: bool = False) -> dict:
     """The event that says a compact asked for, or Autocompact's (`auto`), wrote no summary (`events.COMPACT`): too little
     to win (`COMPACT_NOTHING`); it could not be made (`COMPACT_FAILED`, `error` why); or none is made early
-    (`COMPACT_FIXED`), what every request holds taking `percent` of the context (`fixed_alone`)."""
-    words = (_('Autocompact does nothing here: the system prompt, the tools and the room kept for a reply alone take '
+    (`COMPACT_FIXED`), what every request holds taking `percent` of the context (`fixed_alone`), the note of the plan
+    the run works on among it where `noted`."""
+    words = (_('Autocompact does nothing here: the system prompt, the tools, what the agent is told of the project’s plan and the room kept '
+               'for a reply alone take {0}% of the model’s context.').format(percent) if state == ev.COMPACT_FIXED and noted else
+             _('Autocompact does nothing here: the system prompt, the tools and the room kept for a reply alone take '
                '{0}% of the model’s context.').format(percent) if state == ev.COMPACT_FIXED else
              _('There was too little earlier work to compact.') if state == ev.COMPACT_NOTHING else
              _('The run went on without the compact.') + (f'\n{error}' if error else ''))
@@ -435,7 +509,7 @@ def not_made(state: str, error: Optional[str] = None, auto: bool = False, percen
 
 def keep(limit: int, output: int, fixed: int, share: int = DEFAULT_SUMMARY_KEPT) -> int:
     """The tokens the part kept word for word may fill: `share` percent (`kept_share`) of the context `limit` less the
-    reply's cap (`output`) and the system prompt and the tools (`fixed`)."""
+    reply's cap (`output`) and what every request holds (`fixed`)."""
     return max(0, (limit - output - fixed) * share // 100)
 
 
@@ -443,7 +517,9 @@ def sent(details, task_id: Optional[str], notes=None, given=None, owner=None) ->
     """The messages a request of the agent `owner` in the run `task_id` (None, a run after them all) sends of `details`, as `Sent`, in order;
     `notes`, what the model was told after its replies (`chat_run.context_of`), among them; `given`, what the
     request's host is given of what the replies carried (`providers.carried_for`, one message for each), so that each
-    is measured as it is sent."""
+    is measured as it is sent. Not among them is any note of a project's plan nor news of it (`chat_run.PROJECT_NOTE`, `PROJECT_NEWS`, WP-467): no model that writes a summary reads
+    one, all of them go with the summary (`project_notes`), and the run's own, which is made anew then, is counted with what every request holds
+    (`agent.loop`)."""
     origins: list = []
     messages = context_of(details, task_id, origins, notes, owner=owner)[0]
     if given is not None:
@@ -454,7 +530,8 @@ def sent(details, task_id: Optional[str], notes=None, given=None, owner=None) ->
     def noted(uid):
         return uid[len(GIVEN):] if uid.startswith(GIVEN) else uid[len(SKILLS_GIVEN):].rpartition(':')[0]
     return [Sent(message, rows[uid]['run_id'], rows[uid]['role'], known[uid], uid) if uid in rows else
-            Sent(message, noted(uid), 'user', known[uid]) for message, uid in zip(messages, origins)]
+            Sent(message, noted(uid), 'user', known[uid]) for message, uid in zip(messages, origins)
+            if not uid.startswith((PROJECT_NOTE, PROJECT_NEWS))]
 
 
 def _size(message: dict, scale: float, page_tokens: int = 0) -> int:
@@ -537,8 +614,7 @@ def older_size(made: Cut, summary: Optional[Summary], scale: float = 1.0, page_t
     """The tokens of the part summarised, an earlier summary among it, by estimate counted `scale` times; a PDF's
     page at `page_tokens`."""
     return (sum(_size(item.message, scale, page_tokens) for item in made.older)
-            + (_size(note(summary.text, summary.truncated, plan=summary.plan, plan_text=summary.plan_text,
-                          skills=summary.skills, document=summary.document, diagrams=summary.diagrams), scale) if summary else 0))
+            + (_size(summary.note(), scale) if summary else 0))
 
 
 def worth(made: Cut, summary: Optional[Summary], size: int, scale: float = 1.0, page_tokens: int = 0) -> bool:
@@ -637,13 +713,15 @@ def request(previous: Optional[Summary], older: list, room: Optional[int], scale
 
 def value(text: str, truncated: bool, reason: str, made: Cut, figures: dict, fitted: dict, spent: dict,
           plan: Optional[dict] = None, document: Optional[dict] = None, skills: Optional[dict] = None,
-          diagrams: Optional[dict] = None) -> dict:
+          diagrams: Optional[dict] = None, plan_left: Optional[str] = None) -> dict:
     """The summary event's value (see the module)."""
     found: dict = {'text': text, 'reason': reason, 'runs': list(made.runs)}
     if truncated:
         found['truncated'] = True
     if plan is not None:
         found['plan'] = plan
+        if plan_left is not None:
+            found['planLeft'] = plan_left
     if document is not None:
         found['document'] = document
     if diagrams is not None:
@@ -720,8 +798,8 @@ class Writer:
 
 @dataclass(frozen=True)
 class Whole:
-    """The request a summary shortens: its `size` (`agent.context.Fullness`); `fixed`, the tokens of its system prompt
-    and its tools; `output`, the tokens kept for its reply; `limit`, the context it is to fit; and what its messages were
+    """The request a summary shortens: its `size` (`agent.context.Fullness`); `fixed`, the tokens of its system prompt,
+    its tools and the note of a project's plan; `output`, the tokens kept for its reply; `limit`, the context it is to fit; and what its messages were
     built and measured with (`sent`, `cut`): `notes`, `given` and `pages`, a PDF page's tokens. `turns`: the cut falls
     between runs alone (a chat's). `trimmed`: the tokens trimming took out of the older part just before
     (`agent.trimming`), which count toward what makes it worth summarising: a request that still does not fit is
@@ -747,12 +825,14 @@ class Whole:
 @dataclass(frozen=True)
 class Beside:
     """What goes with a summary after its text (`note`), as its record keeps it: the agent's `plan`, its plan
-    `document`, its `skills`, the session's `diagrams`; and `more`, members of the record that no model is sent."""
+    `document`, its `skills`, the session's `diagrams`; `more`, members of the record that no model is sent; and `plan_left`, the sentence in the place of the plan's steps where they have no
+    room."""
     plan: Optional[dict] = None
     document: Optional[dict] = None
     skills: Optional[dict] = None
     more: dict = field(default_factory=dict)
     diagrams: Optional[dict] = None
+    plan_left: Optional[str] = None
 
 
 @dataclass(frozen=True)
@@ -967,7 +1047,7 @@ def _in_passes(app, context, own: Callable[[], Any], passes: Passes, whole: Whol
 
 
 def make(app, context, details, found: Optional[Summary], task_id: Optional[str], whole: Whole, way: Way, by: Any,
-         cancel, beside: Callable[[Cut, Callable[[Beside], bool]], Beside],
+         cancel, beside: Callable[[Cut, Callable[..., bool]], Beside],
          hold: Optional[Callable[[], AbstractContextManager]] = None, owner=None, named: Optional[Named] = None,
          rebuild: Optional[Rebuild] = None) -> Any:
     """Summarise the older part of the request `whole`, for its context, in a step of its own, and write the record:
@@ -981,7 +1061,7 @@ def make(app, context, details, found: Optional[Summary], task_id: Optional[str]
     `details` are the session's (`RunContext.context_details`) as the request was built from them, `found` the latest
     summary among them (`latest`), and `task_id` the run whose task is kept, None between runs (`cut`).
     `beside(cut, fits)` gives what goes with the summary, asked once it is written; `fits` says whether the next request
-    holds it. The record is written inside `hold()` (`context.holding`; `context.keeping` for a run that is to end with
+    holds it, in that context or in one of so many tokens, where it is given these and they are more, and has so many left then, where it is given those too. The record is written inside `hold()` (`context.holding`; `context.keeping` for a run that is to end with
     it, a stop meanwhile or not).
 
     With `rebuild` it is made from the full history, a part at a time (`Passes`): `found` is then None, and `whole` the
@@ -1013,16 +1093,19 @@ def make(app, context, details, found: Optional[Summary], task_id: Optional[str]
 
         def noted(kept: Beside) -> int:
             return math.ceil(contexts.estimate([note(text, truncated, plan=kept.plan, skills=kept.skills,
-                                                     document=kept.document, diagrams=kept.diagrams)]) * scale)
+                                                     document=kept.document, diagrams=kept.diagrams, plan_left=kept.plan_left)]) * scale)
         # What the request holds beside the note, and its reply: skills given again never make it too large.
         rest = max(0, whole.size.used - older) + whole.output
-        kept = beside(made, lambda kept: rest + noted(kept) <= limit)
+
+        def fits(kept: Beside, most: int = 0, left: int = 0) -> bool:
+            return rest + noted(kept) + left <= max(limit, most)
+        kept = beside(made, fits)
         shown = noted(kept)
         figures = {'summarised': older, 'summary': shown,
                    'before': whole.size.used if rebuild is None else rebuild.before,
                    'after': max(0, whole.size.used - older + shown)}
         record = value(text, truncated, way.reason, made, figures, fitted, spent, kept.plan, kept.document, kept.skills,
-                       kept.diagrams)
+                       kept.diagrams, kept.plan_left)
         record.update(wrote)
         record.update(kept.more)
         with (hold or context.holding)():

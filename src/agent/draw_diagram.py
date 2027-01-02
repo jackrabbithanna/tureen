@@ -27,11 +27,10 @@ plans, and a deny rule refuses it.
 
 **A later run is told** which diagrams there are, not their sources (`noted`): a paragraph at the end of its
 `events.PLAN_GIVEN`, whose `diagrams` lists them. A summary's record keeps the same words (`kept`)."""
-import re
 from typing import Any, Callable, List, Optional
 
 from ..engine import events as ev
-from ..diagram_store import MOST_BYTES, MOST_CHARACTERS, MOST_DIAGRAMS, SourceTooLong, TooManyDiagrams
+from ..diagram_store import MOST_BYTES, MOST_CHARACTERS, MOST_DIAGRAMS, NAME_MOST, SourceTooLong, TooManyDiagrams, is_name
 from ..run_words import NAMED_DIAGRAM, TITLE_CHARS, draw_diagram_title
 from ..tools.types import PLAN, READ, Tool, ToolContext, ToolError, ToolResult, how_to_read, result_bytes
 from . import diagram_faults, owner as owners
@@ -41,28 +40,23 @@ from .presets import DRAW_DIAGRAM
 NAME = DRAW_DIAGRAM
 # The activity's type (`run_words.NAMED_DIAGRAM`); its id is `diagram-<the name>`.
 TYPE = NAMED_DIAGRAM
-NAME_MOST = 64
 # What is kept free of one result for the words around a source that is cut, in bytes.
 AROUND = 1024
-_NAME = re.compile(r'[a-z][a-z0-9-]*')
 # Words a model reads, in English.
+# The forms of a call, which the tool that draws a project's diagrams has too (`tools.project_diagram`, WP-468), with `asked` and what it refuses.
+THREE_FORMS = ('Three forms: name and source, with a title for a new one, write it whole; name, old_text and new_text replace one passage '
+               'of its newest version; name alone reads it. An empty source removes it.')
 DESCRIPTION = ('Draw a Mermaid diagram under a name. Use it for a diagram that will be revised over the work: each version is '
-               'kept, for the person to compare. A diagram used once goes in a fenced mermaid block instead. Three forms: '
-               'name and source, with a title for a new one, write it whole; name, old_text and new_text replace one passage '
-               'of its newest version; name alone reads it. An empty source removes it. The plan document shows it by its '
+               f'kept, for the person to compare. A diagram used once goes in a fenced mermaid block instead. {THREE_FORMS} The plan document shows it by its '
                'name: a fenced block of the language diagram whose one line is the name.')
-INPUT = {
-    'type': 'object',
-    'properties': {
-        'name': {'type': 'string', 'description': f'Lower-case letters, digits and hyphens, at most {NAME_MOST}, beginning '
-                                                  'with a letter, such as request-flow.'},
-        'source': {'type': 'string', 'description': 'The whole diagram in Mermaid, without a fence; empty removes it.'},
-        'title': {'type': 'string', 'description': 'One line the person reads. It stays as it was unless given.'},
-        'old_text': {'type': 'string', 'description': 'One exact passage of the newest version, found in it once.'},
-        'new_text': {'type': 'string', 'description': 'What takes its place.'}},
-    'required': ['name'],
-    'additionalProperties': False,
-}
+PROPERTIES: dict = {
+    'name': {'type': 'string', 'description': f'Lower-case letters, digits and hyphens, at most {NAME_MOST}, beginning '
+                                              'with a letter, such as request-flow.'},
+    'source': {'type': 'string', 'description': 'The whole diagram in Mermaid, without a fence; empty removes it.'},
+    'title': {'type': 'string', 'description': 'One line the person reads. It stays as it was unless given.'},
+    'old_text': {'type': 'string', 'description': 'One exact passage of the newest version, found in it once.'},
+    'new_text': {'type': 'string', 'description': 'What takes its place.'}}
+INPUT = {'type': 'object', 'properties': PROPERTIES, 'required': ['name'], 'additionalProperties': False}
 KEPT = 'Diagram {0} is kept as version {1}.'
 REMOVED = 'Diagram {0} is removed.'
 READ_OUT = 'Diagram {0}, version {1}, "{2}":'
@@ -96,11 +90,6 @@ def placeholder() -> str:
 
 def activity_id(name: str) -> str:
     return f'diagram-{name}'
-
-
-def is_name(name: Any) -> bool:
-    """Whether a value has the form of a diagram's name."""
-    return isinstance(name, str) and len(name) <= NAME_MOST and _NAME.fullmatch(name) is not None
 
 
 def title_line(text: str) -> str:
@@ -252,6 +241,6 @@ def diagram_tools() -> list:
 
 
 __all__ = ['DESCRIPTION', 'DrawDiagram', 'EMPTY', 'FORMS', 'GIVEN', 'INPUT', 'KEPT', 'LISTED', 'MEND', 'MISSING', 'NAME',
-           'NAMED', 'NAME_FORM', 'NONE', 'NONE_AT_ALL', 'NO_TITLE', 'READ_OUT', 'REMOVED', 'TOO_LONG', 'TOO_MANY', 'TWICE',
+           'NAMED', 'NAME_FORM', 'NONE', 'NONE_AT_ALL', 'NO_TITLE', 'PROPERTIES', 'READ_OUT', 'REMOVED', 'THREE_FORMS', 'TOO_LONG', 'TOO_MANY', 'TWICE',
            'TYPE', 'activity_id', 'asked', 'diagram_tools', 'is_name', 'kept', 'listed_words', 'noted', 'placeholder',
            'title_line']

@@ -21,7 +21,7 @@ These ten are what a client gets as Tureen starts. Three more are offered once y
 | `search_collection` | Searches a collection of the [knowledge library](knowledge.md) for passages, one you share under **Collections** on the **MCP Clients** page | Never |
 | `read_document` | Reads a document of a collection you share, a page at a time, or lists a collection's documents | Never |
 | `view_image` | Gives back an image made earlier in the same session | Never |
-| `read_result` | Reads a page of a result stored earlier in the same session, or one part of it | Never |
+| `read_result` | Reads a page of a result stored earlier in the same session, or one part or section of it | Never |
 | `generate_text` | Asks a model for text, with images and a JSON Schema if wanted | On a paid host, every time |
 | `decide` | Asks a decision model questions about a text or an image | On a paid host, every time |
 | `generate_image` | Asks an image model for images | On a paid host, every time |

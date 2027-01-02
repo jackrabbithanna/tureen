@@ -281,7 +281,9 @@ class RunContext:
         self.profile: str = rec.profile_of(run.request)
         self.message: Optional[dict] = run.message
         self.input: dict = run.input
-        self.resume: list = list(run.input.get('resume', []))
+        # The question of whether to begin at all is the engine's, and so is its answer (`engine.plan_work`): the run's kind sees neither.
+        own = {item['id'] for item in run.last_asked if ev.asks_to_begin(item)}
+        self.resume: list = [entry for entry in run.input.get('resume', []) if entry.get('interruptId') not in own]
         self.tool_results: list = [m for m in run.input['messages'] if m.get('role') == 'tool']
         self.first: bool = run.first_stretch
         self._read: list = []  # the run's stored events read so far (`_log`)
@@ -393,7 +395,38 @@ class RunContext:
 
     def asked(self) -> list:
         """The interrupts the stretch before this one ended with; empty when it asked nothing."""
-        return list(self._run.last_asked)
+        return [item for item in self._run.last_asked if not ev.asks_to_begin(item)]
+
+    def asked_to_begin(self) -> Optional[tuple]:
+        """The question of whether to begin that the stretch before this one ended with, and its answer, None for none; None where it asked no such."""
+        item = next((item for item in self._run.last_asked if ev.asks_to_begin(item)), None)
+        return None if item is None else (item, next((entry for entry in self._run.input.get('resume', []) if entry.get('interruptId') == item['id']), None))
+
+    def project_id(self) -> Optional[str]:
+        """The project the run began in, wherever its session is now; None for none, and for one deleted since."""
+        project = self._run.engine.project_store.of_run(self.task_id)
+        return None if project is None else project['id']
+
+    def keeps_tasks(self) -> bool:
+        """Whether the run holds or reviews a task of a project's plan, or has (`plan_work_store`)."""
+        return bool(self._run.engine.plan_work_store.kept(self.task_id))
+
+    def done_task(self) -> Optional[dict]:
+        """The task of its plan the run was sent for though it is done, where its agent is still to be told (`PlanWorkDatabase.done_task`); None for none."""
+        return self._run.engine.plan_work_store.done_task(self.task_id)
+
+    def done_task_told(self, number: int) -> None:
+        """Keep that the agent was told of it."""
+        engine = self._run.engine
+        engine.write(lambda: engine.plan_work_store.done_task_told(self.task_id, number))
+
+    def tasks_given(self, looks: Any) -> None:
+        """Have the run go by each of its tasks that the request its first agent just answered gave as it is now (`looks`, `tools.plan_looks.PlanLooks`), so
+        that nobody is asked about news the agent knew as it made its calls, nor is the session's next message refused for it (`PlanWorkDatabase.given`). A run
+        that keeps none asks no more than that: most requests give something of a session's own plan."""
+        engine = self._run.engine
+        if looks.any and self.keeps_tasks() and engine.plan_work_store.behind(self.task_id, looks):
+            engine.write(lambda: engine.plan_work_store.given(self.task_id, looks))
 
     def context_messages(self) -> list:
         """The session's current messages, as a model's context is built from them."""
@@ -546,6 +579,12 @@ class RunContext:
     def named_diagrams(self) -> list:
         """The run's session's diagrams that are not removed (`diagram_store.listed`)."""
         return self._run.engine.diagram_store.listed(self.context_id)
+
+    def project_diagram_names(self) -> list:
+        """The names of the diagrams of the project the run's session is in, which its plan document shows where the session has none of the name (WP-468); none for a session in no project."""
+        engine = self._run.engine
+        project_id = (engine.run_store.get_session(self.context_id) or {}).get('project_id')
+        return [] if project_id is None else engine.project_diagram_store.names(project_id)
 
     def plan_document(self, version: Optional[int] = None) -> Optional[dict]:
         """The run's session's plan document with its text, its newest version that is not superseded or the one numbered

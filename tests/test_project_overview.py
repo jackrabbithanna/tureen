@@ -75,7 +75,7 @@ class PlanTests(OverviewCase):
         self.ran(project=project, plan=steps(2, 2), child=steps(0, 4), at=now - 20)  # what is left is its sub-agent's
         self.ran(project=project, child=steps(0, 4), at=now - 19)
         self.ran(project=project, kind='chat', at=now - 10)
-        self.ran(project=project, plan=steps(0, 1), origin='cli', at=now - 9)  # Unfinished Plans lists no command's
+        self.ran(project=project, plan=steps(0, 1), origin='cli', at=now - 9)  # In Sessions lists no command's
         self.ran(plan=steps(0, 1), at=now - 8)  # in no project
         last = self.ran(project=project, plan=steps(0, 1), at=now - 7)
         self.ran(session=last, at=now - 6)  # a later run that wrote none

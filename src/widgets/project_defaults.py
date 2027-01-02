@@ -40,7 +40,7 @@ from gi.repository import Adw, Gtk
 from .. import project_models
 from ..drafts import choice_of, roles_of
 from ..engine.connection import ConnectionClosed
-from ..engine.errors import EngineError, ProjectModelsError
+from ..engine.errors import EngineError, ProjectModelsError, ProjectTaskChangedError
 from ..engine.records import EXT
 from ..project_giving import KINDS, Given, agent_name, changes, given, gives, kept_words, line, renewed, taken_words
 from ..settings_registry import OWN_INSTRUCTIONS_BYTES
@@ -250,8 +250,9 @@ class AsksModels:
                     engine.put_project(kept)
                 except Exception as error:
                     found.refused = error
+            sent.agreed = says.of(sent.params, models)
             try:
-                sent.task = engine.send(says.of(sent.params, models))
+                sent.task = engine.send(sent.agreed)
                 made = engine.get_session({'contextId': sent.task['contextId']})
                 sent.title = made['title'] if made else None
             except ProjectModelsError as error:
@@ -272,9 +273,9 @@ class AsksModels:
             sent.asked, sent.error = None, ''
             finish()
 
-    def ask_answer(self, params: dict, error: ProjectModelsError, done: Callable[[Any, Any], None], over: Any = None) -> None:
+    def ask_answer(self, params: dict, error: ProjectModelsError, done: Callable[..., None], over: Any = None) -> None:
         """The engine refused an answer to a run that waits (`params`) until the person says yes to its models: ask, and send it again or not.
-        `done(task, error)`: the task it was taken by, or what refused it, or neither where the person said no, and the run waits as it did. `over`, the
+        `done(task, error)`, with what was sent beside a ProjectTaskChangedError: the task it was taken by, or what refused it, or neither where the person said no, and the run waits as it did. `over`, the
         window it was given in, where that is not the tab's."""
         sent = SimpleNamespace(task=None, error='', title=None, params=params, asked=error, raised=None)
 
@@ -284,7 +285,11 @@ class AsksModels:
             else:
                 if sent.task is not None and hasattr(self.tab, 'host_look'):  # a page of the Activity window has no pickers
                     self.tab.host_look.again()
-                done(sent.task, None if sent.task is not None else sent.raised)
+                error = None if sent.task is not None else sent.raised
+                if isinstance(error, ProjectTaskChangedError):
+                    done(None, error, sent.agreed)  # the hosts were agreed to; a task of the project's plan is asked about next, and the answer sent with both
+                else:
+                    done(sent.task, error)
         self.ask_models(sent, Says(None, None, None), ended, over=over)
 
     def _refused(self, error: Any) -> None:

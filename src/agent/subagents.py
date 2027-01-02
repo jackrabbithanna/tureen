@@ -157,7 +157,8 @@ written as the child's first plan, every step pending, under the child's id, and
 child keeps it with its own `update_plan`. With `plan_document` true (step 14, WP-334), the child has the session's plan
 document too, as it stands at the spawn (`Agents.documented`, refused in the same cases and where there is none), kept in
 its record (`planDocument`, the version): the loop gives it after the task and that plan, in the one `events.PLAN_GIVEN`,
-as the child begins (`AgentKind._hand_document`). `wait_agent` and `list_agents` give each child's `plan`: `{done, steps,
+as the child begins (`AgentKind._hand_document`). With `plan_section`, a heading of it, the child has that section and the list of the sections in the document's place (WP-477; its record's
+`planSection`, the heading as the call gave it); a heading that names no one section is refused as well. `wait_agent` and `list_agents` give each child's `plan`: `{done, steps,
 inProgress}` (`_progress`), its step in progress cut with the answers where a wait's result must be cut to fit. The
 telling of a child's ending gives its plan as it then stands where steps are not completed, after its words (`_left`,
 `PLAN_LEFT`), held to what the parent reads of a result (`Agents._figure`): where the whole does not fit, its steps not
@@ -214,6 +215,7 @@ from ..tools.os import Read
 from ..tools.tureen import MODEL, SHOWN, _AsksAModel, _joined, _who, cannot_send
 from ..tools.types import (FORGET, NOTIFY, PAID, READ, READ_RESULT, REMEMBER, ROLE, WAITING, Preview, Risk, Tool,
                            ToolContext, ToolError, ToolResult, how_to_read, result_bytes)
+from . import own_note
 from . import owner as owners
 from . import plan as plans
 from . import presets
@@ -296,9 +298,9 @@ PLAN_CUT = ('Its plan, with steps not completed ({left} of {count}), is too long
 PLAN_RECIPE = 'A recipe\'s run keeps no plan: leave plan out.'
 PLAN_OFF = 'The plan is switched off for this run: leave plan out.'
 # The same of its `plan_document` (WP-334).
-DOCUMENT_RECIPE = 'A recipe\'s run is given no plan document: leave plan_document out.'
-DOCUMENT_OFF = 'The plan is switched off for this run: leave plan_document out.'
-DOCUMENT_NONE = 'This session has no plan document: write it with write_plan first, or leave plan_document out.'
+DOCUMENT_RECIPE = 'A recipe\'s run is given no plan document: leave plan_document and plan_section out.'
+DOCUMENT_OFF = 'The plan is switched off for this run: leave plan_document and plan_section out.'
+DOCUMENT_NONE = 'This session has no plan document: write it with write_plan first, or leave plan_document and plan_section out.'
 # Why a spawn's `skills` are refused (WP-303), no child started; and what the result of one that started a recipe which
 # names skills says. Words a model reads, in English.
 SKILLS_RECIPE = 'skills is not given with a recipe: the recipe says its own.'
@@ -363,6 +365,7 @@ SPAWN_INPUT: dict = {
                  'description': 'With task: its first plan, the texts of its steps in order, each pending. The '
                                 'sub-agent keeps it with update_plan as its own. An empty list is no plan.'},
         'plan_document': {'type': 'boolean', 'description': 'With task: whether it is given the plan document to read.'},
+        'plan_section': {'type': 'string', 'description': 'In place of the whole document: one section of it, by its heading.'},
         'skills': {'type': 'array', 'items': {'type': 'string', 'minLength': 1}, 'maxItems': MOST_SKILLS,
                    'description': 'With task: skills it begins with loaded, by their exact names in your list of '
                                   'skills. It has the list too, and can load others itself.'}},
@@ -522,7 +525,7 @@ class SpawnAgent(_AsksAModel):
             raise ToolError(placeholder(self.name))
         if 'plan' in args:
             self.agents.planned(args)  # one that does not fit is refused before anything is asked
-        if 'plan_document' in args:
+        if 'plan_document' in args or 'plan_section' in args:
             self.agents.documented(args)
         if 'skills' in args:
             self.agents.skills(args)
@@ -946,9 +949,10 @@ class Agents:
         """The parent's tools switched on in this stretch: what a child's `tools` may name, but these five and the
         agent's question to the person (`presets.ASK`, WP-290), the plan document's tool (`presets.WRITE_PLAN`, WP-330) and
         the skill it writes (`presets.CREATE_SKILL`, WP-312), its notification (`tools.notify`, WP-372) and the notes it keeps
-        and forgets (`tools.memory`, WP-374), which a sub-agent never has."""
+        and forgets (`tools.memory`, WP-374), and the tools that change a project's plans (`presets.PLAN_CHANGES`, WP-466), which a
+        sub-agent never has."""
         self.parent_tools = [name for name in names if name not in (
-            *NAMES, presets.ASK, presets.WRITE_PLAN, presets.CREATE_SKILL, NOTIFY, REMEMBER, FORGET)]
+            *NAMES, presets.ASK, presets.WRITE_PLAN, presets.CREATE_SKILL, NOTIFY, REMEMBER, FORGET, *presets.PLAN_CHANGES)]
 
     # What the log holds.
 
@@ -1104,7 +1108,7 @@ class Agents:
     def _record(self, ours: dict) -> dict:
         """A child's record: the parent's (but `OWN`), with
         the child's target and tools, the skills its spawn named, as ones always loaded (`skill_choice`), and the version
-        of the plan document it is given (`planDocument`); its thinking what its spawn settled (`thinking`), for one
+        of the plan document it is given (`planDocument`), and the section of it where it is given one (`planSection`); its thinking what its spawn settled (`thinking`), for one
         started before that was kept worked out as then (`_inherited`); a recipe's
         as `_recipe_record` makes it. A child works in its parent's folders, where the parent has one."""
         made = {**{key: value for key, value in self.context.request.items() if key not in OWN},
@@ -1116,6 +1120,8 @@ class Agents:
             made['skills'] = {'choices': dict.fromkeys(ours['skills'], ALWAYS)}
         if ours.get('planDocument') is not None:
             made['planDocument'] = ours['planDocument']
+        if ours.get('planSection') is not None:
+            made['planSection'] = ours['planSection']
         document = ours.get('document')
         return self._recipe_record(made, document, ours) if isinstance(document, dict) else made
 
@@ -1381,7 +1387,7 @@ class Agents:
             target = rec.target(host['id'], model, host.get('name'), host.get('hostname'))
             ours = {'name': name, 'number': number, 'target': target, 'tools': names,
                     'thinking': thinking, **kept,
-                    **({'planDocument': version} if version is not None else {}),
+                    **({'planDocument': version} if version is not None else {}), **({'planSection': args['plan_section']} if args.get('plan_section') else {}),
                     **({'skills': skills} if skills else {})}
             # What the call named its model by, where it was not the model itself, for a failure's words
             # (`_failed_words`): the role it named, or the name it gave a model its host lists otherwise (WP-276).
@@ -1421,8 +1427,8 @@ class Agents:
     def documented(self, args: dict) -> Optional[int]:
         """The version of the session's plan document a `spawn_agent` call gives its child (`plan_document`, WP-334), the
         newest; None where it gives none. ToolError, in words a model reads, with a recipe, in a run whose plan is off or
-        refused by a deny rule, and in a session with no document."""
-        if not args.get('plan_document'):
+        refused by a deny rule, in a session with no document, and for a `plan_section` that names no one section of it."""
+        if not args.get('plan_document') and not args.get('plan_section'):
             return None
         if 'recipe' in args:
             raise ToolError(DOCUMENT_RECIPE)
@@ -1431,6 +1437,8 @@ class Agents:
         document = self.context.plan_document()
         if document is None:
             raise ToolError(DOCUMENT_NONE)
+        if args.get('plan_section'):
+            own_note.section_of(document['text'], args['plan_section'])
         return document['version']
 
     def _listed_skills(self) -> list:

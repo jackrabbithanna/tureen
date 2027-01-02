@@ -8,7 +8,7 @@ from dataclasses import replace
 from pathlib import Path
 from types import MappingProxyType
 
-from src.settings_policy import ASKING
+from src.settings_policy import ASKING, PROJECT_PLANS_ASKING
 from src.tools import policy
 from src.tools import EXECUTE, NETWORK, PAID, READ, RISKS, WRITE, Risk, ToolContext, as_risk
 from src.tools.policy import (ALLOW_ALWAYS, ALLOW_ONCE, ALLOW_RUN, ALLOW_SITE, BY_ANSWER, BY_RULE, BY_SETTING, BY_TYPED,
@@ -16,6 +16,7 @@ from src.tools.policy import (ALLOW_ALWAYS, ALLOW_ONCE, ALLOW_RUN, ALLOW_SITE, B
                               COST_BUDGET, DENY, MAX_TOOL_CALLS, MODEL, NOBODY, OPTION_IDS, OPTION_KINDS, REJECT_ALWAYS,
                               OUTSIDE_MODELS, PLANNING, PLANNING_DOCUMENT_WORDS, PLANNING_WORDS, REJECT_ONCE,
                               SWITCHED_OFF, Allow, Answer, Ask, Call, Limit, Refuse, check)
+from src.tools.types import Keeps, PlanChange
 from tool_kit import Execute, Fetch, Look, Note, Spend, Visit
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -25,6 +26,10 @@ TOOLS = {READ: Look(), WRITE: Note(), EXECUTE: Execute(), NETWORK: Fetch(), PAID
 VISIT = Visit()
 CHANGES = Risk(NETWORK, changes=True)  # git's fetch, as its tool says it (WP-285)
 PUBLIC, PRIVATE = {'url': 'https://Example.org/a'}, {'url': 'http://10.0.0.5/'}
+PLANNED = Risk(WRITE, plan=PlanChange('p', '1', words=True))
+KEPT = Risk(WRITE, keeps=Keeps('x'))
+OF_PLAN = (ALLOW_ONCE, ALLOW_RUN, REJECT_ONCE)
+TO_PLAN = Answer(ALLOW_RUN, TOOLS[WRITE].name, WRITE, covers=True, plan=('p', '1'))
 PLAIN = (ALLOW_ONCE, ALLOW_RUN, ALLOW_ALWAYS, REJECT_ONCE, REJECT_ALWAYS)
 SITED = (ALLOW_ONCE, ALLOW_RUN, ALLOW_SITE, REJECT_ONCE, REJECT_ALWAYS)
 BARE = (ALLOW_ONCE, REJECT_ONCE)
@@ -41,7 +46,7 @@ def settings(**asking):
 
 
 def call(risk=READ, tool=None, arguments=None, kind='tool', profile='tab', can_ask=True, values=None, **facts):
-    tool = tool or TOOLS[risk]
+    tool = tool or TOOLS[risk.risk_class if isinstance(risk, Risk) else risk]
     arguments = {} if arguments is None else arguments
     given = tool.risk(arguments, ToolContext()) if tool is VISIT else risk
     return Call(tool, given, arguments, kind, profile, settings() if values is None else values, can_ask=can_ask,
@@ -333,6 +338,26 @@ def rows():
         ('approved: a change under never as its setting says', call(tool=TOOLS[NETWORK], risk=CHANGES,
                                                                     values=settings(network=NEVER)), by_setting(NETWORK)),
         ('approved: a change asked as its setting says', call(tool=TOOLS[NETWORK], risk=CHANGES), asks(NETWORK)),
+        # A change of a plan of the run's project (WP-466): its own setting's, whatever else would allow it, and a yes to one is that plan's alone.
+        ('a plan: once per run where nothing is set', call(PLANNED, values={}), asks(WRITE, OF_PLAN)),
+        *((f'a plan: {asking}, its class under {other}', call(PLANNED, values={**settings(write=other), PROJECT_PLANS_ASKING: asking}), said)
+          for other in ASKING for asking, said in ((NEVER, ('allow', BY_SETTING, PROJECT_PLANS_ASKING, (), None)), (ONCE_PER_RUN, asks(WRITE, OF_PLAN)),
+                                                   (ALWAYS, asks(WRITE, BARE)))),
+        ('a plan: no allow rule, no yes and no typed call', call(PLANNED, rules=(rule(1),), yes=frozenset({WRITE}), **TYPED), asks(WRITE, OF_PLAN)),
+        ('a plan: a deny rule', call(PLANNED, rules=(rule(2, 'deny'),)), refused(DENY, (2,))),
+        ('a plan: while the run plans', call(PLANNED, planning=True), asks(WRITE, OF_PLAN)),
+        ('a plan: nobody to ask', call(PLANNED, can_ask=False), refused(NOBODY)),
+        ('a plan: after a yes to it', call(PLANNED, answers=(TO_PLAN,)), ('allow', BY_ANSWER, PROJECT_PLANS_ASKING, (), ALLOW_RUN)),
+        *((f'a plan: after a yes to {what}', call(PLANNED, answers=(given,)), asks(WRITE, OF_PLAN)) for what, given in (
+            ('another plan', replace(TO_PLAN, plan=('p', '2'))), ('one of another project', replace(TO_PLAN, plan=('q', '1'))), ('its own class', answer(ALLOW_RUN, WRITE)),
+            ('a note', answer(ALLOW_RUN, WRITE, into='x')))),
+        *((f'{risk}: after a yes to a plan, under {asking}', call(risk, values=settings(**{risk: asking}), answers=(replace(TO_PLAN, tool=TOOLS[risk].name, risk_class=risk),)),
+           by_setting(risk) if asking == NEVER else asks(risk)) for risk in RISKS for asking in ASKING),
+        ('a note: after a yes to a plan', call(KEPT, answers=(replace(TO_PLAN, tool=TOOLS[WRITE].name),)), seen(check(call(KEPT)))),
+        ('a command: after a yes to a plan', call(EXECUTE, values=settings(execute=ONCE_PER_RUN), answers=(replace(TO_PLAN, risk_class=EXECUTE),)),
+         seen(check(call(EXECUTE, values=settings(execute=ONCE_PER_RUN))))),
+        ('an outside tool: after a yes to a plan', call(WRITE, source='kit', trust='ask', answers=(replace(TO_PLAN, source='kit'),)),
+         seen(check(call(WRITE, source='kit', trust='ask')))),
     ]
 
 

@@ -137,7 +137,7 @@ class StoreTests(UpgradeCase):
         db.close()
         upgraded = self.open()
         self.assertEqual((upgraded.upgraded_from, self.version(self.path)), (58, SCHEMA_VERSION))
-        self.assertEqual(len(list(self.folder.glob('*.pre-v64-*.bak'))), 1)
+        self.assertEqual(len(list(self.folder.glob(f'*.pre-v{SCHEMA_VERSION}-*.bak'))), 1)
         self.assertEqual(upgraded.notes.every(), kept)
         self.assertEqual([row['project_id'] for row in kept], [None] * 3)
         self.assertEqual([row['id'] for row in upgraded.notes.of(in_folder('/gone'))], [3])
@@ -467,7 +467,7 @@ class MarkedTests(ProjectNotes, test_mcp_agent_runs.Case):
                             self.assertEqual(given.get('description', 'absent'), 'absent' if marked else 'Grey ones.')
                         self.assertEqual({name: value for name, value in found.items() if name in listed}, listed)
                         counts = found['counts']
-                        self.assertEqual(counts, {'sessions': 0, 'drafts': 0, 'collections': 0, 'rules': 0, **({} if marked else {'notes': 1})})
+                        self.assertEqual(counts, {'sessions': 0, 'drafts': 0, 'collections': 0, 'rules': 0, **({} if marked else {'notes': 1, 'plans': 0, 'diagrams': 0})})
                     if marked:
                         with self.assertRaises(EngineError):
                             asked(kind, marked, 'notes/list', {})

@@ -5,18 +5,23 @@ where it is changed. Every word is shown as it is: a part holds whatever a file 
 
 **Read** while it is seen alone, at most once each `GATHER_MS`: as it comes into view, at a choice made here, and as the tab says
 something moved: the session's newest run (`moved`), what Run would send (`settings_moved`, the preview alone), or a notice of what
-the preview shows beside it (`NOTICES`). Each view has one read under way at a time and never waits for the other's; at a choice
+the preview shows beside it (`NOTICES`; of plans, those of its project alone). Each view has one read under way at a time and never waits for the other's; at a choice
 what was shown is taken away at once, and an answer to what is no longer chosen is dropped. A preview asks no host: Refresh alone
 may, and a preview is never made on a worker other calls of the window's need.
 
+After the parts stands **the project's plan**, `PLAN`: what the run was told of the plan it works on, or would be (the answer's `plan`). It is sent beside
+the conversation and is no part of the system prompt, so it is not among `run_instructions.KINDS`; what stands under its name is what the Plan panel says of it.
+
 A row stays as it is drawn again, while its part is there, and one that comes back is open where it was; the keyboard's focus is handed on before one goes."""
+import json
+import re
 from gettext import gettext as _
 from typing import Any, Callable, Dict, List, Optional
 
 from gi.repository import Adw, GLib, Gtk, Pango
 
-from ..run_instructions import (AGENT, AGENTS_FILE, COLLECTIONS, FOLDER, NOTES, OWN, PLANNED, PLANNING, PROJECT, ROLES, RULES, SERVERS, SKILLS,
-                                SUBAGENTS)
+from ..run_instructions import (AGENT, AGENTS_FILE, COLLECTIONS, FOLDER, NOTES, OWN, PLANNED, PLANNING, PLANS, PROJECT, ROLES, RULES, SERVERS,
+                                SKILLS, SUBAGENTS)
 from ..run_words import when
 from .project_parts import describe, holds_focus
 from .timeline import plain, visible, visible_line
@@ -27,8 +32,8 @@ GATHER_MS = 300
 # The most a part's words take of the panel, in pixels: longer ones scroll.
 TEXT_HEIGHT = 240
 # The directory's notices the preview is made again for: settings, roles and allowed models, approval rules (a plan may be denied),
-# folders, projects, collections, notes, skills, recipes, hosts, what they offer, a model's own settings, and Tureen's tools.
-NOTICES = ('settings', 'roles', 'rules', 'folders', 'projects', 'knowledge', 'notes', 'skills', 'recipes', 'hosts', 'models',
+# folders, projects, their plans, collections, notes, skills, recipes, hosts, what they offer, a model's own settings, and Tureen's tools.
+NOTICES = ('settings', 'roles', 'rules', 'folders', 'projects', 'project-plans', 'knowledge', 'notes', 'skills', 'recipes', 'hosts', 'models',
            'model_settings', 'tools')
 
 # Each part's name, where it comes from, and what its button is called, None for Tureen's own.
@@ -42,11 +47,67 @@ PARTS: Dict[str, tuple] = {
     PROJECT: (lambda: _('Project Instructions'), lambda: _('Taken from the project as the session began'), lambda: _('Open Project')),
     NOTES: (lambda: _('Notes'), lambda: _('Kept from earlier sessions'), lambda: _('Show Memory')),
     COLLECTIONS: (lambda: _('The Project’s Collections'), lambda: _('Their names, from the project'), lambda: _('Open Project')),
+    PLANS: (lambda: _('The Project’s Plans'), lambda: _('Their names, from the project'), lambda: _('Open Project')),
     SKILLS: (lambda: _('Skills'), lambda: _('The skills the run is offered'), lambda: _('Skill Manager')),
     SERVERS: (lambda: _('MCP Servers'), lambda: _('Tools switched off, and servers that did not start'), lambda: _('Show Tools')),
     PLANNING: (lambda: _('Planning'), lambda: _('Until the plan is approved'), lambda: _('Show Instructions')),
     AGENT: (lambda: _('The Agent’s Instructions'), lambda: _('This session’s own, or the default'), lambda: _('Show Instructions')),
 }
+# The project's plan, drawn after the parts: a row's name, where it comes from and its button, as theirs.
+PLAN = 'project-plan'
+PLAN_PART = (lambda: _('The Project’s Plan'), lambda: _('Sent beside the conversation'), lambda: _('Show Plan'))
+# A name in the quotes the record keeps the names of plans in (`hidden_text.quoted`), at the end of its line.
+QUOTED = re.compile(r'(?m)^(- plan [0-9]+(?:, approved)?: )("(?:[^"\\\n]|\\.)*")$')
+
+
+def unquoted(text: str) -> str:
+    """The names of the project's plans as a person reads them, each on its line still."""
+    def name(found: re.Match) -> str:
+        try:
+            return found[1] + visible_line(json.loads(found[2]))
+        except ValueError:
+            return found[0]
+    return QUOTED.sub(name, text)
+
+
+def tokens_words(count: int) -> str:
+    return _('About {n} tokens').format(n=f'{count:,}')
+
+
+def room_words(room: dict) -> str:
+    """What takes the room a plan would be sent in, the most first."""
+    names = {'tools': _('Tools'), 'instructions': _('Instructions'), 'conversation': _('Conversation'), 'notes': _('What was sent of the plan before'),
+             'ownPlan': _('The session’s own plan'), 'message': _('Message'), 'output': _('Kept for the reply'), 'result': _('Kept for a tool’s result')}
+    taken = sorted(((count, name) for name in names if (count := room.get(name))), key=lambda each: -each[0])
+    parts = ' · '.join(f'{names[name]}: {count:,}' for count, name in taken)
+    if not parts or not room.get('context'):
+        return ''
+    return _('What takes the room, of {context} tokens: {parts}').format(context=f'{room["context"]:,}', parts=parts)
+
+
+def plan_lines(plan: dict) -> List[str]:
+    """What a person is told of what a run is or would be sent of a plan (`runs/instructions`' and `runs/instructionsPreview`'s `plan`), but for how many tokens."""
+    lines = [_('The conversation is compacted first, to make room for the plan.')] if plan['compacts'] else []
+    if plan['none']:
+        lines += [_('No room: a run would not begin, since its model’s context does not hold what the agent has to be told of the plan.'), room_words(plan['room']),
+                  _('What would help: fewer tools, the agent Small Model, or a model with a larger context.')]
+    elif plan['short'] and plan['room'].get('context') is None:  # nothing is known to take it
+        lines.append(_('It is not known yet how much the model’s context holds, so the plan is given in short.'))
+    elif plan['short']:
+        lines += [_('Little room: the plan is given in short.'), room_words(plan['room'])]
+    if plan['sent'] == 'whole' and plan['sentAs'] != 'whole' and plan['room'].get('context') is not None and not plan['none']:
+        lines.append(_('There is no room for the whole plan, so it is sent as Automatic would.'))
+    if plan['goesOn'] and not plan['none']:
+        lines.append(_('Only what is new: the rest was given before.'))
+    every = plan['everyAgent']
+    given, named = ([f'“{visible_line(name)}”' for name in every[which]] for which in ('given', 'named'))
+    if given:
+        lines.append(_('For every agent, given: {names}').format(names=', '.join(given)))
+    if named:
+        lines.append(_('For every agent, only named: {names}').format(names=', '.join(named)))
+    if every['more']:
+        lines.append(_('For every agent, not named: {n} more').format(n=f'{every["more"]:,}'))
+    return [line for line in lines if line]
 
 
 def _label(words: str = '', *classes: str, **more: Any) -> Gtk.Label:
@@ -60,7 +121,7 @@ class PartRow(Adw.ExpanderRow):
 
     def __init__(self, kind: str, go: Callable[[str], None], leads: Callable[[str], bool]) -> None:
         self.kind, self._go, self._leads = kind, go, leads
-        name, self._where, self._button = PARTS[kind]
+        name, self._where, self._button = PLAN_PART if kind == PLAN else PARTS[kind]
         super().__init__(title=name(), use_markup=False)
         self.part: dict = {}
         self.view: Optional[Gtk.TextView] = None
@@ -73,7 +134,7 @@ class PartRow(Adw.ExpanderRow):
             _('A run asks before it offers this folder’s skills. They are not in this preview.') if self.kind == SKILLS else
             _('A run asks before it reads this file.')]
         size = [' · '.join((self._where(), _('about {n} tokens').format(n=f'{part["tokens"]:,}')))] if part['text'] else []
-        self.set_subtitle('\n'.join([*size, *asks]))
+        self.set_subtitle('\n'.join([*size, *asks, *part.get('lines', ())]))
         self._fill()
 
     def _opened(self) -> None:
@@ -100,6 +161,7 @@ class PartRow(Adw.ExpanderRow):
         if self.view is None:
             return
         words, buffer = visible(self.part.get('text')), self.view.get_buffer()
+        words = unquoted(words) if self.kind == PLANS else words
         if buffer.get_text(buffer.get_start_iter(), buffer.get_end_iter(), False) != words:
             buffer.set_text(words)
         shown = bool(words)
@@ -117,14 +179,14 @@ class WhatIsSent(Gtk.Box):
     """See the module. `call(work, then)` makes an engine call on a worker, `then(result, error)` on the main loop, and `call_apart` one
     that may wait on a host, in a lane of its own; `session()` is
     the id of the session shown, None before there is one; `next_run()` is what Run would send now, as `(what it goes by, to be
-    compared, the call on a worker that asks for its preview, `ask` whether the host may be asked)`, None while that is not known; `go` and `leads` are `PartRow`'s."""
+    compared, the call on a worker that asks for its preview, `ask` whether the host may be asked)`, None while that is not known; `project()` the id of the project it would be in, None for none; `go` and `leads` are `PartRow`'s."""
     __gtype_name__ = 'TureenWhatIsSent'
 
     def __init__(self, engine: Any, directory: Any, call: Callable, call_apart: Callable, session: Callable[[], Optional[str]],
-                 next_run: Callable[[], Optional[tuple]], go: Callable[[str], None], leads: Callable[[str], bool]) -> None:
+                 next_run: Callable[[], Optional[tuple]], project: Callable[[], Optional[str]], go: Callable[[str], None], leads: Callable[[str], bool]) -> None:
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         self.engine, self._call, self._call_apart, self._session, self._next_run = engine, call, call_apart, session, next_run
-        self._go, self._leads = go, leads
+        self._project, self._go, self._leads = project, go, leads
         self.rows: Dict[str, PartRow] = {}  # by kind, in order
         self._unfolded: set = set()  # the kinds whose row was open as it was taken away: open again as they come back
         self.chosen: Optional[tuple] = None  # the earlier prompt shown, its run's id and its number there; None for the last
@@ -168,13 +230,17 @@ class WhatIsSent(Gtk.Box):
                              'shown here.'), 'dim-label', 'caption', visible=False)
         self.append(self.foot)
         self.connect('map', lambda *_args: self.read())
-        self._disconnect = [directory.connect(signal, lambda *_args: self.again() if self.previewing else None) for signal in NOTICES]
+        self._disconnect = [directory.connect(signal, lambda *given, signal=signal: self._noticed(signal, given)) for signal in NOTICES]
 
     @property
     def previewing(self) -> bool:
         return not self.last.get_active()  # told as it goes out, before the other is in
 
     # When it is read.
+
+    def _noticed(self, signal: str, given: tuple) -> None:
+        if self.previewing and not (signal == 'project-plans' and (given[0] or {}).get('projectId') not in (None, self._project())):
+            self.again()
 
     def moved(self, session: Optional[str], run: Optional[str], status: Any, number: Any, begun: bool) -> None:
         """How the session's newest run stands: its id, its status, the number its newest reply says its prompt has or, for
@@ -341,10 +407,10 @@ class WhatIsSent(Gtk.Box):
             self._note([*([_('A run asks before it begins: {0}').format(plain(answer['asks']))] if 'asks' in answer else []),
                         *([_('Made without asking the host for the model’s details. Refresh asks it.')]
                           if answer.get('unknown') else [])])
-            self._show(answer['parts'])
+            self._show([*answer['parts'], *([{**answer['plan'], 'kind': PLAN, 'lines': plan_lines(answer['plan'])}] if 'plan' in answer else [])])
 
     def _show(self, parts: List[dict]) -> None:
-        wanted = {part['kind']: part for part in parts if part['kind'] in PARTS}
+        wanted = {part['kind']: part for part in parts if part['kind'] in PARTS or part['kind'] == PLAN}
         for kind in [kind for kind in self.rows if kind not in wanted]:
             row = self.rows.pop(kind)
             (self._unfolded.add if row.get_expanded() else self._unfolded.discard)(kind)
@@ -375,4 +441,4 @@ class WhatIsSent(Gtk.Box):
         self._disconnect = []
 
 
-__all__ = ['GATHER_MS', 'NOTICES', 'PARTS', 'PartRow', 'TEXT_HEIGHT', 'WhatIsSent']
+__all__ = ['GATHER_MS', 'NOTICES', 'PARTS', 'PLAN', 'PartRow', 'TEXT_HEIGHT', 'WhatIsSent', 'plan_lines', 'room_words', 'tokens_words', 'unquoted']

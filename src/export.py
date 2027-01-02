@@ -213,7 +213,7 @@ def export_markdown(snapshot):
             # Old tool results an agent's run sent in short from here on (`agent.trimming`): each is whole above.
             tokens = message['trimmed'].get('tokens') or {}
             content = 'Old tool results trimmed to make room: {}, about {} tokens became about {}.'.format(
-                ', '.join(each['handle'] for each in message['trimmed'].get('results') or ()), tokens.get('results'),
+                ', '.join(dict.fromkeys(each.get('handle') or each.get('read') or each['name'] for each in message['trimmed'].get('results') or ())), tokens.get('results'),
                 tokens.get('lines'))
         found = marks(content, (message.get('response_metadata') or {}).get('citations')) if message['role'] == 'assistant' else []
         parts += ['## ' + heading, '', numbered(content, found) if found else content, '', *_cited(found)]

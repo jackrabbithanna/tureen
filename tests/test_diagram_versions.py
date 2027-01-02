@@ -16,6 +16,7 @@ from src.engine import records as rec
 from src.markdown_view import MarkdownView
 from src.named_diagrams import Shown
 from src.settings_policy import PLAN_FIRST
+from src.widgets import project_windows
 from src.widgets import timeline as tl
 from test_agent_view import WAIT, answer, calls
 from test_chat_view import find
@@ -285,6 +286,53 @@ class PlanTests(NamedCase):
             plan.save_as()
         self.assertEqual(save.call_args.args[4].decode(), plan._standing())
         pump_until(plan.save_menu.get_visible, timeout=DRAWN)  # with images too
+
+    def test_a_diagram_of_the_project_is_drawn_where_the_session_has_none_of_the_name_and_again_as_that_is_drawn_again(self):
+        """WP-468, WP-469: on the page and in the plan's window, as somebody else draws and removes it."""
+        engine = self.runtime.engine
+        window, _first = self.window()
+        tab = self.tab(window)
+        project = engine.put_project({'name': 'Heron'})['project']['id']
+        pump_until(lambda: tab.project.directory.project(project) is not None, timeout=WAIT)
+        tab.project.put(project)
+        self.scripted(calls(write(NAMED)), answer('Done.'))
+        self.begin(tab, 'Plan it.')
+        self.reach(tab, rec.COMPLETED)
+        self.settled(tab)
+        plan = self.open_from_page(tab, 1)
+        task = self.newest(tab)
+
+        def drawn(source, title='The <b>flow</b> & more'):
+            engine.write(lambda: engine.project_diagram_store.write(project, 'flow', lambda _newest: (title, source), tab.strategy.chat_id, task))
+            engine._diagrams_changed(project, ['flow'])
+
+        def says():
+            blocks = [*find(plan.view, DiagramBlock), *find(tab.plan_page.document_text, DiagramBlock)]
+            return [block.said.get_text() for block in blocks if block.said.get_visible()]
+        none = _('This session has no diagram named {0}.').format('flow')
+        pump_until(lambda: says() == [none] * 2, timeout=WAIT)
+        for source in (FLOW, TALL):
+            drawn(source)
+            block = self.block(plan.view, source)
+            self.block(tab.plan_page.document_text, source)
+            self.assertEqual(says(), [])
+        # Its Open is the project's window of it, with the versions and over none (WP-469), from the plan and from the page.
+        kept = window.project_windows
+        self.addCleanup(kept.close)
+        asking = patch.object(project_windows, 'ask', lambda action, *given: kept.asked(action, given))
+        asking.start()
+        self.addCleanup(asking.stop)
+        for opens in (block, self.block(tab.plan_page.document_text, TALL)):
+            self.click(opens.open)
+            pump_until(lambda: len(kept.diagrams) == 1, timeout=WAIT)
+            opened = self.at(kept.diagrams[0], 2)
+            self.assertEqual((opened.source, opened.get_transient_for(), tab.rows.diagram_windows, len(opened.named.choice.listed)), (TALL, None, {}, 2))
+            self.assertIn('<b>flow</b> & more', opened.get_title())
+            self.choose(opened.named.choice, 1)
+            self.at(opened, 1)
+        self.assertEqual(plan._standing(), NAMED.replace('```diagram\nflow\n```', f'```mermaid\n{TALL}\n```'))
+        self.assertTrue(engine.remove_project_diagram({'id': engine.get_project_diagram({'projectId': project, 'name': 'flow'})['id']})['removed'])
+        pump_until(lambda: says() == [none] * 2, timeout=WAIT)
 
     def test_a_comment_on_it_says_its_name_and_holds_as_it_is_drawn_again(self):
         window, _first = self.window()

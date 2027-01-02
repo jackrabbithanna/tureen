@@ -53,8 +53,16 @@ PLAN = 'plan'
 PLAN_DOCUMENT = 'planDocument'
 # The type of the one a version of a session's named diagram leaves (`agent.draw_diagram.TYPE`, WP-401).
 NAMED_DIAGRAM = 'namedDiagram'
+# The types of the two an agent's change of a project's plan leaves, one of each a plan: of its document, and of its tasks (`tools.project_plan_changes`, WP-466).
+PROJECT_PLAN, PROJECT_TASKS = 'projectPlanDocument', 'projectPlanTasks'
+# And of the one a version of a project's named diagram leaves, one of each a diagram (`tools.project_diagram`, WP-468).
+PROJECT_DIAGRAM = 'projectDiagram'
 # What such a version says it is `from` where Tureen kept a planning run's answer as one (WP-331).
 PLAN_FROM_ANSWER = 'answer'
+# How a note gives a plan that is not given whole, as too long for one result or for the model's context (`agent.own_note`, WP-477): its beginning and the list of its sections, or a line that these stand above (`PLAN_PARTS`), or
+# none of it.
+PLAN_PART, PLAN_PART_LINE, PLAN_LEFT_OUT = 'part', 'partLine', 'none'
+PLAN_PARTS = (PLAN_PART, PLAN_PART_LINE)
 # The kind of a compact between runs (`engine.records.COMPACT`), and the reason of a summary the person asked for
 # (`agent.summary.ASKED`), WP-337, and of one Autocompact made (`agent.summary.AUTO`), WP-339.
 COMPACT, ASKED, AUTO = 'compact', 'asked', 'auto'
@@ -262,7 +270,8 @@ def rebuilt_words(value: dict) -> list:
 def summary_words(value: Any) -> str:
     """What a summary of an agent's earlier work (a custom event named `events.SUMMARY`) says of itself: how much was
     compacted, by estimate, with the next request's size before and after for one the person asked for or Autocompact
-    made, whether it was rebuilt (`rebuilt_words`), who wrote it (`writer_words`), and whether the summary was cut off at its length."""
+    made, whether it was rebuilt (`rebuilt_words`), who wrote it (`writer_words`), whether the summary was cut off at its length, and what of the agent's plan had no room beside it
+    (WP-477)."""
     tokens = value.get('tokens') if isinstance(value, dict) else None
     tokens = tokens if isinstance(tokens, dict) else {}
     taken, made, before, after = (found if type(found) is int else None for found in (
@@ -282,6 +291,8 @@ def summary_words(value: Any) -> str:
         said += ''.join('\n' + line for line in (*rebuilt_words(value), *writer_words(value)))
     if isinstance(value, dict) and value.get('truncated') is True:
         said += '\n' + _('The summary was cut off at its length limit.')
+    if isinstance(value, dict):
+        said += ''.join('\n' + line for line in _short_plan(value.get('document'), value.get('planLeft') is not None))
     return said
 
 
@@ -684,6 +695,58 @@ def plan_written_words(fields: dict) -> Optional[str]:
     return words.format(content.get('version'), content.get('title') or '')
 
 
+def plan_unread_words(fields: dict) -> str:
+    """What a person reads under that line (`plan_written_words`) where the version took the place of one the agent had not been given whole, or cleared it (WP-477), from the activity's
+    fields: by its content, or by what the run's reader keeps of a version before it (`replaces`), since a run has one line for all it wrote; '' for none."""
+    content = fields.get('content')
+    if fields.get('activityType') != PLAN_DOCUMENT or not isinstance(content, dict):
+        return ''
+    version = content.get('replaces')
+    if type(version) is int and content.get('size') == 0:
+        # Translators: under "Plan document cleared"; {0} is the number of the version that was the plan document until then.
+        return _('It took away version {0}, which the agent had not read whole.').format(version)
+    version = version if type(version) is int else fields.get('replaces')
+    if type(version) is not int:
+        return ''
+    # Translators: under the line of a version of the plan document written in an agent's run; {0} is an older version's number.
+    return _('A new plan took the place of version {0}, which the agent had not read whole.').format(version)
+
+
+def plan_short_words(fields: dict) -> Optional[str]:
+    """What a person reads where the note of the session's plan that an agent was given (`events.PLAN_GIVEN`) had not the whole of it, as too long for one result or for the model's context (WP-477), from the item's or the event's
+    fields: of the plan document, and of the steps; None for any other, and for a note that had."""
+    from .engine import events as ev
+    value = fields.get('value')
+    if fields.get('name') != ev.PLAN_GIVEN or not isinstance(value, dict):
+        return None
+    return ' '.join(_short_plan(value.get('document'), value.get('stepsSent') == PLAN_LEFT_OUT)) or None
+
+
+def _short_plan(document: Any, no_steps: bool) -> list:
+    """The same of a plan document as a note or a summary's record has it, and of the steps, where these were left out (`no_steps`)."""
+    sent = document.get('sent') if isinstance(document, dict) else None
+    said = []
+    if sent in PLAN_PARTS:
+        # Translators: a line in an agent's run, as it begins or is compacted; the plan is the session's plan document.
+        said.append(_('The plan is too long to be given to this model whole. The agent was given a part of it.'))
+    elif sent == PLAN_LEFT_OUT:
+        # Translators: a line in an agent's run, as it begins or is compacted; the plan is the session's plan document.
+        said.append(_('The plan did not fit this model’s context. The agent was given none of it.'))
+    if no_steps:
+        # Translators: a line in an agent's run, as it begins or is compacted; the steps are those of the agent's plan.
+        said.append(_('The steps of the plan did not fit this model’s context. The agent was given none of them.'))
+    return said
+
+
+def plan_replaces_words(version: Any) -> str:
+    """What a person reads with the plan's question where the answer it asks about takes the place of a version of the plan document that the agent had not been given whole (WP-477); '' for
+    none."""
+    if type(version) is not int:
+        return ''
+    # Translators: under "Approve the plan?"; the plan asked about is new, and {0} is the number of the version there is now.
+    return _('This takes the place of version {0}, of which the agent saw a part.').format(version)
+
+
 def diagram_written_words(fields: dict) -> Optional[str]:
     """What a person reads of a version of a named diagram drawn in a run (WP-401), from the activity's fields; None for any
     other."""
@@ -765,6 +828,162 @@ def write_plan_title() -> str:
 def draw_diagram_title() -> str:
     """The title of the tool that draws a diagram under a name (`draw_diagram`), which no list of tools gives."""
     return _('Draw a Diagram')
+
+
+def read_plans_title() -> str:
+    """The title of the tool that reads a project's plans (`project_plans`), which the list of tools gives for a default or a session alone."""
+    return _('Read Project Plans')
+
+
+def plan_change_titles() -> dict:
+    """The titles of the two that change them and of the one that draws the project's diagrams, by their names, which no list of tools gives."""
+    return {'write_project_plan': _('Write Project Plan'), 'update_project_tasks': _('Update Project Tasks'), 'draw_project_diagram': _('Draw Project Diagram')}
+
+
+def plan_change_question(title: str, name: str, what: str) -> str:
+    """What the approval of a change of a project's plan asks, `name` the plan's on one line: `what` is `new`, `document` or `tasks`."""
+    # Translators: questions; {0} is the title of a tool, {1} the name of a plan of a project.
+    words = {'new': _('Allow {0} to make the project plan “{1}”?'), 'tasks': _('Allow {0} to change the tasks of the project plan “{1}”?')}
+    return words.get(what, _('Allow {0} to change the document of the project plan “{1}”?')).format(title, name)
+
+
+def diagram_change_question(title: str, name: str, what: str) -> str:
+    """What the approval of a drawing of a project's diagram `name` asks (WP-468): `what` is `new`, `changed` or `removed`."""
+    # Translators: questions; {0} is the title of a tool, {1} the name of a diagram of a project, such as request-flow.
+    words = {'new': _('Allow {0} to draw a new diagram of the project, “{1}”?'), 'removed': _('Allow {0} to remove the diagram “{1}” of the project?')}
+    return words.get(what, _('Allow {0} to change the diagram “{1}” of the project?')).format(title, name)
+
+
+def project_plan_words(fields: dict) -> Optional[str]:
+    """What a person reads of an agent's change of a project's plan (WP-466), or of a diagram of it (WP-468), in a run, from the activity's fields; None for any other."""
+    content, kind = fields.get('content'), fields.get('activityType')
+    if kind not in (PROJECT_PLAN, PROJECT_TASKS, PROJECT_DIAGRAM) or not isinstance(content, dict):
+        return None
+    if kind == PROJECT_DIAGRAM:
+        if content.get('size') == 0:
+            # Translators: a line in an agent's run: the agent removed a diagram of its project; {0} is its title.
+            return _('Project diagram removed: {0}').format(content.get('title') or '')
+        # Translators: a line in an agent's run; {0} is the version's number, {1} the title of a diagram of its project.
+        return _('Project diagram drawn, version {0}: {1}').format(content.get('version'), content.get('title') or '')
+    name = content.get('name') or ''
+    if kind == PROJECT_TASKS:
+        done = content.get('done') if isinstance(content.get('done'), int) else 0
+        # Translators: a line in an agent's run; {0} is the name of a project's plan, {1} how many of its tasks are done.
+        return _('Tasks of “{0}”: {1} done').format(name, done)
+    if content.get('version') is None:
+        # Translators: a line in an agent's run: it made a plan of the project that has no document yet; {0} is its name.
+        return _('Project plan “{0}” made').format(name)
+    if content.get('size') == 0:
+        return _('Project plan “{0}” cleared, version {1}').format(name, content['version'])
+    return _('Project plan “{0}”, version {1}').format(name, content['version'])
+
+
+def project_plan_written(fields: dict) -> Optional[tuple]:
+    """(The id, the number of the version, None for one with no document yet, and where its tasks were changed) of the project's plan that an activity's fields say was written, cleared or given other
+    tasks; None for any other."""
+    content = fields.get('content')
+    if fields.get('activityType') not in (PROJECT_PLAN, PROJECT_TASKS) or not isinstance(content, dict):
+        return None
+    plan, version = content.get('plan'), content.get('version') if fields['activityType'] == PROJECT_PLAN else None
+    return (plan, version) if isinstance(plan, str) and (version is None or type(version) is int) else None
+
+
+def project_diagram_written(fields: dict) -> Optional[tuple]:
+    """(The id, the name, the number of the version) of a project's diagram that an activity's fields say was drawn; None for any other, and for one that removed it."""
+    content = fields.get('content')
+    if fields.get('activityType') != PROJECT_DIAGRAM or not isinstance(content, dict) or content.get('size') == 0:
+        return None
+    found = content.get('diagram'), content.get('name'), content.get('version')
+    return found if isinstance(found[0], str) and isinstance(found[1], str) and type(found[2]) is int else None
+
+
+def plan_change_lines(facts: Any) -> list:
+    """The lines of a question about the document of a project's plan (`tools.project_plan_changes`, WP-466) that stand before its text or its diff, of its facts
+    (`planChange`); none for any other question. The window's card and a terminal both show them."""
+    change = facts.get('planChange') if isinstance(facts, dict) else None
+    if not isinstance(change, dict):
+        return []
+    if change.get('hidden'):
+        return [_('The document is too long to show the change line by line: it has {0} lines now, and would have {1}.').format(change.get('was'), change.get('lines'))]
+    if not change.get('new'):
+        return []
+    if not change.get('text'):
+        return [_('A new plan, with no document yet.')]
+    lines = [_('A new plan.')]
+    if change.get('headings'):
+        lines += [_('Its headings:'), *change['headings']]
+        more = change.get('moreHeadings') or 0
+        if more:
+            lines.append(ngettext('{0} more heading', '{0} more headings', more).format(more))
+        lines.append(_('It begins:'))
+    return lines
+
+
+def diagram_change_lines(facts: Any) -> list:
+    """The lines of a question about a project's diagram (WP-468) that stand before its source or its diff, of its facts (`diagramChange`): that the person removed it, where it would be drawn again, its title, and the plans that show it, what was
+    approved with it marked; none for any other question. The window's card and a terminal both show them."""
+    change = facts.get('diagramChange') if isinstance(facts, dict) else None
+    if not isinstance(change, dict):
+        return []
+    lines = []
+    if 'removedIn' in change:
+        # Translators: a line of the question whether an agent may draw a diagram again that the person took out; {0} is the number of a version.
+        lines.append(_('You removed this diagram in version {0}.').format(change['removedIn']))
+    lines.append(_('Title: {0}').format(change.get('title') or ''))
+    if 'was' in change:
+        lines.append(_('Title before: {0}').format(change['was']))
+    for plan in change.get('plans') or ():
+        # Translators: lines of a question about a diagram; {0} is the name of a plan of the project, {1} the number of a version of the diagram.
+        lines.append(_('Shown in the plan “{0}”.').format(plan.get('name')) if plan.get('approved') is None else
+                     _('Shown in the plan “{0}”, which was approved with version {1} of it.').format(plan.get('name'), plan['approved']))
+    more = change.get('morePlans') or 0
+    if more:
+        # Translators: after the plans that show a diagram.
+        lines.append(ngettext('Shown in {0} more plan.', 'Shown in {0} more plans.', more).format(more))
+    if change.get('hidden'):
+        lines.append(_('The diagram is too long to show the change line by line: it has {0} lines now, and would have {1}.').format(change.get('old'), change.get('lines')))
+    return lines
+
+
+def plan_task_lines(facts: Any) -> list:
+    """The lines of a question about the tasks of a project's plan (WP-466), one for each thing that would change, of its facts (`planTasks`); none for any other
+    question. The window's card and a terminal both show them."""
+    changes = facts.get('planTasks') if isinstance(facts, dict) else None
+    if not isinstance(changes, list):
+        return []
+    lines: list = []
+    for change in changes:
+        number, was, after = change.get('number'), change.get('was') or '', change.get('after')
+        if number is None:
+            lines.append((_('New task: {words}') if 'after' not in change else _('New task, in the first place: {words}') if after is None else
+                          _('New task, after task {after}: {words}')).format(words=change.get('text') or '', after=after))
+            if 'section' in change:
+                lines.append(_('Section of the new task: {section}').format(section=change['section']))
+            continue
+        # Translators: lines of a question about the tasks of a project's plan; {number} is a task's number and {words} its words.
+        said = {'text': _('Task {number} now: {words}'), 'out': _('Task {number} is taken out: {words}') if change.get('out') else
+                _('Task {number} is brought back: {words}'),
+                'after': _('Task {number} is moved to the first place: {words}') if after is None else _('Task {number} is moved after task {after}: {words}'),
+                'section': _('Task {number} gets the section “{section}”: {words}'),
+                'status': {'done': _('Task {number} is marked done: {words}'), IN_PROGRESS: _('Task {number} is marked in progress: {words}')}.get(
+                    change.get('status'), _('Task {number} is marked to do: {words}'))}
+        for key, words in said.items():
+            if key in change:
+                lines.append(words.format(number=number, words=was, after=after, section=change.get('section')))
+                if key == 'text':
+                    lines.append(_('Its new words: {words}').format(words=change['text']))
+        if 'result' in change:
+            lines.append(_('Result of task {number}: {words}').format(number=number, words=change['result']))
+    more = facts.get('moreTasks') or 0
+    if more:
+        lines.append(ngettext('{0} more change is not shown.', '{0} more changes are not shown.', more).format(more))
+    return lines
+
+
+def plans_listing() -> dict:
+    """That tool as a chat in a project lists it for a switch, in a person's words. It has no `inputSchema`, so the estimate of the chat's context leaves its definition
+    out (`OptionsPanel.tool_definitions`)."""
+    return {'name': 'project_plans', 'title': read_plans_title(), 'description': _('The model can read the plans of this project.')}
 
 
 def plan_at_end(run) -> Optional[dict]:

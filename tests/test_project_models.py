@@ -7,6 +7,7 @@ and Autocompact; who may say yes; Use This from Now On; Paid hosts beside it; an
 Every host is scripted: `chat`, `decide` and `generate_image` are replaced for each provider, and `Transport.response`, through
 which every request leaves, records and refuses. The far addresses are names under `.invalid`, which nothing connects to."""
 from dataclasses import replace
+import sqlite3
 import threading
 import unittest
 from unittest.mock import patch
@@ -25,8 +26,8 @@ from src.decision_run import send_params as decision_params
 from src.engine import events as ev
 from src.engine import project_models as models_led
 from src.engine import records as rec
-from src.engine.engine import MAX_RUNNING, Holder
-from src.engine.errors import InvalidParamsError, ProjectModelsError, ProjectRefusedError
+from src.engine.engine import MAX_RUNNING, Engine, Holder
+from src.engine.errors import EngineError, InvalidParamsError, ProjectModelsError, ProjectRefusedError
 from src.image_run import send_params as image_params
 from src.providers import LOCAL_SERVER, OllamaProvider, ProviderError, provider_class
 from src.providers.transport import Transport
@@ -314,6 +315,57 @@ class ChatTests(Guarded, LoopCase):
                 self.assertRaises(ProjectModelsError):
             self.engine.count_tokens(self.params(session))
         self.assertEqual((self.hosts, self.left), ([NEAR], []))
+
+    def full(self):
+        """No session's settings can be written, as on a full disk, until the returned call."""
+        def run(sql):
+            with self.db._get_conn() as conn:
+                conn.execute(sql)
+                conn.commit()
+        run("CREATE TRIGGER full BEFORE UPDATE OF settings ON sessions BEGIN SELECT RAISE(ABORT, 'The disk is full (a test)'); END")
+        return lambda: run('DROP TRIGGER full')
+
+    def test_a_yes_that_cannot_be_kept_leaves_nothing_of_the_run_and_the_session_takes_the_next_message(self):
+        session = self.ends(self.params())['contextId']
+        self.host_is()
+        asked = self.refused(self.params(session), (None, 'a41d', 'one'))
+        before, mended = (self.counts(), self.hosts[:]), self.full()
+        with self.assertRaisesRegex(EngineError, 'The disk is full'):
+            self.engine.send(self.params(session, agreed=asked))
+        self.assertEqual((self.counts(), self.hosts), before)
+        mended()
+        self.assertEqual(self.ends(self.params(session, agreed=asked))['status']['state'], rec.COMPLETED)
+
+    def test_a_yes_that_cannot_be_kept_leaves_nothing_of_a_compact_either(self):
+        session = self.ends(self.params())['contextId']
+        self.host_is()
+        with patch.object(Look, 'worth', property(lambda _look: True)):
+            with self.assertRaises(ProjectModelsError) as caught:
+                self.engine.compact_session({'contextId': session})
+            given = {'contextId': session, 'modelsAgreed': project_models.answer(caught.exception.data['models'])}
+            before, mended = self.counts(), self.full()
+            with self.assertRaisesRegex(EngineError, 'The disk is full'):
+                self.engine.compact_session(given)
+            self.assertEqual(self.counts(), before)
+            mended()
+            made = self.engine.compact_session(given)
+        self.reach(made['taskId'], *rec.TERMINAL)
+
+    def test_a_compact_that_is_stored_is_begun_and_answered_also_where_it_cannot_be_read(self):
+        session = self.ends(self.params())['contextId']
+        read, asked = Engine._task, []
+
+        def task(engine, task_id):
+            if not asked:
+                asked.append(task_id)
+                raise sqlite3.OperationalError('disk I/O error (a test)')
+            return read(engine, task_id)
+        with patch.object(Look, 'worth', property(lambda _look: True)), patch.object(Engine, '_task', task):
+            with self.assertLogs('src.engine.engine', 'ERROR'):
+                made = self.engine.compact_session({'contextId': session})
+            self.assertEqual(made['taskId'], asked[0])
+            self.reach(made['taskId'], *rec.TERMINAL)
+        self.assertEqual(self.ends(self.params(session))['status']['state'], rec.COMPLETED)
 
 
 class RoleTests(Guarded, SubagentCase):

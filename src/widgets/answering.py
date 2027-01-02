@@ -29,7 +29,7 @@ from ..agent.request import pause_answer_params
 from ..engine import events as ev
 from ..engine import reader as rd
 from ..engine import records as rec
-from ..engine.errors import ProjectModelsError, TaskGenerationMismatchError
+from ..engine.errors import ProjectModelsError, ProjectTaskChangedError, TaskGenerationMismatchError
 from ..engine.names import PLAN_VERSION
 from ..asked_together import entries as group_entries, key as group_key, option_words
 from ..run_words import boxes_of, is_compact, walk
@@ -38,6 +38,7 @@ from .role_picker import Pickers, session_picker
 from .ask_question import ask_question, is_answer as agent_answer
 from .plan_question import asked as plan_asked, is_answer as plan_answer, plan_question
 from .server_question import is_answer, server_chosen, server_question
+from .task_question import TaskQuestion
 from .timeline import plain
 
 
@@ -131,6 +132,8 @@ class Answering:
         self.closing, self.blocked, self.gone = closing, blocked, gone
         self.refresh, self.cancel, self.ask = refresh, cancel, ask
         self._said = said
+        # Whether a call is run although a task of the project's plan was changed since it was asked for (WP-465).
+        self.tasks = TaskQuestion()
         # The window the answer being given is given in, where that is not the view's own (the plan's), which sets it: a question is asked over it.
         self.over: Any = None
         # The words of the last answer's failure, for the plan's window (WP-332), which answers here too.
@@ -327,7 +330,7 @@ class Answering:
         """Answer a waiting run with `make(generation)`'s params, sent with the generation it had when the view
         drew it, so an answer to a run that has moved on since is refused (`stale` says so). Given before the
         generation was read, it is held until it is (`read_generation`). `done()` once it was taken; `undone()` where
-        the person said no to a model whose host changed, and it was not."""
+        the person said no to a model whose host changed, or closed the question about a task that did, and it was not."""
         if self.answering or self.closing():
             return
         self.answering, self.failure = True, ''
@@ -353,7 +356,22 @@ class Answering:
             made.append(make(generation))
             return self.engine.send(made[-1])
 
-        def answered(task, error):
+        def told(run):
+            if run is None or self.gone() or self.closing():
+                answered(None, None)
+                return
+            made.append(rec.with_tasks_agreed(made[-1], changed[-1], run))
+            self.call(lambda: self.engine.send(made[-1]), answered)
+
+        changed = []
+
+        def answered(task, error, params=None):
+            if params is not None:
+                made.append(params)  # as the hosts' question sent it, with its yes
+            if isinstance(error, ProjectTaskChangedError) and not self.gone() and not self.closing():
+                changed.append(error.data['tasks'])
+                self.tasks.ask(changed[-1], self.timeline, told, over)
+                return
             if isinstance(error, ProjectModelsError) and not self.gone() and not self.closing():
                 self.ask(made[-1], error, answered, over)  # nothing of it is taken: no card answers until they have said
                 return
@@ -493,4 +511,5 @@ class Answering:
         return said
 
     def close(self):
+        self.tasks.close()
         self.pickers.close()

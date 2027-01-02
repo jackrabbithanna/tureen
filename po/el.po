@@ -2779,7 +2779,7 @@ msgstr "Μια εκτέλεση περιμένει απάντηση"
 msgid "Open Tureen to answer it."
 msgstr "Ανοίξτε το Tureen για να την απαντήσετε."
 
-#: src/notifications.py src/window_notices.py src/widgets/attention.py
+#: src/notifications.py src/window_notices.py src/widgets/attention.py src/widgets/task_line.py
 msgid "Open"
 msgstr "Άνοιγμα"
 
@@ -10417,6 +10417,18 @@ msgid "This command was started by Tureen’s agent, and such a command may only
 msgstr "Αυτή η εντολή ξεκίνησε από τον πράκτορα του Tureen, και μια τέτοια εντολή μπορεί μόνο να διαβάζει: δεν μπορεί να ξεκινήσει εκτέλεση ούτε να αλλάξει τίποτα."
 
 #: src/cli/service.py
+msgid "This command was started by Tureen, and it cannot be told for which agent, so it may read no plans."
+msgstr "Αυτή η εντολή ξεκίνησε από το Tureen και δεν μπορεί να διαπιστωθεί για ποιον πράκτορα, οπότε δεν μπορεί να διαβάσει κανένα σχέδιο."
+
+#: src/cli/service.py
+msgid "This command was started by an agent that is not given the plans of a project, so it may read none."
+msgstr "Αυτή η εντολή ξεκίνησε από πράκτορα στον οποίο δεν δίνονται τα σχέδια ενός έργου, οπότε δεν μπορεί να διαβάσει κανένα."
+
+#: src/cli/service.py
+msgid "This command was started by an agent of another project, and may read the plans of its own project alone."
+msgstr "Αυτή η εντολή ξεκίνησε από πράκτορα άλλου έργου και μπορεί να διαβάσει μόνο τα σχέδια του δικού του έργου."
+
+#: src/cli/service.py
 msgid "Only Tureen’s window, or the command that started the run, may answer its question."
 msgstr "Μόνο το παράθυρο του Tureen ή η εντολή που ξεκίνησε την εκτέλεση μπορεί να απαντήσει στην ερώτησή της."
 
@@ -10983,6 +10995,72 @@ msgstr "Εκτύπωση των έργων ως JSON, χωρίς τις περι
 #: src/cli/projects.py
 msgid "There is no project. Projects are made in Tureen’s window."
 msgstr "Δεν υπάρχει κανένα έργο. Τα έργα δημιουργούνται στο παράθυρο του Tureen."
+
+#: src/cli/projects.py
+msgid "PROJECT"
+msgstr "ΕΡΓΟ"
+
+#: src/cli/projects.py
+msgid "PLAN"
+msgstr "ΣΧΕΔΙΟ"
+
+#: src/cli/projects.py
+msgid "List the projects and read their plans"
+msgstr "Λίστα των έργων και ανάγνωση των σχεδίων τους"
+
+#: src/cli/projects.py
+msgid "List the plans of a project"
+msgstr "Λίστα των σχεδίων ενός έργου"
+
+#: src/cli/projects.py
+msgid "List the plans of a project that are not finished: each one’s number, name, where its document stands, and how many of its tasks are done. Nothing is changed: plans are written in Tureen’s window and by agents."
+msgstr "Λίστα των σχεδίων ενός έργου που δεν έχουν ολοκληρωθεί: ο αριθμός και το όνομα του καθενός, πού βρίσκεται το έγγραφό του και πόσες από τις εργασίες του έχουν γίνει. Δεν αλλάζει τίποτα: τα σχέδια γράφονται στο παράθυρο του Tureen και από πράκτορες."
+
+#: src/cli/projects.py
+msgid "List the finished plans too"
+msgstr "Λίστα και των ολοκληρωμένων σχεδίων"
+
+#: src/cli/projects.py
+msgid "Print a plan of a project"
+msgstr "Εκτύπωση ενός σχεδίου ενός έργου"
+
+#: src/cli/projects.py
+msgid "Print a plan of a project: its document, in Markdown, and then its tasks, each with its mark and its result. Nothing is changed: plans are written in Tureen’s window and by agents."
+msgstr "Εκτύπωση ενός σχεδίου ενός έργου: το έγγραφό του, σε Markdown, και μετά οι εργασίες του, καθεμία με το σημάδι και το αποτέλεσμά της. Δεν αλλάζει τίποτα: τα σχέδια γράφονται στο παράθυρο του Tureen και από πράκτορες."
+
+#: src/cli/projects.py
+msgid "The plan, by its number or its name, as tureen projects plans gives them, or by its ID"
+msgstr "Το σχέδιο, με τον αριθμό ή το όνομά του, όπως τα δίνει το tureen projects plans, ή με το αναγνωριστικό του"
+
+#: src/cli/projects.py
+msgid "Print this version of the document alone, without the tasks"
+msgstr "Εκτύπωση μόνο αυτής της έκδοσης του εγγράφου, χωρίς τις εργασίες"
+
+#: src/cli/projects.py
+msgid "The project, by its name or its ID, as tureen projects list gives it"
+msgstr "Το έργο, με το όνομα ή το αναγνωριστικό του, όπως το δίνει το tureen projects list"
+
+#: src/cli/projects.py
+msgid "Every plan of this project is finished. --all lists them."
+msgstr "Όλα τα σχέδια αυτού του έργου έχουν ολοκληρωθεί. Το --all τα εμφανίζει."
+
+#: src/cli/projects.py
+msgid "This project has no plan. Plans are written in Tureen’s window and by agents."
+msgstr "Αυτό το έργο δεν έχει κανένα σχέδιο. Τα σχέδια γράφονται στο παράθυρο του Tureen και από πράκτορες."
+
+#: src/cli/projects.py
+#, python-brace-format
+msgid "This project has no plan {0}. tureen projects plans --all gives its plans."
+msgstr "Αυτό το έργο δεν έχει σχέδιο {0}. Το tureen projects plans --all δίνει τα σχέδιά του."
+
+#: src/cli/projects.py
+#, python-brace-format
+msgid "This plan keeps no version {0}."
+msgstr "Αυτό το σχέδιο δεν διατηρεί έκδοση {0}."
+
+#: src/cli/projects.py
+msgid "This plan has neither a document nor tasks."
+msgstr "Αυτό το σχέδιο δεν έχει ούτε έγγραφο ούτε εργασίες."
 
 #: src/cli/rules.py
 msgid "List the rules"
@@ -12199,6 +12277,22 @@ msgid "Clients using the current token stop working until they are given the new
 msgstr "Οι πελάτες που χρησιμοποιούν το τρέχον διακριτικό σταματούν να λειτουργούν μέχρι να λάβουν το νέο."
 
 #: src/agent/loop.py
+msgid "The run ended after its earlier work was compacted: the model’s context has no room for what the agent has to be told of the project’s plan."
+msgstr "Η εκτέλεση τελείωσε αφού συμπυκνώθηκε η προηγούμενη εργασία της: το πλαίσιο του μοντέλου δεν έχει χώρο για όσα πρέπει να ειπωθούν στον πράκτορα για το σχέδιο του έργου."
+
+#: src/agent/loop.py
+msgid "The run’s first request was not sent: the model’s context has no room for what the agent has to be told of the project’s plan."
+msgstr "Το πρώτο αίτημα της εκτέλεσης δεν στάλθηκε: το πλαίσιο του μοντέλου δεν έχει χώρο για όσα πρέπει να ειπωθούν στον πράκτορα για το σχέδιο του έργου."
+
+#: src/agent/loop.py
+msgid "Context: {0} tokens. Instructions: about {1}. Tools: about {2}. Earlier conversation: about {3}. Your message with what is attached: about {4}. Kept for the reply: {5}. Kept for a tool’s result: {6}. Needed for the project’s plan: at least {7}."
+msgstr "Πλαίσιο: {0} διακριτικά. Οδηγίες: περίπου {1}. Εργαλεία: περίπου {2}. Προηγούμενη συνομιλία: περίπου {3}. Το μήνυμά σας με τα συνημμένα: περίπου {4}. Για την απάντηση: {5}. Για το αποτέλεσμα ενός εργαλείου: {6}. Για το σχέδιο του έργου χρειάζονται: τουλάχιστον {7}."
+
+#: src/agent/loop.py
+msgid "What would help: fewer tools, the agent Small Model, or a model with a larger context."
+msgstr "Τι θα βοηθούσε: λιγότερα εργαλεία, ο πράκτορας «Μικρό μοντέλο» ή ένα μοντέλο με μεγαλύτερο πλαίσιο."
+
+#: src/agent/loop.py
 #, python-brace-format
 msgid "The next request was not sent: with {0} tokens kept for the reply it would need about {1} tokens, and the model’s context holds {2}."
 msgstr "Το επόμενο αίτημα δεν στάλθηκε: με {0} διακριτικά για την απάντηση θα χρειαζόταν περίπου {1} διακριτικά, και το πλαίσιο του μοντέλου χωράει {2}."
@@ -13297,9 +13391,465 @@ msgstr "Δεν υπάρχει τέτοιος πράκτορας."
 msgid "{field}: another project is named {name}."
 msgstr "{field}: ένα άλλο έργο ονομάζεται {name}."
 
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Another plan of this project is named {name}."
+msgstr "Ένα άλλο σχέδιο αυτού του έργου ονομάζεται {name}."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This project has {most} plans that are not finished, which is the most it "
+"may have. Mark one as finished or delete one first."
+msgstr ""
+"Αυτό το έργο έχει {most} σχέδια που δεν έχουν ολοκληρωθεί, και δεν μπορεί να"
+" έχει περισσότερα. Σημειώστε πρώτα ένα ως ολοκληρωμένο ή διαγράψτε ένα."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This plan would be {size} bytes long, and a plan may have at most {most}, so"
+" nothing was saved. Move some of its sections to a plan of their own, and "
+"link to that from this one, as plan:N with its number."
+msgstr ""
+"Αυτό το σχέδιο θα είχε μήκος {size} byte, και ένα σχέδιο μπορεί να έχει έως "
+"{most}, οπότε δεν αποθηκεύτηκε τίποτα. Μεταφέρετε κάποιες ενότητές του σε "
+"δικό τους σχέδιο και βάλτε εδώ σύνδεσμο προς αυτό, ως plan:N με τον αριθμό "
+"του."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Version {version} of this plan was written since, so nothing was saved."
+msgstr ""
+"Η έκδοση {version} αυτού του σχεδίου γράφτηκε στο μεταξύ, οπότε δεν "
+"αποθηκεύτηκε τίποτα."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"Version {version} of this plan was approved since, so no approval was taken "
+"back."
+msgstr ""
+"Η έκδοση {version} αυτού του σχεδίου εγκρίθηκε στο μεταξύ, οπότε δεν "
+"ανακλήθηκε καμία έγκριση."
+
+#: src/engine/project_plans.py
+msgid ""
+"This text was written on in another window since, so it was not discarded."
+msgstr ""
+"Αυτό το κείμενο συνεχίστηκε στο μεταξύ σε άλλο παράθυρο, οπότε δεν "
+"απορρίφθηκε."
+
+#: src/engine/project_plans.py
+msgid "This text was written on in another window since, so nothing was kept."
+msgstr ""
+"Αυτό το κείμενο συνεχίστηκε στο μεταξύ σε άλλο παράθυρο, οπότε δεν "
+"διατηρήθηκε τίποτα."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This text is {size} bytes long, and a text that is not saved is kept up to "
+"{most} bytes, so it was not kept."
+msgstr ""
+"Αυτό το κείμενο έχει μήκος {size} byte, και ένα μη αποθηκευμένο κείμενο "
+"διατηρείται έως {most} byte, οπότε δεν διατηρήθηκε."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"A plan may have at most {most} comments that no agent has read, so nothing "
+"was saved. Send or remove some first."
+msgstr ""
+"Ένα σχέδιο μπορεί να έχει το πολύ {most} σχόλια που δεν έχει διαβάσει "
+"κανένας πράκτορας, οπότε δεν αποθηκεύτηκε τίποτα. Στείλτε ή αφαιρέστε πρώτα "
+"μερικά."
+
+#: src/engine/project_plans.py
+msgid ""
+"This comment is on its way to an agent, so it can be neither changed nor "
+"removed."
+msgstr ""
+"Αυτό το σχόλιο είναι καθ’ οδόν προς έναν πράκτορα, οπότε δεν μπορεί ούτε να "
+"αλλάξει ούτε να αφαιρεθεί."
+
+#: src/engine/project_plans.py
+msgid "The comments have changed since, so none was sent. Look at them again."
+msgstr ""
+"Τα σχόλια άλλαξαν στο μεταξύ, οπότε δεν στάλθηκε κανένα. Δείτε τα ξανά."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This comment has {size} characters, and a comment may have at most {most}, "
+"so nothing was saved."
+msgstr ""
+"Αυτό το σχόλιο έχει {size} χαρακτήρες και ένα σχόλιο μπορεί να έχει το πολύ "
+"{most}, οπότε δεν αποθηκεύτηκε τίποτα."
+
+#: src/engine/project_plans.py
+msgid "The plan was cleared in this version, so it has no text."
+msgstr "Το σχέδιο εκκαθαρίστηκε σε αυτή την έκδοση, οπότε δεν έχει κείμενο."
+
+#: src/engine/project_plans.py
+msgid ""
+"Runs that work on this plan are not finished, so it cannot be deleted yet. "
+"You can mark it as finished instead."
+msgstr ""
+"Εκτελέσεις που εργάζονται σε αυτό το σχέδιο δεν έχουν τελειώσει, οπότε δεν "
+"μπορεί να διαγραφεί ακόμη. Μπορείτε να το σημειώσετε ως ολοκληρωμένο."
+
+#: src/engine/project_plans.py src/widgets/task_line.py src/widgets/works_on.py
+#, python-brace-format
+msgid "This plan has no task {number}."
+msgstr "Αυτό το σχέδιο δεν έχει εργασία {number}."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} was taken out, so nothing was saved."
+msgstr "Η εργασία {number} αφαιρέθηκε, οπότε δεν αποθηκεύτηκε τίποτα."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} was marked or given a result since, so nothing was saved."
+msgstr ""
+"Η εργασία {number} σημειώθηκε ή απέκτησε αποτέλεσμα στο μεταξύ, οπότε δεν "
+"αποθηκεύτηκε τίποτα."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} was changed since, so nothing was saved."
+msgstr "Η εργασία {number} άλλαξε στο μεταξύ, οπότε δεν αποθηκεύτηκε τίποτα."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"A plan may have at most {most} tasks that are not taken out, so nothing was "
+"saved."
+msgstr ""
+"Ένα σχέδιο μπορεί να έχει το πολύ {most} εργασίες που δεν έχουν αφαιρεθεί, "
+"οπότε δεν αποθηκεύτηκε τίποτα."
+
+#: src/engine/project_plans.py
+msgid "A task must have a text."
+msgstr "Μια εργασία πρέπει να έχει κείμενο."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This task has {size} characters, and a task may have at most {most}, so "
+"nothing was saved."
+msgstr ""
+"Αυτή η εργασία έχει {size} χαρακτήρες και μια εργασία μπορεί να έχει το πολύ "
+"{most}, οπότε δεν αποθηκεύτηκε τίποτα."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This result has {size} characters, and a result may have at most {most}, so "
+"nothing was saved."
+msgstr ""
+"Αυτό το αποτέλεσμα έχει {size} χαρακτήρες και ένα αποτέλεσμα μπορεί να έχει "
+"το πολύ {most}, οπότε δεν αποθηκεύτηκε τίποτα."
+
+#: src/engine/project_plans.py
+msgid ""
+"This session is in no project, so its plan cannot become a project plan."
+msgstr ""
+"Αυτή η συνεδρία δεν ανήκει σε κανένα έργο, οπότε το σχέδιό της δεν μπορεί να "
+"γίνει σχέδιο έργου."
+
+#: src/engine/project_plans.py
+msgid ""
+"A diagram that this plan shows was drawn again or removed since you looked "
+"at it, so nothing was approved. Look at it again."
+msgstr ""
+"Ένα διάγραμμα που δείχνει αυτό το σχέδιο σχεδιάστηκε ξανά ή αφαιρέθηκε "
+"αφότου το είδατε, οπότε δεν εγκρίθηκε τίποτα. Δείτε το ξανά."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This project already has diagrams named {names}, so nothing was saved. Give "
+"each another name, or use the one of the project."
+msgstr ""
+"Αυτό το έργο έχει ήδη διαγράμματα με όνομα {names}, οπότε δεν αποθηκεύτηκε "
+"τίποτα. Δώστε στο καθένα άλλο όνομα ή χρησιμοποιήστε εκείνο του έργου."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "The name {name} is used for another diagram, so nothing was saved."
+msgstr ""
+"Το όνομα {name} χρησιμοποιείται για άλλο διάγραμμα, οπότε δεν αποθηκεύτηκε "
+"τίποτα."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"The name of a diagram has only lower-case letters, digits and hyphens, "
+"begins with a letter and is at most {most} characters long, so nothing was "
+"saved."
+msgstr ""
+"Το όνομα ενός διαγράμματος έχει μόνο πεζά λατινικά γράμματα, ψηφία και "
+"παύλες, αρχίζει με γράμμα και έχει μήκος το πολύ {most} χαρακτήρες, οπότε "
+"δεν αποθηκεύτηκε τίποτα."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "This project has no diagram named {name}, so nothing was saved."
+msgstr ""
+"Αυτό το έργο δεν έχει διάγραμμα με όνομα {name}, οπότε δεν αποθηκεύτηκε "
+"τίποτα."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This project would have more than {most} diagrams, which is the most it may "
+"have, so nothing was saved. Remove one first."
+msgstr ""
+"Αυτό το έργο θα είχε περισσότερα από {most} διαγράμματα, και δεν μπορεί να "
+"έχει περισσότερα, οπότε δεν αποθηκεύτηκε τίποτα. Αφαιρέστε πρώτα ένα."
+
+#: src/task_words.py src/widgets/task_line.py
+#, python-brace-format
+msgid "Task {number} of the plan was taken out."
+msgstr "Η εργασία {number} του σχεδίου αφαιρέθηκε."
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Task {number} of the plan was marked done."
+msgstr "Η εργασία {number} του σχεδίου σημειώθηκε ως ολοκληρωμένη."
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Task {number} of the plan was reworded."
+msgstr "Η εργασία {number} του σχεδίου αναδιατυπώθηκε."
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Task {number} of the plan was given another section."
+msgstr "Στην εργασία {number} του σχεδίου δόθηκε άλλη ενότητα."
+
+#: src/task_words.py
+#, python-brace-format
+msgid "It was: {text}"
+msgstr "Ήταν: {text}"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "It is now: {text}"
+msgstr "Τώρα είναι: {text}"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "It reads: {text}"
+msgstr "Γράφει: {text}"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Its section was: {section}"
+msgstr "Η ενότητά της ήταν: {section}"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Its section is now: {section}"
+msgstr "Η ενότητά της είναι τώρα: {section}"
+
+#: src/task_words.py
+msgid ""
+"This run waited meanwhile and has not begun. Is it to go on with the task "
+"as it is now?"
+msgstr ""
+"Αυτή η εκτέλεση περίμενε στο μεταξύ και δεν έχει ξεκινήσει. Να συνεχίσει "
+"με την εργασία όπως είναι τώρα;"
+
+#: src/task_words.py
+msgid ""
+"This run waited meanwhile, so it did not begin, and no model was asked."
+msgstr ""
+"Αυτή η εκτέλεση περίμενε στο μεταξύ, οπότε δεν ξεκίνησε και δεν ρωτήθηκε "
+"κανένα μοντέλο."
+
+#: src/task_words.py
+msgid "The plan was marked as finished."
+msgstr "Το σχέδιο σημειώθηκε ως τελειωμένο."
+
+#: src/task_words.py
+msgid "You stopped this run before it began, and no model was asked."
+msgstr ""
+"Διακόψατε αυτή την εκτέλεση πριν ξεκινήσει και δεν ρωτήθηκε κανένα "
+"μοντέλο."
+
+#: src/task_words.py
+msgid ""
+"Nobody said whether this run is to go on, so it did not begin, and no "
+"model was asked."
+msgstr ""
+"Κανείς δεν είπε αν αυτή η εκτέλεση θα συνεχίσει, οπότε δεν ξεκίνησε και "
+"δεν ρωτήθηκε κανένα μοντέλο."
+
+#: src/task_words.py
+msgid ""
+"What waits for an answer was asked for before that, so nothing was run "
+"yet. It can be answered in Tureen’s window."
+msgstr ""
+"Αυτό που περιμένει απάντηση ζητήθηκε πριν από αυτό, οπότε δεν εκτελέστηκε "
+"ακόμη τίποτα. Μπορεί να απαντηθεί στο παράθυρο του Tureen."
+
+#. Translators: these three say how the run ended that worked on a task of a plan.
+#: src/task_states.py
+msgid "Its run failed."
+msgstr "Η εκτέλεσή της απέτυχε."
+
+#. Translators: these three say how the run ended that worked on a task of a plan.
+#: src/task_states.py
+msgid "Its run was stopped."
+msgstr "Η εκτέλεσή της διακόπηκε."
+
+#. Translators: these three say how the run ended that worked on a task of a plan.
+#: src/task_states.py
+msgid "Its run ended and did not mark it."
+msgstr "Η εκτέλεσή της τελείωσε και δεν τη σημείωσε."
+
+#. Translators: these three say how a task of a plan is marked, where somebody else marked it.
+#: src/task_states.py
+msgid "It is marked done now."
+msgstr "Είναι τώρα σημειωμένη ως ολοκληρωμένη."
+
+#. Translators: these three say how a task of a plan is marked, where somebody else marked it.
+#: src/task_states.py
+msgid "It is marked in progress now."
+msgstr "Είναι τώρα σημειωμένη ως σε εξέλιξη."
+
+#. Translators: these three say how a task of a plan is marked, where somebody else marked it.
+#: src/task_states.py
+msgid "It is marked as still to do."
+msgstr "Είναι σημειωμένη ως εκκρεμής."
+
+#: src/task_states.py
+#, python-brace-format
+msgid "Its result is now: {text}"
+msgstr "Το αποτέλεσμά της είναι τώρα: {text}"
+
+#: src/task_states.py
+msgid "It has no result now."
+msgstr "Δεν έχει αποτέλεσμα τώρα."
+
+#. Translators: beside an agent at work on a plan: the version of the plan's document it goes by; {n} is its number.
+#: src/task_states.py
+#, python-brace-format
+msgid "Using v{n}"
+msgstr "Χρησιμοποιεί την έκδ. {n}"
+
+#. Translators: these three say what a session of an agent does for a plan, after its state, as in "Working · does task 5".
+#: src/task_states.py
+msgid "works on the plan"
+msgstr "εργάζεται στο σχέδιο"
+
+#. Translators: these three say what a session of an agent does for a plan, after its state, as in "Working · does task 5".
+#: src/task_states.py
+#, python-brace-format
+msgid "reviews task {number}"
+msgstr "ελέγχει την εργασία {number}"
+
+#. Translators: these three say what a session of an agent does for a plan, after its state, as in "Working · does task 5".
+#: src/task_states.py
+#, python-brace-format
+msgid "does task {number}"
+msgstr "κάνει την εργασία {number}"
+
+#. Translators: these two stand over a plan, as in "2 agents working · 1 waiting for you".
+#: src/task_states.py
+#, python-brace-format
+msgid "{n} agent working"
+msgid_plural "{n} agents working"
+msgstr[0] "{n} πράκτορας εργάζεται"
+msgstr[1] "{n} πράκτορες εργάζονται"
+
+#. Translators: these two stand over a plan, as in "2 agents working · 1 waiting for you".
+#: src/task_states.py
+#, python-brace-format
+msgid "{n} waiting for you"
+msgid_plural "{n} waiting for you"
+msgstr[0] "{n} περιμένει εσάς"
+msgstr[1] "{n} περιμένουν εσάς"
+
+#: src/engine/plan_work.py
+msgid "Go On with the New Words"
+msgstr "Συνέχεια με τη νέα διατύπωση"
+
+#: src/engine/plan_work.py
+msgid "What this run works on was changed."
+msgstr "Αυτό πάνω στο οποίο εργάζεται αυτή η εκτέλεση άλλαξε."
+
+#: src/engine/plan_work.py
+msgid "This is of a project’s plan, which this command may not read."
+msgstr "Αυτό αφορά το σχέδιο ενός έργου, το οποίο αυτή η εντολή δεν επιτρέπεται να διαβάσει."
+
+#: src/widgets/task_question.py
+msgid ""
+"You allowed something the agent asked for before that. Do Not Run tells "
+"the agent that it was not run, with the task as it is now."
+msgstr ""
+"Επιτρέψατε κάτι που ο πράκτορας ζήτησε πριν από αυτό. Το «Να μην "
+"εκτελεστεί» λέει στον πράκτορα ότι δεν εκτελέστηκε, μαζί με την εργασία "
+"όπως είναι τώρα."
+
+#: src/widgets/task_question.py
+msgid "Do Not Run"
+msgstr "Να μην εκτελεστεί"
+
+#: src/widgets/task_question.py
+msgid "Run It All the Same"
+msgstr "Εκτέλεση παρ’ όλα αυτά"
+
+#: src/widgets/task_question.py
+msgid "Run It All the Same?"
+msgstr "Εκτέλεση παρ’ όλα αυτά;"
+
+#: src/cli/approver.py
+msgid "yes, go on with the new words"
+msgstr "ναι, συνέχεια με τη νέα διατύπωση"
+
+#: src/engine/project_plans.py src/widgets/task_line.py
+#, python-brace-format
+msgid ""
+"The plan {name} is marked as finished, so no agent takes a task of it."
+msgstr ""
+"Το σχέδιο {name} είναι σημειωμένο ως τελειωμένο, οπότε κανένας πράκτορας "
+"δεν αναλαμβάνει εργασία του."
+
+#: src/engine/project_plans.py src/widgets/task_line.py
+#, python-brace-format
+msgid "Another agent is at work on task {number}, in {title}."
+msgstr "Ένας άλλος πράκτορας εργάζεται στην εργασία {number}, στο {title}."
+
+#: src/engine/project_plans.py src/widgets/task_line.py
+#, python-brace-format
+msgid "Task {number} is marked done."
+msgstr "Η εργασία {number} είναι σημειωμένη ως ολοκληρωμένη."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} was taken out, so nothing was sent."
+msgstr "Η εργασία {number} αφαιρέθηκε, οπότε δεν στάλθηκε τίποτα."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} was changed since, so nothing was sent."
+msgstr "Η εργασία {number} άλλαξε στο μεταξύ, οπότε δεν στάλθηκε τίποτα."
+
 #: src/engine/projects.py
 msgid "There is no such project."
 msgstr "Δεν υπάρχει τέτοιο έργο."
+
+#: src/engine/projects.py
+msgid "There is no such plan."
+msgstr "Δεν υπάρχει τέτοιο σχέδιο."
+
+#: src/engine/projects.py
+msgid "A session works only on a plan of the project it is in."
+msgstr "Μια συνεδρία εργάζεται μόνο σε σχέδιο του έργου στο οποίο βρίσκεται."
 
 #: src/engine/projects.py
 #, python-brace-format
@@ -17089,6 +17639,39 @@ msgstr "εγκρίθηκε στις {0}"
 msgid "(version {0} was approved on {1})"
 msgstr "(η έκδοση {0} εγκρίθηκε στις {1})"
 
+#. Translators: under "Approve the plan?"; the plan asked about is new, and {0} is the number of the version there is now.
+#: src/run_words.py
+#, python-brace-format
+msgid "This takes the place of version {0}, of which the agent saw a part."
+msgstr "Αυτό παίρνει τη θέση της έκδοσης {0}, από την οποία ο πράκτορας είδε ένα μέρος."
+
+#. Translators: under "Plan document cleared"; {0} is the number of the version that was the plan document until then.
+#: src/run_words.py
+#, python-brace-format
+msgid "It took away version {0}, which the agent had not read whole."
+msgstr "Έτσι αφαιρέθηκε η έκδοση {0}, την οποία ο πράκτορας δεν είχε διαβάσει ολόκληρη."
+
+#. Translators: under the line of a version of the plan document written in an agent's run; {0} is an older version's number.
+#: src/run_words.py
+#, python-brace-format
+msgid "A new plan took the place of version {0}, which the agent had not read whole."
+msgstr "Ένα νέο σχέδιο πήρε τη θέση της έκδοσης {0}, την οποία ο πράκτορας δεν είχε διαβάσει ολόκληρη."
+
+#. Translators: a line in an agent's run, as it begins or is compacted; the plan is the session's plan document.
+#: src/run_words.py
+msgid "The plan is too long to be given to this model whole. The agent was given a part of it."
+msgstr "Το σχέδιο είναι πολύ μεγάλο για να δοθεί ολόκληρο σε αυτό το μοντέλο. Στον πράκτορα δόθηκε ένα μέρος του."
+
+#. Translators: a line in an agent's run, as it begins or is compacted; the plan is the session's plan document.
+#: src/run_words.py
+msgid "The plan did not fit this model’s context. The agent was given none of it."
+msgstr "Το σχέδιο δεν χώρεσε στο πλαίσιο αυτού του μοντέλου. Στον πράκτορα δεν δόθηκε τίποτα από αυτό."
+
+#. Translators: a line in an agent's run, as it begins or is compacted; the steps are those of the agent's plan.
+#: src/run_words.py
+msgid "The steps of the plan did not fit this model’s context. The agent was given none of them."
+msgstr "Τα βήματα του σχεδίου δεν χώρεσαν στο πλαίσιο αυτού του μοντέλου. Στον πράκτορα δεν δόθηκε κανένα από αυτά."
+
 #. Translators: a line in an agent's run whose answer was kept as the plan document; {0} is the version's number,
 #. {1} the document's title.
 #: src/run_words.py
@@ -17218,6 +17801,11 @@ msgstr "Έγκριση του σχεδίου, έκδοση {n};"
 #: src/widgets/plan_page.py src/widgets/plan_question.py
 msgid "Open Plan"
 msgstr "Άνοιγμα σχεδίου"
+
+#. Translators: a button on the card that asks for a plan's approval: it opens the plan beside the version it would take the place of.
+#: src/widgets/plan_question.py
+msgid "Compare"
+msgstr "Σύγκριση"
 
 #. Translators: a button that asks, and then takes a session's plan document away from its later runs.
 #: src/widgets/plan_page.py
@@ -17438,6 +18026,10 @@ msgid "The run went on without the compact."
 msgstr "Η εκτέλεση συνεχίστηκε χωρίς τη συμπύκνωση."
 
 #: src/agent/summary.py
+msgid "Autocompact does nothing here: the system prompt, the tools, what the agent is told of the project’s plan and the room kept for a reply alone take {0}% of the model’s context."
+msgstr "Η αυτόματη συμπύκνωση δεν κάνει τίποτα εδώ: η προτροπή συστήματος, τα εργαλεία, όσα λέγονται στον πράκτορα για το σχέδιο του έργου και ο χώρος που κρατιέται για μια απάντηση καταλαμβάνουν από μόνα τους το {0}% του πλαισίου του μοντέλου."
+
+#: src/agent/summary.py
 msgid "Autocompact does nothing here: the system prompt, the tools and the room kept for a reply alone take {0}% of the model’s context."
 msgstr "Η αυτόματη συμπύκνωση δεν κάνει τίποτα εδώ: η προτροπή συστήματος, τα εργαλεία και ο χώρος που κρατιέται για μια απάντηση καταλαμβάνουν από μόνα τους το {0}% του πλαισίου του μοντέλου."
 
@@ -17559,6 +18151,18 @@ msgstr "Καμία διαφορά"
 msgid "Compared with version {n}: {counts}"
 msgstr "Σε σύγκριση με την έκδοση {n}: {counts}"
 
+#. Translators: over a version of a plan document compared with an agent's answer that may take its place; {counts} is like "3 added, 1 removed".
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Compared with the answer: {counts}"
+msgstr "Σε σύγκριση με την απάντηση: {counts}"
+
+#. Translators: over a version of a plan document compared with the text the person is writing for it and has not saved; {counts} is like "3 added, 1 removed".
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Compared with your text: {counts}"
+msgstr "Σε σύγκριση με το κείμενό σας: {counts}"
+
 #. Translators: under a block of a plan document that was changed: opens to the block as it was.
 #: src/widgets/plan_window.py
 msgid "Before"
@@ -17611,16 +18215,16 @@ msgstr "Προηγούμενη αλλαγή"
 msgid "Next Change"
 msgstr "Επόμενη αλλαγή"
 
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "Send Back"
 msgstr "Επιστροφή"
 
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "Send Back With Words…"
 msgstr "Επιστροφή με λόγια…"
 
 #. Translators: the title of the window with a session's plan document; {title} is the session's.
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 #, python-brace-format
 msgid "Plan · {title}"
 msgstr "Σχέδιο · {title}"
@@ -17631,7 +18235,7 @@ msgid "The plan could not be read: {0}"
 msgstr "Δεν ήταν δυνατή η ανάγνωση του σχεδίου: {0}"
 
 #. Translators: a version of a plan document with which the agent took the document away.
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "cleared"
 msgstr "εκκαθαρισμένη"
 
@@ -17644,7 +18248,7 @@ msgstr "νεότερη"
 msgid "approved"
 msgstr "εγκεκριμένη"
 
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "from the answer"
 msgstr "από την απάντηση"
 
@@ -17677,12 +18281,747 @@ msgstr "Αυτή η έκδοση δεν διατηρείται πλέον."
 msgid "The plan was cleared here."
 msgstr "Το σχέδιο εκκαθαρίστηκε εδώ."
 
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "{n} task added"
+msgid_plural "{n} tasks added"
+msgstr[0] "{n} εργασία προστέθηκε"
+msgstr[1] "{n} εργασίες προστέθηκαν"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "{n} task taken out"
+msgid_plural "{n} tasks taken out"
+msgstr[0] "{n} εργασία αφαιρέθηκε"
+msgstr[1] "{n} εργασίες αφαιρέθηκαν"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "{n} taken out"
+msgid_plural "{n} taken out"
+msgstr[0] "{n} αφαιρέθηκε"
+msgstr[1] "{n} αφαιρέθηκαν"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "{n} task reworded"
+msgid_plural "{n} tasks reworded"
+msgstr[0] "{n} εργασία αναδιατυπώθηκε"
+msgstr[1] "{n} εργασίες αναδιατυπώθηκαν"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "{n} reworded"
+msgid_plural "{n} reworded"
+msgstr[0] "{n} αναδιατυπώθηκε"
+msgstr[1] "{n} αναδιατυπώθηκαν"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "{n} task given another section"
+msgid_plural "{n} tasks given another section"
+msgstr[0] "{n} εργασία πήγε σε άλλη ενότητα"
+msgstr[1] "{n} εργασίες πήγαν σε άλλη ενότητα"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "{n} given another section"
+msgid_plural "{n} given another section"
+msgstr[0] "{n} πήγε σε άλλη ενότητα"
+msgstr[1] "{n} πήγαν σε άλλη ενότητα"
+
+#. Translators: what changed in a plan's tasks since the person approved it; {changes} is like "2 tasks added, 1 reworded".
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Since then: {changes}."
+msgstr "Από τότε: {changes}."
+
+#: src/widgets/project_plan_window.py
+msgid "by an agent"
+msgstr "από πράκτορα"
+
+#: src/widgets/project_plan_window.py
+msgid "by you"
+msgstr "από εσάς"
+
+#: src/widgets/project_plan_window.py
+msgid "from a session’s plan"
+msgstr "από το σχέδιο μιας συνεδρίας"
+
+#: src/widgets/project_plan_window.py
+msgid "Written by you."
+msgstr "Γράφτηκε από εσάς."
+
+#: src/widgets/project_plan_window.py
+msgid "From a session’s plan."
+msgstr "Από το σχέδιο μιας συνεδρίας."
+
+#. Translators: who wrote a version of a plan; {session} is the title of an agent's session.
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Written by an agent in “{session}”."
+msgstr "Γράφτηκε από πράκτορα στο «{session}»."
+
+#: src/widgets/project_plan_window.py
+msgid "Written by an agent, in a session that was deleted."
+msgstr "Γράφτηκε από πράκτορα, σε συνεδρία που διαγράφηκε."
+
+#: src/widgets/project_plan_window.py
+msgid "This plan was deleted."
+msgstr "Αυτό το σχέδιο διαγράφηκε."
+
+#. Translators: in the window of a project's plan: the plans its document leads to, and those whose document leads to it.
+#: src/widgets/project_plan_window.py
+msgid "Linked Plans"
+msgstr "Συνδεδεμένα σχέδια"
+
+#: src/widgets/project_plan_window.py
+msgid "This plan links to"
+msgstr "Αυτό το σχέδιο παραπέμπει σε"
+
+#: src/widgets/project_plan_window.py
+msgid "Plans that link here"
+msgstr "Σχέδια που παραπέμπουν εδώ"
+
+#. Translators: a button: the person says that this version of a plan's document is right. It lets no agent do anything.
+#: src/widgets/project_plan_window.py
+msgid "Approve Document Version"
+msgstr "Έγκριση έκδοσης εγγράφου"
+
+#. Translators: a button: no version of this plan's document is approved any more.
+#: src/widgets/project_plan_window.py
+msgid "Take Approval Back"
+msgstr "Ανάκληση έγκρισης"
+
+#: src/widgets/project_plan_window.py
+msgid "Reopen"
+msgstr "Άνοιγμα ξανά"
+
+#: src/widgets/project_plan_window.py
+msgid "This plan is marked as finished."
+msgstr "Αυτό το σχέδιο έχει σημειωθεί ως ολοκληρωμένο."
+
+#: src/widgets/project_plan_window.py
+msgid "It has no tasks yet."
+msgstr "Δεν έχει ακόμη εργασίες."
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Version {n}, the newest, is not approved."
+msgstr "Η έκδοση {n}, η νεότερη, δεν είναι εγκεκριμένη."
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Version {n} is not approved. The newest is version {newest}."
+msgstr "Η έκδοση {n} δεν είναι εγκεκριμένη. Η νεότερη είναι η έκδοση {newest}."
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "The plan was cleared in version {n}, the newest."
+msgstr "Το σχέδιο εκκαθαρίστηκε στην έκδοση {n}, τη νεότερη."
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "The newest is version {n}, which is not approved."
+msgstr "Η νεότερη είναι η έκδοση {n}, που δεν είναι εγκεκριμένη."
+
+#: src/widgets/project_plan_window.py
+msgid "No version is approved."
+msgstr "Καμία έκδοση δεν είναι εγκεκριμένη."
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Version {n}, the newest, is approved."
+msgstr "Η έκδοση {n}, η νεότερη, είναι εγκεκριμένη."
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Version {n} is approved."
+msgstr "Η έκδοση {n} είναι εγκεκριμένη."
+
+#. Translators: always in view over the document of a project's plan: the number of the version shown, and of the newest.
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Version {shown} shown · newest: {newest} · none approved"
+msgstr "Εμφανίζεται η έκδοση {shown} · νεότερη: {newest} · καμία εγκεκριμένη"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Version {shown} shown · newest: {newest} · approved: {approved}"
+msgstr "Εμφανίζεται η έκδοση {shown} · νεότερη: {newest} · εγκεκριμένη: {approved}"
+
+#. Translators: of a version of a plan that an agent wrote with no question to the person first.
+#: src/widgets/project_plan_window.py
+msgid "This version was not shown to you before it was kept."
+msgstr "Αυτή η έκδοση δεν σας εμφανίστηκε πριν διατηρηθεί."
+
+#. Translators: put after the words of a link in a plan, which leads to a plan that was deleted.
+#: src/widgets/project_plan_window.py
+msgid "(deleted plan)"
+msgstr "(διαγραμμένο σχέδιο)"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "This document has no heading “{name}”."
+msgstr "Αυτό το έγγραφο δεν έχει επικεφαλίδα «{name}»."
+
+#: src/widgets/project_plan_window.py
+msgid "Rename Plan"
+msgstr "Μετονομασία σχεδίου"
+
+#: src/widgets/project_plan_window.py
+msgid "No agent takes another task of it, adds one or writes a version until you choose Reopen."
+msgstr "Κανένας πράκτορας δεν αναλαμβάνει άλλη εργασία του, δεν προσθέτει εργασία και δεν γράφει έκδοση μέχρι να επιλέξετε «Άνοιγμα ξανά»."
+
+#: src/widgets/project_plan_window.py
+msgid "At work, and they may still mark the tasks they hold:"
+msgstr "Εργάζονται και μπορούν ακόμη να σημειώσουν τις εργασίες που κρατούν:"
+
+#: src/widgets/project_plan_window.py
+msgid "In the queue, and they will not begin:"
+msgstr "Βρίσκονται στην ουρά και δεν θα ξεκινήσουν:"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "“{session}”, task {number}"
+msgstr "«{session}», εργασία {number}"
+
+#. Translators: in the menu of a project's plan: no agent takes a task of it from then on; and of one that is marked as finished: it is worked on again.
+#: src/widgets/project_plan_window.py
+msgid "Mark as Finished"
+msgstr "Σήμανση ως ολοκληρωμένου"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Mark “{plan}” as Finished?"
+msgstr "Να σημειωθεί το «{plan}» ως ολοκληρωμένο;"
+
+#: src/widgets/project_plan_window.py
+msgid "Its document with every version, its tasks and their results are deleted. This cannot be undone."
+msgstr "Διαγράφονται το έγγραφό του με κάθε έκδοση, οι εργασίες του και τα αποτελέσματά τους. Αυτό δεν μπορεί να αναιρεθεί."
+
+#: src/widgets/project_plan_window.py
+msgid "These plans link to it. Their links stay as words:"
+msgstr "Αυτά τα σχέδια παραπέμπουν σε αυτό. Οι σύνδεσμοί τους μένουν ως κείμενο:"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Delete “{plan}”?"
+msgstr "Διαγραφή του «{plan}»;"
+
+#: src/widgets/project_plan_window.py
+msgid "Plan Not Deleted"
+msgstr "Το σχέδιο δεν διαγράφηκε"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "“{plan}” cannot be deleted while a run that works on it or holds a task of it is not finished."
+msgstr "Το «{plan}» δεν μπορεί να διαγραφεί όσο δεν έχει τελειώσει μια εκτέλεση που εργάζεται σε αυτό ή κρατά εργασία του."
+
+#. Translators: a button beside how many tasks of a plan changed since its approval: shows which.
+#: src/widgets/project_plan_window.py
+msgid "See"
+msgstr "Προβολή"
+
+#: src/widgets/project_plan_window.py
+msgid "At work, with no task of it:"
+msgstr "Σε εργασία, χωρίς εργασία του σχεδίου:"
+
+#. Translators: a session of an agent and what it does for a plan, as in "“Pages”: reviews task 5".
+#: src/widgets/project_plan_window.py
+#: src/widgets/project_plan_comments.py
+#, python-brace-format
+msgid "“{session}”: {work}"
+msgstr "«{session}»: {work}"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "The agent was not stopped: {0}"
+msgstr "Ο πράκτορας δεν διακόπηκε: {0}"
+
+#: src/widgets/project_plan_window.py
+msgid ""
+"In the queue, and they still begin, but take no task, add none and write no "
+"version:"
+msgstr ""
+"Στην ουρά, και θα αρχίσουν παρ’ όλα αυτά, αλλά δεν παίρνουν εργασία, δεν "
+"προσθέτουν καμία και δεν γράφουν έκδοση:"
+
+#: src/widgets/project_plan_window.py
+msgid "Close Without Saving?"
+msgstr "Κλείσιμο χωρίς αποθήκευση;"
+
+#: src/widgets/project_plan_window.py
+msgid ""
+"A text you wrote for a task is not saved. It is lost if you close the "
+"window."
+msgstr ""
+"Ένα κείμενο που γράψατε για μια εργασία δεν έχει αποθηκευτεί. Χάνεται αν "
+"κλείσετε το παράθυρο."
+
+#: src/widgets/project_plan_window.py
+msgid "A comment you wrote is not added. It is lost if you close the window."
+msgstr ""
+"Ένα σχόλιο που γράψατε δεν έχει προστεθεί. Χάνεται αν κλείσετε το παράθυρο."
+
+#. Translators: a button in a plan that has no document yet, over its tasks.
+#: src/widgets/project_plan_window.py
+msgid "Write a Document"
+msgstr "Γράψτε ένα έγγραφο"
+
+#. Translators: a button beside "You wrote a text that is not saved": asks first.
+#: src/widgets/project_plan_window.py
+msgid "Discard…"
+msgstr "Απόρριψη…"
+
+#: src/widgets/project_plan_window.py
+msgid "Discard"
+msgstr "Απόρριψη"
+
+#: src/widgets/project_plan_window.py
+msgid "Discard This Text?"
+msgstr "Απόρριψη αυτού του κειμένου;"
+
+#: src/widgets/project_plan_window.py
+msgid "What you wrote is deleted. This cannot be undone."
+msgstr "Ό,τι γράψατε διαγράφεται. Αυτό δεν μπορεί να αναιρεθεί."
+
+#: src/widgets/project_plan_window.py
+msgid ""
+"The text you wrote for the document cannot be kept as it is. It is lost if "
+"you close the window."
+msgstr ""
+"Το κείμενο που γράψατε για το έγγραφο δεν μπορεί να διατηρηθεί ως έχει. "
+"Χάνεται αν κλείσετε το παράθυρο."
+
+#: src/widgets/project_plan_window.py
+msgid ""
+"The text you wrote for the document cannot be kept as it is. It is lost if "
+"you close the editor."
+msgstr ""
+"Το κείμενο που γράψατε για το έγγραφο δεν μπορεί να διατηρηθεί ως έχει. "
+"Χάνεται αν κλείσετε τον επεξεργαστή."
+
+#. Translators: a question as the person closes the editor of a plan with a text that is not saved, and its two answers.
+#: src/widgets/project_plan_window.py
+msgid "Keep This Text for Later?"
+msgstr "Διατήρηση αυτού του κειμένου για αργότερα;"
+
+#: src/widgets/project_plan_window.py
+msgid ""
+"It is not saved as a version. Kept, it is there when you choose Edit again, "
+"also after you quit Tureen."
+msgstr ""
+"Δεν έχει αποθηκευτεί ως έκδοση. Αν διατηρηθεί, θα είναι εκεί όταν επιλέξετε "
+"ξανά «Επεξεργασία», ακόμη και μετά την έξοδο από το Tureen."
+
+#: src/widgets/project_plan_window.py
+msgid "Keep for Later"
+msgstr "Διατήρηση για αργότερα"
+
+#. Translators: among the versions of a plan's document in a list: the text the person is writing.
+#: src/widgets/project_plan_window.py
+msgid "Your text, not saved"
+msgstr "Το κείμενό σας, μη αποθηκευμένο"
+
+#: src/widgets/project_plan_window.py
+msgid "The text you wrote for it and did not save is deleted too."
+msgstr "Διαγράφεται και το κείμενο που γράψατε για αυτό και δεν αποθηκεύσατε."
+
+#. Translators: in the question before a plan is deleted.
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "{n} comment that no agent has read is deleted too."
+msgid_plural "{n} comments that no agent has read are deleted too."
+msgstr[0] "Διαγράφεται και {n} σχόλιο που δεν έχει διαβάσει κανένας πράκτορας."
+msgstr[1] ""
+"Διαγράφονται και {n} σχόλια που δεν έχει διαβάσει κανένας πράκτορας."
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "A text you wrote is not saved. Last change: {time}."
+msgstr ""
+"Ένα κείμενο που γράψατε δεν έχει αποθηκευτεί. Τελευταία αλλαγή: {time}."
+
+#. Translators: under a plan's document: a text that the person wrote, beginning with version {n}, is kept and is no version yet.
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "A text you wrote from version {n} is not saved. Last change: {time}."
+msgstr ""
+"Ένα κείμενο που γράψατε με αφετηρία την έκδοση {n} δεν έχει αποθηκευτεί. "
+"Τελευταία αλλαγή: {time}."
+
+#. Translators: as "Version 3 shown · newest: 5 · approved: 4", while the text is shown that the person writes and has not saved.
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Your text shown · newest: {newest} · none approved"
+msgstr "Εμφανίζεται το κείμενό σας · νεότερη: {newest} · καμία εγκεκριμένη"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Your text shown · newest: {newest} · approved: {approved}"
+msgstr ""
+"Εμφανίζεται το κείμενό σας · νεότερη: {newest} · εγκεκριμένη: {approved}"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "This project has no diagram named {name}."
+msgstr "Αυτό το έργο δεν έχει διάγραμμα με όνομα {name}."
+
+#: src/widgets/project_plan_window.py
+msgid "Close Without Saving"
+msgstr "Κλείσιμο χωρίς αποθήκευση"
+
+#. Translators: over the list of a plan's tasks.
+#: src/widgets/plan_tasks.py
+msgid "Tasks"
+msgstr "Εργασίες"
+
+#. Translators: a button under the list of a plan's tasks: the person writes a new one.
+#: src/widgets/plan_tasks.py
+msgid "Add Task…"
+msgstr "Προσθήκη εργασίας…"
+
+#. Translators: a line that opens to the tasks taken out of a plan's list; {n} is how many there are.
+#: src/widgets/plan_tasks.py
+#, python-brace-format
+msgid "Taken Out ({n})"
+msgstr "Αφαιρέθηκαν ({n})"
+
+#. Translators: a button beside a task that was taken out of a plan's list: puts it back where it was.
+#: src/widgets/plan_tasks.py
+msgid "Bring Back"
+msgstr "Επαναφορά"
+
+#. Translators: a button: the run of the agent at work on this task of a plan is stopped.
+#: src/widgets/plan_tasks.py
+msgid "Stop Agent"
+msgstr "Διακοπή πράκτορα"
+
+#: src/widgets/plan_tasks.py
+msgid "The agent at work on it is told with its next request."
+msgstr ""
+"Ο πράκτορας που εργάζεται σε αυτήν ενημερώνεται με το επόμενο αίτημά του."
+
+#: src/widgets/plan_tasks.py
+msgid "Its run is in the queue, and looks at the task again before it begins."
+msgstr ""
+"Η εκτέλεσή της είναι στην ουρά και κοιτάζει ξανά την εργασία πριν αρχίσει."
+
+#: src/widgets/plan_task_open.py
+msgid "Reword…"
+msgstr "Αναδιατύπωση…"
+
+#. Translators: the section of a plan's document that says how a task is to be done.
+#: src/widgets/plan_task_open.py
+msgid "Section"
+msgstr "Ενότητα"
+
+#. Translators: a button beside the name of a section of a plan: shows it in the document.
+#: src/widgets/plan_task_open.py
+msgid "Go To"
+msgstr "Μετάβαση"
+
+#: src/widgets/plan_task_open.py
+#, python-brace-format
+msgid "The newest version has no section “{section}”. Choose another one."
+msgstr "Η νεότερη έκδοση δεν έχει ενότητα «{section}». Επιλέξτε άλλη."
+
+#: src/widgets/plan_task_open.py
+#, python-brace-format
+msgid ""
+"The section “{section}” can no longer be told apart from another one. Choose"
+" it again."
+msgstr ""
+"Η ενότητα «{section}» δεν ξεχωρίζει πια από μια άλλη. Επιλέξτε την ξανά."
+
+#. Translators: a button: the person writes what came of a task of a plan.
+#: src/widgets/plan_task_open.py
+msgid "Write a Result"
+msgstr "Γράψτε ένα αποτέλεσμα"
+
+#: src/widgets/plan_task_open.py
+msgid "From before the task was reworded or opened again."
+msgstr "Από πριν αναδιατυπωθεί ή ανοίξει ξανά η εργασία."
+
+#. Translators: under a task of a plan: the session of the agent that works on it, or did last.
+#: src/widgets/plan_task_open.py
+#, python-brace-format
+msgid "Session: {session}"
+msgstr "Συνεδρία: {session}"
+
+#. Translators: under a task of a plan that is marked done: the version of the plan's document it was done by.
+#: src/widgets/plan_task_open.py
+#, python-brace-format
+msgid "Done by version {n}."
+msgstr "Έγινε σύμφωνα με την έκδοση {n}."
+
+#: src/widgets/plan_task_open.py
+msgid "Its section has changed since."
+msgstr "Η ενότητά της έχει αλλάξει από τότε."
+
+#: src/widgets/plan_task_open.py
+msgid "The agent was given only a part of its section."
+msgstr "Στον πράκτορα δόθηκε μόνο ένα μέρος της ενότητάς της."
+
+#: src/widgets/plan_task_open.py
+msgid "The agent was not given its section."
+msgstr "Στον πράκτορα δεν δόθηκε η ενότητά της."
+
+#. Translators: a button: takes a task out of a plan's list, from where it can be brought back.
+#: src/widgets/plan_task_open.py
+msgid "Take Out"
+msgstr "Αφαίρεση"
+
+#. Translators: a button at a plan of a project or at a task of it: opens a new agent’s tab for it, with the message written out.
+#: src/widgets/plan_task_open.py
+msgid "Start Agent…"
+msgstr "Έναρξη πράκτορα…"
+
+#. Translators: a button at a task of a plan: opens a new agent’s tab that looks at what was done for the task.
+#: src/widgets/plan_task_open.py
+msgid "Start a Review Agent…"
+msgstr "Έναρξη πράκτορα ελέγχου…"
+
+#. Translators: under what a person or an agent wrote or changed in a plan: who, and when.
+#: src/widgets/writing_in_place.py
+#, python-brace-format
+msgid "By you in another window, {time}."
+msgstr "Από εσάς σε άλλο παράθυρο, {time}."
+
+#. Translators: under what a person or an agent wrote or changed in a plan: who, and when.
+#: src/widgets/writing_in_place.py
+#, python-brace-format
+msgid "By you, {time}."
+msgstr "Από εσάς, {time}."
+
+#. Translators: under what a person or an agent wrote or changed in a plan: who, and when.
+#: src/widgets/writing_in_place.py
+#, python-brace-format
+msgid "By an agent, {time}."
+msgstr "Από πράκτορα, {time}."
+
+#. Translators: under what a person or an agent wrote or changed in a plan: who, and when.
+#: src/widgets/writing_in_place.py
+#, python-brace-format
+msgid "By an agent in “{session}”, {time}."
+msgstr "Από πράκτορα στο «{session}», {time}."
+
+#: src/widgets/writing_in_place.py
+msgid "Save All the Same"
+msgstr "Αποθήκευση παρ’ όλα αυτά"
+
+#: src/widgets/plan_links.py
+msgid "Link to a Plan"
+msgstr "Σύνδεσμος προς σχέδιο"
+
+#: src/widgets/plan_links.py
+msgid "Search Plans"
+msgstr "Αναζήτηση στα σχέδια"
+
+#: src/widgets/plan_links.py
+msgid "No plan has this name."
+msgstr "Κανένα σχέδιο δεν έχει αυτό το όνομα."
+
+#. Translators: a plan of a project in a list, one that the person has marked as finished.
+#: src/widgets/plan_links.py
+#, python-brace-format
+msgid "{name} (finished)"
+msgstr "{name} (ολοκληρωμένο)"
+
+#. Translators: the first of what a link to a plan can lead to, before its headings.
+#: src/widgets/plan_links.py
+msgid "The Whole Plan"
+msgstr "Ολόκληρο το σχέδιο"
+
+#. Translators: a button: puts a link to another plan of the project, or to one of its headings, into the text.
+#: src/widgets/plan_editor.py
+msgid "Link to a Plan…"
+msgstr "Σύνδεσμος προς σχέδιο…"
+
+#. Translators: these three stand over the text a person is writing for a plan: another version of it was written meanwhile.
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "Version {n} was written since."
+msgstr "Στο μεταξύ γράφτηκε η έκδοση {n}."
+
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "Version {n} was written since, by an agent."
+msgstr "Στο μεταξύ γράφτηκε η έκδοση {n}, από πράκτορα."
+
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "Version {n} was written since, by you."
+msgstr "Στο μεταξύ γράφτηκε η έκδοση {n}, από εσάς."
+
+#. Translators: the field in which a person writes the document of a plan, for a reader of the screen.
+#: src/widgets/plan_editor.py
+msgid "Text of the plan, in Markdown"
+msgstr "Κείμενο του σχεδίου, σε Markdown"
+
+#. Translators: two buttons where a text was written on in two windows: this window goes on with the other window's, or with its own.
+#: src/widgets/plan_editor.py
+msgid "Use the Other Text"
+msgstr "Χρήση του άλλου κειμένου"
+
+#: src/widgets/plan_editor.py
+msgid "Keep This Text"
+msgstr "Διατήρηση αυτού του κειμένου"
+
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "This text begins with version {n}. The newest is version {newest}."
+msgstr ""
+"Αυτό το κείμενο ξεκινά από την έκδοση {n}. Η νεότερη είναι η έκδοση "
+"{newest}."
+
+#. Translators: over the text a person is writing for a plan, with the buttons Keep This Text and Use the Other Text; {time} is when the other window kept what was written there.
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid ""
+"This text was written on in another window, {time}. What you write here is "
+"not kept until you choose one of the two. If you keep this text, the other "
+"one is deleted. If you use the other one, you can undo that."
+msgstr ""
+"Αυτό το κείμενο συνεχίστηκε σε άλλο παράθυρο, {time}. Ό,τι γράφετε εδώ δεν "
+"διατηρείται μέχρι να επιλέξετε ένα από τα δύο. Αν διατηρήσετε αυτό το "
+"κείμενο, το άλλο διαγράφεται. Αν χρησιμοποιήσετε το άλλο, μπορείτε να το "
+"αναιρέσετε."
+
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "{size} bytes of at most {most}."
+msgstr "{size} byte από {most} το πολύ."
+
+#: src/widgets/plan_editor.py
+msgid ""
+"This text is too long to be saved. Move some of its sections to a plan of "
+"their own, and link to that from this one."
+msgstr ""
+"Αυτό το κείμενο είναι πολύ μεγάλο για να αποθηκευτεί. Μεταφέρετε κάποιες "
+"ενότητές του σε δικό τους σχέδιο και βάλτε εδώ σύνδεσμο προς αυτό."
+
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "This text is not kept while it is longer than {most} bytes."
+msgstr "Αυτό το κείμενο δεν διατηρείται όσο είναι μεγαλύτερο από {most} byte."
+
+#. Translators: a button over the preview of a plan that goes to a diagram in the text, and why it is not drawn.
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "Diagram at line {n}: {fault}"
+msgstr "Διάγραμμα στη γραμμή {n}: {fault}"
+
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "{n} diagram cannot be drawn:"
+msgid_plural "{n} diagrams cannot be drawn:"
+msgstr[0] "{n} διάγραμμα δεν μπορεί να σχεδιαστεί:"
+msgstr[1] "{n} διαγράμματα δεν μπορούν να σχεδιαστούν:"
+
+#. Translators: after a version of a plan was saved; the tasks are listed under it.
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "The document no longer has the section of {n} task:"
+msgid_plural "The document no longer has the sections of {n} tasks:"
+msgstr[0] "Το έγγραφο δεν έχει πια την ενότητα {n} εργασίας:"
+msgstr[1] "Το έγγραφο δεν έχει πια τις ενότητες {n} εργασιών:"
+
+#: src/widgets/plan_task_dialogs.py
+msgid "Tasks Changed Since"
+msgstr "Εργασίες που άλλαξαν από τότε"
+
+#: src/widgets/plan_task_dialogs.py
+msgid "A task keeps no words from before: each is shown as it is now."
+msgstr ""
+"Μια εργασία δεν κρατά την προηγούμενη διατύπωσή της: καθεμία εμφανίζεται "
+"όπως είναι τώρα."
+
+#. Translators: these four stand over the tasks of a plan that changed since the person approved it.
+#: src/widgets/plan_task_dialogs.py
+msgid "Taken Out"
+msgstr "Αφαιρέθηκαν"
+
+#. Translators: these four stand over the tasks of a plan that changed since the person approved it.
+#: src/widgets/plan_task_dialogs.py
+msgid "Reworded"
+msgstr "Αναδιατυπώθηκαν"
+
+#. Translators: these four stand over the tasks of a plan that changed since the person approved it.
+#: src/widgets/plan_task_dialogs.py
+msgid "Given Another Section"
+msgstr "Πήραν άλλη ενότητα"
+
+#: src/widgets/plan_task_dialogs.py
+msgid "Section Then and Now"
+msgstr "Η ενότητα τότε και τώρα"
+
+#: src/widgets/plan_task_dialogs.py
+#, python-brace-format
+msgid "The task was done by version {then}. The newest is version {now}."
+msgstr ""
+"Η εργασία έγινε σύμφωνα με την έκδοση {then}. Η νεότερη είναι η έκδοση "
+"{now}."
+
+#: src/widgets/plan_task_dialogs.py
+#, python-brace-format
+msgid "This section cannot be told apart in version {n}."
+msgstr "Αυτή η ενότητα δεν ξεχωρίζει στην έκδοση {n}."
+
+#. Translators: a line that opens to the sessions that are to work on a plan and have no run now; {n} is how many there are.
+#: src/widgets/plan_sessions.py
+#, python-brace-format
+msgid "{n} not at work"
+msgid_plural "{n} not at work"
+msgstr[0] "{n} δεν εργάζεται"
+msgstr[1] "{n} δεν εργάζονται"
+
+#. Translators: in the menu of a heading of a plan: its section is sent to every agent that works on the plan.
+#: src/widgets/plan_every_agent.py
+msgid "For Every Agent"
+msgstr "Για κάθε πράκτορα"
+
+#: src/widgets/plan_every_agent.py
+msgid "For every agent"
+msgstr "Για κάθε πράκτορα"
+
+#. Translators: of a section of a plan that was marked to be sent to every agent.
+#: src/widgets/plan_every_agent.py
+#, python-brace-format
+msgid "For every agent, but not in the newest version: “{section}”"
+msgstr "Για κάθε πράκτορα, αλλά όχι στη νεότερη έκδοση: «{section}»"
+
+#. Translators: of a section of a plan that was marked to be sent to every agent.
+#: src/widgets/plan_every_agent.py
+#, python-brace-format
+msgid ""
+"For every agent, but no longer to be told apart from another section: "
+"“{section}”"
+msgstr ""
+"Για κάθε πράκτορα, αλλά δεν ξεχωρίζει πια από άλλη ενότητα: «{section}»"
+
+#: src/widgets/plan_every_agent.py
+#, python-brace-format
+msgid "For every agent: about {n} token"
+msgid_plural "For every agent: about {n} tokens"
+msgstr[0] "Για κάθε πράκτορα: περίπου {n} token"
+msgstr[1] "Για κάθε πράκτορα: περίπου {n} token"
+
+#: src/widgets/plan_every_agent.py
+msgid ""
+"That is more than a quarter of what an agent is told of a plan at once, so "
+"some are only named to it as required reading."
+msgstr ""
+"Αυτό είναι πάνω από το ένα τέταρτο όσων λέγονται σε έναν πράκτορα για ένα "
+"σχέδιο με τη μία, οπότε μερικές του αναφέρονται μόνο ως απαραίτητη ανάγνωση."
+
 #. Translators: a button that makes the older version of a plan document that is shown the newest one again.
 #: src/widgets/plan_window.py
 msgid "Restore This Version"
 msgstr "Επαναφορά αυτής της έκδοσης"
 
-#: src/engine/sessions.py src/widgets/plan_window.py
+#: src/engine/sessions.py src/widgets/session_plan_window.py
 msgid "A run of this session is at work or waits for an answer. Stop it or answer it first, then restore the version."
 msgstr "Μια εκτέλεση αυτής της συνεδρίας εργάζεται ή περιμένει απάντηση. Διακόψτε την ή απαντήστε της πρώτα και μετά επαναφέρετε την έκδοση."
 
@@ -17702,6 +19041,23 @@ msgstr "Οι γύροι που έγραψαν αυτό το σχέδιο έχο�
 #: src/run_words.py
 msgid "Draw a Diagram"
 msgstr "Σχεδίαση διαγράμματος"
+
+#: src/run_words.py
+msgid "Read Project Plans"
+msgstr "Ανάγνωση σχεδίων έργου"
+
+#: src/run_words.py
+msgid "The model can read the plans of this project."
+msgstr "Το μοντέλο μπορεί να διαβάσει τα σχέδια αυτού του έργου."
+
+#. Translators: a switch of an agent's tab in a project: whether the agent can use the plans kept with the project.
+#: src/widgets/plan_page.py
+msgid "Project Plans"
+msgstr "Σχέδια έργου"
+
+#: src/widgets/plan_page.py
+msgid "The agent can read and change the plans of this project, and draw its diagrams."
+msgstr "Ο πράκτορας μπορεί να διαβάζει και να αλλάζει τα σχέδια αυτού του έργου και να σχεδιάζει τα διαγράμματά του."
 
 #. Translators: a line in an agent's run; {0} is the version's number, {1} the diagram's title.
 #: src/run_words.py
@@ -17745,6 +19101,10 @@ msgstr "Το διάγραμμα αφαιρέθηκε εδώ."
 msgid "The diagram could not be read: {0}"
 msgstr "Δεν ήταν δυνατή η ανάγνωση του διαγράμματος: {0}"
 
+#: src/widgets/diagram_versions.py
+msgid "This diagram was deleted."
+msgstr "Αυτό το διάγραμμα διαγράφηκε."
+
 #. Translators: over the lines of a diagram's Mermaid text that are not the same in two versions of it.
 #: src/widgets/diagram_window.py
 msgid "Changes in the Source"
@@ -17755,6 +19115,16 @@ msgstr "Αλλαγές στο πηγαίο κείμενο"
 #, python-brace-format
 msgid "This session has no diagram named {0}."
 msgstr "Αυτή η συνεδρία δεν έχει διάγραμμα με όνομα {0}."
+
+#. Translators: under a block of a project's plan that names a diagram the project has not; {0} is the name.
+#: src/diagram_block.py
+#, python-brace-format
+msgid "This project has no diagram named {0}."
+msgstr "Αυτό το έργο δεν έχει διάγραμμα με όνομα {0}."
+
+#: src/diagram_block.py
+msgid "To approve the plan with the newer one, take the approval back first."
+msgstr "Για να εγκρίνετε το σχέδιο με τη νεότερη, ανακαλέστε πρώτα την έγκριση."
 
 #. Translators: under a diagram in the approved text of a plan; {0} is the number of the version shown, {1} of the diagram's newest.
 #: src/diagram_block.py
@@ -17770,10 +19140,20 @@ msgid "Change {n} of {count}: {mark}"
 msgstr "Αλλαγή {n} από {count}: {mark}"
 
 #. Translators: in the window of a plan document, at another version than the one to approve.
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 #, python-brace-format
 msgid "The question is about version {n}."
 msgstr "Η ερώτηση αφορά την έκδοση {n}."
+
+#. Translators: in the window of a plan document: the plan to approve is the agent's answer, which is no version yet.
+#: src/widgets/session_plan_window.py
+msgid "The question is about the answer."
+msgstr "Η ερώτηση αφορά την απάντηση."
+
+#. Translators: in the lists of a plan document's versions: the agent's answer that waits for approval and is no version yet.
+#: src/widgets/session_plan_window.py
+msgid "The answer"
+msgstr "Η απάντηση"
 
 #. Translators: a button that opens a form to comment on the words selected in a plan document.
 #: src/widgets/plan_window.py src/widgets/plan_comment_list.py
@@ -17812,26 +19192,129 @@ msgid_plural "Comments ({n})"
 msgstr[0] "Σχόλια ({n})"
 msgstr[1] "Σχόλια ({n})"
 
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "Send Back With Comments"
 msgstr "Επιστροφή με τα σχόλια"
 
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
+#: src/widgets/project_plan_window.py
 msgid "Send Comments"
 msgstr "Αποστολή σχολίων"
 
-#: src/widgets/plan_window.py
+#. Translators: a button under the person’s comments on a plan that no agent is at work on: opens a new agent’s tab with them as its message.
+#: src/widgets/project_plan_window.py
+msgid "Start an Agent With These"
+msgstr "Έναρξη πράκτορα με αυτά"
+
+#: src/widgets/project_plan_window.py
+msgid "Opens an agent’s tab with them as its message. They stay here until it is run."
+msgstr "Ανοίγει καρτέλα πράκτορα με αυτά ως μήνυμα. Μένουν εδώ μέχρι να εκτελεστεί."
+
+#: src/widgets/session_plan_window.py
 msgid "Put Comments in the Next Message"
 msgstr "Προσθήκη σχολίων στο επόμενο μήνυμα"
 
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "They can be sent once the run goes on or has ended."
 msgstr "Μπορούν να σταλούν μόλις η εκτέλεση συνεχιστεί ή τελειώσει."
 
 #: src/widgets/plan_comment_list.py
+#: src/widgets/project_plan_comments.py
 #, python-brace-format
 msgid "The comments could not be sent: {0}"
 msgstr "Δεν ήταν δυνατή η αποστολή των σχολίων: {0}"
+
+#: src/widgets/project_plan_comments.py
+msgid ""
+"There was no answer, so what you wrote may not be kept yet. Try again: it is "
+"kept only once."
+msgstr ""
+"Δεν υπήρξε απάντηση, οπότε αυτό που γράψατε ίσως δεν έχει κρατηθεί ακόμη. "
+"Δοκιμάστε ξανά: κρατιέται μόνο μία φορά."
+
+#: src/widgets/project_plan_comments.py
+#, python-brace-format
+msgid "The comment was not removed: {0}"
+msgstr "Το σχόλιο δεν αφαιρέθηκε: {0}"
+
+#: src/widgets/project_plan_comments.py
+msgid ""
+"There was no answer as they were sent, so it is not known yet whether they "
+"arrived."
+msgstr ""
+"Δεν υπήρξε απάντηση κατά την αποστολή τους, οπότε δεν είναι ακόμη γνωστό αν "
+"έφτασαν."
+
+#: src/widgets/project_plan_comments.py
+msgid ""
+"This agent takes messages only from where it was started, so the comments "
+"were not sent."
+msgstr ""
+"Αυτός ο πράκτορας δέχεται μηνύματα μόνο από εκεί όπου ξεκίνησε, οπότε τα "
+"σχόλια δεν στάλθηκαν."
+
+#. Translators: under a comment on a plan that was sent to an agent at work and that it has not read yet; {session} is the title of its session.
+#: src/widgets/project_plan_comments.py
+#, python-brace-format
+msgid "On its way to “{session}”, which reads it with its next request."
+msgstr ""
+"Καθ’ οδόν προς το «{session}», που το διαβάζει με το επόμενο αίτημά του."
+
+#. Translators: over the person's comments on a plan, which were sent to an agent and are there again; {session} is the title of its session. And where that session was deleted.
+#: src/widgets/project_plan_comments.py
+#, python-brace-format
+msgid "“{session}” ended before it read them."
+msgstr "Το «{session}» τελείωσε πριν τα διαβάσει."
+
+#: src/widgets/project_plan_comments.py
+msgid "The agent they were sent to ended before it read them."
+msgstr "Ο πράκτορας στον οποίο στάλθηκαν τελείωσε πριν τα διαβάσει."
+
+#. Translators: a list of the sessions whose agents work on a plan: the person chooses which is sent their comments.
+#: src/widgets/project_plan_comments.py
+msgid "Send To"
+msgstr "Αποστολή σε"
+
+#. Translators: the first line of a list of sessions, while none of them is chosen.
+#: src/widgets/project_plan_comments.py
+msgid "Choose a Session"
+msgstr "Επιλέξτε συνεδρία"
+
+#. Translators: under the button that sends comments on a plan: to which session, and what its agent does, as in "To “Pages”: reviews task 5".
+#: src/widgets/project_plan_comments.py
+#, python-brace-format
+msgid "To “{session}”: {work}"
+msgstr "Προς «{session}»: {work}"
+
+#: src/widgets/project_plan_comments.py
+msgid "The agent you chose takes no message now. Choose again."
+msgstr "Ο πράκτορας που επιλέξατε δεν δέχεται μηνύματα τώρα. Επιλέξτε ξανά."
+
+#: src/widgets/project_plan_comments.py
+msgid "No agent is at work on this plan. They are kept with it."
+msgstr ""
+"Κανένας πράκτορας δεν εργάζεται σε αυτό το σχέδιο. Κρατιούνται μαζί του."
+
+#: src/widgets/project_plan_comments.py
+msgid "The agents at work on this plan take no message now."
+msgstr ""
+"Οι πράκτορες που εργάζονται σε αυτό το σχέδιο δεν δέχονται μηνύματα τώρα."
+
+#: src/widgets/project_plan_comments.py
+msgid "They can be sent once the run goes on."
+msgstr "Μπορούν να σταλούν μόλις η εκτέλεση συνεχιστεί."
+
+#. Translators: while the person's comments on a plan are being sent to an agent: {session} is the title of its session.
+#: src/widgets/project_plan_comments.py
+#, python-brace-format
+msgid "Sending to “{session}”…"
+msgstr "Αποστολή στο «{session}»…"
+
+#. Translators: after an agent has read the person's comments on a plan: {session} is the title of its session.
+#: src/widgets/project_plan_comments.py
+#, python-brace-format
+msgid "Sent to “{session}”."
+msgstr "Στάλθηκαν στο «{session}»."
 
 #: src/widgets/plan_window.py
 msgid "Comment added"
@@ -20567,6 +22050,20 @@ msgid_plural "Its {n} approval rules are deleted with it."
 msgstr[0] "Ο {n} κανόνας έγκρισής του διαγράφεται μαζί του."
 msgstr[1] "Οι {n} κανόνες έγκρισής του διαγράφονται μαζί του."
 
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "Its {n} plan is deleted with it."
+msgid_plural "Its {n} plans are deleted with it."
+msgstr[0] "Το {n} σχέδιό του διαγράφεται μαζί του."
+msgstr[1] "Τα {n} σχέδιά του διαγράφονται μαζί του."
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "Its {n} diagram is deleted with it."
+msgid_plural "Its {n} diagrams are deleted with it."
+msgstr[0] "Το {n} διάγραμμά του διαγράφεται μαζί του."
+msgstr[1] "Τα {n} διαγράμματά του διαγράφονται μαζί του."
+
 #: src/widgets/project_dialogs.py
 #, python-brace-format
 msgid "Another project is named “{name}”."
@@ -20886,7 +22383,7 @@ msgstr "Κανένας δικός του κανόνας έγκρισης"
 msgid "Approval Rules"
 msgstr "Κανόνες έγκρισης"
 
-#: src/widgets/project_parts.py
+#: src/widgets/plans_part.py
 #, python-brace-format
 msgid "{done} of {n} step done"
 msgid_plural "{done} of {n} steps done"
@@ -20942,9 +22439,132 @@ msgstr "Τίποτα για υποβολή"
 msgid "and {n} more"
 msgstr "και {n} ακόμη"
 
+#. Translators: a button: a session's own plan is copied to the project the session is in, as a plan of that project.
+#: src/widgets/plans_part.py
+msgid "Make Project Plan"
+msgstr "Δημιουργία σχεδίου έργου"
+
+#. Translators: on the page of a project that has no plan: what one is for.
+#: src/widgets/plans_part.py
+msgid "A plan says what is to be done in this project: in a document, as tasks, or both. Agents read it, do its tasks and mark them."
+msgstr "Ένα σχέδιο λέει τι πρέπει να γίνει σε αυτό το έργο: σε ένα έγγραφο, ως εργασίες ή και τα δύο. Οι πράκτορες το διαβάζουν, κάνουν τις εργασίες του και τις σημειώνουν."
+
+#: src/widgets/plans_part.py
+msgid "Plans"
+msgstr "Σχέδια"
+
+#: src/widgets/plans_part.py
+msgid "In Sessions"
+msgstr "Σε συνεδρίες"
+
+#. Translators: these two are lines on a project's page that open to plans; {n} is how many there are: those marked as finished, and those that sessions have of their own.
+#: src/widgets/plans_part.py
+#, python-brace-format
+msgid "Finished ({n})"
+msgstr "Ολοκληρωμένα ({n})"
+
+#: src/widgets/plans_part.py
+#, python-brace-format
+msgid "In Sessions ({n})"
+msgstr "Σε συνεδρίες ({n})"
+
+#. Translators: these two are beside the name of a plan, as in "v5 Draft · v4 Approved": {n} is the number of a version of its document, which the person approved or did not.
+#: src/task_states.py
+#, python-brace-format
+msgid "v{n} Draft"
+msgstr "v{n} Πρόχειρο"
+
+#: src/task_states.py
+#, python-brace-format
+msgid "v{n} Approved"
+msgstr "v{n} Εγκεκριμένη"
+
+#. Translators: under the title of a diagram on a project's page: {name} is the diagram's own name, {version} the number of its newest version.
+#: src/widgets/diagrams_part.py
+#, python-brace-format
+msgid "{name} · version {version}, shown in {n} plan"
+msgid_plural "{name} · version {version}, shown in {n} plans"
+msgstr[0] "{name} · έκδοση {version}, εμφανίζεται σε {n} σχέδιο"
+msgstr[1] "{name} · έκδοση {version}, εμφανίζεται σε {n} σχέδια"
+
+#: src/widgets/diagrams_part.py
+#, python-brace-format
+msgid "{name} · version {version}, shown in no plan"
+msgstr "{name} · έκδοση {version}, δεν εμφανίζεται σε κανένα σχέδιο"
+
 #: src/widgets/project_page.py
-msgid "Unfinished Plans"
-msgstr "Σχέδια που δεν τελείωσαν"
+msgid "Remove Diagram?"
+msgstr "Αφαίρεση διαγράμματος;"
+
+#: src/widgets/diagrams_part.py
+#, python-brace-format
+msgid "“{title}” is removed from this project."
+msgstr "Το «{title}» αφαιρείται από αυτό το έργο."
+
+#: src/widgets/diagrams_part.py
+msgid "No plan shows it."
+msgstr "Κανένα σχέδιο δεν το εμφανίζει."
+
+#: src/widgets/diagrams_part.py
+msgid "These plans show it, and then say in its place that it is not there:"
+msgstr "Αυτά τα σχέδια το εμφανίζουν και μετά λένε στη θέση του ότι δεν υπάρχει:"
+
+#. Translators: in a list of plans, each by its number and its name: the person approved this plan as it showed the diagram that is to be removed.
+#: src/widgets/diagrams_part.py
+#, python-brace-format
+msgid "{number}. {plan} (approved with it)"
+msgstr "{number}. {plan} (εγκρίθηκε μαζί του)"
+
+#: src/widgets/diagrams_part.py
+msgid "The version you approved of a plan goes on showing it as it was."
+msgstr "Η έκδοση ενός σχεδίου που εγκρίνατε συνεχίζει να το εμφανίζει όπως ήταν."
+
+#. Translators: before a session's own plan is copied to its project: {what} lists what there is of it, as in "the document's newest version, 7 steps as tasks, 2 diagrams".
+#: src/widgets/make_project_plan.py
+#, python-brace-format
+msgid "This is copied to the project: {what}."
+msgstr "Αυτά αντιγράφονται στο έργο: {what}."
+
+#: src/widgets/make_project_plan.py
+msgid "the document’s newest version"
+msgstr "η νεότερη έκδοση του εγγράφου"
+
+#: src/widgets/make_project_plan.py
+#, python-brace-format
+msgid "{n} step as a task"
+msgid_plural "{n} steps as tasks"
+msgstr[0] "{n} βήμα ως εργασία"
+msgstr[1] "{n} βήματα ως εργασίες"
+
+#: src/widgets/make_project_plan.py
+#, python-brace-format
+msgid "{n} diagram"
+msgid_plural "{n} diagrams"
+msgstr[0] "{n} διάγραμμα"
+msgstr[1] "{n} διαγράμματα"
+
+#: src/widgets/make_project_plan.py
+msgid "From its next run on, this session works on the project’s plan. Its own plan stays as it is. Neither follows the other’s later changes."
+msgstr "Από την επόμενη εκτέλεσή της, αυτή η συνεδρία εργάζεται στο σχέδιο του έργου. Το δικό της σχέδιο μένει όπως είναι. Κανένα δεν ακολουθεί τις μετέπειτα αλλαγές του άλλου."
+
+#: src/widgets/make_project_plan.py
+#, python-brace-format
+msgid "The project already has a diagram named “{name}”."
+msgstr "Το έργο έχει ήδη διάγραμμα με όνομα «{name}»."
+
+#. Translators: one of two answers, where a plan is copied to a project that has a diagram of the same name: the plan shows the project's diagram.
+#: src/widgets/make_project_plan.py
+msgctxt "diagram"
+msgid "Use the Project’s"
+msgstr "Χρήση αυτού του έργου"
+
+#: src/widgets/make_project_plan.py
+msgid "The plan then shows that one, and this session’s is not copied."
+msgstr "Το σχέδιο εμφανίζει τότε εκείνο, και αυτό της συνεδρίας δεν αντιγράφεται."
+
+#: src/widgets/make_project_plan.py
+msgid "Another Name"
+msgstr "Άλλο όνομα"
 
 #: src/run_words.py
 #, python-brace-format
@@ -21027,6 +22647,36 @@ msgstr "Οι επόμενες εκτελέσεις της ακολουθούν �
 #, python-brace-format
 msgid "Its next runs no longer go by the approval rules of {project}."
 msgstr "Οι επόμενες εκτελέσεις της δεν ακολουθούν πλέον τους κανόνες έγκρισης του {project}."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "It works on the project plan {plan} now, and will work on none."
+msgstr ""
+"Εργάζεται τώρα στο σχέδιο έργου {plan} και δεν θα εργάζεται πια σε κανένα."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs are told of the plans of {project}."
+msgstr "Οι επόμενες εκτελέσεις της ενημερώνονται για τα σχέδια του {project}."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs are no longer told of the plans of {project}."
+msgstr "Οι επόμενες εκτελέσεις της δεν ενημερώνονται πλέον για τα σχέδια του {project}."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "The plan “{plan}” is no longer sent."
+msgstr "Το σχέδιο «{plan}» δεν αποστέλλεται πλέον."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "From its next run on, the plan “{plan}” is no longer sent."
+msgstr "Από την επόμενη εκτέλεσή της, το σχέδιο «{plan}» δεν αποστέλλεται πλέον."
+
+#: src/widgets/session_moves.py
+msgid "What was said and read of it stays in the conversation. Start a new session to leave that behind."
+msgstr "Ό,τι ειπώθηκε για αυτό και ό,τι διαβάστηκε από αυτό μένει στη συνομιλία. Ξεκινήστε μια νέα συνεδρία για να το αφήσετε πίσω."
 
 #: src/engine/rules.py
 msgid "There is no such rule. It may have been removed meanwhile."
@@ -21546,6 +23196,10 @@ msgid "The Project’s Collections"
 msgstr "Οι συλλογές του έργου"
 
 #: src/widgets/what_is_sent.py
+msgid "The Project’s Plans"
+msgstr "Τα σχέδια του έργου"
+
+#: src/widgets/what_is_sent.py
 msgid "Their names, from the project"
 msgstr "Τα ονόματά τους, από το έργο"
 
@@ -21653,3 +23307,497 @@ msgstr "Έγινε χωρίς να ερωτηθεί ο διακομιστής γ
 #: src/widgets/what_is_sent.py
 msgid "A run asks before it offers this folder’s skills. They are not in this preview."
 msgstr "Μια εκτέλεση ρωτά πριν προσφέρει τις δεξιότητες αυτού του φακέλου. Δεν περιλαμβάνονται σε αυτή την προεπισκόπηση."
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "Until this run ends, this agent may change the document and the tasks of “{0}” without asking again. Each version it writes is kept, and is not approved."
+msgstr "Μέχρι να τελειώσει αυτή η εκτέλεση, αυτός ο πράκτορας μπορεί να αλλάζει το έγγραφο και τις εργασίες του «{0}» χωρίς να ρωτά ξανά. Κάθε έκδοση που γράφει διατηρείται και δεν είναι εγκεκριμένη."
+
+#: src/rule_words.py
+msgid "Covers every diagram this run makes, and their later versions: until the run ends, this agent draws them without asking again. Each version it draws is kept."
+msgstr "Καλύπτει κάθε διάγραμμα που φτιάχνει αυτή η εκτέλεση και τις επόμενες εκδόσεις του: μέχρι να τελειώσει η εκτέλεση, αυτός ο πράκτορας τα σχεδιάζει χωρίς να ρωτά ξανά. Κάθε έκδοση που σχεδιάζει διατηρείται."
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "Until this run ends, this agent may change the diagram “{0}” without asking again. Each version it draws is kept."
+msgstr "Μέχρι να τελειώσει αυτή η εκτέλεση, αυτός ο πράκτορας μπορεί να αλλάζει το διάγραμμα «{0}» χωρίς να ρωτά ξανά. Κάθε έκδοση που σχεδιάζει διατηρείται."
+
+#: src/run_words.py
+msgid "Write Project Plan"
+msgstr "Σύνταξη σχεδίου έργου"
+
+#: src/run_words.py
+msgid "Update Project Tasks"
+msgstr "Ενημέρωση εργασιών έργου"
+
+#: src/run_words.py
+msgid "Draw Project Diagram"
+msgstr "Σχεδίαση διαγράμματος έργου"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Allow {0} to make the project plan “{1}”?"
+msgstr "Να επιτραπεί στο {0} να δημιουργήσει το σχέδιο έργου «{1}»;"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Allow {0} to change the tasks of the project plan “{1}”?"
+msgstr "Να επιτραπεί στο {0} να αλλάξει τις εργασίες του σχεδίου έργου «{1}»;"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Allow {0} to change the document of the project plan “{1}”?"
+msgstr "Να επιτραπεί στο {0} να αλλάξει το έγγραφο του σχεδίου έργου «{1}»;"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Allow {0} to draw a new diagram of the project, “{1}”?"
+msgstr "Να επιτραπεί στο {0} να σχεδιάσει ένα νέο διάγραμμα του έργου, «{1}»;"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Allow {0} to remove the diagram “{1}” of the project?"
+msgstr "Να επιτραπεί στο {0} να αφαιρέσει το διάγραμμα «{1}» του έργου;"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Allow {0} to change the diagram “{1}” of the project?"
+msgstr "Να επιτραπεί στο {0} να αλλάξει το διάγραμμα «{1}» του έργου;"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Project plan “{0}”, version {1}"
+msgstr "Σχέδιο έργου «{0}», έκδοση {1}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Project diagram removed: {0}"
+msgstr "Το διάγραμμα του έργου αφαιρέθηκε: {0}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Project diagram drawn, version {0}: {1}"
+msgstr "Το διάγραμμα του έργου σχεδιάστηκε, έκδοση {0}: {1}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Tasks of “{0}”: {1} done"
+msgstr "Εργασίες του «{0}»: {1} έτοιμες"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Project plan “{0}” made"
+msgstr "Το σχέδιο έργου «{0}» δημιουργήθηκε"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Project plan “{0}” cleared, version {1}"
+msgstr "Το σχέδιο έργου «{0}» εκκαθαρίστηκε, έκδοση {1}"
+
+#: src/run_words.py
+msgid "A new plan."
+msgstr "Ένα νέο σχέδιο."
+
+#: src/run_words.py
+msgid "A new plan, with no document yet."
+msgstr "Ένα νέο σχέδιο, χωρίς έγγραφο ακόμη."
+
+#: src/run_words.py
+msgid "Its headings:"
+msgstr "Οι επικεφαλίδες του:"
+
+#: src/run_words.py
+msgid "It begins:"
+msgstr "Αρχίζει έτσι:"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "The document is too long to show the change line by line: it has {0} lines now, and would have {1}."
+msgstr "Το έγγραφο είναι πολύ μεγάλο για να φανεί η αλλαγή γραμμή προς γραμμή: έχει τώρα {0} γραμμές και θα είχε {1}."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "You removed this diagram in version {0}."
+msgstr "Αφαιρέσατε αυτό το διάγραμμα στην έκδοση {0}."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Title before: {0}"
+msgstr "Προηγούμενος τίτλος: {0}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Shown in the plan “{0}”."
+msgstr "Εμφανίζεται στο σχέδιο «{0}»."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Shown in the plan “{0}”, which was approved with version {1} of it."
+msgstr "Εμφανίζεται στο σχέδιο «{0}», που εγκρίθηκε με την έκδοση {1} του."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Shown in {0} more plan."
+msgid_plural "Shown in {0} more plans."
+msgstr[0] "Εμφανίζεται σε {0} ακόμη σχέδιο."
+msgstr[1] "Εμφανίζεται σε {0} ακόμη σχέδια."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "The diagram is too long to show the change line by line: it has {0} lines now, and would have {1}."
+msgstr "Το διάγραμμα είναι πολύ μεγάλο για να φανεί η αλλαγή γραμμή προς γραμμή: έχει τώρα {0} γραμμές και θα είχε {1}."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} now: {words}"
+msgstr "Εργασία {number} τώρα: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} gets the section “{section}”: {words}"
+msgstr "Η εργασία {number} παίρνει την ενότητα «{section}»: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is taken out: {words}"
+msgstr "Η εργασία {number} αφαιρείται: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is brought back: {words}"
+msgstr "Η εργασία {number} επαναφέρεται: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is moved to the first place: {words}"
+msgstr "Η εργασία {number} μετακινείται στην πρώτη θέση: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is moved after task {after}: {words}"
+msgstr "Η εργασία {number} μετακινείται μετά την εργασία {after}: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is marked to do: {words}"
+msgstr "Η εργασία {number} σημειώνεται ως εκκρεμής: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is marked done: {words}"
+msgstr "Η εργασία {number} σημειώνεται ως έτοιμη: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is marked in progress: {words}"
+msgstr "Η εργασία {number} σημειώνεται σε εξέλιξη: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Result of task {number}: {words}"
+msgstr "Αποτέλεσμα της εργασίας {number}: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "New task: {words}"
+msgstr "Νέα εργασία: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Section of the new task: {section}"
+msgstr "Ενότητα της νέας εργασίας: {section}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "New task, in the first place: {words}"
+msgstr "Νέα εργασία, στην πρώτη θέση: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "New task, after task {after}: {words}"
+msgstr "Νέα εργασία, μετά την εργασία {after}: {words}"
+
+#: src/settings_policy.py
+msgid "Project plans"
+msgstr "Σχέδια έργου"
+
+#: src/settings_policy.py
+msgid "When to ask before an agent changes a plan of its project: the document, or the tasks. Asked once per run, a yes covers the later changes of that plan. Marking a task’s status never asks, and the result of a task the agent did asks only with Ask Every Time. The same setting asks before an agent draws, changes or removes a diagram of the project: once per run, a yes covers every diagram the run makes, and one that was there before asks for itself."
+msgstr "Πότε να ζητείται άδεια προτού ένας πράκτορας αλλάξει ένα σχέδιο του έργου του: το έγγραφο ή τις εργασίες. Με μία ερώτηση ανά εκτέλεση, ένα ναι καλύπτει και τις επόμενες αλλαγές αυτού του σχεδίου. Η σημείωση της κατάστασης μιας εργασίας δεν ρωτά ποτέ, και το αποτέλεσμα μιας εργασίας που έκανε ο πράκτορας ρωτά μόνο με «Ερώτηση κάθε φορά». Η ίδια ρύθμιση ρωτά προτού ένας πράκτορας σχεδιάσει, αλλάξει ή αφαιρέσει ένα διάγραμμα του έργου: με μία ερώτηση ανά εκτέλεση, ένα ναι καλύπτει κάθε διάγραμμα που φτιάχνει η εκτέλεση, και για ένα που υπήρχε ήδη γίνεται χωριστή ερώτηση."
+
+#: src/widgets/approval_card.py
+msgid "Show the whole text the agent wrote"
+msgstr "Εμφάνιση όλου του κειμένου που έγραψε ο πράκτορας"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} more heading"
+msgid_plural "{0} more headings"
+msgstr[0] "{0} ακόμη επικεφαλίδα"
+msgstr[1] "{0} ακόμη επικεφαλίδες"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} more change is not shown."
+msgid_plural "{0} more changes are not shown."
+msgstr[0] "{0} ακόμη αλλαγή δεν εμφανίζεται."
+msgstr[1] "{0} ακόμη αλλαγές δεν εμφανίζονται."
+
+#. Translators: which plan of the project an agent’s tab works on: “Works On” is followed by the plan.
+#: src/widgets/works_on.py
+msgid "Works On"
+msgstr "Εργάζεται στο"
+
+#. Translators: how much of a plan an agent is sent: Automatic, Whole or Sections.
+#: src/widgets/works_on.py
+msgid "Is Sent"
+msgstr "Αποστέλλεται"
+
+#. Translators: how a plan is sent to an agent: as Tureen sees fit, the whole of it, or sections of it alone.
+#: src/widgets/works_on.py
+msgid "Whole"
+msgstr "Ολόκληρο"
+
+#. Translators: how a plan is sent to an agent: as Tureen sees fit, the whole of it, or sections of it alone.
+#: src/widgets/works_on.py
+msgid "Sections"
+msgstr "Ενότητες"
+
+#. Translators: a button beside a plan’s task: the agent works on that task no more, but on the plan.
+#: src/widgets/works_on.py src/widgets/task_line.py
+msgid "Take Off"
+msgstr "Αφαίρεση"
+
+#. Translators: the beginning of a message to an agent, which the person goes on with; {name} is the name of a plan of a project.
+#: src/plan_messages.py
+#, python-brace-format
+msgid "Work on the project plan “{name}”."
+msgstr "Εργάσου στο σχέδιο έργου «{name}»."
+
+#. Translators: a message to an agent, which the task’s own words follow on lines of their own; {name} is the name of a plan of a project.
+#: src/plan_messages.py
+#, python-brace-format
+msgid "Do task {number} of the project plan “{name}”:"
+msgstr "Κάνε την εργασία {number} του σχεδίου έργου «{name}»:"
+
+#. Translators: in a message to an agent, after a task’s words: which section of the plan’s document says how it is to be done.
+#: src/plan_messages.py
+#, python-brace-format
+msgid "Its section in the document: “{section}”"
+msgstr "Η ενότητά της στο έγγραφο: «{section}»"
+
+#. Translators: a message to an agent, which the task’s own words follow on lines of their own; {name} is the name of a plan of a project.
+#: src/plan_messages.py
+#, python-brace-format
+msgid "Review task {number} of the project plan “{name}”:"
+msgstr "Έλεγξε την εργασία {number} του σχεδίου έργου «{name}»:"
+
+#. Translators: the end of that message: “its section” and “its result” are the task’s.
+#: src/plan_messages.py
+msgid "Look at what was done for it, by its section and its result, and say what is missing. Change nothing of it yourself."
+msgstr "Δες τι έγινε για αυτήν, με βάση την ενότητα και το αποτέλεσμά της, και πες τι λείπει. Μην αλλάξεις τίποτα από αυτό εσύ."
+
+#: src/widgets/works_on.py
+msgid "New Plan"
+msgstr "Νέο σχέδιο"
+
+#: src/widgets/works_on.py
+msgid "New Plan…"
+msgstr "Νέο σχέδιο…"
+
+#: src/widgets/works_on.py
+msgid "Project Plan"
+msgstr "Σχέδιο έργου"
+
+#: src/widgets/task_line.py
+#, python-brace-format
+msgid "Task {number}"
+msgstr "Εργασία {number}"
+
+#. Translators: an agent’s session that looks at how a task of a plan was done, and does not do it.
+#: src/widgets/task_line.py
+#, python-brace-format
+msgid "Reviews task {number}"
+msgstr "Ελέγχει την εργασία {number}"
+
+#. Translators: over an agent’s message: which task of which plan of the project it is for, to do it or to review what was done.
+#: src/widgets/task_line.py
+#, python-brace-format
+msgid "Reviews task {number} of “{plan}”"
+msgstr "Ελέγχει την εργασία {number} του «{plan}»"
+
+#: src/widgets/task_line.py
+#, python-brace-format
+msgid "Task {number} of “{plan}”"
+msgstr "Εργασία {number} του «{plan}»"
+
+#: src/widgets/task_line.py
+msgid "Can change files, as its tools and your rules allow. Its git tool commits nothing."
+msgstr "Μπορεί να αλλάζει αρχεία, όσο επιτρέπουν τα εργαλεία του και οι κανόνες σας. Το εργαλείο git του δεν κάνει καμία υποβολή (commit)."
+
+#: src/widgets/task_line.py
+msgid "Changes no file, unless you allow a command that does."
+msgstr "Δεν αλλάζει κανένα αρχείο, εκτός αν επιτρέψετε μια εντολή που το κάνει."
+
+#: src/widgets/task_line.py
+msgid "Can read the project’s folders. Changes no file."
+msgstr "Μπορεί να διαβάζει τους φακέλους του έργου. Δεν αλλάζει κανένα αρχείο."
+
+#. Translators: under what an agent that reviews a task may do: {servers} are the names of MCP servers, whose tools may change something all the same.
+#: src/widgets/task_line.py
+#, python-brace-format
+msgid "This agent may also use these outside servers, which are not held by this: {servers}"
+msgstr "Αυτός ο πράκτορας μπορεί επίσης να χρησιμοποιεί αυτούς τους εξωτερικούς διακομιστές, που δεν περιορίζονται από αυτό: {servers}"
+
+#: src/widgets/task_line.py
+msgid "This tab no longer reviews a task. It works on the plan as any other agent does, and may change files and commit from now on, as its tools and your rules allow."
+msgstr "Αυτή η καρτέλα δεν ελέγχει πλέον εργασία. Εργάζεται στο σχέδιο όπως κάθε άλλος πράκτορας και από εδώ και πέρα μπορεί να αλλάζει αρχεία και να τα υποβάλλει (commit), όσο επιτρέπουν τα εργαλεία της και οι κανόνες σας."
+
+#: src/widgets/task_line.py
+msgid "This tab no longer reviews a task. It may change files and commit from now on, as its tools and your rules allow."
+msgstr "Αυτή η καρτέλα δεν ελέγχει πλέον εργασία. Από εδώ και πέρα μπορεί να αλλάζει αρχεία και να τα υποβάλλει (commit), όσο επιτρέπουν τα εργαλεία της και οι κανόνες σας."
+
+#. Translators: a switch: whether an agent that reviews a task may change files.
+#: src/widgets/task_line.py
+msgid "May Change Files"
+msgstr "Μπορεί να αλλάζει αρχεία"
+
+#. Translators: a button, at an agent’s task that is done already: its message stays, and the agent reviews the task instead of doing it.
+#: src/widgets/task_line.py
+msgid "Review It Instead"
+msgstr "Έλεγχος αντί γι’ αυτό"
+
+#. Translators: over an agent’s message for a task of a plan that another agent began and did not finish: {session} is the title of its session.
+#: src/widgets/task_line.py
+#, python-brace-format
+msgid "“{session}” had it last."
+msgstr "Την είχε τελευταία η «{session}»."
+
+#: src/widgets/task_line.py
+msgid "Another agent had it last."
+msgstr "Την είχε τελευταία ένας άλλος πράκτορας."
+
+#. Translators: how many tasks of a plan are done.
+#: src/widgets/works_on.py
+#, python-brace-format
+msgid "{done} of {count} done"
+msgstr "{done} από {count} ολοκληρωμένες"
+
+#. Translators: a plan of a project that is marked as finished, in the choice of the plan an agent works on.
+#: src/widgets/works_on.py
+#, python-brace-format
+msgid "{plan} (finished)"
+msgstr "{plan} (ολοκληρωμένο)"
+
+#: src/widgets/works_on.py
+msgid "The task is done, so the next run works on the plan."
+msgstr "Η εργασία ολοκληρώθηκε, οπότε η επόμενη εκτέλεση εργάζεται στο σχέδιο."
+
+#: src/widgets/works_on.py
+msgid "The plan was deleted. This tab works on none now."
+msgstr "Το σχέδιο διαγράφηκε. Αυτή η καρτέλα δεν εργάζεται πλέον σε κανένα."
+
+#: src/widgets/works_on.py
+msgid "This window was started by an agent’s command, and is not told all of a plan."
+msgstr "Αυτό το παράθυρο ξεκίνησε από εντολή ενός πράκτορα και δεν ενημερώνεται για όλο το σχέδιο."
+
+#: src/widgets/works_on.py
+msgid "This tab works on the plan as a whole now."
+msgstr "Αυτή η καρτέλα εργάζεται τώρα στο σχέδιο ως σύνολο."
+
+#: src/engine/project_plans.py
+#: src/widgets/works_on.py
+msgid "What this tab works on was changed meanwhile, so nothing was sent."
+msgstr "Αυτό στο οποίο εργάζεται αυτή η καρτέλα άλλαξε στο μεταξύ, οπότε δεν στάλθηκε τίποτα."
+
+#: src/widgets/works_on.py
+#, python-brace-format
+msgid "Task {number} was changed since this message was written. The next run goes by it as it is now."
+msgstr "Η εργασία {number} άλλαξε αφότου γράφτηκε αυτό το μήνυμα. Η επόμενη εκτέλεση ακολουθεί την εργασία όπως είναι τώρα."
+
+#: src/widgets/task_line.py
+msgid "Project Plans is switched off in this tab, so this agent is not told of the plan."
+msgstr "Τα «Σχέδια έργου» είναι απενεργοποιημένα σε αυτή την καρτέλα, οπότε αυτός ο πράκτορας δεν ενημερώνεται για το σχέδιο."
+
+#: src/widgets/what_is_sent.py
+msgid "The Project’s Plan"
+msgstr "Το σχέδιο του έργου"
+
+#. Translators: where a part of what an agent is sent comes from: beside the conversation, not in the instructions.
+#: src/widgets/what_is_sent.py
+msgid "Sent beside the conversation"
+msgstr "Αποστέλλεται δίπλα στη συνομιλία"
+
+#. Translators: in a list of what takes the room of a model’s context, before a number of tokens.
+#: src/widgets/what_is_sent.py
+msgid "What was sent of the plan before"
+msgstr "Όσα στάλθηκαν ήδη από το σχέδιο"
+
+#. Translators: in a list of what takes the room of a model’s context, before a number of tokens.
+#: src/widgets/what_is_sent.py
+msgid "The session’s own plan"
+msgstr "Το σχέδιο της ίδιας της συνεδρίας"
+
+#. Translators: in a list of what takes the room of a model’s context, before a number of tokens.
+#: src/widgets/what_is_sent.py
+msgid "Kept for the reply"
+msgstr "Για την απάντηση"
+
+#. Translators: in a list of what takes the room of a model’s context, before a number of tokens.
+#: src/widgets/what_is_sent.py
+msgid "Kept for a tool’s result"
+msgstr "Για το αποτέλεσμα ενός εργαλείου"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "About {n} tokens"
+msgstr "Περίπου {n} token"
+
+#. Translators: {parts} is a list of what takes the room, each with its number of tokens.
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "What takes the room, of {context} tokens: {parts}"
+msgstr "Τι καταλαμβάνει τον χώρο, από {context} token: {parts}"
+
+#: src/widgets/what_is_sent.py
+msgid "No room: a run would not begin, since its model’s context does not hold what the agent has to be told of the plan."
+msgstr "Δεν υπάρχει χώρος: μια εκτέλεση δεν θα ξεκινούσε, επειδή το πλαίσιο του μοντέλου της δεν χωρά όσα πρέπει να ειπωθούν στον πράκτορα για το σχέδιο."
+
+#. Translators: “Automatic” is one of the three ways a plan is sent.
+#: src/widgets/what_is_sent.py
+msgid "There is no room for the whole plan, so it is sent as Automatic would."
+msgstr "Δεν υπάρχει χώρος για ολόκληρο το σχέδιο, οπότε αποστέλλεται όπως με το «Αυτόματα»."
+
+#: src/widgets/what_is_sent.py
+msgid "Only what is new: the rest was given before."
+msgstr "Μόνο όσα είναι νέα: τα υπόλοιπα έχουν ήδη δοθεί."
+
+#: src/widgets/what_is_sent.py
+msgid "It is not known yet how much the model’s context holds, so the plan is given in short."
+msgstr "Δεν είναι ακόμη γνωστό πόσα χωρά το πλαίσιο του μοντέλου, οπότε το σχέδιο δίνεται συνοπτικά."
+
+#: src/widgets/what_is_sent.py
+msgid "Little room: the plan is given in short."
+msgstr "Λίγος χώρος: το σχέδιο δίνεται συνοπτικά."
+
+#: src/widgets/what_is_sent.py
+msgid "The conversation is compacted first, to make room for the plan."
+msgstr "Πρώτα συμπυκνώνεται η συνομιλία, για να γίνει χώρος για το σχέδιο."
+
+#. Translators: the sections of a plan that are marked for every agent: those whose text the agent is given.
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "For every agent, given: {names}"
+msgstr "Για κάθε πράκτορα, δίνονται: {names}"
+
+#. Translators: the sections of a plan that are marked for every agent: those the agent is told the names of, and reads itself.
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "For every agent, only named: {names}"
+msgstr "Για κάθε πράκτορα, μόνο αναφέρονται: {names}"
+
+#. Translators: of the sections of a plan that are marked for every agent, how many more there are whose names the agent is not told.
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "For every agent, not named: {n} more"
+msgstr "Για κάθε πράκτορα, δεν αναφέρονται: {n} ακόμη"

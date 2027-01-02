@@ -92,7 +92,7 @@ Generate images from a prompt on OpenAI, OpenRouter, the Vercel AI Gateway, and 
 
 ### Projects
 
-Keep the sessions, folders, knowledge collections, notes and approval rules of one piece of work together. A project's page says what waits for you, what works, which plans are unfinished and what the work has cost, and a new session begins with the project's folders, agent, models and instructions. A project grants nothing by itself: folders and approvals are asked about as anywhere.
+Keep the sessions, folders, knowledge collections, notes, plans and approval rules of one piece of work together. A project's plan is a document with tasks, which you and its agents write and several agents can work on, each on a task of its own. A project's page says what waits for you, what works, how far each plan is and what the work has cost, and a new session begins with the project's folders, agent, models and instructions. A project grants nothing by itself: folders and approvals are asked about as anywhere.
 
 [Read more →](documentation/projects.md)
 
@@ -229,6 +229,10 @@ and Simplified Chinese have complete application catalogs.
 See the [translation review and maintenance guide](po/README.md) for coverage,
 language selection, review findings, and translation checks.
  
+## How Tureen is made
+
+Tureen is designed and directed by its author. Most of its code, tests, translations and documentation are written by AI coding agents, mainly Claude Code, working from written plans. Changes are reviewed and run through automated tests before a release. Not every translation has been read by a native speaker, and corrections are welcome.
+
 ## Contribute
 
 The [GNOME Code of Conduct](https://conduct.gnome.org/) is applicable to this project

@@ -26,7 +26,7 @@ import test_tool_run
 from engine_kind import WAIT
 from host_kit import MemoryKeys
 from src.agent import owner as owners
-from src.agent import instructions, presets, subagents
+from src.agent import instructions, own_plan, presets, subagents
 from src.agent import plan as plans
 from src.agent import summary as summaries
 from src.settings_registry import MAX_OUTPUT
@@ -40,12 +40,12 @@ from src.engine import reader as rd
 from src.engine import records as rec
 from src.tools import registry as tool_registry
 from src.providers import LOCAL_SERVER, OllamaProvider
-from src.tools import os_write, policy, questions, running
+from src.tools import os_write, policy, questions, runner, running
 from src.tools import tureen as subagents_tureen
 from src.providers.transport import ProviderError
 from src.tools import executor as executors
 from src.tools.executor import LIMIT_FINISH, LIMIT_RAISE, Executor
-from src.tools.types import (PAID, READ, RESULT_BYTES, WAITING, WRITE as WRITE_CLASS, Risk, ToolError, ToolResult,
+from src.tools.types import (PAID, PLAN_GIVEN, READ, RESULT_BYTES, WAITING, WRITE as WRITE_CLASS, Risk, ToolError, ToolResult,
                              only_waited)
 from test_agent_loop import TARGET, AgentCase, serialised
 from test_agent_stuck import gated
@@ -3429,9 +3429,12 @@ class RecipeFolderTests(RecipeFolderCase):
         self.child(f'Tidy {path}.', answering(piece('Done.'), done()),
                    answering(piece(calls=[file_call('write', 'done.txt', content='ok\n')]), done()),
                    answering(piece('Fixed.'), done()))
-        task = self.go([piece(calls=[spawn_recipe('Tidy', {'file': 'notes.txt'}, name='t')]), done()],
-                       [piece(calls=[wait('t', seconds=30)]), done()], [piece('Done.'), done()])
+        with patch.object(runner, 'run', wraps=runner.run) as ran:
+            task = self.go([piece(calls=[spawn_recipe('Tidy', {'file': 'notes.txt'}, name='t')]), done()],
+                           [piece(calls=[wait('t', seconds=30)]), done()], [piece('Done.'), done()])
         self.assertEqual(task['status']['state'], rec.COMPLETED)
+        # A sub-agent's command is started for the run, as its agent's is; a look at the repositories for none.
+        self.assertEqual({call.kwargs['for_run'].id for call in ran.call_args_list if 'for_run' in call.kwargs}, {task['id']})
         child_id = self.child_id(task['id'], 't')
         self.assertEqual([(name, ending) for name, ending, _content in self.child_results(task['id'], child_id)],
                          [('shell', 'error'), ('write', 'ok'), ('shell', 'ok')])
@@ -3608,6 +3611,7 @@ class ChildPlanTests(SubagentCase):
         given = events[plan_at + 1]
         self.assertTrue(plans.is_given(given, a))
         self.assertEqual(given['value'], {'plan': pending('Look', 'Count', 'Tell'), 'done': 0, 'count': 3,
+                                          PLAN_GIVEN: [own_plan.whole_steps(pending('Look', 'Count', 'Tell')['plan'])],
                                           'content': first.split('\n\n', 1)[1]})
         self.assertFalse(plans.is_given(given))  # never the run's first agent's
         self.assertLess(plan_at, next(index for index, event in enumerate(events) if event['type'] == ev.STEP_STARTED

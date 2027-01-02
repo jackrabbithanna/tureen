@@ -120,6 +120,19 @@ The agent decides which of the two fits. You can also ask for one in your own wo
 
 A named diagram belongs to its session, and is deleted with it.
 
+### Diagrams of a project
+
+In a session of a [project](projects.md), an agent can also draw named diagrams that belong to the project, for the plans kept with it: they stay when the session is deleted, and go with the project. The tool is **Draw Project Diagram** (`draw_project_diagram`), under the switch **Project Plans**, and the run's own agent alone has it: no sub-agent, no chat and no recipe, and no run that [reviews a task](projects.md#reviewing-a-task).
+
+- **It asks,** as a change of a plan does: see **Project plans** under [Approvals](agents.md#approvals). The card names the diagram, shows what changes in its source, and names the plans that show it, with the version one was approved with.
+- **Nothing is overwritten unseen.** An agent that replaces a diagram whole, or removes it, is refused where it has not read the newest version whole, and so is one that was not told that you or another agent removed it.
+- **One run makes at most 50,** those it removed counted.
+- **In the timeline,** a line says **Project diagram drawn, version 2: How a report is made**, with **Open**.
+- **On the project's page,** the part **Diagrams** lists them (see [The project's page](projects.md#the-projects-page)): each with its title, its name, its newest version and how many plans show it, and **Open**.
+- **To remove one,** choose **Remove…** in the menu beside it there. The question names the plans that show it, and which of them you approved with it. A plan then says in its place that it is not there, and a version you approved goes on showing it as it was.
+- **A session's plan brings its own.** When you [make it the project's](projects.md#making-a-sessions-plan-the-projects), the diagrams it shows are copied with it.
+- **One name can be in both places.** A session's plan shows the session's diagram of that name, and the project's where the session has none.
+
 ### Where you see them
 
 - **In the Plan panel,** under the plan, the list **Diagrams** has them all, the one drawn last first. Each has its title, its name and the number of its newest version, such as **report-calls · version 2**, and the sub-agent that drew that version, if one did. **Open** shows it.
@@ -137,6 +150,8 @@ If the agent draws a new version while you look, the picture stays as it is. A b
 
 **Save As…** saves the version chosen under **Version**, not the one it is compared with.
 
+A [diagram of a project](#diagrams-of-a-project) has one such window, wherever you open it: from the project's page, from a plan or from the timeline. It belongs to no session, so it stays when the tab or the plan's window is closed, and closes when the project is deleted. No version there is marked as approved: the plan says which one it was approved with.
+
 ### A named diagram in a plan
 
 A [plan document](planning.md#the-plan-document) can show a named diagram. The agent writes a block whose language is `diagram` and whose one line is the name:
@@ -147,13 +162,14 @@ report-calls
 ```
 ````
 
-In the **Plan** panel and in [the plan window](planning.md#the-plan-window) you see the picture in its place. **Open** under it shows the diagram with its versions.
+In the **Plan** panel and in [the plan window](planning.md#the-plan-window) you see the picture in its place, and so you do in [the window of a project plan](projects.md#the-window-of-a-project-plan). **Open** under it shows the diagram with its versions.
 
 - **The newest version is shown,** also after the plan was written, so the plan need not be changed when the diagram is.
-- **In an approved plan,** you see each diagram as it was when you approved the plan. Where there is a newer one, a line under it says so: **As approved: version 2. Version 3 is newer.**
+- **In a plan of a project,** you see the project's diagrams alone, never a session's.
+- **In an approved plan,** you see each diagram as it was when you approved the plan. Where there is a newer one, a line under it says so: **As approved: version 2. Version 3 is newer.** In a plan of a project, the line also says how to approve the plan with the newer one.
 - **To comment on one,** press **Comment** under it in the plan window. The comment names the diagram and does not quote its source, so it still fits once the diagram is drawn again.
 - **When you save the plan,** the file has the diagram itself, as Mermaid text or as a picture, so the file needs nothing from Tureen: see [Diagrams in a plan](#diagrams-in-a-plan).
-- **If the session has no diagram of that name,** the block stays as text, with **This session has no diagram named report-calls.** under it. The agent is told when it writes such a name.
+- **If neither the session nor its project has a diagram of that name,** the block stays as text, with **This session has no diagram named report-calls.** under it, or **This project has no diagram named report-calls.** in a plan of the project. The agent is told when it writes such a name.
 
 ### Removing one
 
@@ -171,6 +187,7 @@ A later run of the session is told the name, the title and the version of each d
 - **Diagrams:** at most 50 in a session. A removed one does not count.
 - **Source:** at most 50,000 characters and 64 KiB. A longer one is refused, and nothing is kept of it.
 - **Names and titles:** a name has lower-case letters, digits and hyphens, begins with a letter and is at most 64 characters long. A title is cut at 120.
+- **Of a project:** the same figures hold, with 50 diagrams in a project. A version that any approved plan of it shows stays.
 
 ## Diagrams in a project's files
 

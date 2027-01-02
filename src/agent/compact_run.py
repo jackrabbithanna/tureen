@@ -56,6 +56,7 @@ agent's does, and its model by its recipe's roles (`recipeLayer`); its messages 
 from dataclasses import dataclass, replace
 from decimal import Decimal
 from gettext import gettext as _
+import sys
 import threading
 from types import SimpleNamespace
 from typing import Any, Optional
@@ -80,9 +81,11 @@ from ..tools import policy
 from ..tools.types import Caller
 from . import context as contexts
 from . import owner as owners
+from . import presets
 from . import summary as summaries
+from . import trimming
 from .summary import KEEP
-from .loop import CONTEXT, HELD, KIND, AgentKind, kept_caller, other_writer, ready_writer, told
+from .loop import CONTEXT, KIND, AgentKind, kept_caller, other_writer, ready_writer, told
 
 # The kind of a chat's turns, and how many of its newest runs are read for a compact that failed.
 CHAT, LOOKED = 'chat', 50
@@ -309,7 +312,9 @@ class CompactKind(RunKind):
 
     def look(self, record: dict, details: dict, runs: Any) -> Look:
         """What the compact of `record` would do (`Look`), from the session's `details` (`RunStore.context_details`) and
-        the logs in `runs`, the run store. Nothing is written and no host asked."""
+        the logs in `runs`, the run store. Nothing is written and no host asked. What a result says of a task of a project's plan is left out, as the plan's notes are:
+        the next run on that plan is given it anew. The line in place of a trimmed read of a plan is as the session's next run would be sent it (`agent.trimming.of_plans_elsewhere`)."""
+        details = summaries.without_task_words(details)
         found = summaries.latest(details)
         rows = [row for row in map(runs.get_run, details['runs'])
                 if row is not None and (row['kind'] in AGENT_KINDS or row['kind'] == CHAT)]
@@ -321,6 +326,10 @@ class CompactKind(RunKind):
             rows = [row for row in rows if row['id'] not in unasked]
             return self._look_chat(record, details, found, rows, runs) if rows else Look(details, found, None)
         found = summaries.standing(found, lambda: runs.plan_document_cleared(last['session_id']))
+        db = self.app.storage.db
+        details = trimming.of_plans_elsewhere(details, lambda: runs.get_session(last['session_id'])['project_id']
+                                              if presets.told_of_plans(last['request'], rec.profile_of(last['request'])) else None,
+                                              lambda: db.plan_work.review(last['id']) is None)
         whole, limit, target = self._whole(details, found, rows, runs)
         now = None
         if record.get('rebuild'):
@@ -436,8 +445,7 @@ class CompactKind(RunKind):
         def size(details, found) -> int:
             messages = [item.message for item in summaries.sent(summaries.without(details, found), None, notes, given)]
             if found is not None:
-                messages.insert(0, summaries.note(found.text, found.truncated, plan=found.plan, plan_text=found.plan_text,
-                                                  skills=found.skills, document=found.document, diagrams=found.diagrams))
+                messages.insert(0, found.note())
             return contexts.estimate(messages, page_tokens=pages)
         now = size(details, found)
         fixed, scale, output, limit = 0, 1.0, 0, None
@@ -525,14 +533,10 @@ class CompactKind(RunKind):
         target = look.target or {'hostId': None, 'model': None}
         reads = SimpleNamespace(tools=agent.tool_set(last.request),
                                 caller=Caller(target['hostId'], target['model'], None, look.limit))
-        plan = agent._kept_plan(run, look.details, cut, look.found)
-        document, held = agent._kept_document(run, reads, cut)
-        if document is not None and run.plan_document(document['version']) is None:
-            document = held = None  # the line of a finished plan, given from the log alone
-        diagrams = agent._kept_diagrams(run, reads, cut)
-        skills = agent._kept_skills(last, reads, look.details, cut, look.found,
-                                    lambda skills: fits(summaries.Beside(plan, document, skills, diagrams=diagrams)))
-        return summaries.Beside(plan, document, skills, {HELD: held} if held is not None else {}, diagrams)
+        plan, most = agent._kept_plan(run, look.details, cut, look.found), look.limit or sys.maxsize
+        kept = agent._kept_own(run, reads, look.details, cut, plan, lambda kept: fits(kept, most), None)
+        kept = replace(kept, diagrams=agent._kept_diagrams(run, reads, cut))
+        return replace(kept, skills=agent._kept_skills(last, reads, look.details, cut, look.found, lambda skills: fits(replace(kept, skills=skills))))
 
 
 def _chat_measured(rows: list, runs: Any) -> Optional[tuple]:

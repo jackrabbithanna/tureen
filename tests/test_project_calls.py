@@ -247,7 +247,7 @@ class ProjectCallTests(ProjectCase):
         with self.assertRaises(InvalidParamsError):
             self.engine.list_sessions({'projectId': project, 'cursor': plain})
         self.call('save_draft', {'draft': {'id': 'd1', 'mode': 'chat', 'revision': 1, 'text': 'Later', 'projectId': project}})
-        self.assertEqual(self.call('get_project', {'id': project})['counts'], {'sessions': 6, 'drafts': 1, 'collections': 1, 'notes': 0, 'rules': 0})
+        self.assertEqual(self.call('get_project', {'id': project})['counts'], {'sessions': 6, 'drafts': 1, 'collections': 1, 'notes': 0, 'rules': 0, 'plans': 0, 'diagrams': 0})
 
     def test_a_message_makes_its_session_in_the_project_it_names(self):
         project = self.put(name='One')['id']
@@ -345,24 +345,26 @@ class ProjectCallTests(ProjectCase):
         self.db.rules.add('tool', 'deny', tool='kit_network', project_id=full)
         self.db.rules.add('tool', tool='kit_read', project_id=full)  # an allowance and a Never are counted together
         self.db.rules.add('tool', tool='kit_network')  # one for everywhere counts for none
-        two, none = {'id': full, 'name': 'Full', 'collections': 2, 'notes': 0, 'rules': 2}, {'id': bare, 'name': 'Bare', 'collections': 0, 'notes': 0,
-                                                                                              'rules': 0}
+        self.db.project_plans.change(self.db.project_plans.make(full, 'Done'), finished=True)
+        self.db.project_plans.make(full, 'Release 1.0')  # the one of the two that a run is told of
+        two, none = {'id': full, 'name': 'Full', 'collections': 2, 'notes': 0, 'rules': 2, 'plans': 1}, {'id': bare, 'name': 'Bare', 'collections': 0, 'notes': 0,
+                                                                                                          'rules': 0, 'plans': 0}
         gate, agent, chat = Gate(), str(uuid.uuid4()), str(uuid.uuid4())
         task = self.begin([[gate, finishing]], full, context_id=agent)['id']
         gate.wait_reached()
-        self.assertEqual(self.effects(bare, contextId=agent), {'kind': 'agent', 'searches': True, 'remembers': True, 'from': two, 'to': none, 'unfinished': True})
+        self.assertEqual(self.effects(bare, contextId=agent), {'kind': 'agent', 'searches': True, 'remembers': True, 'toldOfPlans': True, 'planWasGiven': False, 'from': two, 'to': none, 'unfinished': True})
         gate.open()
         self.reach(task, rec.COMPLETED)
         before = self.session(agent)
-        self.assertEqual(self.effects(None, contextId=agent), {'kind': 'agent', 'searches': True, 'remembers': True, 'from': two, 'to': None, 'unfinished': False})
+        self.assertEqual(self.effects(None, contextId=agent), {'kind': 'agent', 'searches': True, 'remembers': True, 'toldOfPlans': True, 'planWasGiven': False, 'from': two, 'to': None, 'unfinished': False})
         self.assertEqual(self.session(agent), before)  # nothing is moved by asking
         self.move(agent, None)
-        self.assertEqual(self.effects(full, contextId=agent), {'kind': 'agent', 'searches': True, 'remembers': True, 'from': None, 'to': two, 'unfinished': False})
+        self.assertEqual(self.effects(full, contextId=agent), {'kind': 'agent', 'searches': True, 'remembers': True, 'toldOfPlans': True, 'planWasGiven': False, 'from': None, 'to': two, 'unfinished': False})
         self.db.runs.create_session(chat, 'chat', 'A chat')
-        self.assertEqual(self.effects(full, contextId=chat), {'kind': 'chat', 'searches': False, 'remembers': False, 'from': None, 'to': two, 'unfinished': False})
+        self.assertEqual(self.effects(full, contextId=chat), {'kind': 'chat', 'searches': False, 'remembers': False, 'toldOfPlans': False, 'planWasGiven': False, 'from': None, 'to': two, 'unfinished': False})
         # A draft in no session by its own id, and a session's by either.
         self.call('save_draft', {'draft': {'id': 'd', 'mode': 'agent', 'text': 'Words', 'revision': 1, 'projectId': bare}})
-        self.assertEqual(self.effects(full, draftId='d'), {'kind': 'agent', 'searches': True, 'remembers': True, 'from': none, 'to': two, 'unfinished': False})
+        self.assertEqual(self.effects(full, draftId='d'), {'kind': 'agent', 'searches': True, 'remembers': True, 'toldOfPlans': True, 'planWasGiven': False, 'from': none, 'to': two, 'unfinished': False})
         self.move(agent, bare)
         self.call('save_draft', {'draft': {'id': 'e', 'mode': 'agent', 'text': 'More', 'revision': 1, 'contextId': agent}})
         self.assertEqual(self.effects(full, draftId='e'), self.effects(full, contextId=agent))
@@ -383,7 +385,7 @@ class ProjectCallTests(ProjectCase):
             with self.subTest(params=params), self.assertRaises(error):
                 self.engine.move_effects(params)
         # Out of none, as `sessions/update` takes it.
-        self.assertEqual(self.effects(None, contextId=outside), {'kind': 'chat', 'searches': False, 'remembers': False, 'from': None, 'to': None, 'unfinished': False})
+        self.assertEqual(self.effects(None, contextId=outside), {'kind': 'chat', 'searches': False, 'remembers': False, 'toldOfPlans': False, 'planWasGiven': False, 'from': None, 'to': None, 'unfinished': False})
         # Deleted between the check and the read: refused too, and not said to be no project.
         with patch.object(self.engine.project_store, 'get', return_value=None), self.assertRaises(ProjectNotFoundError) as raised:
             self.engine.move_effects({'contextId': chat, 'projectId': other})

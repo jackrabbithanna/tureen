@@ -22,6 +22,7 @@ from src.providers import OllamaProvider
 from src.widgets import other_sessions
 from src.widgets.project_button import ProjectButton
 from src.widgets.project_dialogs import ProjectDialog
+from src.widgets.project_page import delete_words
 from src.widgets.session_moves import MoveDialog, sentences
 from test_agent_view import AgentCase, made, strings
 from test_chat_view import answer, calls, find
@@ -38,6 +39,9 @@ SENT = 'Its next runs are sent the notes of {}.'
 NOT_SENT = 'Its next runs are no longer sent the notes of {}.'
 RULES = 'Its next runs go by the approval rules of {}.'
 NO_RULES = 'Its next runs no longer go by the approval rules of {}.'
+PLANS = 'Its next runs are told of the plans of {}.'
+NO_PLANS = 'Its next runs are no longer told of the plans of {}.'
+STAYS = 'What was said and read of it stays in the conversation. Start a new session to leave that behind.'
 GOES_ON = 'The run under way goes on with what it began with.'
 HORIZONTAL = Gtk.Orientation.HORIZONTAL
 
@@ -80,8 +84,36 @@ class SentenceTests(unittest.TestCase):
                     # A chat goes by the rules too, and is told of them alone.
                     self.assertEqual(sentences(effects), {'agent': expected, 'chat': expected[1:]}.get(kind, []))
                     self.assertEqual(sentences({**effects, 'unfinished': True})[-1:], [GOES_ON] if expected and kind in ('agent', 'chat') else [])
+        # An agent that is told of plans is told of each side's that are not finished (WP-467), also one that works on none itself; no other is.
+        planned, bare = ({'id': name, 'name': name, 'plans': count} for name, count in (('Planned', 2), ('Bare', 0)))
+        for old, new, expected in ((None, planned, [KEEPS, PLANS.format('Planned')]), (planned, bare, [KEEPS, NO_PLANS.format('Planned')]),
+                                   ({**planned, 'name': MARKUP}, planned, [KEEPS, PLANS.format('Planned'), NO_PLANS.format(MARKUP)]), (bare, None, []), (None, bare, [])):
+            for kind in ('agent', 'chat', 'decision', 'image'):
+                with self.subTest(old=old, new=new, kind=kind):
+                    effects = {'kind': kind, 'from': old, 'to': new, 'unfinished': False}
+                    self.assertEqual(sentences({**effects, 'toldOfPlans': True}), expected if kind == 'agent' else [])
+                    self.assertEqual(sentences({**effects, 'toldOfPlans': False}), [])
         # A member that is not given says nothing.
         self.assertEqual(sentences({'kind': 'agent', 'from': {'id': 'a', 'name': 'A'}, 'to': {'id': 'b', 'name': 'B'}}), [])
+
+    def test_a_session_that_works_on_a_plan_is_said_to_work_on_none_and_a_deletion_counts_the_plans(self):
+        """WP-465."""
+        said = 'It works on the project plan <b>A & b</b> now, and will work on none.'
+        effects = {'from': {'id': 'a', 'name': 'A'}, 'to': None, 'plan': {'id': 'p', 'number': 1, 'name': '<b>A & b</b>'}}
+        self.assertEqual(sentences({**effects, 'kind': 'agent'}), [KEEPS, said])
+        self.assertEqual(sentences({**effects, 'kind': 'agent', 'unfinished': True}), [KEEPS, said, GOES_ON])
+        self.assertEqual(sentences({**effects, 'kind': 'chat'}), [said])
+        # Where its next run is told of plans and a run was given this one, what is sent no more and what stays (WP-467).
+        told = {**effects, 'kind': 'agent', 'toldOfPlans': True, 'planWasGiven': True}
+        self.assertEqual(sentences(told), [KEEPS, f'The plan “<b>A & b</b>” is no longer sent. {STAYS}'])
+        self.assertEqual(sentences({**told, 'unfinished': True}), [KEEPS, f'From its next run on, the plan “<b>A & b</b>” is no longer sent. {STAYS}', GOES_ON])
+        for missing in ('toldOfPlans', 'planWasGiven'):
+            self.assertEqual(sentences({**told, missing: False}), [KEEPS, said])
+            self.assertEqual(sentences({**told, missing: False, 'unfinished': True}), [KEEPS, said, GOES_ON])
+        self.assertEqual(sentences({**told, 'kind': 'chat'}), [said])
+        for count, words in ((0, []), (1, ['Its 1 plan is deleted with it.']), (2, ['Its 2 plans are deleted with it.'])):
+            self.assertEqual(delete_words({'name': 'A', 'counts': {'plans': count}}).split('\n')[1:], words)
+            self.assertEqual(delete_words({'name': 'A', 'counts': {'diagrams': count}}).split('\n')[1:], [each.replace('plan', 'diagram') for each in words])  # WP-468
 
 
 class ProjectWindowCase(Held, AgentCase):

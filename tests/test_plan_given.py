@@ -1,15 +1,15 @@
 """The plan document in later runs, sub-agents and summaries (step 14, WP-334), without widgets: what a later run's first
 agent is given of the checklist and the document, by what the session has of each, approved or changed since, in words
 written out here (but the line on what to do, held by its facts) and the same in every request of the run; cleared with
-empty content, and what that means to a run that plans first; a document too long for one result named by a handle that
+empty content, and what that means to a run that plans first; a document too long for one result given by its beginning, with a handle that
 `read_result` reads in parts, and in a small context
-no larger a first request; handed to a sub-agent whole or by a handle, with its own first plan and without, and refused in
+no larger a first request; handed to a sub-agent whole or by its beginning, with its own first plan and without, and refused in
 words; kept by a summary of the run's first agent and of a sub-agent's. The model is scripted; nothing is sent."""
 import json
 import re
 import unittest
 
-from src.agent import loop
+from src.agent import loop, own_note, own_plan
 from src.agent import plan as plans
 from src.agent import plan_document as documents
 from src.agent import plan_first, subagents
@@ -17,7 +17,7 @@ from src.agent import summary as summaries
 from src.engine import events as ev
 from src.engine import records as rec
 from src.settings_registry import MAX_OUTPUT, MAX_RESULT
-from src.tools.types import READ_RESULT
+from src.tools.types import PLAN_GIVEN, READ_RESULT
 from test_agent_plan import FIRST, SECOND, THIRD, given_of, given_words, planning, times
 from test_agent_subagents import ON_PLAN, SubagentCase, pending, spawn, spawn_recipe, wait
 from test_agent_summary import SAID, TOO_LONG, SummaryCase, reading, summary
@@ -28,15 +28,20 @@ from test_plan_approval import ApprovalCase
 
 NOT_THIS = documents.NOT_THIS
 READS = 'read_result {"result": {"ref": "text#1"}} reads it a page at a time, and {{text#1}} puts it into a later call\'s text.'
-TOO_LONG_WORDS = f'It is too long to give here, and is kept as text#1. {READS}'
 # 200 lines told apart by their numbers, about 8 KB.
 LONG = '# Long\n\n' + ''.join(f'Line {number:03d} of the plan, and what it says.\n' for number in range(200))
 TOOLS = ['kit_read', READ_RESULT, plans.NAME]
+STANDS = 'The plan document, version {0}{1}, stands above as you wrote it.'
 
 
 def given_document(version, text, approved=''):
     """A later run's words of the document, written out."""
     return f'The session\'s plan document, version {version}, written in an earlier run{approved}:\n{text}\n\n{NOT_THIS}'
+
+
+def given_part(name, text, most):
+    """The words of a document of which a note gives the beginning and the list of its sections, by how it is called and the bytes of one result."""
+    return own_note.document(own_note.Document(1, text, '', '', name, lambda: {'handle': 'text#1'}), own_note.Room(most, lambda _text: True)).words
 
 
 def last_words(request):
@@ -60,35 +65,35 @@ class LaterRunTests(DocumentCase):
             'Your plan as you last wrote it with update_plan, in an earlier run of this session:\n'
             '{"plan":[{"step":"Read the notes","status":"in_progress"},{"step":"' + FIRST[1][0] + '","status":"pending"}]}\n'
             'Steps not completed: 2 of 2.'))
-        self.assertEqual(set(given_of(self, task['id'])[0]), {'plan', 'taskId', 'done', 'count', 'content'})
+        self.assertEqual(set(given_of(self, task['id'])[0]), {'plan', 'taskId', 'done', 'count', 'content', PLAN_GIVEN})
         first = self.first(call('kit_read', key='a'))
         task, (request,) = self.later(first['contextId'])
         self.assertEqual((last_words(request), given_of(self, task['id'])), ('Again.', []))
 
-    def test_a_document_alone_is_given_whole_and_the_next_run_goes_on_from_it_the_same_in_every_request(self):
+    def test_a_document_alone_stands_above_and_the_next_run_goes_on_from_it_the_same_in_every_request(self):
         first = self.first(writing(WHOLE))
         # Written in this run only: its own requests hold no note.
         self.assertEqual(given_of(self, first['id']), [])
         task, sent = self.later(first['contextId'], [piece(calls=[call('kit_read', key='a')]), done()],
                                 [piece(calls=[passage('one list', 'two lists')]), done()], [piece('Done.'), done()])
-        words = 'Again.\n\n' + given_document(1, WHOLE)
-        self.assertEqual([last_words(request) for request in sent], [words] * 3)
+        words = f'{STANDS.format(1, "")}\n\n{NOT_THIS}'
+        self.assertEqual([last_words(request) for request in sent], [f'Again.\n\n{words}'] * 3)
         for one, other in zip(sent, sent[1:]):
             self.assertEqual(other['messages'][:len(one['messages'])], one['messages'])
         value, = given_of(self, task['id'])
-        self.assertEqual(value, {'document': {'version': 1, 'title': 'Tidy the notes', 'start': 0},
-                                 'content': given_document(1, WHOLE)})
+        wrote = self.stored_of(first['id'], ev.TOOL_CALL_RESULT)[0]['toolCallId']
+        self.assertEqual(value, {'document': {'version': 1, 'title': 'Tidy the notes', 'start': 0, 'sent': own_note.LINE, 'restsOn': [wrote]}, 'content': words})
         self.assertEqual(self.document(first['contextId'])['document']['text'], CHANGED)
-        # The run after it is given what it left.
+        # The run after it is told what it left, and what to do with it.
         _task, (request,) = self.later(first['contextId'], prompt='Once more.')
-        self.assertEqual(last_words(request), 'Once more.\n\n' + given_document(2, CHANGED))
+        self.assertEqual(last_words(request), f'Once more.\n\nThe plan document, version 2, stands above as you wrote it, with the passage you changed since.\n\n{NOT_THIS}')
         self.assertWellFormed(task['id'])
 
     def test_a_document_follows_a_checklist_with_a_step_left(self):
         first = self.first(planning(*SECOND), writing(WHOLE))
         task, (request,) = self.later(first['contextId'])
         checklist = given_words(SECOND)
-        self.assertEqual(last_words(request), f'Again.\n\n{checklist}\n\n{given_document(1, WHOLE)}')
+        self.assertEqual(last_words(request), f'Again.\n\n{checklist}\n\n{STANDS.format(1, "")}\n\n{NOT_THIS}')
         value, = given_of(self, task['id'])
         self.assertEqual((value['document']['start'], value['taskId'], value['done']), (len(checklist) + 2, first['id'], 1))
 
@@ -105,24 +110,24 @@ class LaterRunTests(DocumentCase):
 
     def test_both_forms_end_with_what_to_do_where_the_run_may_write_and_neither_where_it_may_not(self):
         document = {'version': 1, 'text': WHOLE}
-        for finished in (False, True):
+        for finished, made in ((False, lambda last: documents.noted(None, document, own_note.Given('Its words.'), last)),
+                               (True, lambda last: documents.finished(None, document, 'Its words.', None, last))):
             with self.subTest(finished=finished):
-                may, may_not = (documents.given(None, document, 'Its words.', None, finished, writes)['content']
-                                for writes in (True, False))
+                may, may_not = (made(last)['content'] for last in (NOT_THIS, ''))
                 self.assertTrue(may.endswith(NOT_THIS))
                 self.assertNotIn(NOT_THIS, may_not)
                 self.assertEqual(may[:-len(NOT_THIS)].rstrip(), may_not)
-        # It keeps the steps and adds to the document, read first where only its handle is given; it asks for no clearing.
-        for named in (plans.NAME, documents.NAME, 'old_text', 'new_text', 'handle'):
+        # It keeps the steps and adds to the document, read first where not all of it was given; it asks for no clearing.
+        for named in (plans.NAME, documents.NAME, 'old_text', 'new_text', 'not given all of it'):
             self.assertIn(named, NOT_THIS)
         self.assertNotIn('empty content', NOT_THIS)
         self.assertIn('Do not clear', NOT_THIS)
 
-    def test_a_document_written_in_a_run_after_the_checklist_was_completed_is_given_whole(self):
+    def test_a_document_written_in_a_run_after_the_checklist_was_completed_is_no_line_of_a_finished_one(self):
         first = self.first(planning(*THIRD))
         self.later(first['contextId'], [piece(calls=[writing(WHOLE)]), done()], [piece('Written.'), done()])
         _task, (request,) = self.later(first['contextId'], prompt='Go.')
-        self.assertEqual(last_words(request), 'Go.\n\n' + given_document(1, WHOLE))
+        self.assertEqual(last_words(request), f'Go.\n\n{STANDS.format(1, "")}\n\n{NOT_THIS}')
         # Its checklist completed in a later run than it was written in: the line.
         self.later(first['contextId'], [piece(calls=[planning(*THIRD)]), done()], [piece('Worked.'), done()])
         _task, (request,) = self.later(first['contextId'], prompt='Go.')
@@ -132,7 +137,7 @@ class LaterRunTests(DocumentCase):
     def test_a_checklist_cleared_leaves_the_document_alone(self):
         first = self.first(planning(*FIRST), writing(WHOLE), call(plans.NAME, plan=[]))
         _task, (request,) = self.later(first['contextId'])
-        self.assertEqual(last_words(request), 'Again.\n\n' + given_document(1, WHOLE))
+        self.assertEqual(last_words(request), f'Again.\n\n{STANDS.format(1, "")}\n\n{NOT_THIS}')
 
     def test_nothing_with_the_plan_off_and_no_word_of_a_tool_a_deny_rule_refuses(self):
         first = self.first(writing(WHOLE))
@@ -140,7 +145,7 @@ class LaterRunTests(DocumentCase):
         self.assertEqual(given_of(self, task['id']), [])
         self.db.rules.add('tool', 'deny', tool=documents.NAME)
         _task, (request,) = self.later(first['contextId'])
-        self.assertEqual(last_words(request), 'Again.\n\n' + given_document(1, WHOLE)[:-len('\n\n' + NOT_THIS)])
+        self.assertEqual(last_words(request), f'Again.\n\n{STANDS.format(1, "")}')
         self.db.rules.add('tool', 'deny', tool=plans.NAME)
         task, _sent = self.later(first['contextId'])
         self.assertEqual(given_of(self, task['id']), [])
@@ -191,9 +196,10 @@ class LaterRunTests(DocumentCase):
         _task, (request,) = self.later(session)
         self.assertEqual(last_words(request), 'Again.\n\n' + given_document(3, WHOLE))
 
-    def test_too_long_for_a_result_it_is_named_by_a_handle_read_in_parts(self):
+    def test_too_long_for_a_result_it_is_given_by_its_beginning_and_read_in_parts(self):
         self.db.settings.set(MAX_RESULT, 512)
-        first = self.first(writing(LONG), tools=TOOLS)
+        first = self.run_agent([piece('Hello.'), done()], tools=TOOLS)
+        self.db.runs.write_plan_document(first['contextId'], first['id'], lambda _newest: LONG)  # by the store: nothing in the conversation gives it
         read = {'function': {'name': READ_RESULT, 'arguments': {'result': {'ref': 'text#1'}}}}
         start = len(self.calls)
 
@@ -205,7 +211,10 @@ class LaterRunTests(DocumentCase):
         task = self.run_agent(prompt='Again.', tools=TOOLS, context_id=first['contextId'])
         self.assertEqual(task['status']['state'], rec.COMPLETED)
         sent = self.calls[start:]
-        self.assertEqual({last_words(request) for request in sent}, {'Again.\n\n' + given_document(1, TOO_LONG_WORDS)})
+        words = given_part(documents.NAMED.format(1, ''), LONG, 2048)
+        self.assertIn('Line 000 of', words)
+        self.assertNotIn('Line 199 of', words)
+        self.assertEqual({last_words(request) for request in sent}, {f'Again.\n\n{words}\n\n{NOT_THIS}'})
         one, two = [event['content'] for event in self.stored_of(task['id'], ev.TOOL_CALL_RESULT)]
         self.assertIn('Line 000 of', one)
         self.assertNotIn('Line 199 of', one)
@@ -224,12 +233,11 @@ class ApprovedTests(ApprovalCase):
         session = task['contextId']
         self.approved(task)
         _task, (request,) = self.later(session)
-        self.assertEqual(last_words(request), 'Again.\n\n' + given_document(1, WHOLE, ', approved by the person'))
+        self.assertEqual(last_words(request), f'Again.\n\n{STANDS.format(1, ", approved by the person")}\n\n{NOT_THIS}')
         self.later(session, [piece(calls=[passage('one list', 'two lists')]), done()], [piece('Revised.'), done()])
         _task, (request,) = self.later(session, prompt='Go.')
-        self.assertEqual(last_words(request), 'Go.\n\n' + given_document(
-            2, CHANGED, ' (the person approved version 1, not this one)'))
-        self.assertEqual(times([request['messages'][-1]], WHOLE), 0)
+        self.assertEqual(last_words(request), 'Go.\n\nThe plan document, version 2 (the person approved version 1, not this one), stands above as you wrote it, with the passage you changed since.'
+                         f'\n\n{NOT_THIS}')
 
     def test_cleared_the_approval_stays_in_the_record_and_the_next_run_plans_first_again(self):
         task = self.documented()
@@ -296,7 +304,7 @@ class ApprovedTests(ApprovalCase):
 
 
 class SmallContextTests(SummaryCase):
-    def test_in_8192_tokens_a_document_of_20_kb_is_named_and_the_first_request_grows_by_the_note_s_lines(self):
+    def test_in_8192_tokens_a_document_of_20_kb_is_begun_and_the_first_request_grows_by_no_more_than_one_result(self):
         self.kept(8192)
         text = '# Large\n\n' + 'One line of a long plan.\n' * 820
         self.assertGreater(len(text), 20_000)
@@ -308,8 +316,8 @@ class SmallContextTests(SummaryCase):
             task = self.agent('small', [piece('Fine.'), done()], tools=TOOLS, context_id=first['contextId'], prompt='Again.')
             self.assertEqual(task['status']['state'], rec.COMPLETED, self.closing(task['id']))
             sizes.append(len(json.dumps(self.calls[-1]['messages'])))
-        self.assertEqual(last_words(self.calls[-1]), 'Again.\n\n' + given_document(1, TOO_LONG_WORDS))
-        self.assertLess(sizes[1] - sizes[0], len(NOT_THIS) + 480)  # nothing of the document's 20 KB
+        self.assertEqual(last_words(self.calls[-1]), f'Again.\n\n{given_part(documents.NAMED.format(1, ""), text, 4096)}\n\n{NOT_THIS}')
+        self.assertLess(sizes[1] - sizes[0], len(NOT_THIS) + 4096 + 300)  # an eighth of the context, where the document has 20 KB
 
 
 class ChildTests(SubagentCase):
@@ -345,13 +353,14 @@ class ChildTests(SubagentCase):
         child = self.child_id(task['id'], 'a')
         value, = [event['value'] for _s, event in self.stored(task['id']) if plans.is_given(event, child)]
         self.assertEqual(value, {'document': {'version': 1, 'title': 'Tidy the notes', 'start': 0},
-                                 'content': self.HEAD + WHOLE})
+                                 PLAN_GIVEN: [own_plan.whole(own_plan.SESSION, 1, WHOLE)], 'content': self.HEAD + WHOLE})
         self.assertEqual([event for _s, event in self.stored(task['id']) if plans.is_given(event)], [])
         self.assertWellFormed(task['id'])
 
-    def test_after_its_own_first_plan_and_by_a_handle_where_it_is_too_long(self):
+    def test_after_its_own_first_plan_and_by_its_beginning_where_it_is_too_long(self):
         self.db.settings.set(MAX_RESULT, 512)
-        first = f'Task A.\n\n{plans.STARTED}\n{plans.compact(pending("Look"))}\n\n{self.HEAD}{TOO_LONG_WORDS}'
+        words = given_part('The session\'s plan document, version 1, which is the plan of the agent that started you and which you cannot change', LONG, 2048)
+        first = f'Task A.\n\n{plans.STARTED}\n{plans.compact(pending("Look"))}\n\n{words}'
         read = {'function': {'name': READ_RESULT, 'arguments': {'result': {'ref': 'text#1'}}}}
         self.child(first, answering(piece(calls=[read]), done()), answering(piece('Line 000.'), done()))
         task = self.go([piece(calls=[writing(LONG)]), done()],
@@ -361,12 +370,12 @@ class ChildTests(SubagentCase):
         self.assertWellFormed(task['id'])
 
     def test_refused_in_words_with_no_child_started(self):
-        cases = ((ON_PLAN, spawn('Task A.', plan_document=True), 'This session has no plan document: write it with write_plan '
-                  'first, or leave plan_document out.'),
+        none = 'This session has no plan document: write it with write_plan first, or leave plan_document and plan_section out.'
+        cases = ((ON_PLAN, spawn('Task A.', plan_document=True), none), (ON_PLAN, spawn('Task A.', plan_section='Look'), none),
                  (ON_PLAN, spawn_recipe('Summarise', {'topic': 'x'}, plan_document=True),
-                  'A recipe\'s run is given no plan document: leave plan_document out.'),
+                  'A recipe\'s run is given no plan document: leave plan_document and plan_section out.'),
                  ([name for name in ON_PLAN if name != plans.NAME], spawn('Task A.', plan_document=True),
-                  'The plan is switched off for this run: leave plan_document out.'))
+                  'The plan is switched off for this run: leave plan_document and plan_section out.'))
         for tools, made, words in cases:
             with self.subTest(words=words):
                 task = self.go([piece(calls=[made]), done()], [piece('Done.'), done()], tools=tools)
@@ -428,11 +437,11 @@ class SummaryTests(SummaryCase):
         self.assertNotIn('planText', value)
         self.assertNoted(after, self.head(2) + CHANGED)
 
-    def test_by_its_handle_where_it_is_too_long(self):
+    def test_by_its_beginning_where_it_is_too_long(self):
         self.db.settings.set(MAX_RESULT, 512)
         value, after, _task = self.summarised(self.writes(LONG))
-        self.assertNoted(after, self.head(1) + TOO_LONG_WORDS)
-        self.assertEqual(value[loop.HELD]['words'], TOO_LONG_WORDS)
+        self.assertNoted(after, given_part(self.head(1).rstrip(':\n'), LONG, 2048))
+        self.assertEqual((value['document']['sent'], value[loop.HELD]['handle']), (own_note.PART, 'text#1'))
 
     def test_the_one_the_run_was_given_in_an_earlier_run_and_none_once_cleared(self):
         first, _sent = self.go(self.writes(WHOLE), [piece('Later.'), done()])

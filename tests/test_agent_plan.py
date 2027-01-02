@@ -14,7 +14,7 @@ import engine_modes
 import test_agent_summary
 from src import tool_run
 from src.agent import plan as plans
-from src.agent import loop, presets, subagents
+from src.agent import loop, own_plan, presets, subagents
 from src.agent import summary as summaries
 from src.cli import history, runner
 from src.cli.output import Output
@@ -26,6 +26,7 @@ from src.settings_policy import ASKING
 from src.tools import READ, ToolContext, ToolError
 from src.tools.executor import Executor
 from src.tools.policy import BY_OWN, DENY, Allow, Refuse, check
+from src.tools.types import PLAN_GIVEN
 from test_agent_loop import AgentCase
 from test_agent_subagents import SubagentCase, spawn, wait
 from test_recipe_run import RecipeCase, prompted
@@ -305,9 +306,10 @@ class DefaultTests(PlanCase):
                     self.assertNotIn(plans.NAME, presets.default_tools(found, registry))
                     listed = [tool['name'] for tool in self.engine.list_tools({'preset': name})['tools']]
                     self.assertIn(plans.NAME, listed)
-            # The plan first among the loop's own, the question (WP-290), the five of sub-agents and the skill it writes
+            # The plan first among the loop's own, the question (WP-290), a project's plans (WP-466), the five of sub-agents and the skill it writes
             # (WP-422) after it in the New Agent's.
-            self.assertEqual(presets.PRESETS[presets.AGENT].own, (plans.NAME, presets.ASK, *presets.AGENT_TOOLS, presets.CREATE_SKILL))
+            self.assertEqual(presets.PRESETS[presets.AGENT].own, (plans.NAME, presets.ASK, presets.PROJECT_PLANS,
+                                                                    *presets.AGENT_TOOLS, presets.CREATE_SKILL))
             self.assertEqual(presets.PRESETS[presets.CONDUCTOR].own, (plans.NAME,))
         # Never listed to an outside MCP client, as the five are not.
         self.assertIn(plans.NAME, registry.names(presets.AGENTS))
@@ -507,7 +509,7 @@ class GivenTests(SessionCase):
         self.assertEqual(plans.note_words(kept_plan(FIRST, 'Two steps.')), words)
         self.assertTrue(words.endswith('\nSteps not completed: 2 of 2.'))
         self.assertEqual(given_of(self, second['id']), [{'plan': kept_plan(FIRST, 'Two steps.'), 'taskId': first['id'],
-                                                          'done': 0, 'count': 2, 'content': words}])
+                                                          'done': 0, 'count': 2, PLAN_GIVEN: [own_plan.whole_steps(steps(*FIRST))], 'content': words}])
         # Once in each request, with the person's message, joined to it; the same bytes in each, and each request
         # the one before it up to what is new; before it, the first run's history as that run last sent it.
         for request in sent:

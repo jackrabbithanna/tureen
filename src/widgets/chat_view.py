@@ -49,6 +49,7 @@ from types import SimpleNamespace
 from gi.repository import Adw, GLib, GObject, Gio, Gtk, Pango
 from .. import chat_run, citations, fallbacks, generate_run, pdf_text, project_words, run_words
 from ..agent import context as contexts
+from ..agent.presets import PROJECT_PLANS
 from ..artifact_ids import URL_PREFIX
 from ..attached_text import is_text, is_text_type, origin, served_of
 from ..attached_text import tokens as text_tokens
@@ -2481,10 +2482,11 @@ class ChatTab(Gtk.Box):
                     settings = chat_run.settings_from_record(record)
                     self.editor.load_settings(settings)
                     # The tools of Tureen's its last turn switched on, or held for a model that could not call
-                    # them; one no longer registered is dropped.
+                    # them; one no longer registered is dropped. A project's plans were held too while the chat was in none.
                     held = (settings.view.unsent or {}).get('tool_names')
-                    self.options_panel.set_tool_names(chat_run.tool_names_of(record)
-                                                      or (held if isinstance(held, list) else []))
+                    held = held if isinstance(held, list) else []
+                    sent = chat_run.tool_names_of(record)
+                    self.options_panel.set_tool_names([*sent, *(name for name in held if name == PROJECT_PLANS and name not in sent)] if sent else held)
                 finally:
                     self.draft.restoring = False
                 self.editor._title_pages()  # the switches were set as a restore, which tells nobody
@@ -2692,6 +2694,12 @@ class ChatTab(Gtk.Box):
         """What a count holds for: the draft, its settings by its revision, its attachments and its model."""
         return (self.chat_input.entry.read_draft(), self.draft.revision, self._edit,
                 tuple(self.chat_input.restored_images), self._chosen_model())
+
+    def show_project_plans(self, project_id):
+        """The project the chat is in now, None for none: the tool that reads its plans with it (`ProjectButton.draw`)."""
+        if self.mode == 'chat':
+            self.options_panel.show_project_plans(project_id is not None)
+            self.editor.tools_changed()
 
     def _estimate(self, prompt, wire):
         if self.sending is not None or self.request is not None:

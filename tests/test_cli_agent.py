@@ -1278,7 +1278,8 @@ class FolderTests(Case):
         self.assertEqual((status, out), (statuses.OK, 'Looked.\n'), err)
         self.assertEqual(self.request()['tools'][-len(own):], list(own))
         self.assertIn('read', self.request()['tools'])
-        self.assertTrue(set(own) <= set(self.offered()))
+        self.assertTrue(set(own) - {presets.PROJECT_PLANS} <= set(self.offered()))
+        self.assertNotIn(presets.PROJECT_PLANS, self.offered())  # in no project
         status, out, err = self.ask(*MODEL, 'Look.')
         self.assertEqual((status, out), (statuses.OK, 'Looked.\n'), err)
         self.assertNotIn('preset', self.request())

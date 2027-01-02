@@ -2670,7 +2670,7 @@ msgstr "有运行在等待回答"
 msgid "Open Tureen to answer it."
 msgstr "打开 Tureen 来回答。"
 
-#: src/notifications.py src/window_notices.py src/widgets/attention.py
+#: src/notifications.py src/window_notices.py src/widgets/attention.py src/widgets/task_line.py
 msgid "Open"
 msgstr "打开"
 
@@ -10133,6 +10133,18 @@ msgid "This command was started by Tureen’s agent, and such a command may only
 msgstr "此命令由 Tureen 的代理启动，这样的命令只能读取：不能开始运行，也不能更改任何内容。"
 
 #: src/cli/service.py
+msgid "This command was started by Tureen, and it cannot be told for which agent, so it may read no plans."
+msgstr "此命令由 Tureen 启动，无法判断是为哪个智能体启动的，因此不能读取任何计划。"
+
+#: src/cli/service.py
+msgid "This command was started by an agent that is not given the plans of a project, so it may read none."
+msgstr "启动此命令的智能体没有获得项目的计划，因此此命令不能读取任何计划。"
+
+#: src/cli/service.py
+msgid "This command was started by an agent of another project, and may read the plans of its own project alone."
+msgstr "此命令由另一个项目的智能体启动，只能读取其自身项目的计划。"
+
+#: src/cli/service.py
 msgid "Only Tureen’s window, or the command that started the run, may answer its question."
 msgstr "只有 Tureen 窗口或启动该运行的命令才能回答其问题。"
 
@@ -10697,6 +10709,72 @@ msgstr "将项目输出为 JSON，不含其描述"
 #: src/cli/projects.py
 msgid "There is no project. Projects are made in Tureen’s window."
 msgstr "没有项目。项目在 Tureen 的窗口中创建。"
+
+#: src/cli/projects.py
+msgid "PROJECT"
+msgstr "项目"
+
+#: src/cli/projects.py
+msgid "PLAN"
+msgstr "计划"
+
+#: src/cli/projects.py
+msgid "List the projects and read their plans"
+msgstr "列出项目并阅读其计划"
+
+#: src/cli/projects.py
+msgid "List the plans of a project"
+msgstr "列出项目的计划"
+
+#: src/cli/projects.py
+msgid "List the plans of a project that are not finished: each one’s number, name, where its document stands, and how many of its tasks are done. Nothing is changed: plans are written in Tureen’s window and by agents."
+msgstr "列出项目中尚未结束的计划：每个计划的编号、名称、文档的状态，以及已完成多少任务。不会更改任何内容：计划在 Tureen 的窗口中编写，也由智能体编写。"
+
+#: src/cli/projects.py
+msgid "List the finished plans too"
+msgstr "同时列出已结束的计划"
+
+#: src/cli/projects.py
+msgid "Print a plan of a project"
+msgstr "输出项目的一个计划"
+
+#: src/cli/projects.py
+msgid "Print a plan of a project: its document, in Markdown, and then its tasks, each with its mark and its result. Nothing is changed: plans are written in Tureen’s window and by agents."
+msgstr "输出项目的一个计划：先是 Markdown 格式的文档，然后是各项任务及其标记和结果。不会更改任何内容：计划在 Tureen 的窗口中编写，也由智能体编写。"
+
+#: src/cli/projects.py
+msgid "The plan, by its number or its name, as tureen projects plans gives them, or by its ID"
+msgstr "计划：用 tureen projects plans 给出的编号或名称，或用其 ID"
+
+#: src/cli/projects.py
+msgid "Print this version of the document alone, without the tasks"
+msgstr "仅输出文档的此版本，不含任务"
+
+#: src/cli/projects.py
+msgid "The project, by its name or its ID, as tureen projects list gives it"
+msgstr "项目：用 tureen projects list 给出的名称或 ID"
+
+#: src/cli/projects.py
+msgid "Every plan of this project is finished. --all lists them."
+msgstr "此项目的所有计划都已结束。--all 会列出它们。"
+
+#: src/cli/projects.py
+msgid "This project has no plan. Plans are written in Tureen’s window and by agents."
+msgstr "此项目没有计划。计划在 Tureen 的窗口中编写，也由智能体编写。"
+
+#: src/cli/projects.py
+#, python-brace-format
+msgid "This project has no plan {0}. tureen projects plans --all gives its plans."
+msgstr "此项目没有计划 {0}。tureen projects plans --all 会列出其计划。"
+
+#: src/cli/projects.py
+#, python-brace-format
+msgid "This plan keeps no version {0}."
+msgstr "此计划没有保留版本 {0}。"
+
+#: src/cli/projects.py
+msgid "This plan has neither a document nor tasks."
+msgstr "此计划既没有文档也没有任务。"
 
 #: src/cli/rules.py
 msgid "List the rules"
@@ -11906,6 +11984,22 @@ msgid "Clients using the current token stop working until they are given the new
 msgstr "使用当前令牌的客户端将停止工作，直到获得新令牌。"
 
 #: src/agent/loop.py
+msgid "The run ended after its earlier work was compacted: the model’s context has no room for what the agent has to be told of the project’s plan."
+msgstr "此运行在压缩其之前的工作后结束：模型的上下文容纳不下必须告诉智能体的项目计划内容。"
+
+#: src/agent/loop.py
+msgid "The run’s first request was not sent: the model’s context has no room for what the agent has to be told of the project’s plan."
+msgstr "此运行的第一个请求未发送：模型的上下文容纳不下必须告诉智能体的项目计划内容。"
+
+#: src/agent/loop.py
+msgid "Context: {0} tokens. Instructions: about {1}. Tools: about {2}. Earlier conversation: about {3}. Your message with what is attached: about {4}. Kept for the reply: {5}. Kept for a tool’s result: {6}. Needed for the project’s plan: at least {7}."
+msgstr "上下文：{0} 个令牌。指令：约 {1}。工具：约 {2}。之前的对话：约 {3}。您的消息及其附件：约 {4}。为回复保留：{5}。为工具结果保留：{6}。项目计划所需：至少 {7}。"
+
+#: src/agent/loop.py
+msgid "What would help: fewer tools, the agent Small Model, or a model with a larger context."
+msgstr "可以改善的办法：减少工具、使用“小模型”智能体，或使用上下文更大的模型。"
+
+#: src/agent/loop.py
 #, python-brace-format
 msgid "The next request was not sent: with {0} tokens kept for the reply it would need about {1} tokens, and the model’s context holds {2}."
 msgstr "下一个请求未发送：为回复保留 {0} 个令牌后，它约需 {1} 个令牌，而模型的上下文只能容纳 {2} 个。"
@@ -12997,9 +13091,404 @@ msgstr "没有这样的智能体。"
 msgid "{field}: another project is named {name}."
 msgstr "{field}：另一个项目名为 {name}。"
 
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Another plan of this project is named {name}."
+msgstr "此项目的另一个计划名为 {name}。"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This project has {most} plans that are not finished, which is the most it "
+"may have. Mark one as finished or delete one first."
+msgstr "此项目有 {most} 个未完成的计划，已达上限。请先将其中一个标记为已完成，或删除一个。"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This plan would be {size} bytes long, and a plan may have at most {most}, so"
+" nothing was saved. Move some of its sections to a plan of their own, and "
+"link to that from this one, as plan:N with its number."
+msgstr ""
+"此计划将有 {size} 字节，而计划最多可有 {most} 字节，因此未保存任何内容。请将其部分章节移到单独的计划中，并在此计划中以 plan:N "
+"加上其编号的形式链接到它。"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Version {version} of this plan was written since, so nothing was saved."
+msgstr "此后已写入此计划的版本 {version}，因此未保存任何内容。"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"Version {version} of this plan was approved since, so no approval was taken "
+"back."
+msgstr "此后已批准此计划的版本 {version}，因此未撤回任何批准。"
+
+#: src/engine/project_plans.py
+msgid ""
+"This text was written on in another window since, so it was not discarded."
+msgstr "此后已在另一窗口中继续撰写此文字，因此未将其丢弃。"
+
+#: src/engine/project_plans.py
+msgid "This text was written on in another window since, so nothing was kept."
+msgstr "此后已在另一窗口中继续撰写此文字，因此未保留任何内容。"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This text is {size} bytes long, and a text that is not saved is kept up to "
+"{most} bytes, so it was not kept."
+msgstr "此文字有 {size} 字节，而未保存的文字最多保留 {most} 字节，因此未予保留。"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"A plan may have at most {most} comments that no agent has read, so nothing "
+"was saved. Send or remove some first."
+msgstr ""
+"一个计划最多只能有 {most} "
+"条尚无智能体读过的评论，因此未保存任何内容。请先发送或移除一些。"
+
+#: src/engine/project_plans.py
+msgid ""
+"This comment is on its way to an agent, so it can be neither changed nor "
+"removed."
+msgstr "此评论正在发往智能体的途中，因此无法更改或移除。"
+
+#: src/engine/project_plans.py
+msgid "The comments have changed since, so none was sent. Look at them again."
+msgstr "评论在此期间已更改，因此未发送任何评论。请重新查看。"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This comment has {size} characters, and a comment may have at most {most}, "
+"so nothing was saved."
+msgstr ""
+"此评论有 {size} 个字符，而评论最多只能有 {most} 个字符，因此未保存任何内容。"
+
+#: src/engine/project_plans.py
+msgid "The plan was cleared in this version, so it has no text."
+msgstr "计划在此版本中已清除，因此没有文本。"
+
+#: src/engine/project_plans.py
+msgid ""
+"Runs that work on this plan are not finished, so it cannot be deleted yet. "
+"You can mark it as finished instead."
+msgstr "处理此计划的运行尚未结束，因此暂时无法删除它。您可以改为将其标记为已完成。"
+
+#: src/engine/project_plans.py src/widgets/task_line.py src/widgets/works_on.py
+#, python-brace-format
+msgid "This plan has no task {number}."
+msgstr "此计划没有任务 {number}。"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} was taken out, so nothing was saved."
+msgstr "任务 {number} 已被移出，因此未保存任何内容。"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} was marked or given a result since, so nothing was saved."
+msgstr "此后任务 {number} 已被标记或已有结果，因此未保存任何内容。"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} was changed since, so nothing was saved."
+msgstr "此后任务 {number} 已被更改，因此未保存任何内容。"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"A plan may have at most {most} tasks that are not taken out, so nothing was "
+"saved."
+msgstr "一个计划最多只能有 {most} 个未移出的任务，因此未保存任何内容。"
+
+#: src/engine/project_plans.py
+msgid "A task must have a text."
+msgstr "任务必须有文本。"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This task has {size} characters, and a task may have at most {most}, so "
+"nothing was saved."
+msgstr "此任务有 {size} 个字符，而任务最多只能有 {most} 个字符，因此未保存任何内容。"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This result has {size} characters, and a result may have at most {most}, so "
+"nothing was saved."
+msgstr "此结果有 {size} 个字符，而结果最多只能有 {most} 个字符，因此未保存任何内容。"
+
+#: src/engine/project_plans.py
+msgid ""
+"This session is in no project, so its plan cannot become a project plan."
+msgstr "此会话不在任何项目中，因此其计划无法成为项目计划。"
+
+#: src/engine/project_plans.py
+msgid ""
+"A diagram that this plan shows was drawn again or removed since you looked "
+"at it, so nothing was approved. Look at it again."
+msgstr "自您查看以来，此计划显示的某个图表已被重新绘制或移除，因此未批准任何内容。请重新查看。"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This project already has diagrams named {names}, so nothing was saved. Give "
+"each another name, or use the one of the project."
+msgstr "此项目已有名为 {names} 的图表，因此未保存任何内容。请为每个图表另取名称，或使用项目中的图表。"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "The name {name} is used for another diagram, so nothing was saved."
+msgstr "名称 {name} 已用于另一个图表，因此未保存任何内容。"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"The name of a diagram has only lower-case letters, digits and hyphens, "
+"begins with a letter and is at most {most} characters long, so nothing was "
+"saved."
+msgstr "图表名称只能包含小写字母、数字和连字符，以字母开头，且最多 {most} 个字符，因此未保存任何内容。"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "This project has no diagram named {name}, so nothing was saved."
+msgstr "此项目没有名为 {name} 的图表，因此未保存任何内容。"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This project would have more than {most} diagrams, which is the most it may "
+"have, so nothing was saved. Remove one first."
+msgstr "此项目的图表将超过 {most} 个的上限，因此未保存任何内容。请先移除一个。"
+
+#: src/task_words.py src/widgets/task_line.py
+#, python-brace-format
+msgid "Task {number} of the plan was taken out."
+msgstr "计划的任务 {number} 已被移出。"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Task {number} of the plan was marked done."
+msgstr "计划的任务 {number} 已被标记为完成。"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Task {number} of the plan was reworded."
+msgstr "计划的任务 {number} 已被改写。"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Task {number} of the plan was given another section."
+msgstr "计划的任务 {number} 已改为另一个章节。"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "It was: {text}"
+msgstr "原为：{text}"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "It is now: {text}"
+msgstr "现为：{text}"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "It reads: {text}"
+msgstr "内容：{text}"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Its section was: {section}"
+msgstr "原章节：{section}"
+
+#: src/task_words.py
+#, python-brace-format
+msgid "Its section is now: {section}"
+msgstr "现章节：{section}"
+
+#: src/task_words.py
+msgid ""
+"This run waited meanwhile and has not begun. Is it to go on with the task "
+"as it is now?"
+msgstr "此运行在此期间一直在等待，尚未开始。是否按任务现在的内容继续？"
+
+#: src/task_words.py
+msgid ""
+"This run waited meanwhile, so it did not begin, and no model was asked."
+msgstr "此运行在此期间一直在等待，因此没有开始，也没有询问任何模型。"
+
+#: src/task_words.py
+msgid "The plan was marked as finished."
+msgstr "计划已被标记为已结束。"
+
+#: src/task_words.py
+msgid "You stopped this run before it began, and no model was asked."
+msgstr "您在此运行开始之前将其停止，没有询问任何模型。"
+
+#: src/task_words.py
+msgid ""
+"Nobody said whether this run is to go on, so it did not begin, and no "
+"model was asked."
+msgstr "没有人说明此运行是否继续，因此没有开始，也没有询问任何模型。"
+
+#: src/task_words.py
+msgid ""
+"What waits for an answer was asked for before that, so nothing was run "
+"yet. It can be answered in Tureen’s window."
+msgstr "等待回答的内容是在此之前请求的，因此尚未运行任何内容。可以在 Tureen 的窗口中回答。"
+
+#. Translators: these three say how the run ended that worked on a task of a plan.
+#: src/task_states.py
+msgid "Its run failed."
+msgstr "其运行失败了。"
+
+#. Translators: these three say how the run ended that worked on a task of a plan.
+#: src/task_states.py
+msgid "Its run was stopped."
+msgstr "其运行已被停止。"
+
+#. Translators: these three say how the run ended that worked on a task of a plan.
+#: src/task_states.py
+msgid "Its run ended and did not mark it."
+msgstr "其运行已结束，但未标记它。"
+
+#. Translators: these three say how a task of a plan is marked, where somebody else marked it.
+#: src/task_states.py
+msgid "It is marked done now."
+msgstr "它现已标记为完成。"
+
+#. Translators: these three say how a task of a plan is marked, where somebody else marked it.
+#: src/task_states.py
+msgid "It is marked in progress now."
+msgstr "它现已标记为进行中。"
+
+#. Translators: these three say how a task of a plan is marked, where somebody else marked it.
+#: src/task_states.py
+msgid "It is marked as still to do."
+msgstr "它标记为仍待完成。"
+
+#: src/task_states.py
+#, python-brace-format
+msgid "Its result is now: {text}"
+msgstr "现结果：{text}"
+
+#: src/task_states.py
+msgid "It has no result now."
+msgstr "它现在没有结果。"
+
+#. Translators: beside an agent at work on a plan: the version of the plan's document it goes by; {n} is its number.
+#: src/task_states.py
+#, python-brace-format
+msgid "Using v{n}"
+msgstr "使用 v{n}"
+
+#. Translators: these three say what a session of an agent does for a plan, after its state, as in "Working · does task 5".
+#: src/task_states.py
+msgid "works on the plan"
+msgstr "处理计划"
+
+#. Translators: these three say what a session of an agent does for a plan, after its state, as in "Working · does task 5".
+#: src/task_states.py
+#, python-brace-format
+msgid "reviews task {number}"
+msgstr "审查任务 {number}"
+
+#. Translators: these three say what a session of an agent does for a plan, after its state, as in "Working · does task 5".
+#: src/task_states.py
+#, python-brace-format
+msgid "does task {number}"
+msgstr "执行任务 {number}"
+
+#. Translators: these two stand over a plan, as in "2 agents working · 1 waiting for you".
+#: src/task_states.py
+#, python-brace-format
+msgid "{n} agent working"
+msgid_plural "{n} agents working"
+msgstr[0] "{n} 个智能体工作中"
+
+#. Translators: these two stand over a plan, as in "2 agents working · 1 waiting for you".
+#: src/task_states.py
+#, python-brace-format
+msgid "{n} waiting for you"
+msgid_plural "{n} waiting for you"
+msgstr[0] "{n} 个等待您处理"
+
+#: src/engine/plan_work.py
+msgid "Go On with the New Words"
+msgstr "按新内容继续"
+
+#: src/engine/plan_work.py
+msgid "What this run works on was changed."
+msgstr "此运行所处理的内容已被更改。"
+
+#: src/engine/plan_work.py
+msgid "This is of a project’s plan, which this command may not read."
+msgstr "这是某个项目计划的内容，此命令无权读取。"
+
+#: src/widgets/task_question.py
+msgid ""
+"You allowed something the agent asked for before that. Do Not Run tells "
+"the agent that it was not run, with the task as it is now."
+msgstr "您允许了智能体在此之前请求的操作。“不运行”会告诉智能体该操作未运行，并附上任务现在的内容。"
+
+#: src/widgets/task_question.py
+msgid "Do Not Run"
+msgstr "不运行"
+
+#: src/widgets/task_question.py
+msgid "Run It All the Same"
+msgstr "仍然运行"
+
+#: src/widgets/task_question.py
+msgid "Run It All the Same?"
+msgstr "仍然运行吗？"
+
+#: src/cli/approver.py
+msgid "yes, go on with the new words"
+msgstr "是，按新内容继续"
+
+#: src/engine/project_plans.py src/widgets/task_line.py
+#, python-brace-format
+msgid ""
+"The plan {name} is marked as finished, so no agent takes a task of it."
+msgstr "计划 {name} 已标记为已结束，因此没有智能体会承担其中的任务。"
+
+#: src/engine/project_plans.py src/widgets/task_line.py
+#, python-brace-format
+msgid "Another agent is at work on task {number}, in {title}."
+msgstr "另一个智能体正在处理任务 {number}，位于 {title}。"
+
+#: src/engine/project_plans.py src/widgets/task_line.py
+#, python-brace-format
+msgid "Task {number} is marked done."
+msgstr "任务 {number} 已标记为完成。"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} was taken out, so nothing was sent."
+msgstr "任务 {number} 已被移出，因此未发送任何内容。"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} was changed since, so nothing was sent."
+msgstr "此后任务 {number} 已被更改，因此未发送任何内容。"
+
 #: src/engine/projects.py
 msgid "There is no such project."
 msgstr "没有这样的项目。"
+
+#: src/engine/projects.py
+msgid "There is no such plan."
+msgstr "没有这样的计划。"
+
+#: src/engine/projects.py
+msgid "A session works only on a plan of the project it is in."
+msgstr "会话只能处理其所在项目的计划。"
 
 #: src/engine/projects.py
 #, python-brace-format
@@ -16746,6 +17235,39 @@ msgstr "批准于 {0}"
 msgid "(version {0} was approved on {1})"
 msgstr "（版本 {0} 批准于 {1}）"
 
+#. Translators: under "Approve the plan?"; the plan asked about is new, and {0} is the number of the version there is now.
+#: src/run_words.py
+#, python-brace-format
+msgid "This takes the place of version {0}, of which the agent saw a part."
+msgstr "这将取代版本 {0}，智能体只看到了该版本的一部分。"
+
+#. Translators: under "Plan document cleared"; {0} is the number of the version that was the plan document until then.
+#: src/run_words.py
+#, python-brace-format
+msgid "It took away version {0}, which the agent had not read whole."
+msgstr "版本 {0} 因此被移除，智能体没有读完该版本。"
+
+#. Translators: under the line of a version of the plan document written in an agent's run; {0} is an older version's number.
+#: src/run_words.py
+#, python-brace-format
+msgid "A new plan took the place of version {0}, which the agent had not read whole."
+msgstr "新计划取代了版本 {0}，智能体没有读完该版本。"
+
+#. Translators: a line in an agent's run, as it begins or is compacted; the plan is the session's plan document.
+#: src/run_words.py
+msgid "The plan is too long to be given to this model whole. The agent was given a part of it."
+msgstr "计划太长，无法完整提供给此模型。已将其中一部分提供给智能体。"
+
+#. Translators: a line in an agent's run, as it begins or is compacted; the plan is the session's plan document.
+#: src/run_words.py
+msgid "The plan did not fit this model’s context. The agent was given none of it."
+msgstr "此模型的上下文放不下该计划。没有向智能体提供计划的任何内容。"
+
+#. Translators: a line in an agent's run, as it begins or is compacted; the steps are those of the agent's plan.
+#: src/run_words.py
+msgid "The steps of the plan did not fit this model’s context. The agent was given none of them."
+msgstr "此模型的上下文放不下计划的步骤。没有向智能体提供任何步骤。"
+
 #. Translators: a line in an agent's run whose answer was kept as the plan document; {0} is the version's number,
 #. {1} the document's title.
 #: src/run_words.py
@@ -16874,6 +17396,11 @@ msgstr "批准该计划（版本 {n}）？"
 #: src/widgets/plan_page.py src/widgets/plan_question.py
 msgid "Open Plan"
 msgstr "打开计划"
+
+#. Translators: a button on the card that asks for a plan's approval: it opens the plan beside the version it would take the place of.
+#: src/widgets/plan_question.py
+msgid "Compare"
+msgstr "比较"
 
 #. Translators: a button that asks, and then takes a session's plan document away from its later runs.
 #: src/widgets/plan_page.py
@@ -17091,6 +17618,10 @@ msgid "The run went on without the compact."
 msgstr "运行已在未压缩的情况下继续。"
 
 #: src/agent/summary.py
+msgid "Autocompact does nothing here: the system prompt, the tools, what the agent is told of the project’s plan and the room kept for a reply alone take {0}% of the model’s context."
+msgstr "自动压缩在此不起作用：仅系统提示、工具、告诉智能体的项目计划内容和为回复预留的空间就占用了模型上下文的 {0}%。"
+
+#: src/agent/summary.py
 msgid "Autocompact does nothing here: the system prompt, the tools and the room kept for a reply alone take {0}% of the model’s context."
 msgstr "自动压缩在此不起作用：仅系统提示、工具和为回复预留的空间就占用了模型上下文的 {0}%。"
 
@@ -17212,6 +17743,18 @@ msgstr "没有差异"
 msgid "Compared with version {n}: {counts}"
 msgstr "与版本 {n} 比较：{counts}"
 
+#. Translators: over a version of a plan document compared with an agent's answer that may take its place; {counts} is like "3 added, 1 removed".
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Compared with the answer: {counts}"
+msgstr "与答复比较：{counts}"
+
+#. Translators: over a version of a plan document compared with the text the person is writing for it and has not saved; {counts} is like "3 added, 1 removed".
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Compared with your text: {counts}"
+msgstr "与您的文字比较：{counts}"
+
 #. Translators: under a block of a plan document that was changed: opens to the block as it was.
 #: src/widgets/plan_window.py
 msgid "Before"
@@ -17264,16 +17807,16 @@ msgstr "上一处更改"
 msgid "Next Change"
 msgstr "下一处更改"
 
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "Send Back"
 msgstr "退回"
 
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "Send Back With Words…"
 msgstr "附言退回…"
 
 #. Translators: the title of the window with a session's plan document; {title} is the session's.
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 #, python-brace-format
 msgid "Plan · {title}"
 msgstr "计划 · {title}"
@@ -17284,7 +17827,7 @@ msgid "The plan could not be read: {0}"
 msgstr "无法读取计划：{0}"
 
 #. Translators: a version of a plan document with which the agent took the document away.
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "cleared"
 msgstr "已清除"
 
@@ -17297,7 +17840,7 @@ msgstr "最新"
 msgid "approved"
 msgstr "已批准"
 
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "from the answer"
 msgstr "来自答复"
 
@@ -17330,12 +17873,701 @@ msgstr "此版本已不再保留。"
 msgid "The plan was cleared here."
 msgstr "计划已在此清除。"
 
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "{n} task added"
+msgid_plural "{n} tasks added"
+msgstr[0] "添加了 {n} 个任务"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "{n} task taken out"
+msgid_plural "{n} tasks taken out"
+msgstr[0] "移出了 {n} 个任务"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "{n} taken out"
+msgid_plural "{n} taken out"
+msgstr[0] "移出了 {n} 个"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "{n} task reworded"
+msgid_plural "{n} tasks reworded"
+msgstr[0] "改写了 {n} 个任务"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "{n} reworded"
+msgid_plural "{n} reworded"
+msgstr[0] "改写了 {n} 个"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "{n} task given another section"
+msgid_plural "{n} tasks given another section"
+msgstr[0] "{n} 个任务改到其他章节"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "{n} given another section"
+msgid_plural "{n} given another section"
+msgstr[0] "{n} 个改到其他章节"
+
+#. Translators: what changed in a plan's tasks since the person approved it; {changes} is like "2 tasks added, 1 reworded".
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Since then: {changes}."
+msgstr "此后：{changes}。"
+
+#: src/widgets/project_plan_window.py
+msgid "by an agent"
+msgstr "由智能体编写"
+
+#: src/widgets/project_plan_window.py
+msgid "by you"
+msgstr "由您编写"
+
+#: src/widgets/project_plan_window.py
+msgid "from a session’s plan"
+msgstr "来自会话的计划"
+
+#: src/widgets/project_plan_window.py
+msgid "Written by you."
+msgstr "由您编写。"
+
+#: src/widgets/project_plan_window.py
+msgid "From a session’s plan."
+msgstr "来自会话的计划。"
+
+#. Translators: who wrote a version of a plan; {session} is the title of an agent's session.
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Written by an agent in “{session}”."
+msgstr "由“{session}”中的智能体编写。"
+
+#: src/widgets/project_plan_window.py
+msgid "Written by an agent, in a session that was deleted."
+msgstr "由已删除会话中的智能体编写。"
+
+#: src/widgets/project_plan_window.py
+msgid "This plan was deleted."
+msgstr "此计划已删除。"
+
+#. Translators: in the window of a project's plan: the plans its document leads to, and those whose document leads to it.
+#: src/widgets/project_plan_window.py
+msgid "Linked Plans"
+msgstr "链接的计划"
+
+#: src/widgets/project_plan_window.py
+msgid "This plan links to"
+msgstr "此计划链接到"
+
+#: src/widgets/project_plan_window.py
+msgid "Plans that link here"
+msgstr "链接到此处的计划"
+
+#. Translators: a button: the person says that this version of a plan's document is right. It lets no agent do anything.
+#: src/widgets/project_plan_window.py
+msgid "Approve Document Version"
+msgstr "批准文档版本"
+
+#. Translators: a button: no version of this plan's document is approved any more.
+#: src/widgets/project_plan_window.py
+msgid "Take Approval Back"
+msgstr "撤回批准"
+
+#: src/widgets/project_plan_window.py
+msgid "Reopen"
+msgstr "重新打开"
+
+#: src/widgets/project_plan_window.py
+msgid "This plan is marked as finished."
+msgstr "此计划已标记为已完成。"
+
+#: src/widgets/project_plan_window.py
+msgid "It has no tasks yet."
+msgstr "还没有任务。"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Version {n}, the newest, is not approved."
+msgstr "最新的版本 {n} 未获批准。"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Version {n} is not approved. The newest is version {newest}."
+msgstr "版本 {n} 未获批准。最新的是版本 {newest}。"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "The plan was cleared in version {n}, the newest."
+msgstr "计划在最新的版本 {n} 中被清除。"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "The newest is version {n}, which is not approved."
+msgstr "最新的是版本 {n}，未获批准。"
+
+#: src/widgets/project_plan_window.py
+msgid "No version is approved."
+msgstr "没有已批准的版本。"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Version {n}, the newest, is approved."
+msgstr "最新的版本 {n} 已获批准。"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Version {n} is approved."
+msgstr "版本 {n} 已获批准。"
+
+#. Translators: always in view over the document of a project's plan: the number of the version shown, and of the newest.
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Version {shown} shown · newest: {newest} · none approved"
+msgstr "显示版本 {shown} · 最新：{newest} · 无已批准版本"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Version {shown} shown · newest: {newest} · approved: {approved}"
+msgstr "显示版本 {shown} · 最新：{newest} · 已批准：{approved}"
+
+#. Translators: of a version of a plan that an agent wrote with no question to the person first.
+#: src/widgets/project_plan_window.py
+msgid "This version was not shown to you before it was kept."
+msgstr "此版本在保存前未向您显示。"
+
+#. Translators: put after the words of a link in a plan, which leads to a plan that was deleted.
+#: src/widgets/project_plan_window.py
+msgid "(deleted plan)"
+msgstr "（已删除的计划）"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "This document has no heading “{name}”."
+msgstr "此文档没有标题“{name}”。"
+
+#: src/widgets/project_plan_window.py
+msgid "Rename Plan"
+msgstr "重命名计划"
+
+#: src/widgets/project_plan_window.py
+msgid "No agent takes another task of it, adds one or writes a version until you choose Reopen."
+msgstr "在您选择“重新打开”之前，没有智能体会再接手它的任务、添加任务或编写版本。"
+
+#: src/widgets/project_plan_window.py
+msgid "At work, and they may still mark the tasks they hold:"
+msgstr "正在工作，仍可标记其持有的任务："
+
+#: src/widgets/project_plan_window.py
+msgid "In the queue, and they will not begin:"
+msgstr "在队列中，不会开始："
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "“{session}”, task {number}"
+msgstr "“{session}”，任务 {number}"
+
+#. Translators: in the menu of a project's plan: no agent takes a task of it from then on; and of one that is marked as finished: it is worked on again.
+#: src/widgets/project_plan_window.py
+msgid "Mark as Finished"
+msgstr "标记为已完成"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Mark “{plan}” as Finished?"
+msgstr "将“{plan}”标记为已完成？"
+
+#: src/widgets/project_plan_window.py
+msgid "Its document with every version, its tasks and their results are deleted. This cannot be undone."
+msgstr "其包含所有版本的文档、任务及其结果都将被删除。此操作无法撤销。"
+
+#: src/widgets/project_plan_window.py
+msgid "These plans link to it. Their links stay as words:"
+msgstr "这些计划链接到它。其链接将保留为文字："
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Delete “{plan}”?"
+msgstr "删除“{plan}”？"
+
+#: src/widgets/project_plan_window.py
+msgid "Plan Not Deleted"
+msgstr "计划未删除"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "“{plan}” cannot be deleted while a run that works on it or holds a task of it is not finished."
+msgstr "只要处理它或持有其任务的运行尚未结束，就无法删除“{plan}”。"
+
+#. Translators: a button beside how many tasks of a plan changed since its approval: shows which.
+#: src/widgets/project_plan_window.py
+msgid "See"
+msgstr "查看"
+
+#: src/widgets/project_plan_window.py
+msgid "At work, with no task of it:"
+msgstr "正在工作，未持有其任何任务："
+
+#. Translators: a session of an agent and what it does for a plan, as in "“Pages”: reviews task 5".
+#: src/widgets/project_plan_window.py
+#: src/widgets/project_plan_comments.py
+#, python-brace-format
+msgid "“{session}”: {work}"
+msgstr "“{session}”：{work}"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "The agent was not stopped: {0}"
+msgstr "未能停止智能体：{0}"
+
+#: src/widgets/project_plan_window.py
+msgid ""
+"In the queue, and they still begin, but take no task, add none and write no "
+"version:"
+msgstr "正在排队，仍会开始，但不会领取任务、不会添加任务，也不会编写版本："
+
+#: src/widgets/project_plan_window.py
+msgid "Close Without Saving?"
+msgstr "不保存就关闭？"
+
+#: src/widgets/project_plan_window.py
+msgid ""
+"A text you wrote for a task is not saved. It is lost if you close the "
+"window."
+msgstr "您为某个任务撰写的文字尚未保存。关闭窗口后将会丢失。"
+
+#: src/widgets/project_plan_window.py
+msgid "A comment you wrote is not added. It is lost if you close the window."
+msgstr "您撰写的一条评论尚未添加。关闭窗口后将会丢失。"
+
+#. Translators: a button in a plan that has no document yet, over its tasks.
+#: src/widgets/project_plan_window.py
+msgid "Write a Document"
+msgstr "撰写文档"
+
+#. Translators: a button beside "You wrote a text that is not saved": asks first.
+#: src/widgets/project_plan_window.py
+msgid "Discard…"
+msgstr "丢弃…"
+
+#: src/widgets/project_plan_window.py
+msgid "Discard"
+msgstr "丢弃"
+
+#: src/widgets/project_plan_window.py
+msgid "Discard This Text?"
+msgstr "丢弃此文字？"
+
+#: src/widgets/project_plan_window.py
+msgid "What you wrote is deleted. This cannot be undone."
+msgstr "您撰写的内容将被删除。此操作无法撤销。"
+
+#: src/widgets/project_plan_window.py
+msgid ""
+"The text you wrote for the document cannot be kept as it is. It is lost if "
+"you close the window."
+msgstr "您为文档撰写的文字无法按现状保留。关闭窗口后将会丢失。"
+
+#: src/widgets/project_plan_window.py
+msgid ""
+"The text you wrote for the document cannot be kept as it is. It is lost if "
+"you close the editor."
+msgstr "您为文档撰写的文字无法按现状保留。关闭编辑器后将会丢失。"
+
+#. Translators: a question as the person closes the editor of a plan with a text that is not saved, and its two answers.
+#: src/widgets/project_plan_window.py
+msgid "Keep This Text for Later?"
+msgstr "保留此文字以备后用？"
+
+#: src/widgets/project_plan_window.py
+msgid ""
+"It is not saved as a version. Kept, it is there when you choose Edit again, "
+"also after you quit Tureen."
+msgstr "它尚未保存为版本。保留后，当您再次选择“编辑”时它仍在，退出 Tureen 后也是如此。"
+
+#: src/widgets/project_plan_window.py
+msgid "Keep for Later"
+msgstr "保留以备后用"
+
+#. Translators: among the versions of a plan's document in a list: the text the person is writing.
+#: src/widgets/project_plan_window.py
+msgid "Your text, not saved"
+msgstr "您的文字，未保存"
+
+#: src/widgets/project_plan_window.py
+msgid "The text you wrote for it and did not save is deleted too."
+msgstr "您为此计划撰写但未保存的文字也将被删除。"
+
+#. Translators: in the question before a plan is deleted.
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "{n} comment that no agent has read is deleted too."
+msgid_plural "{n} comments that no agent has read are deleted too."
+msgstr[0] "尚无智能体读过的 {n} 条评论也将被删除。"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "A text you wrote is not saved. Last change: {time}."
+msgstr "您撰写的文字尚未保存。上次更改：{time}。"
+
+#. Translators: under a plan's document: a text that the person wrote, beginning with version {n}, is kept and is no version yet.
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "A text you wrote from version {n} is not saved. Last change: {time}."
+msgstr "您基于版本 {n} 撰写的文字尚未保存。上次更改：{time}。"
+
+#. Translators: as "Version 3 shown · newest: 5 · approved: 4", while the text is shown that the person writes and has not saved.
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Your text shown · newest: {newest} · none approved"
+msgstr "显示您的文字 · 最新：{newest} · 无已批准版本"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "Your text shown · newest: {newest} · approved: {approved}"
+msgstr "显示您的文字 · 最新：{newest} · 已批准：{approved}"
+
+#: src/widgets/project_plan_window.py
+#, python-brace-format
+msgid "This project has no diagram named {name}."
+msgstr "此项目没有名为 {name} 的图表。"
+
+#: src/widgets/project_plan_window.py
+msgid "Close Without Saving"
+msgstr "不保存并关闭"
+
+#. Translators: over the list of a plan's tasks.
+#: src/widgets/plan_tasks.py
+msgid "Tasks"
+msgstr "任务"
+
+#. Translators: a button under the list of a plan's tasks: the person writes a new one.
+#: src/widgets/plan_tasks.py
+msgid "Add Task…"
+msgstr "添加任务…"
+
+#. Translators: a line that opens to the tasks taken out of a plan's list; {n} is how many there are.
+#: src/widgets/plan_tasks.py
+#, python-brace-format
+msgid "Taken Out ({n})"
+msgstr "已移出（{n}）"
+
+#. Translators: a button beside a task that was taken out of a plan's list: puts it back where it was.
+#: src/widgets/plan_tasks.py
+msgid "Bring Back"
+msgstr "恢复"
+
+#. Translators: a button: the run of the agent at work on this task of a plan is stopped.
+#: src/widgets/plan_tasks.py
+msgid "Stop Agent"
+msgstr "停止智能体"
+
+#: src/widgets/plan_tasks.py
+msgid "The agent at work on it is told with its next request."
+msgstr "正在处理它的智能体会在下一次请求时得知。"
+
+#: src/widgets/plan_tasks.py
+msgid "Its run is in the queue, and looks at the task again before it begins."
+msgstr "其运行正在排队，开始前会再次查看该任务。"
+
+#: src/widgets/plan_task_open.py
+msgid "Reword…"
+msgstr "改写…"
+
+#. Translators: the section of a plan's document that says how a task is to be done.
+#: src/widgets/plan_task_open.py
+msgid "Section"
+msgstr "章节"
+
+#. Translators: a button beside the name of a section of a plan: shows it in the document.
+#: src/widgets/plan_task_open.py
+msgid "Go To"
+msgstr "前往"
+
+#: src/widgets/plan_task_open.py
+#, python-brace-format
+msgid "The newest version has no section “{section}”. Choose another one."
+msgstr "最新版本中没有章节“{section}”。请另选一个。"
+
+#: src/widgets/plan_task_open.py
+#, python-brace-format
+msgid ""
+"The section “{section}” can no longer be told apart from another one. Choose"
+" it again."
+msgstr "章节“{section}”已无法与另一章节区分。请重新选择。"
+
+#. Translators: a button: the person writes what came of a task of a plan.
+#: src/widgets/plan_task_open.py
+msgid "Write a Result"
+msgstr "撰写结果"
+
+#: src/widgets/plan_task_open.py
+msgid "From before the task was reworded or opened again."
+msgstr "来自任务被改写或重新打开之前。"
+
+#. Translators: under a task of a plan: the session of the agent that works on it, or did last.
+#: src/widgets/plan_task_open.py
+#, python-brace-format
+msgid "Session: {session}"
+msgstr "会话：{session}"
+
+#. Translators: under a task of a plan that is marked done: the version of the plan's document it was done by.
+#: src/widgets/plan_task_open.py
+#, python-brace-format
+msgid "Done by version {n}."
+msgstr "依据版本 {n} 完成。"
+
+#: src/widgets/plan_task_open.py
+msgid "Its section has changed since."
+msgstr "其章节此后已更改。"
+
+#: src/widgets/plan_task_open.py
+msgid "The agent was given only a part of its section."
+msgstr "智能体只获得了其章节的一部分。"
+
+#: src/widgets/plan_task_open.py
+msgid "The agent was not given its section."
+msgstr "智能体未获得其章节。"
+
+#. Translators: a button: takes a task out of a plan's list, from where it can be brought back.
+#: src/widgets/plan_task_open.py
+msgid "Take Out"
+msgstr "移出"
+
+#. Translators: a button at a plan of a project or at a task of it: opens a new agent’s tab for it, with the message written out.
+#: src/widgets/plan_task_open.py
+msgid "Start Agent…"
+msgstr "启动智能体…"
+
+#. Translators: a button at a task of a plan: opens a new agent’s tab that looks at what was done for the task.
+#: src/widgets/plan_task_open.py
+msgid "Start a Review Agent…"
+msgstr "启动审查智能体…"
+
+#. Translators: under what a person or an agent wrote or changed in a plan: who, and when.
+#: src/widgets/writing_in_place.py
+#, python-brace-format
+msgid "By you in another window, {time}."
+msgstr "由您在另一窗口中，{time}。"
+
+#. Translators: under what a person or an agent wrote or changed in a plan: who, and when.
+#: src/widgets/writing_in_place.py
+#, python-brace-format
+msgid "By you, {time}."
+msgstr "由您，{time}。"
+
+#. Translators: under what a person or an agent wrote or changed in a plan: who, and when.
+#: src/widgets/writing_in_place.py
+#, python-brace-format
+msgid "By an agent, {time}."
+msgstr "由智能体，{time}。"
+
+#. Translators: under what a person or an agent wrote or changed in a plan: who, and when.
+#: src/widgets/writing_in_place.py
+#, python-brace-format
+msgid "By an agent in “{session}”, {time}."
+msgstr "由“{session}”中的智能体，{time}。"
+
+#: src/widgets/writing_in_place.py
+msgid "Save All the Same"
+msgstr "仍然保存"
+
+#: src/widgets/plan_links.py
+msgid "Link to a Plan"
+msgstr "链接到计划"
+
+#: src/widgets/plan_links.py
+msgid "Search Plans"
+msgstr "搜索计划"
+
+#: src/widgets/plan_links.py
+msgid "No plan has this name."
+msgstr "没有使用此名称的计划。"
+
+#. Translators: a plan of a project in a list, one that the person has marked as finished.
+#: src/widgets/plan_links.py
+#, python-brace-format
+msgid "{name} (finished)"
+msgstr "{name}（已完成）"
+
+#. Translators: the first of what a link to a plan can lead to, before its headings.
+#: src/widgets/plan_links.py
+msgid "The Whole Plan"
+msgstr "整个计划"
+
+#. Translators: a button: puts a link to another plan of the project, or to one of its headings, into the text.
+#: src/widgets/plan_editor.py
+msgid "Link to a Plan…"
+msgstr "链接到计划…"
+
+#. Translators: these three stand over the text a person is writing for a plan: another version of it was written meanwhile.
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "Version {n} was written since."
+msgstr "此后已写入版本 {n}。"
+
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "Version {n} was written since, by an agent."
+msgstr "此后智能体写入了版本 {n}。"
+
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "Version {n} was written since, by you."
+msgstr "此后您写入了版本 {n}。"
+
+#. Translators: the field in which a person writes the document of a plan, for a reader of the screen.
+#: src/widgets/plan_editor.py
+msgid "Text of the plan, in Markdown"
+msgstr "计划的文字（Markdown）"
+
+#. Translators: two buttons where a text was written on in two windows: this window goes on with the other window's, or with its own.
+#: src/widgets/plan_editor.py
+msgid "Use the Other Text"
+msgstr "使用另一份文字"
+
+#: src/widgets/plan_editor.py
+msgid "Keep This Text"
+msgstr "保留此文字"
+
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "This text begins with version {n}. The newest is version {newest}."
+msgstr "此文字始于版本 {n}。最新的是版本 {newest}。"
+
+#. Translators: over the text a person is writing for a plan, with the buttons Keep This Text and Use the Other Text; {time} is when the other window kept what was written there.
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid ""
+"This text was written on in another window, {time}. What you write here is "
+"not kept until you choose one of the two. If you keep this text, the other "
+"one is deleted. If you use the other one, you can undo that."
+msgstr "此文字已在另一窗口中继续撰写，{time}。在您选择其中之一之前，您在此处撰写的内容不会保留。如果保留此文字，另一份将被删除。如果使用另一份，可以撤消。"
+
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "{size} bytes of at most {most}."
+msgstr "{size} 字节，最多 {most} 字节。"
+
+#: src/widgets/plan_editor.py
+msgid ""
+"This text is too long to be saved. Move some of its sections to a plan of "
+"their own, and link to that from this one."
+msgstr "此文字过长，无法保存。请将其部分章节移到单独的计划中，并在此计划中链接到它。"
+
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "This text is not kept while it is longer than {most} bytes."
+msgstr "此文字超过 {most} 字节时不会保留。"
+
+#. Translators: a button over the preview of a plan that goes to a diagram in the text, and why it is not drawn.
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "Diagram at line {n}: {fault}"
+msgstr "第 {n} 行的图表：{fault}"
+
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "{n} diagram cannot be drawn:"
+msgid_plural "{n} diagrams cannot be drawn:"
+msgstr[0] "{n} 个图表无法绘制："
+
+#. Translators: after a version of a plan was saved; the tasks are listed under it.
+#: src/widgets/plan_editor.py
+#, python-brace-format
+msgid "The document no longer has the section of {n} task:"
+msgid_plural "The document no longer has the sections of {n} tasks:"
+msgstr[0] "文档中不再有以下 {n} 个任务的章节："
+
+#: src/widgets/plan_task_dialogs.py
+msgid "Tasks Changed Since"
+msgstr "此后更改的任务"
+
+#: src/widgets/plan_task_dialogs.py
+msgid "A task keeps no words from before: each is shown as it is now."
+msgstr "任务不保留以前的文字：每项均按现在的样子显示。"
+
+#. Translators: these four stand over the tasks of a plan that changed since the person approved it.
+#: src/widgets/plan_task_dialogs.py
+msgid "Taken Out"
+msgstr "已移出"
+
+#. Translators: these four stand over the tasks of a plan that changed since the person approved it.
+#: src/widgets/plan_task_dialogs.py
+msgid "Reworded"
+msgstr "已改写"
+
+#. Translators: these four stand over the tasks of a plan that changed since the person approved it.
+#: src/widgets/plan_task_dialogs.py
+msgid "Given Another Section"
+msgstr "已改属其他章节"
+
+#: src/widgets/plan_task_dialogs.py
+msgid "Section Then and Now"
+msgstr "章节的当时与现在"
+
+#: src/widgets/plan_task_dialogs.py
+#, python-brace-format
+msgid "The task was done by version {then}. The newest is version {now}."
+msgstr "该任务依据版本 {then} 完成。最新版本是 {now}。"
+
+#: src/widgets/plan_task_dialogs.py
+#, python-brace-format
+msgid "This section cannot be told apart in version {n}."
+msgstr "在版本 {n} 中无法区分此章节。"
+
+#. Translators: a line that opens to the sessions that are to work on a plan and have no run now; {n} is how many there are.
+#: src/widgets/plan_sessions.py
+#, python-brace-format
+msgid "{n} not at work"
+msgid_plural "{n} not at work"
+msgstr[0] "{n} 个未在工作"
+
+#. Translators: in the menu of a heading of a plan: its section is sent to every agent that works on the plan.
+#: src/widgets/plan_every_agent.py
+msgid "For Every Agent"
+msgstr "面向每个智能体"
+
+#: src/widgets/plan_every_agent.py
+msgid "For every agent"
+msgstr "面向每个智能体"
+
+#. Translators: of a section of a plan that was marked to be sent to every agent.
+#: src/widgets/plan_every_agent.py
+#, python-brace-format
+msgid "For every agent, but not in the newest version: “{section}”"
+msgstr "面向每个智能体，但最新版本中没有：“{section}”"
+
+#. Translators: of a section of a plan that was marked to be sent to every agent.
+#: src/widgets/plan_every_agent.py
+#, python-brace-format
+msgid ""
+"For every agent, but no longer to be told apart from another section: "
+"“{section}”"
+msgstr "面向每个智能体，但已无法与另一章节区分：“{section}”"
+
+#: src/widgets/plan_every_agent.py
+#, python-brace-format
+msgid "For every agent: about {n} token"
+msgid_plural "For every agent: about {n} tokens"
+msgstr[0] "面向每个智能体：约 {n} 个 token"
+
+#: src/widgets/plan_every_agent.py
+msgid ""
+"That is more than a quarter of what an agent is told of a plan at once, so "
+"some are only named to it as required reading."
+msgstr "这超过了一次告知智能体的计划内容的四分之一，因此其中一些只会作为必读内容告知其名称。"
+
 #. Translators: a button that makes the older version of a plan document that is shown the newest one again.
 #: src/widgets/plan_window.py
 msgid "Restore This Version"
 msgstr "恢复此版本"
 
-#: src/engine/sessions.py src/widgets/plan_window.py
+#: src/engine/sessions.py src/widgets/session_plan_window.py
 msgid "A run of this session is at work or waits for an answer. Stop it or answer it first, then restore the version."
 msgstr "此会话有一个运行正在工作或等待回答。请先停止它或作出回答，然后再恢复该版本。"
 
@@ -17355,6 +18587,23 @@ msgstr "编写此计划的轮次此后已被替换，因此无法恢复它的任
 #: src/run_words.py
 msgid "Draw a Diagram"
 msgstr "绘制图表"
+
+#: src/run_words.py
+msgid "Read Project Plans"
+msgstr "读取项目计划"
+
+#: src/run_words.py
+msgid "The model can read the plans of this project."
+msgstr "模型可以读取此项目的计划。"
+
+#. Translators: a switch of an agent's tab in a project: whether the agent can use the plans kept with the project.
+#: src/widgets/plan_page.py
+msgid "Project Plans"
+msgstr "项目计划"
+
+#: src/widgets/plan_page.py
+msgid "The agent can read and change the plans of this project, and draw its diagrams."
+msgstr "智能体可以读取和更改此项目的计划，并绘制其图表。"
 
 #. Translators: a line in an agent's run; {0} is the version's number, {1} the diagram's title.
 #: src/run_words.py
@@ -17398,6 +18647,10 @@ msgstr "图表已在此移除。"
 msgid "The diagram could not be read: {0}"
 msgstr "无法读取图表：{0}"
 
+#: src/widgets/diagram_versions.py
+msgid "This diagram was deleted."
+msgstr "此图表已删除。"
+
 #. Translators: over the lines of a diagram's Mermaid text that are not the same in two versions of it.
 #: src/widgets/diagram_window.py
 msgid "Changes in the Source"
@@ -17408,6 +18661,16 @@ msgstr "源代码中的更改"
 #, python-brace-format
 msgid "This session has no diagram named {0}."
 msgstr "此会话没有名为 {0} 的图表。"
+
+#. Translators: under a block of a project's plan that names a diagram the project has not; {0} is the name.
+#: src/diagram_block.py
+#, python-brace-format
+msgid "This project has no diagram named {0}."
+msgstr "此项目没有名为 {0} 的图表。"
+
+#: src/diagram_block.py
+msgid "To approve the plan with the newer one, take the approval back first."
+msgstr "要以较新的版本批准计划，请先撤回批准。"
 
 #. Translators: under a diagram in the approved text of a plan; {0} is the number of the version shown, {1} of the diagram's newest.
 #: src/diagram_block.py
@@ -17423,10 +18686,20 @@ msgid "Change {n} of {count}: {mark}"
 msgstr "第 {n} 处更改，共 {count} 处：{mark}"
 
 #. Translators: in the window of a plan document, at another version than the one to approve.
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 #, python-brace-format
 msgid "The question is about version {n}."
 msgstr "该问题针对版本 {n}。"
+
+#. Translators: in the window of a plan document: the plan to approve is the agent's answer, which is no version yet.
+#: src/widgets/session_plan_window.py
+msgid "The question is about the answer."
+msgstr "该问题针对答复。"
+
+#. Translators: in the lists of a plan document's versions: the agent's answer that waits for approval and is no version yet.
+#: src/widgets/session_plan_window.py
+msgid "The answer"
+msgstr "答复"
 
 #. Translators: a button that opens a form to comment on the words selected in a plan document.
 #: src/widgets/plan_window.py src/widgets/plan_comment_list.py
@@ -17464,26 +18737,120 @@ msgid "Comments ({n})"
 msgid_plural "Comments ({n})"
 msgstr[0] "评论（{n}）"
 
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "Send Back With Comments"
 msgstr "附评论退回"
 
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
+#: src/widgets/project_plan_window.py
 msgid "Send Comments"
 msgstr "发送评论"
 
-#: src/widgets/plan_window.py
+#. Translators: a button under the person’s comments on a plan that no agent is at work on: opens a new agent’s tab with them as its message.
+#: src/widgets/project_plan_window.py
+msgid "Start an Agent With These"
+msgstr "用这些评论启动智能体"
+
+#: src/widgets/project_plan_window.py
+msgid "Opens an agent’s tab with them as its message. They stay here until it is run."
+msgstr "打开一个智能体标签页，并以这些评论作为其消息。在运行之前，它们会留在这里。"
+
+#: src/widgets/session_plan_window.py
 msgid "Put Comments in the Next Message"
 msgstr "将评论放入下一条消息"
 
-#: src/widgets/plan_window.py
+#: src/widgets/session_plan_window.py
 msgid "They can be sent once the run goes on or has ended."
 msgstr "运行继续或结束后即可发送。"
 
 #: src/widgets/plan_comment_list.py
+#: src/widgets/project_plan_comments.py
 #, python-brace-format
 msgid "The comments could not be sent: {0}"
 msgstr "无法发送评论：{0}"
+
+#: src/widgets/project_plan_comments.py
+msgid ""
+"There was no answer, so what you wrote may not be kept yet. Try again: it is "
+"kept only once."
+msgstr "没有收到答复，因此您撰写的内容可能尚未保留。请重试：只会保留一次。"
+
+#: src/widgets/project_plan_comments.py
+#, python-brace-format
+msgid "The comment was not removed: {0}"
+msgstr "未能移除评论：{0}"
+
+#: src/widgets/project_plan_comments.py
+msgid ""
+"There was no answer as they were sent, so it is not known yet whether they "
+"arrived."
+msgstr "发送时没有收到答复，因此尚不清楚它们是否已送达。"
+
+#: src/widgets/project_plan_comments.py
+msgid ""
+"This agent takes messages only from where it was started, so the comments "
+"were not sent."
+msgstr "此智能体只接收来自其启动处的消息，因此未发送评论。"
+
+#. Translators: under a comment on a plan that was sent to an agent at work and that it has not read yet; {session} is the title of its session.
+#: src/widgets/project_plan_comments.py
+#, python-brace-format
+msgid "On its way to “{session}”, which reads it with its next request."
+msgstr "正在发往“{session}”，它将在下一个请求中读取。"
+
+#. Translators: over the person's comments on a plan, which were sent to an agent and are there again; {session} is the title of its session. And where that session was deleted.
+#: src/widgets/project_plan_comments.py
+#, python-brace-format
+msgid "“{session}” ended before it read them."
+msgstr "“{session}”在读取之前已结束。"
+
+#: src/widgets/project_plan_comments.py
+msgid "The agent they were sent to ended before it read them."
+msgstr "接收这些评论的智能体在读取之前已结束。"
+
+#. Translators: a list of the sessions whose agents work on a plan: the person chooses which is sent their comments.
+#: src/widgets/project_plan_comments.py
+msgid "Send To"
+msgstr "发送到"
+
+#. Translators: the first line of a list of sessions, while none of them is chosen.
+#: src/widgets/project_plan_comments.py
+msgid "Choose a Session"
+msgstr "选择会话"
+
+#. Translators: under the button that sends comments on a plan: to which session, and what its agent does, as in "To “Pages”: reviews task 5".
+#: src/widgets/project_plan_comments.py
+#, python-brace-format
+msgid "To “{session}”: {work}"
+msgstr "发送到“{session}”：{work}"
+
+#: src/widgets/project_plan_comments.py
+msgid "The agent you chose takes no message now. Choose again."
+msgstr "您选择的智能体现在不接收消息。请重新选择。"
+
+#: src/widgets/project_plan_comments.py
+msgid "No agent is at work on this plan. They are kept with it."
+msgstr "没有智能体正在处理此计划。评论会随计划一起保留。"
+
+#: src/widgets/project_plan_comments.py
+msgid "The agents at work on this plan take no message now."
+msgstr "正在处理此计划的智能体现在不接收消息。"
+
+#: src/widgets/project_plan_comments.py
+msgid "They can be sent once the run goes on."
+msgstr "运行继续后即可发送。"
+
+#. Translators: while the person's comments on a plan are being sent to an agent: {session} is the title of its session.
+#: src/widgets/project_plan_comments.py
+#, python-brace-format
+msgid "Sending to “{session}”…"
+msgstr "正在发送到“{session}”…"
+
+#. Translators: after an agent has read the person's comments on a plan: {session} is the title of its session.
+#: src/widgets/project_plan_comments.py
+#, python-brace-format
+msgid "Sent to “{session}”."
+msgstr "已发送到“{session}”。"
 
 #: src/widgets/plan_window.py
 msgid "Comment added"
@@ -20173,6 +21540,18 @@ msgid "Its {n} approval rule is deleted with it."
 msgid_plural "Its {n} approval rules are deleted with it."
 msgstr[0] "其 {n} 条审批规则将随之删除。"
 
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "Its {n} plan is deleted with it."
+msgid_plural "Its {n} plans are deleted with it."
+msgstr[0] "其 {n} 个计划将随之删除。"
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "Its {n} diagram is deleted with it."
+msgid_plural "Its {n} diagrams are deleted with it."
+msgstr[0] "其 {n} 个图表将随之删除。"
+
 #: src/widgets/project_dialogs.py
 #, python-brace-format
 msgid "Another project is named “{name}”."
@@ -20479,7 +21858,7 @@ msgstr "没有自己的审批规则"
 msgid "Approval Rules"
 msgstr "审批规则"
 
-#: src/widgets/project_parts.py
+#: src/widgets/plans_part.py
 #, python-brace-format
 msgid "{done} of {n} step done"
 msgid_plural "{done} of {n} steps done"
@@ -20533,9 +21912,129 @@ msgstr "没有要提交的内容"
 msgid "and {n} more"
 msgstr "以及另外 {n} 个"
 
+#. Translators: a button: a session's own plan is copied to the project the session is in, as a plan of that project.
+#: src/widgets/plans_part.py
+msgid "Make Project Plan"
+msgstr "创建项目计划"
+
+#. Translators: on the page of a project that has no plan: what one is for.
+#: src/widgets/plans_part.py
+msgid "A plan says what is to be done in this project: in a document, as tasks, or both. Agents read it, do its tasks and mark them."
+msgstr "计划说明此项目中要做什么：以文档、任务或两者兼有的形式。智能体会阅读计划、完成其中的任务并做标记。"
+
+#: src/widgets/plans_part.py
+msgid "Plans"
+msgstr "计划"
+
+#: src/widgets/plans_part.py
+msgid "In Sessions"
+msgstr "在会话中"
+
+#. Translators: these two are lines on a project's page that open to plans; {n} is how many there are: those marked as finished, and those that sessions have of their own.
+#: src/widgets/plans_part.py
+#, python-brace-format
+msgid "Finished ({n})"
+msgstr "已完成（{n}）"
+
+#: src/widgets/plans_part.py
+#, python-brace-format
+msgid "In Sessions ({n})"
+msgstr "在会话中（{n}）"
+
+#. Translators: these two are beside the name of a plan, as in "v5 Draft · v4 Approved": {n} is the number of a version of its document, which the person approved or did not.
+#: src/task_states.py
+#, python-brace-format
+msgid "v{n} Draft"
+msgstr "v{n} 草稿"
+
+#: src/task_states.py
+#, python-brace-format
+msgid "v{n} Approved"
+msgstr "v{n} 已批准"
+
+#. Translators: under the title of a diagram on a project's page: {name} is the diagram's own name, {version} the number of its newest version.
+#: src/widgets/diagrams_part.py
+#, python-brace-format
+msgid "{name} · version {version}, shown in {n} plan"
+msgid_plural "{name} · version {version}, shown in {n} plans"
+msgstr[0] "{name} · 版本 {version}，显示在 {n} 个计划中"
+
+#: src/widgets/diagrams_part.py
+#, python-brace-format
+msgid "{name} · version {version}, shown in no plan"
+msgstr "{name} · 版本 {version}，未显示在任何计划中"
+
 #: src/widgets/project_page.py
-msgid "Unfinished Plans"
-msgstr "未完成的计划"
+msgid "Remove Diagram?"
+msgstr "移除图表？"
+
+#: src/widgets/diagrams_part.py
+#, python-brace-format
+msgid "“{title}” is removed from this project."
+msgstr "“{title}”将从此项目中移除。"
+
+#: src/widgets/diagrams_part.py
+msgid "No plan shows it."
+msgstr "没有计划显示它。"
+
+#: src/widgets/diagrams_part.py
+msgid "These plans show it, and then say in its place that it is not there:"
+msgstr "这些计划显示它，之后会在其位置说明它不存在："
+
+#. Translators: in a list of plans, each by its number and its name: the person approved this plan as it showed the diagram that is to be removed.
+#: src/widgets/diagrams_part.py
+#, python-brace-format
+msgid "{number}. {plan} (approved with it)"
+msgstr "{number}. {plan}（已随它一起批准）"
+
+#: src/widgets/diagrams_part.py
+msgid "The version you approved of a plan goes on showing it as it was."
+msgstr "您批准的计划版本仍会按原样显示它。"
+
+#. Translators: before a session's own plan is copied to its project: {what} lists what there is of it, as in "the document's newest version, 7 steps as tasks, 2 diagrams".
+#: src/widgets/make_project_plan.py
+#, python-brace-format
+msgid "This is copied to the project: {what}."
+msgstr "以下内容将复制到项目：{what}。"
+
+#: src/widgets/make_project_plan.py
+msgid "the document’s newest version"
+msgstr "文档的最新版本"
+
+#: src/widgets/make_project_plan.py
+#, python-brace-format
+msgid "{n} step as a task"
+msgid_plural "{n} steps as tasks"
+msgstr[0] "{n} 个步骤（作为任务）"
+
+#: src/widgets/make_project_plan.py
+#, python-brace-format
+msgid "{n} diagram"
+msgid_plural "{n} diagrams"
+msgstr[0] "{n} 个图表"
+
+#: src/widgets/make_project_plan.py
+msgid "From its next run on, this session works on the project’s plan. Its own plan stays as it is. Neither follows the other’s later changes."
+msgstr "从下一次运行起，此会话将处理项目的计划。它自己的计划保持不变。两者都不会跟随对方之后的更改。"
+
+#: src/widgets/make_project_plan.py
+#, python-brace-format
+msgid "The project already has a diagram named “{name}”."
+msgstr "项目已有名为“{name}”的图表。"
+
+#. Translators: one of two answers, where a plan is copied to a project that has a diagram of the same name: the plan shows the project's diagram.
+#: src/widgets/make_project_plan.py
+msgctxt "diagram"
+msgid "Use the Project’s"
+msgstr "使用项目的图表"
+
+#: src/widgets/make_project_plan.py
+msgid "The plan then shows that one, and this session’s is not copied."
+msgstr "计划将显示那个图表，而不复制此会话的图表。"
+
+#: src/widgets/make_project_plan.py
+msgid "Another Name"
+msgstr "其他名称"
 
 #: src/run_words.py
 #, python-brace-format
@@ -20615,6 +22114,35 @@ msgstr "其后续运行将遵循 {project} 的审批规则。"
 #, python-brace-format
 msgid "Its next runs no longer go by the approval rules of {project}."
 msgstr "其后续运行将不再遵循 {project} 的审批规则。"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "It works on the project plan {plan} now, and will work on none."
+msgstr "它目前处理项目计划 {plan}，之后将不处理任何计划。"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs are told of the plans of {project}."
+msgstr "其后续运行会得知 {project} 的计划。"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs are no longer told of the plans of {project}."
+msgstr "其后续运行将不再得知 {project} 的计划。"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "The plan “{plan}” is no longer sent."
+msgstr "计划“{plan}”不再发送。"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "From its next run on, the plan “{plan}” is no longer sent."
+msgstr "从下一次运行起，计划“{plan}”不再发送。"
+
+#: src/widgets/session_moves.py
+msgid "What was said and read of it stays in the conversation. Start a new session to leave that behind."
+msgstr "关于它说过和从中读到的内容会留在对话中。要抛开这些内容，请开始新会话。"
 
 #: src/engine/rules.py
 msgid "There is no such rule. It may have been removed meanwhile."
@@ -21125,6 +22653,10 @@ msgid "The Project’s Collections"
 msgstr "项目的集合"
 
 #: src/widgets/what_is_sent.py
+msgid "The Project’s Plans"
+msgstr "项目的计划"
+
+#: src/widgets/what_is_sent.py
 msgid "Their names, from the project"
 msgstr "它们的名称，来自项目"
 
@@ -21232,3 +22764,494 @@ msgstr "生成时未向主机询问模型的详细信息。“刷新”会询问
 #: src/widgets/what_is_sent.py
 msgid "A run asks before it offers this folder’s skills. They are not in this preview."
 msgstr "运行在提供此文件夹的技能之前会先询问。它们不在此预览中。"
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "Until this run ends, this agent may change the document and the tasks of “{0}” without asking again. Each version it writes is kept, and is not approved."
+msgstr "在本次运行结束之前，此智能体可以更改“{0}”的文档和任务，无需再次询问。它写的每个版本都会保留，且不算已批准。"
+
+#: src/rule_words.py
+msgid "Covers every diagram this run makes, and their later versions: until the run ends, this agent draws them without asking again. Each version it draws is kept."
+msgstr "涵盖本次运行制作的每个图表及其后续版本：在运行结束之前，此智能体绘制它们时无需再次询问。它绘制的每个版本都会保留。"
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "Until this run ends, this agent may change the diagram “{0}” without asking again. Each version it draws is kept."
+msgstr "在本次运行结束之前，此智能体可以更改图表“{0}”，无需再次询问。它绘制的每个版本都会保留。"
+
+#: src/run_words.py
+msgid "Write Project Plan"
+msgstr "撰写项目计划"
+
+#: src/run_words.py
+msgid "Update Project Tasks"
+msgstr "更新项目任务"
+
+#: src/run_words.py
+msgid "Draw Project Diagram"
+msgstr "绘制项目图表"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Allow {0} to make the project plan “{1}”?"
+msgstr "允许{0}创建项目计划“{1}”吗？"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Allow {0} to change the tasks of the project plan “{1}”?"
+msgstr "允许{0}更改项目计划“{1}”的任务吗？"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Allow {0} to change the document of the project plan “{1}”?"
+msgstr "允许{0}更改项目计划“{1}”的文档吗？"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Allow {0} to draw a new diagram of the project, “{1}”?"
+msgstr "允许{0}绘制项目的新图表“{1}”吗？"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Allow {0} to remove the diagram “{1}” of the project?"
+msgstr "允许{0}移除项目的图表“{1}”吗？"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Allow {0} to change the diagram “{1}” of the project?"
+msgstr "允许{0}更改项目的图表“{1}”吗？"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Project plan “{0}”, version {1}"
+msgstr "项目计划“{0}”，版本 {1}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Project diagram removed: {0}"
+msgstr "已移除项目图表：{0}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Project diagram drawn, version {0}: {1}"
+msgstr "已绘制项目图表，版本 {0}：{1}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Tasks of “{0}”: {1} done"
+msgstr "“{0}”的任务：已完成 {1} 项"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Project plan “{0}” made"
+msgstr "已创建项目计划“{0}”"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Project plan “{0}” cleared, version {1}"
+msgstr "已清除项目计划“{0}”，版本 {1}"
+
+#: src/run_words.py
+msgid "A new plan."
+msgstr "新计划。"
+
+#: src/run_words.py
+msgid "A new plan, with no document yet."
+msgstr "新计划，尚无文档。"
+
+#: src/run_words.py
+msgid "Its headings:"
+msgstr "其标题："
+
+#: src/run_words.py
+msgid "It begins:"
+msgstr "其开头："
+
+#: src/run_words.py
+#, python-brace-format
+msgid "The document is too long to show the change line by line: it has {0} lines now, and would have {1}."
+msgstr "文档太长，无法逐行显示更改：现在有 {0} 行，更改后将有 {1} 行。"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "You removed this diagram in version {0}."
+msgstr "您在版本 {0} 中移除了此图表。"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Title before: {0}"
+msgstr "之前的标题：{0}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Shown in the plan “{0}”."
+msgstr "显示在计划“{0}”中。"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Shown in the plan “{0}”, which was approved with version {1} of it."
+msgstr "显示在计划“{0}”中，该计划获批准时使用的是它的版本 {1}。"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Shown in {0} more plan."
+msgid_plural "Shown in {0} more plans."
+msgstr[0] "还显示在另外 {0} 个计划中。"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "The diagram is too long to show the change line by line: it has {0} lines now, and would have {1}."
+msgstr "图表太长，无法逐行显示更改：现在有 {0} 行，更改后将有 {1} 行。"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} now: {words}"
+msgstr "任务 {number} 现在的内容：{words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} gets the section “{section}”: {words}"
+msgstr "任务 {number} 将对应章节“{section}”：{words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is taken out: {words}"
+msgstr "移除任务 {number}：{words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is brought back: {words}"
+msgstr "恢复任务 {number}：{words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is moved to the first place: {words}"
+msgstr "将任务 {number} 移到首位：{words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is moved after task {after}: {words}"
+msgstr "将任务 {number} 移到任务 {after} 之后：{words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is marked to do: {words}"
+msgstr "将任务 {number} 标记为待办：{words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is marked done: {words}"
+msgstr "将任务 {number} 标记为完成：{words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Task {number} is marked in progress: {words}"
+msgstr "将任务 {number} 标记为进行中：{words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Result of task {number}: {words}"
+msgstr "任务 {number} 的结果：{words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "New task: {words}"
+msgstr "新任务：{words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Section of the new task: {section}"
+msgstr "新任务的章节：{section}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "New task, in the first place: {words}"
+msgstr "新任务，位于首位：{words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "New task, after task {after}: {words}"
+msgstr "新任务，位于任务 {after} 之后：{words}"
+
+#: src/settings_policy.py
+msgid "Project plans"
+msgstr "项目计划"
+
+#: src/settings_policy.py
+msgid "When to ask before an agent changes a plan of its project: the document, or the tasks. Asked once per run, a yes covers the later changes of that plan. Marking a task’s status never asks, and the result of a task the agent did asks only with Ask Every Time. The same setting asks before an agent draws, changes or removes a diagram of the project: once per run, a yes covers every diagram the run makes, and one that was there before asks for itself."
+msgstr "智能体更改其项目的计划（文档或任务）之前何时询问。若每次运行询问一次，同意即涵盖此后对该计划的更改。标记任务状态从不询问；智能体所完成任务的结果仅在“每次都询问”时询问。智能体绘制、更改或移除项目的图表之前，也按此设置询问：若每次运行询问一次，同意即涵盖本次运行制作的每个图表；此前已有的图表则单独询问。"
+
+#: src/widgets/approval_card.py
+msgid "Show the whole text the agent wrote"
+msgstr "显示智能体所写的全文"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} more heading"
+msgid_plural "{0} more headings"
+msgstr[0] "还有 {0} 个标题"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} more change is not shown."
+msgid_plural "{0} more changes are not shown."
+msgstr[0] "还有 {0} 项更改未显示。"
+
+#. Translators: which plan of the project an agent’s tab works on: “Works On” is followed by the plan.
+#: src/widgets/works_on.py
+msgid "Works On"
+msgstr "处理的计划"
+
+#. Translators: how much of a plan an agent is sent: Automatic, Whole or Sections.
+#: src/widgets/works_on.py
+msgid "Is Sent"
+msgstr "发送方式"
+
+#. Translators: how a plan is sent to an agent: as Tureen sees fit, the whole of it, or sections of it alone.
+#: src/widgets/works_on.py
+msgid "Whole"
+msgstr "全部"
+
+#. Translators: how a plan is sent to an agent: as Tureen sees fit, the whole of it, or sections of it alone.
+#: src/widgets/works_on.py
+msgid "Sections"
+msgstr "章节"
+
+#. Translators: a button beside a plan’s task: the agent works on that task no more, but on the plan.
+#: src/widgets/works_on.py src/widgets/task_line.py
+msgid "Take Off"
+msgstr "移除"
+
+#. Translators: the beginning of a message to an agent, which the person goes on with; {name} is the name of a plan of a project.
+#: src/plan_messages.py
+#, python-brace-format
+msgid "Work on the project plan “{name}”."
+msgstr "请处理项目计划“{name}”。"
+
+#. Translators: a message to an agent, which the task’s own words follow on lines of their own; {name} is the name of a plan of a project.
+#: src/plan_messages.py
+#, python-brace-format
+msgid "Do task {number} of the project plan “{name}”:"
+msgstr "请完成项目计划“{name}”的任务 {number}："
+
+#. Translators: in a message to an agent, after a task’s words: which section of the plan’s document says how it is to be done.
+#: src/plan_messages.py
+#, python-brace-format
+msgid "Its section in the document: “{section}”"
+msgstr "它在文档中的章节：“{section}”"
+
+#. Translators: a message to an agent, which the task’s own words follow on lines of their own; {name} is the name of a plan of a project.
+#: src/plan_messages.py
+#, python-brace-format
+msgid "Review task {number} of the project plan “{name}”:"
+msgstr "请审查项目计划“{name}”的任务 {number}："
+
+#. Translators: the end of that message: “its section” and “its result” are the task’s.
+#: src/plan_messages.py
+msgid "Look at what was done for it, by its section and its result, and say what is missing. Change nothing of it yourself."
+msgstr "请根据它的章节和结果查看为它做了什么，并说明还缺什么。不要自己改动其中任何内容。"
+
+#: src/widgets/works_on.py
+msgid "New Plan"
+msgstr "新建计划"
+
+#: src/widgets/works_on.py
+msgid "New Plan…"
+msgstr "新建计划…"
+
+#: src/widgets/works_on.py
+msgid "Project Plan"
+msgstr "项目计划"
+
+#: src/widgets/task_line.py
+#, python-brace-format
+msgid "Task {number}"
+msgstr "任务 {number}"
+
+#. Translators: an agent’s session that looks at how a task of a plan was done, and does not do it.
+#: src/widgets/task_line.py
+#, python-brace-format
+msgid "Reviews task {number}"
+msgstr "审查任务 {number}"
+
+#. Translators: over an agent’s message: which task of which plan of the project it is for, to do it or to review what was done.
+#: src/widgets/task_line.py
+#, python-brace-format
+msgid "Reviews task {number} of “{plan}”"
+msgstr "审查“{plan}”的任务 {number}"
+
+#: src/widgets/task_line.py
+#, python-brace-format
+msgid "Task {number} of “{plan}”"
+msgstr "“{plan}”的任务 {number}"
+
+#: src/widgets/task_line.py
+msgid "Can change files, as its tools and your rules allow. Its git tool commits nothing."
+msgstr "可以更改文件，以其工具和您的规则所允许的为限。它的 git 工具不会提交任何内容。"
+
+#: src/widgets/task_line.py
+msgid "Changes no file, unless you allow a command that does."
+msgstr "不会更改任何文件，除非您允许会更改文件的命令。"
+
+#: src/widgets/task_line.py
+msgid "Can read the project’s folders. Changes no file."
+msgstr "可以读取项目的文件夹。不会更改任何文件。"
+
+#. Translators: under what an agent that reviews a task may do: {servers} are the names of MCP servers, whose tools may change something all the same.
+#: src/widgets/task_line.py
+#, python-brace-format
+msgid "This agent may also use these outside servers, which are not held by this: {servers}"
+msgstr "此智能体还可以使用以下外部服务器，它们不受此限制：{servers}"
+
+#: src/widgets/task_line.py
+msgid "This tab no longer reviews a task. It works on the plan as any other agent does, and may change files and commit from now on, as its tools and your rules allow."
+msgstr "此标签页不再审查任务。它像其他智能体一样处理计划，从现在起可以更改文件并提交，以其工具和您的规则所允许的为限。"
+
+#: src/widgets/task_line.py
+msgid "This tab no longer reviews a task. It may change files and commit from now on, as its tools and your rules allow."
+msgstr "此标签页不再审查任务。从现在起它可以更改文件并提交，以其工具和您的规则所允许的为限。"
+
+#. Translators: a switch: whether an agent that reviews a task may change files.
+#: src/widgets/task_line.py
+msgid "May Change Files"
+msgstr "可以更改文件"
+
+#. Translators: a button, at an agent’s task that is done already: its message stays, and the agent reviews the task instead of doing it.
+#: src/widgets/task_line.py
+msgid "Review It Instead"
+msgstr "改为审查"
+
+#. Translators: over an agent’s message for a task of a plan that another agent began and did not finish: {session} is the title of its session.
+#: src/widgets/task_line.py
+#, python-brace-format
+msgid "“{session}” had it last."
+msgstr "上次由“{session}”承担。"
+
+#: src/widgets/task_line.py
+msgid "Another agent had it last."
+msgstr "上次由另一个智能体承担。"
+
+#. Translators: how many tasks of a plan are done.
+#: src/widgets/works_on.py
+#, python-brace-format
+msgid "{done} of {count} done"
+msgstr "已完成 {done}/{count}"
+
+#. Translators: a plan of a project that is marked as finished, in the choice of the plan an agent works on.
+#: src/widgets/works_on.py
+#, python-brace-format
+msgid "{plan} (finished)"
+msgstr "{plan}（已结束）"
+
+#: src/widgets/works_on.py
+msgid "The task is done, so the next run works on the plan."
+msgstr "任务已完成，因此下一次运行将处理整个计划。"
+
+#: src/widgets/works_on.py
+msgid "The plan was deleted. This tab works on none now."
+msgstr "计划已删除。此标签页现在不处理任何计划。"
+
+#: src/widgets/works_on.py
+msgid "This window was started by an agent’s command, and is not told all of a plan."
+msgstr "此窗口由智能体的命令启动，不会被告知计划的全部内容。"
+
+#: src/widgets/works_on.py
+msgid "This tab works on the plan as a whole now."
+msgstr "此标签页现在处理整个计划。"
+
+#: src/engine/project_plans.py
+#: src/widgets/works_on.py
+msgid "What this tab works on was changed meanwhile, so nothing was sent."
+msgstr "此标签页所处理的内容在此期间已更改，因此未发送任何内容。"
+
+#: src/widgets/works_on.py
+#, python-brace-format
+msgid "Task {number} was changed since this message was written. The next run goes by it as it is now."
+msgstr "写下此消息后，任务 {number} 已更改。下一次运行将按它现在的内容进行。"
+
+#: src/widgets/task_line.py
+msgid "Project Plans is switched off in this tab, so this agent is not told of the plan."
+msgstr "此标签页中的“项目计划”已关闭，因此不会告知此智能体该计划。"
+
+#: src/widgets/what_is_sent.py
+msgid "The Project’s Plan"
+msgstr "项目的计划"
+
+#. Translators: where a part of what an agent is sent comes from: beside the conversation, not in the instructions.
+#: src/widgets/what_is_sent.py
+msgid "Sent beside the conversation"
+msgstr "随对话一起发送"
+
+#. Translators: in a list of what takes the room of a model’s context, before a number of tokens.
+#: src/widgets/what_is_sent.py
+msgid "What was sent of the plan before"
+msgstr "之前已发送的计划内容"
+
+#. Translators: in a list of what takes the room of a model’s context, before a number of tokens.
+#: src/widgets/what_is_sent.py
+msgid "The session’s own plan"
+msgstr "会话自身的计划"
+
+#. Translators: in a list of what takes the room of a model’s context, before a number of tokens.
+#: src/widgets/what_is_sent.py
+msgid "Kept for the reply"
+msgstr "为回复保留"
+
+#. Translators: in a list of what takes the room of a model’s context, before a number of tokens.
+#: src/widgets/what_is_sent.py
+msgid "Kept for a tool’s result"
+msgstr "为工具结果保留"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "About {n} tokens"
+msgstr "约 {n} 个词元"
+
+#. Translators: {parts} is a list of what takes the room, each with its number of tokens.
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "What takes the room, of {context} tokens: {parts}"
+msgstr "{context} 个词元中占用空间的内容：{parts}"
+
+#: src/widgets/what_is_sent.py
+msgid "No room: a run would not begin, since its model’s context does not hold what the agent has to be told of the plan."
+msgstr "没有空间：运行无法开始，因为其模型的上下文容纳不下必须告诉智能体的计划内容。"
+
+#. Translators: “Automatic” is one of the three ways a plan is sent.
+#: src/widgets/what_is_sent.py
+msgid "There is no room for the whole plan, so it is sent as Automatic would."
+msgstr "没有空间容纳整个计划，因此按“自动”方式发送。"
+
+#: src/widgets/what_is_sent.py
+msgid "Only what is new: the rest was given before."
+msgstr "仅新内容：其余部分之前已提供。"
+
+#: src/widgets/what_is_sent.py
+msgid "It is not known yet how much the model’s context holds, so the plan is given in short."
+msgstr "尚不清楚模型的上下文能容纳多少，因此以简短形式提供计划。"
+
+#: src/widgets/what_is_sent.py
+msgid "Little room: the plan is given in short."
+msgstr "空间不足：以简短形式提供计划。"
+
+#: src/widgets/what_is_sent.py
+msgid "The conversation is compacted first, to make room for the plan."
+msgstr "先压缩对话，为计划腾出空间。"
+
+#. Translators: the sections of a plan that are marked for every agent: those whose text the agent is given.
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "For every agent, given: {names}"
+msgstr "面向每个智能体，已提供：{names}"
+
+#. Translators: the sections of a plan that are marked for every agent: those the agent is told the names of, and reads itself.
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "For every agent, only named: {names}"
+msgstr "面向每个智能体，仅列出名称：{names}"
+
+#. Translators: of the sections of a plan that are marked for every agent, how many more there are whose names the agent is not told.
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "For every agent, not named: {n} more"
+msgstr "面向每个智能体，未列出名称：另有 {n} 个"

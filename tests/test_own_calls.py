@@ -95,6 +95,15 @@ SOME = {
     'projects/usedFolders': {}, 'sessions/seen': {'contextId': 'x'}, 'sessions/attention': {},
     'sessions/moveEffects': {'contextId': 'x', 'projectId': None}, 'projects/fromFolders': {'folders': [{'folder': '/nowhere', 'name': ''}]},
     'projects/overview': {'id': 'x'}, 'projects/repository': {'id': 'x'},
+    # The plans of a project (`test_project_plan_calls` makes them work): none of this id.
+    'projectPlans/list': {'projectId': 'x'}, 'projectPlans/get': {'id': 'x'}, 'projectPlans/put': {'id': 'x'}, 'projectPlans/delete': {'id': 'x'},
+    'projectPlans/version': {'id': 'x'}, 'projectPlans/write': {'id': 'x', 'text': 'One', 'from': None},
+    'projectPlans/restore': {'id': 'x', 'version': 1}, 'projectPlans/approve': {'id': 'x', 'version': 1}, 'projectPlans/takeBack': {'id': 'x'},
+    'projectPlans/changeTasks': {'id': 'x', 'changes': [{'text': 'One'}]}, 'projectPlans/copySession': {'contextId': 'x', 'name': 'One'},
+    'projectPlans/text': {'id': 'x'}, 'projectPlans/keepText': {'id': 'x', 'text': 'One', 'from': None, 'revision': None},
+    'projectPlans/changeComments': {'id': 'x', 'remove': [1]},
+    'projectPlans/sendComments': {'id': 'x', 'comments': [1], 'taskId': 'y', 'text': 'Look.'},
+    'projectDiagrams/list': {'projectId': 'x'}, 'projectDiagrams/get': {'id': 'x'}, 'projectDiagrams/remove': {'id': 'x'},
     # Skills outside a project (`test_skill_calls` makes them work): none of this name in the run's own home folder.
     'skills/list': {'folder': '/nowhere'}, 'skills/get': {'place': 'agents', 'name': 'x'},
     'skills/update': {'place': 'agents', 'name': 'x', 'on': True},
@@ -178,9 +187,14 @@ WINDOW_CALLS = {'hosts/status', 'hosts/signIn', 'hosts/finishSignIn',
                 'workspace/files', 'workspace/export', 'settings/imports', 'settings/confirmImport', 'agents/put',
                 'sessions/seen', 'sessions/attention', 'sessions/moveEffects', 'runs/instructions', 'runs/instructionsPreview',
                 'agents/forClients', 'projects/put', 'projects/delete', 'projects/usedFolders', 'projects/fromFolders',
+                'projectPlans/put', 'projectPlans/delete', 'projectPlans/write', 'projectPlans/restore', 'projectPlans/approve', 'projectPlans/takeBack', 'projectPlans/changeTasks', 'projectPlans/copySession',
+                'projectPlans/text', 'projectPlans/keepText', 'projectPlans/changeComments', 'projectPlans/sendComments',
+                'projectDiagrams/list', 'projectDiagrams/get', 'projectDiagrams/remove',
                 'skillsmp/setToken'}
 # These write, and for every session (no `contextId`) only the window may make them; a session's own, any writer.
 WINDOW_UNLESS_OWN = {'roles/set', 'roles/clear', 'allowedModels/set'}
+# These anyone may read but a marked connection whose run is given no plans, or none of theirs (`Engine._plans_refusal`): one with no run is refused them all.
+PLANS_OF_A_RUN = {'projectPlans/list', 'projectPlans/get', 'projectPlans/version'}
 
 
 def seed(db, count, kind='chat', prefix='s', at=1000.0):
@@ -707,8 +721,8 @@ class AccessTests(test_engine.EngineCase):
         client, checker = self.connect(True)
         answers = self.answers(client)
         refused = {method for method, answer in answers.items() if answer == ClientNotPermittedError.code}
-        self.assertEqual(refused, WRITES | WINDOW_CALLS | WINDOW_UNLESS_OWN, answers)
-        self.assertEqual(refused, {method for method, access in OWN_ACCESS.items() if access != READ})
+        self.assertEqual(refused, WRITES | WINDOW_CALLS | WINDOW_UNLESS_OWN | PLANS_OF_A_RUN, answers)
+        self.assertEqual(refused - PLANS_OF_A_RUN, {method for method, access in OWN_ACCESS.items() if access != READ})
         checker.assertClean(self)
 
     def test_a_client_that_is_no_window_is_refused_the_window_s_calls(self):

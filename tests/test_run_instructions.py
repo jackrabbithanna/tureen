@@ -43,14 +43,14 @@ from test_memory import Memory
 from test_new_agent import NewAgentCase
 from test_plan_first import PLANNER, WORKER
 from test_project_store import add_collection
-from test_upgrade import before_costs
+from test_upgrade import before_costs, before_trust
 
 GIVEN = {'project': 'Heron', 'text': 'Speak of herons.'}
 AGENTS = 'Use tabs.\nRun make check.\n'
 
 
 def before(editable, roles, allowed, folder=None, part=None, project=None, planning=None, skills=None, own=None, kept_notes=None,  # noqa: F811
-           given=None, collections=None, servers=None):
+           given=None, collections=None, servers=None, plans_told=None):
     """The system prompt as `agent.loop.system_prompt` joined it before it had parts, written out."""
     lines = [loop.RULES, *(['', part] if part else [])]
     if roles is not None:
@@ -60,7 +60,7 @@ def before(editable, roles, allowed, folder=None, part=None, project=None, plann
         lines += ['', 'A tool also takes a model by name, as {"model": {"host": ..., "name": ...}}. You may name '
                   + (', '.join('any model on any host' if host is None else f'any model on {host}' if model is None
                                else f'{model} on {host}' for host, model in allowed) if allowed else 'no model') + '.']
-    for text in (folder, project, own, given, kept_notes, collections, skills, servers, planning):
+    for text in (folder, project, own, given, kept_notes, collections, plans_told, skills, servers, planning):
         if text:
             lines += ['', text]
     if editable.strip():
@@ -86,7 +86,8 @@ def refusing(db, when='1'):
 class PromptTests(unittest.TestCase):
     ROLES = [('writer', 'chat', ('Local', 'one')), ('judge', 'decision', None)]
     EVERY = {'folder': 'The folder.\n\nIts rules.', 'part': 'Sub-agents.\n', 'project': '\nThe file.', 'planning': 'Plan.', 'skills': 'Skills.',
-             'own': 'Mine.', 'kept_notes': 'Notes.', 'given': 'The project’s.', 'collections': 'Its collections.', 'servers': 'Two are off.'}
+             'own': 'Mine.', 'kept_notes': 'Notes.', 'given': 'The project’s.', 'collections': 'Its collections.', 'servers': 'Two are off.',
+             'plans_told': 'Its plans.'}
 
     def test_every_part_and_none_join_to_the_bytes_they_did(self):
         cases = [('  Be brief.\n\n', self.ROLES, [(None, None), ('Local', None), ('OpenRouter', 'two')], self.EVERY),
@@ -216,7 +217,7 @@ class SentTests(Memory, KeptCase, NewAgentCase):
         self.assertEqual((shown['runId'], shown['number'], shown['phase'], shown['model'], shown['host'], shown['earlier']),
                          (task['id'], 1, 'working', TARGET['model'], 'Local', []))
         self.assertEqual((shown['parts'], self.joined(shown)), (preview['parts'], sent))
-        self.assertEqual([part['kind'] for part in shown['parts']], [kind for kind in KINDS if kind not in ('skills', 'servers', 'planning')])
+        self.assertEqual([part['kind'] for part in shown['parts']], [kind for kind in KINDS if kind not in ('plans', 'skills', 'servers', 'planning')])
         texts = self.texts(shown)
         self.assertEqual((texts['rules'], texts['agent'], texts['project']),
                          (loop.RULES, 'Be brief.', project_words.block(GIVEN)))
@@ -634,13 +635,13 @@ class StoreTests(KeptCase):
         task = self.run_agent([piece('Done.'), done()], tools=[])
         path = self.db.db_path
         with self.db._get_conn() as conn:
-            conn.execute('ALTER TABLE mcp_server_tool_list DROP COLUMN trusted')
+            before_trust(conn)
             conn.execute('DROP TABLE run_instructions')
             conn.execute('PRAGMA user_version=61')
             conn.commit()
         self.restart()
-        self.assertEqual((self.db.upgraded_from, database.target_version()), (61, 64))
-        self.assertEqual(len(list(Path(path).parent.glob('*.pre-v64-*.bak'))), 1)
+        self.assertEqual(self.db.upgraded_from, 61)
+        self.assertEqual(len(list(Path(path).parent.glob(f'*.pre-v{database.target_version()}-*.bak'))), 1)
         self.assertEqual(self.shown(task['contextId']), {'runId': task['id'], 'kept': False, 'earlier': []})
         later = self.run_agent([piece('Done.'), done()], context_id=task['contextId'], tools=[])
         self.assertEqual((self.shown(task['contextId'])['runId'], self.shown(task['contextId'])['earlier']), (later['id'], []))

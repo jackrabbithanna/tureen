@@ -294,6 +294,35 @@ class ToolTrustRefusedError(EngineError):
     code, name = -32084, 'ToolTrustRefusedError'
 
 
+class ProjectPlanNotFoundError(EngineError):
+    """Tureen: no plan of a project of that id (step 25, WP-465); `data` names it, but where a run was sent for a task of one and its
+    session works on none now."""
+    code, name = -32085, 'ProjectPlanNotFoundError'
+
+
+class ProjectPlanRefusedError(EngineError):
+    """Tureen: a plan of a project not kept as given; the message says why, in words. `data.reason` is `taken` (`name` the other's), `many` (`most`),
+    `long` (`size` and `most`, in bytes), `newer` (`newest`, the version written since), `versionGone` or `versionEmpty` (`version`), or `elsewhere`, for a
+    session or a draft that is to work on a plan of another project than its own; `data.field` names where, for a name that does not fit too. Of a task: `taskChanged`,
+    `taskMarked` and `taskOut` (`task`, as it is now), `taskGone` (`number`),
+    and for a run that is not made besides `taskHeld`, `taskDone` (`task`) and `finished`, of the plan (`id`, `name`), with `was` the words the message was sent for, `{revision, text, section}` or null, beside
+    `taskChanged` and `taskOut`, and `workChanged`, where it was sent for a task and its session is there for none now; `manyTasks` (`most`), and `empty` or `long` (`number`, null for a new one; `size` and `most`, in
+    characters). Of a session's plan that is to be copied: `noProject` and `noPlan`."""
+    code, name = -32086, 'ProjectPlanRefusedError'
+
+
+class ProjectTaskChangedError(EngineError):
+    """Tureen: an answer that would let a call of a run change something was not taken, since a task the run works on was changed since what it goes by (step 25, WP-465); the run
+    waits on. The message says all of it, in words. `data.tasks` is each such task: `{planId, number, revision, done, out, reworded, was, now}`, `was` and `now` `{revision, text, section}`.
+    A window answers again with what the person chose (`records.TASKS_AGREED`)."""
+    code, name = -32088, 'ProjectTaskChangedError'
+
+
+class ProjectPlanBusyError(EngineError):
+    """Tureen: a plan of a project not deleted, since runs that work on it, or hold one of its tasks, are not finished: `data.runs` as in ProjectBusyError."""
+    code, name = -32087, 'ProjectPlanBusyError'
+
+
 ERRORS = {error.code: error for error in (EngineError, ParseError, InvalidRequestError, MethodNotFoundError,
                                           InvalidParamsError, TaskNotFoundError, TaskNotCancelableError,
                                           PushNotificationNotSupportedError, UnsupportedOperationError,
@@ -311,7 +340,8 @@ ERRORS = {error.code: error for error in (EngineError, ParseError, InvalidReques
                                           AgentNotFoundError, AgentRefusedError, SkillNotFoundError,
                                           SkillRefusedError, SignInRefusedError, ServerReadError,
                                           ProjectNotFoundError, ProjectRefusedError, ProjectBusyError, ProjectModelsError,
-                                          ToolTrustRefusedError)}
+                                          ToolTrustRefusedError, ProjectPlanNotFoundError, ProjectPlanRefusedError,
+                                          ProjectPlanBusyError, ProjectTaskChangedError)}
 
 
 def from_error(error: dict) -> EngineError:

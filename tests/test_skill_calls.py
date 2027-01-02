@@ -900,7 +900,10 @@ class WindowNoticeTests(unittest.TestCase):
         directory.connect('skills', lambda *args: told.append(('skills', args)))
         directory._notice({'method': own.SKILLS_CHANGED, 'params': {}})
         self.assertEqual(told, [('skills', ())])
+        plans = []
+        directory.connect('project-plans', plans.append)
         directory._missed()
+        self.assertEqual(plans, [{'projectId': None, 'planIds': []}])  # of any project: each view reads its own again
         self.assertEqual(told, [('skills', ())] * 2)
 
 

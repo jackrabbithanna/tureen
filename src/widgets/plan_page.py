@@ -3,7 +3,8 @@ stands, then the plan of each sub-agent of the session's newest run. Nothing on 
 
 **The switches** are not on it but in `list`, a group of their own, which the tab places under it (WP-426): the agent's
 plan (`presets.PLAN`), `on()` and `set_on()`, `changed()` called when the person switches it, not when it is set; and under
-it Plan first (`approval.plan_first`, WP-285), the guard panel's row (`place_plan_first`).
+it Plan first (`approval.plan_first`, WP-285), the guard panel's row (`place_plan_first`). Last in it is Project Plans (`presets.PROJECT_PLANS`, WP-466),
+`plans_on()` and `set_plans_on()`, shown only while the tab is in a project (`show_project`): out of one it stands as it was, unseen.
 
 **The plan** is drawn as the timeline's row draws it (`timeline.PlanDrawing`): how many steps are done, the explanation, and a line a step with its mark, said in words to
 a reader of the screen; over it "From an earlier run." where the session's newest run did not write it; under its count,
@@ -30,7 +31,8 @@ its place and goes back. Over the approved text a line says when it was approved
 drawn and then the steps as an export writes them in Markdown (`markdown`), and says so as the app's other copies do (`feedback.copy_text`).
 **Open Plan** (WP-332), beside it where the session has a document, opens the plan's window (`plan_window`) at the version
 drawn: `open_plan(version)`, the tab's; where the document was cleared, at the newest version with a text. **Clear Plan…** (WP-322b), beside them where the session has a document and no run
-of it is at work or waits, asks, and on yes calls `clear_plan()`, the tab's.
+of it is at work or waits, asks, and on yes calls `clear_plan()`, the tab's. **Make Project Plan** (WP-470), beside it while the tab is in a project and the session has a document or steps, is the tab's too
+(`make_plan()`), also while a run is at work.
 
 **Diagrams** (WP-401), under the plan: the session's named diagrams (`diagram_list`, `show_diagrams`), each with Open, which is
 the tab's (`open_diagram(name, version)`).
@@ -48,6 +50,8 @@ from ..markdown_view import MarkdownView
 from .agent_folders import ask
 from .diagram_list import DiagramList
 from .feedback import copy_text
+from .plan_comment_list import handed_on
+from .plans_part import make_words
 from .timeline import PlanDrawing, plain
 from .tool_switches import boxed
 from .versions import newest_of
@@ -59,7 +63,8 @@ class PlanPage(Gtk.Box):
     def __init__(self, changed: Callable[[], Any], plan_again: Optional[Callable[[], Any]] = None,
                  open_plan: Optional[Callable[[int], Any]] = None,
                  clear_plan: Optional[Callable[[], Any]] = None,
-                 open_diagram: Optional[Callable[[str, int], Any]] = None) -> None:
+                 open_diagram: Optional[Callable[[str, int], Any]] = None,
+                 make_plan: Optional[Callable[[], Any]] = None) -> None:
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=18, margin_start=12, margin_end=12)
         self.changed = changed
         self.plan_again = plan_again
@@ -71,6 +76,11 @@ class PlanPage(Gtk.Box):
                                     subtitle=_('The agent can keep a list of steps and marks them as it works.'))
         self.switch.connect('notify::active', self._switched)
         self.list.append(self.switch)
+        # Translators: a switch of an agent's tab in a project: whether the agent can use the plans kept with the project.
+        self.plans_switch = Adw.SwitchRow(title=_('Project Plans'), use_markup=False, title_lines=2, visible=False,
+                                          subtitle=_('The agent can read and change the plans of this project, and draw its diagrams.'))
+        self.plans_switch.connect('notify::active', self._switched)
+        self.list.append(self.plans_switch)
         self.notice = Gtk.Label(xalign=0, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, visible=False, css_classes=['error'])
         # Where there is no plan, or the switch is off.
         self.line = Gtk.Label(xalign=0, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, css_classes=['dim-label'])
@@ -101,6 +111,9 @@ class PlanPage(Gtk.Box):
         self.clear = Gtk.Button(label=_('Clear Plan…'), visible=False)
         self.clear.connect('clicked', self._ask_clear)
         self.question: Optional[Adw.AlertDialog] = None  # Clear Plan's, while it is open
+        self.make = Gtk.Button(label=make_words(), visible=False)
+        self.make.connect('clicked', lambda _button: make_plan() if make_plan is not None else None)
+        buttons.append(self.make)
         buttons.append(self.clear)
         for child in (self.earlier, self.drawing, buttons, self.version_line, self.swap, self.approved_on,
                       self.document_text):
@@ -137,7 +150,19 @@ class PlanPage(Gtk.Box):
     def place_plan_first(self, row: Gtk.Widget) -> None:
         """Plan first's row (`approval.plan_first`, WP-285), the session's setting the guard panel writes, under the
         switch."""
-        self.list.append(row)
+        self.list.insert(row, 1)
+
+    def show_project(self, inside: bool) -> bool:
+        """Whether the tab is in a project, whose plans its agent can be given; whether that is news."""
+        if inside == self.plans_switch.get_visible():
+            return False
+        root = self.plans_switch.get_root()
+        focus = root.get_focus() if root is not None else None
+        if not inside and focus is not None and (focus is self.plans_switch or focus.is_ancestor(self.plans_switch)):
+            self.switch.grab_focus()  # nothing that goes keeps the keyboard
+        self.plans_switch.set_visible(inside)
+        self._show_plan_box()
+        return True
 
     def say(self, words: str) -> None:
         """An error of Plan first or of Plan Again, over the plan; '' for none."""
@@ -261,6 +286,10 @@ class PlanPage(Gtk.Box):
         has = self.plan is not None or self._text is not None
         self.plan_box.set_visible(has or bool(self._cleared))
         self.copy.set_visible(has)  # of a document that was cleared, with no steps, there is nothing to copy
+        makes = self.plans_switch.get_visible() and (self.plan is not None or self.document is not None)
+        if not makes:
+            handed_on(self.make, self.copy)  # to none where that is away too: the next button clears the plan
+        self.make.set_visible(makes)
         self.drawing.set_visible(self.plan is not None)
         self._show_line()
 
@@ -268,9 +297,18 @@ class PlanPage(Gtk.Box):
         return self.switch.get_active()
 
     def set_on(self, on: bool) -> None:
+        self._set(self.switch, on)
+
+    def plans_on(self) -> bool:
+        return self.plans_switch.get_active()
+
+    def set_plans_on(self, on: bool) -> None:
+        self._set(self.plans_switch, on)
+
+    def _set(self, switch: Adw.SwitchRow, on: bool) -> None:
         restoring, self.restoring = self.restoring, True
         try:
-            self.switch.set_active(on)
+            switch.set_active(on)
         finally:
             self.restoring = restoring
 

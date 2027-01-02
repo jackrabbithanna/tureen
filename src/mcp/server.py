@@ -123,7 +123,7 @@ from ..engine.errors import (ArtifactNotFoundError, EngineError, InvalidParamsEr
 from ..engine.names import MARKED
 from ..settings_registry import MCP_TOOLS
 from ..tools import policy, shared
-from ..tools.registry import AGENTS, COLLECTIONS, HOST, MEMORY, NOTICES, OS, SERVERS
+from ..tools.registry import AGENTS, COLLECTIONS, HOST, MEMORY, NOTICES, OS, PLANS, SERVERS
 from ..tools.types import CARRIED, READ_DOCUMENT
 from . import agent_runs, jsonrpc, resources
 
@@ -691,12 +691,13 @@ class Connection:
         one a model's host runs (`tools.host_search`, WP-254), or an agent's loop's own (`agent.subagents`, WP-257),
         or the one that reads what outside servers offer (`tools.resources`, WP-366), or one that
         keeps something in the library (`tools.collections`, WP-370) or sends the person a notification
-        (`tools.notify`, WP-372), or keeps or reads its notes (`tools.memory`, WP-374), which this server never offers nor calls."""
+        (`tools.notify`, WP-372), or keeps or reads its notes (`tools.memory`, WP-374), or reads a project's plans
+        (`tools.project_plans`, WP-466), which this server never offers nor calls."""
         registry = self.engine.context.tools if self.engine.context is not None else None
         tool = registry.get(name) if registry is not None else None
         if tool is None or registry is None:
             return False
-        own = (OS, HOST, AGENTS, SERVERS, COLLECTIONS, NOTICES, MEMORY)
+        own = (OS, HOST, AGENTS, SERVERS, COLLECTIONS, NOTICES, MEMORY, PLANS)
         return tool.server_id is not None or registry.source(name) in own or tool.by_host
 
     def _carries(self, name) -> bool:

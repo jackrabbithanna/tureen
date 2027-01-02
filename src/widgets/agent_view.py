@@ -117,7 +117,7 @@ from ..engine import reader as rd
 from ..engine import records as rec
 from ..engine.artifacts import read_whole
 from ..engine.connection import ConnectionClosed
-from ..engine.errors import ProjectModelsError
+from ..engine.errors import ProjectModelsError, ProjectPlanNotFoundError, ProjectPlanRefusedError
 from ..history import display_chat_title
 from ..image_generation import OPTIONS as IMAGE_OPTIONS
 from ..import_words import thinking_line
@@ -134,13 +134,16 @@ from .answering import Answering, compacting, follows, group_of, newest, paused
 from .agent_folders import FolderPicker, failed_words
 from .folder_notes import FolderNotes
 from .given_words import OwnWords, ProjectWords, default_line, text_field
-from .what_is_sent import WhatIsSent
+from .what_is_sent import PLAN, WhatIsSent
+from .works_on import WorksOn
+from . import project_windows
 from .agent_list import SaveAgentDialog, refused_words
 from .changes_panel import ChangesPanel
 from .changes_reading import ChangesReading
 from .compact_dialog import CompactDialog, looked as compact_looked
 from .compact_undo import CompactUndo
 from .plan_comment_list import HELD, NEXT, RUN, PlanComments
+from .make_project_plan import MakeProjectPlan
 from .plan_page import PlanPage
 from .other_sessions import FolderWorkers, SessionNames
 from .project_button import ProjectButton
@@ -631,8 +634,8 @@ class AgentRows:
     given once the timeline is made; until then a question's card is told nothing. The owner calls `runs_changed()`
     as the timeline's runs change.
 
-    The session's plan document at full size is a window of its own (`plan_window.PlanWindow`, WP-332), one at a time,
-    opened by the timeline's `open-plan` and the tab's Plan panel (`open_plan`); so are the files its runs changed
+    The session's plan document at full size is a window of its own (`session_plan_window.SessionPlanWindow`, WP-332), one at a time,
+    opened by the timeline's `open-plan` and `compare-plan` and the tab's Plan panel (`open_plan`); so are the files its runs changed
     (`changes_window.ChangesWindow`, WP-377), opened by a run's line of them (`run_changes`, the timeline's `open-changes`),
     the agent tab's Changes panel and the Activity window's Show Changes (`open_changes`), the panel and the window reading as one
     (`changes_reading`); and each named diagram of the session (`diagram_versions`, WP-401), opened by the
@@ -668,8 +671,9 @@ class AgentRows:
         self.notes_dialog: Any = None  # the notes a run was sent, shown last, for tests
         self.stored_dialog: Any = None  # the stored text a line of what was put in opened last, for tests
         self.changes_read: Optional[Callable[[], None]] = None
-        # The window of the session's plan document (WP-332), while it is open.
+        # The window of the session's plan document (WP-332), while it is open; and whether it offers to make the session's plan the project's (WP-470), which the Activity window's page does not.
         self.plan_window: Any = None
+        self.makes_plans = False
         # The windows of the session's named diagrams (WP-401) that are open, by name.
         self.diagram_windows: dict = {}
         self.comments: Optional[PlanComments] = None
@@ -744,7 +748,11 @@ class AgentRows:
         self.timeline = tl.Timeline(renderers=renderers, labels=self.labels, hide=self.hidden,
                                     row_widgets=ROW_WIDGETS, **kwargs)
         self.timeline.connect('open-plan', lambda _timeline, version: self.open_plan(version))
+        self.timeline.connect('compare-plan', lambda _timeline, version: self.open_plan(None, version))
         self.timeline.connect('open-diagram', lambda _timeline, name, version: self.open_diagram(name, version))
+        self.timeline.connect('open-project-plan', lambda _timeline, plan_id, version: project_windows.open_plan(plan_id, version or None))
+        self.timeline.connect('open-project-diagram', lambda _timeline, diagram_id, name, version: project_windows.open_diagram(
+            {'id': diagram_id}, name, version))
         self.timeline.connect('open-changes', lambda _timeline, run_id: self.open_changes(run_id))
         self.timeline.connect('open-notes', lambda _timeline, fields: self.show_notes(fields))
         self.timeline.connect('open-stored', lambda timeline, name, artifact_id: show_stored(
@@ -759,24 +767,33 @@ class AgentRows:
         self.notes_dialog = NotesRead(fields)
         self.notes_dialog.present(self.timeline)
 
-    def open_plan(self, version: int) -> None:
-        """The plan's window at a version of the session's document: the one open, or a new one."""
+    def open_plan(self, version: Optional[int], against: Optional[int] = None) -> None:
+        """The plan's window at a version of the session's document, or at the answer the plan's question asks about (None) against the version `against`: the one open, or a new one."""
         session_id = self._session_id()
         if self.timeline is None or self.answers is None or session_id is None:
             return
         if self.plan_window is None:
-            from .plan_window import PlanWindow
-            window = self.plan_window = PlanWindow(self, session_id, version)
+            from .session_plan_window import SessionPlanWindow
+            window = self.plan_window = SessionPlanWindow(self, session_id, version, against)
         else:
             window = self.plan_window
-            window.show_version(version)
+            if version is None:
+                window.show_answer(against)
+            else:
+                window.show_version(version)
         window.present()
 
-    def open_diagram(self, name: str, version: Optional[int] = None) -> None:
+    def open_diagram(self, name: str, version: Optional[int] = None, of_project: bool = False) -> None:
         """The window of one of the session's named diagrams at a version of it, or at its newest: the one open, or a new
-        one."""
+        one; or, `of_project`, of one of the project the session is in."""
         session_id = self._session_id()
         if self.timeline is None or session_id is None:
+            return
+        if of_project:
+            def found(session: Any, _error: Any) -> None:
+                if session is not None and session.get('projectId') is not None:
+                    project_windows.open_diagram({'projectId': session['projectId']}, name, version)
+            self.call(lambda: self.engine.get_session({'contextId': session_id}), found)
             return
         window = self.diagram_windows.get(name)
         if window is None:
@@ -1164,6 +1181,10 @@ class AgentTab(Gtk.Box):
         # Which project the tab is in, first in the agent's row, and in recipe mode in Run's.
         self.project = ProjectButton(self, saved)
         self.draft.restoring = True
+        self.draft.plan_gone = lambda plan_id: self.works_on.gone(plan_id) if self.works_on is not None else None
+        self.draft.task_gone = lambda number: self.works_on.task_gone(number) if self.works_on is not None else None
+        # What a tab opened on a project's plan began with (`begin_on`): the plan's id, what the work is for and the message; None for another.
+        self.begun_with = None
 
         # The session's runs as an agent's are drawn (`AgentRows`), a call that asked a model opened as a tab.
         self.rows = AgentRows(engine, context.directory, self._submit,
@@ -1412,8 +1433,14 @@ class AgentTab(Gtk.Box):
         self.agents_list = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18, margin_start=12, margin_end=12)
         self.agent_switches = AgentSwitches(self.agents_list, self._agents_switched)
         self.plan_page = PlanPage(self._agents_switched, self._plan_again, self.rows.open_plan, self._clear_plan,
-                                  self.rows.open_diagram)
+                                  self.rows.open_diagram, self._make_project_plan)
+        self.rows.makes_plans = recipe is None
         self.plan_page.list.set_visible(recipe is None)
+        # Which plan of the project the runs work on, over the session's own (WP-467).
+        self.works_on = None if recipe is not None else WorksOn(self, self.plan_page.switch.grab_focus)
+        if self.works_on is not None:
+            self.plan_page.prepend(self.works_on)
+        self.show_project_plans(self.project.project_id)
         # The switches apart from the plan, which stays to be read while they are not to be used (`_changed`).
         self.plan_switches = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18, margin_start=12, margin_end=12)
         self.plan_switches.append(self.plan_page.list)
@@ -1471,7 +1498,7 @@ class AgentTab(Gtk.Box):
         self.project_words = ProjectWords()
         # What the last run was sent of all of them, and what the next would be (WP-444).
         self.what_is_sent = WhatIsSent(engine, context.directory, self._call, self._preview_apart, lambda: self.strategy.chat_id,
-                                       self._next_run, self._go_to_sent, self._sent_leads)
+                                       self._next_run, lambda: self.project.project_id, self._go_to_sent, self._sent_leads)
         self.guards.connect('overridden', lambda *_args: self.what_is_sent.again() if self.what_is_sent.previewing else None)
         for child in (own, self.guards.words_list, self.own_words, self.project_words, self.what_is_sent):
             instructions.append(child)
@@ -1531,6 +1558,7 @@ class AgentTab(Gtk.Box):
             self.agent_row.prepend(self.project)
             self.agent_row.insert_child_after(self.line_label, self.picker)
             self.editor.append(self.agent_row)
+            self.editor.append(self.works_on.line)  # which task of a plan the next run is for (WP-472)
             self.editor.append(self.chat_input)
             # The line on why Run is off, under the task, with a button to the tools where one of them is why; the
             # guardrails' error under it, with a button to the panel it is of.
@@ -1607,6 +1635,8 @@ class AgentTab(Gtk.Box):
         # The saved agents changed (one saved, renamed, deleted, by any client): the drop-down and the agent the tab
         # took its settings from are read again.
         self._agents_heard = directory.connect('agents', lambda *_args: self._read_agents())
+        # A project's diagram was drawn or removed: the session's plan may show it by its name.
+        self._diagrams_heard = directory.connect('project-diagrams', self._diagrams_noticed)
         # A skill switched, or a folder's switch for its project's: the Skills panel's list is read again.
         self._skills_heard = [directory.connect(signal, lambda *_args: self.skills_page.again())
                               for signal in ('skills', 'folders')]
@@ -1704,6 +1734,8 @@ class AgentTab(Gtk.Box):
                                            chosen_thinking(settings.get('thinking')))
         self._restore_comments(settings)
         self.draft.restored(draft)
+        if self.works_on is not None:
+            self.works_on.redraw()
 
     def restore_draft(self, draft):
         # An open editor keeps edits more recent than the saved draft.
@@ -1720,11 +1752,36 @@ class AgentTab(Gtk.Box):
         self._read_agents()
         self._changed()
 
+    def begin_on(self, plan, work, text, task=None, comments=()):
+        """A tab just made is opened on a project's plan, with the message written out (`window.new_agent_on_plan`), made of the person's `comments` on it, by their ids, where it is: the person goes on with it and presses Run."""
+        self.begun_with = plan['id'], work, text
+        self.carries(comments)
+        self.works_on.begin(plan, work, task)
+        entry = self.chat_input.entry
+        entry.restore_draft(text)
+        buffer = entry.view.get_buffer()
+        buffer.place_cursor(buffer.get_end_iter())
+        entry.grab_focus()
+        self.draft.flush()  # kept at once: the words of its task are known to the store only while they are the newest
+
+    def carries(self, comments):
+        """The ids of the comments that the message is made of: one that was changed and changed back has another."""
+        if self.draft.carries != list(comments):
+            self.draft.carries = list(comments)
+            self.draft.changed()
+
+    def untouched(self) -> bool:
+        """Whether such a tab is for the same still, and its message as it was written out and not sent."""
+        plan_id, work, text = self.begun_with
+        stands = self.draft.plan if self.strategy.chat_id is None and self.sending is None and self._unanswered is None and not self.closing else None
+        return stands is not None and stands['planId'] == plan_id and self.chat_input.entry.read_draft() == text and all(stands['planWork'].get(key) == work.get(key) for key in ('for', 'task', 'mayChangeFiles'))
+
     def discard_draft(self, *args):
         if self.sending is not None:
             return
         self.draft.consumed()
         self.draft.delete()
+        self.draft.carries = []
         self.draft.restoring = True
         self.chat_input.entry.clear_draft()
         self.draft.restoring = False
@@ -1843,8 +1900,10 @@ class AgentTab(Gtk.Box):
     def _read_saved(self, session):
         """Read, on a worker, the session's draft and the tools its settings switch on (None: none named, so the
         default); each shown when it comes, the draft's text winning."""
+        mark = self.works_on.mark() if self.works_on is not None else 0
+
         def work():
-            found = tools = None
+            found = tools = made = None
             try:
                 found = read_draft(self.engine, session)
             except Exception:
@@ -1861,13 +1920,15 @@ class AgentTab(Gtk.Box):
                                         agent=((made or {}).get('settings') or {}).get('agent'))
             except Exception:
                 tools = None
-            GLib.idle_add(read, found, tools)
+            GLib.idle_add(read, found, tools, made)
 
-        def read(found, tools):
+        def read(found, tools, made):
             self._tools_reading = False
             if self._disposed:
                 return False
             self._tools_failed = tools is None
+            if self.works_on is not None:
+                self.works_on.take(made, mark)
             if tools is not None:
                 self._tools = tools.names
                 self._agent_recipes = tools.recipes
@@ -1990,6 +2051,7 @@ class AgentTab(Gtk.Box):
         self.switches.set_names(self._tools if self._tools is not None else self._default or [])
         self.agent_switches.set_on(self.agents_on())
         self.plan_page.set_on(self.plan_on())
+        self.plan_page.set_plans_on(self.plans_on())
         self._ask_restoring = True
         try:
             self.ask_switch.set_active(self.ask_on())
@@ -2044,6 +2106,21 @@ class AgentTab(Gtk.Box):
         session from before)."""
         return self.recipe is None and presets.PLAN in self._own_part()
 
+    def plans_on(self) -> bool:
+        """Whether the agent has the plans of its project (WP-466), as `ask_on`; a session in no project keeps it so, and its runs have none."""
+        return self.recipe is None and presets.PROJECT_PLANS in self._own_part()
+
+    def show_project_plans(self, project_id: Optional[str]) -> None:
+        """The project the tab is in now, None for none: the switch for its plans and which of them it works on with it (`ProjectButton.draw`)."""
+        page = getattr(self, 'plan_page', None)
+        if page is None:
+            return
+        news = page.show_project(project_id is not None)
+        if self.works_on is not None:
+            news = self.works_on.show_project(project_id) or news
+        if news and self.get_root() is not None:
+            self._changed()  # how many tools are on, in the folded line
+
     def ask_on(self) -> bool:
         """Whether the agent's question to the person is on (WP-290): named, or nothing named and the default has it
         (the one default). A session or saved agent that stored its tools before it was added does not have it."""
@@ -2076,6 +2153,10 @@ class AgentTab(Gtk.Box):
             return False if 'steps' in document or project_words.SEARCH not in document.get('tools', (project_words.SEARCH,)) else None
         return None if self.tools_unread() else project_words.SEARCH in self._offered()
 
+    def told_of_plans(self):
+        """Whether the tab's next run is told of its project's plans, by the switch as it stands; None where the session's stored tools say it."""
+        return None if self.recipe is None and self.tools_unread() else self.plans_on()
+
     def has_memory(self):
         """Whether the tab leaves its next run the notes kept between sessions, its project's among them: never a recipe's; the
         setting for every agent may still have it none."""
@@ -2091,16 +2172,17 @@ class AgentTab(Gtk.Box):
         return [*others, *self._own_part()]
 
     def _agents_switched(self):
-        """The plan, the question to the person (WP-290), the tools of sub-agents or a recipe switched. The plan, the
-        question and the group are a choice of tools, stored as any is: named with the others; where that is the
-        default again, nothing is named. The plan or the question switched keeps the tools of sub-agents as they were,
+        """The plan, the question to the person (WP-290), a project's plans, the tools of sub-agents or a recipe switched. The first
+        three and the group are a choice of tools, stored as any is: named with the others; where that is the
+        default again, nothing is named. One of the three switched keeps the tools of sub-agents as they were,
         some of the five a session stored among them."""
         on, plan, ask = self.agent_switches.on(), self.plan_page.on(), self.ask_switch.get_active()
-        if on != self.agents_on() or plan != self.plan_on() or ask != self.ask_on():
+        plans = self.plan_page.plans_on()
+        if on != self.agents_on() or plan != self.plan_on() or ask != self.ask_on() or plans != self.plans_on():
             agents = list(presets.AGENT_TOOLS) if on else [] if self.agents_on() else [
                 name for name in self._own_part() if name in presets.AGENT_TOOLS]
             chosen = [*self.switches.on(), *([presets.PLAN] if plan else []), *([presets.ASK] if ask else []),
-                      *agents]
+                      *([presets.PROJECT_PLANS] if plans else []), *agents]
             default = [*(name for name in self._default or () if name in self.switches.switches),
                        *self._default_own()]
             self._tools = None if set(chosen) == set(default) else chosen
@@ -2746,6 +2828,8 @@ class AgentTab(Gtk.Box):
         if self.recipe is not None or self._disposed or not hasattr(self, 'split'):
             return
         self.what_is_sent.settings_moved()
+        if self.works_on is not None:
+            self.works_on.settings_moved()
         fields = self.agent_fields()
         compared = self._compared_agent(fields)
         part, now = self._agent, self._agent_now
@@ -3017,6 +3101,8 @@ class AgentTab(Gtk.Box):
             self.error = str(exc) or _('Error occurred.')
             self._changed()
             return
+        if self.works_on is not None and self.works_on.holds():
+            return  # the plan it works on, just chosen, is written first; started once it is
         sends = self._run_params()
         target = sends['target']
         if self.strategy.chat_id is None:
@@ -3033,7 +3119,7 @@ class AgentTab(Gtk.Box):
 
         def work():
             # Whatever happens here is handed back, so the tab is never left sending.
-            sent = SimpleNamespace(task=None, error='', title=None, params=None, unanswered=None, asked=None)
+            sent = SimpleNamespace(task=None, error='', title=None, params=None, unanswered=None, asked=None, made=None)
             try:
                 if session and self.engine.get_session({'contextId': session}) is None:
                     raise ValueError(_('Conversation no longer exists.'))
@@ -3045,18 +3131,28 @@ class AgentTab(Gtk.Box):
                 sends['agent_recipes'] = self._prompts_alone(sends['agent_recipes'])
                 sent.params = send_params(prompt, context_id=context, draft=(draft_id, revision), project_id=project, **sends)
                 sent.task = self.engine.send(says.of(sent.params))
-                made = self.engine.get_session({'contextId': sent.task['contextId']})
+                sent.made = made = self.engine.get_session({'contextId': sent.task['contextId']})
                 sent.title = made['title'] if made else None
             except Exception as exc:
                 if sent.task is None and sent.params is not None and isinstance(exc, (ConnectionClosed, TimeoutError)):
                     sent.unanswered = sent.params  # sent, perhaps received: the answer is what was lost
                 sent.asked = exc if isinstance(exc, ProjectModelsError) else None
                 sent.error = str(exc) or _('Error occurred.')
+                if isinstance(exc, (ProjectPlanNotFoundError, ProjectPlanRefusedError)):
+                    # Its task is another than the tab showed, or the session is there for none: what it is now, so that Run pressed again is for that.
+                    sent.refusal, sent.made = exc, self._session_now(session) if session else None
             finally:
                 GLib.idle_add(self._sent, sending, sent, draft_id, revision)
         if not self._submit(work):
             self.sending = None
             self._changed()
+
+    def _session_now(self, session) -> Optional[dict]:
+        """The session as `sessions/get` gives it, on a worker; None where it cannot be read."""
+        try:
+            return self.engine.get_session({'contextId': session})
+        except Exception:
+            return None
 
     def _run_params(self) -> dict:
         """What a run is sent of the tab's choices, by the names `send_params` gives them: all but the task, the session, its
@@ -3083,6 +3179,8 @@ class AgentTab(Gtk.Box):
         works = self.works_in_folders()
         return {'target': target, 'thinking': thinking, 'session_settings': carried or None,
                 # The instructions as given, none leaving them to the session's and then to the setting.
+                'task_revision': self.works_on.revision() if self.works_on is not None else None,
+                'carried': self.draft.carries,
                 'system': self._system, 'tools': self.tool_names(), 'agent_recipes': self.agent_recipes(),
                 'folder': self._folder if works else None,
                 # With no working folder, no further folder either, named: the folders go together (`AgentKind.fill`), so the
@@ -3108,6 +3206,10 @@ class AgentTab(Gtk.Box):
         read. The task is left out: a run's instructions do not hold it."""
         if self.loading or self.closing or self.tools_unread():
             return None
+        works = self.works_on
+        if works is not None and works.writing:
+            return None  # the engine has not got what was just chosen
+        stands, told = (works.stands(), works.told()) if works is not None else (None, None)
         session, project, sends = self.strategy.chat_id, self.project.project_id, self._run_params()
         value = self.picker.value()
         says = self.project.giving.says(session, *((value['host_id'], value['model']) if sends['target'] else (None, None)))
@@ -3116,8 +3218,8 @@ class AgentTab(Gtk.Box):
             recipes = self._prompts_alone(sends['agent_recipes'])
             params = says.of(send_params('-', context_id=session, project_id=None if session else project,
                                          **{**sends, 'agent_recipes': recipes}))
-            return self.engine.instructions_preview({**params, **({'ask': True} if host_too else {})})
-        return (session, project, sends, says.led, says.chosen), ask
+            return self.engine.instructions_preview({**params, **({'works': told} if told is not None else {}), **({'ask': True} if host_too else {})})
+        return (session, project, sends, says.led, says.chosen, stands), ask
 
     def _preview_apart(self, call, then):
         """A preview's call: Refresh has it wait on a host, so it is made in a lane of the tab's own, never on a worker that Stop
@@ -3132,7 +3234,7 @@ class AgentTab(Gtk.Box):
         """Whether there is anywhere to change that part of the instructions now."""
         if kind in (sent_parts.FOLDER, sent_parts.AGENTS_FILE):
             return self.folders.holder(self._folder) is not None
-        return self.project.project_id is not None if kind in (sent_parts.PROJECT, sent_parts.COLLECTIONS) else True
+        return self.project.project_id is not None if kind in (sent_parts.PROJECT, sent_parts.COLLECTIONS, sent_parts.PLANS) else True
 
     def _go_to_sent(self, kind):
         """To where that part of the instructions is changed."""
@@ -3143,14 +3245,14 @@ class AgentTab(Gtk.Box):
             section.field.grab_focus()
         elif kind == sent_parts.AGENT:
             self.instructions.grab_focus()
-        elif kind in (sent_parts.ROLES, sent_parts.NOTES, sent_parts.SERVERS):
-            self.side.show_panel({sent_parts.ROLES: 'models', sent_parts.NOTES: 'memory'}.get(kind, 'tools'))
+        elif kind in (sent_parts.ROLES, sent_parts.NOTES, sent_parts.SERVERS, PLAN):
+            self.side.show_panel({sent_parts.ROLES: 'models', sent_parts.NOTES: 'memory', PLAN: 'plan'}.get(kind, 'tools'))
         elif kind == sent_parts.OWN:
             window.show_own_instructions()
         elif kind == sent_parts.SKILLS:
             window.show_skill_manager()
         elif self._sent_leads(kind):
-            if kind in (sent_parts.PROJECT, sent_parts.COLLECTIONS):
+            if kind in (sent_parts.PROJECT, sent_parts.COLLECTIONS, sent_parts.PLANS):
                 window.open_project(self.project.project_id)
             else:
                 window.show_folder(self.folders.holder(self._folder)['id'])
@@ -3170,6 +3272,7 @@ class AgentTab(Gtk.Box):
             return False
         if task is None:
             self._stopping = False
+            self._read_of_next(sent, False)
             if sent.unanswered is not None:
                 self._unanswered = SimpleNamespace(params=sent.unanswered, prompt=self.chat_input.entry.read_draft(),
                                                    draft_id=draft_id, revision=revision, says=sending.says)
@@ -3178,13 +3281,17 @@ class AgentTab(Gtk.Box):
                 if not self.engine.stopped:
                     self._find_unanswered()  # attached again already
             elif not sending.cancel.is_cancelled():
-                self.error = sent.error
+                refusal = getattr(sent, 'refusal', None)
+                said = refusal is not None and self.works_on is not None and self.works_on.refused(refusal, sent.made is not None)
+                self.error = '' if said else sent.error
             if self._comments_unsaved:
                 self._comments_unsaved = False
                 self._save_comments()
             self._changed()
             return False
         refused = task['status']['state'] == rec.REJECTED
+        if not refused:
+            self.draft.carries = []  # the run took them
         if not refused and self.draft.revision == revision:
             self.draft.consumed()  # the run consumed it; edits made since stay, and are saved
             restoring, self.draft.restoring = self.draft.restoring, True
@@ -3204,6 +3311,7 @@ class AgentTab(Gtk.Box):
                 self.timeline.open(self.engine, session)
             # The draft's guardrails and tools went with the send, as the new session's settings: read back from it.
             self.guards.set_session(session)
+        self._read_of_next(sent, not refused)
         if refused:
             # Refused: the run consumed the draft, so what was written stays in the entry, saved again as the
             # session's draft; the run that said why is not drawn.
@@ -3226,6 +3334,18 @@ class AgentTab(Gtk.Box):
         self.emit('chat-updated', session, self.title)
         self._changed()
         return False
+
+    def _read_of_next(self, sent, begun):
+        """The session as it was read once the message was sent, or refused: the plan it works on, and what its task is now. Where no run has `begun`, that is of the next one."""
+        made = getattr(sent, 'made', None)
+        if self.works_on is None:
+            return
+        if begun:
+            self.works_on.begun()
+        else:
+            self.works_on.set_busy(False)  # before it is taken, which a run's end makes past, and before it says why none was made
+        if made is not None:
+            self.works_on.take(made)
 
     def _fold_sent(self, sending, refused):
         """Run folds the lower part once the engine has the run (WP-269); not where it refused it, nor one stopped as
@@ -3461,11 +3581,11 @@ class AgentTab(Gtk.Box):
         # An answer to the plan's question (WP-285) is read again too: the session's approval is written before it.
         answers = sum(1 for item in _walk(reader.root) if item.kind == rd.CUSTOM
                       and item.fields.get('name') == ev.PLAN_ANSWERED) if reader is not None else 0
-        # And so is a version of the plan document as it is written (WP-331), and of a named diagram (WP-401).
+        # And so is a version of the plan document as it is written (WP-331), and of a named diagram (WP-401), the project's too (WP-468).
         version = max((int((item.fields.get('content') or {}).get('version') or 0) for item in _walk(reader.root)
                        if item.fields.get('activityType') == run_words.PLAN_DOCUMENT), default=0) if reader is not None else 0
-        drawn = tuple(sorted((str(item.fields['content'].get('name')), item.fields['content'].get('version') or 0)
-                             for item in _walk(reader.root) if item.fields.get('activityType') == run_words.NAMED_DIAGRAM
+        drawn = tuple(sorted((item.fields['activityType'], str(item.fields['content'].get('name')), item.fields['content'].get('version') or 0)
+                             for item in _walk(reader.root) if item.fields.get('activityType') in (run_words.NAMED_DIAGRAM, run_words.PROJECT_DIAGRAM)
                              and isinstance(item.fields.get('content'), dict))) if reader is not None else ()
         key = (session, reader.task_id, self._status(reader) in UNDER_WAY, answers, version, drawn) \
             if session is not None and reader is not None else None
@@ -3502,6 +3622,17 @@ class AgentTab(Gtk.Box):
         else:
             self._read_plan(self._plan_key, document_alone=True)
 
+    def _diagrams_noticed(self, notice: dict):
+        """Diagrams of a project were drawn or removed, by any session or the person (WP-468): what the session's plan shows of them is read again, where it names one of them."""
+        names = (self._plan_read[1] or {}).get('names') or {}
+        shown = {name for each in names.values() for name, found in each.items() if found is None or found.of_project}
+        if self._disposed or self._plan_key is None or notice['projectId'] not in (None, self.project.project_id):
+            return
+        if shown & set(notice['names']) or shown and notice['projectId'] is None:
+            self.session_noticed()
+        if self.rows.plan_window is not None:
+            self.rows.plan_window.renew_names()
+
     def _read_plan(self, key, document_alone=False):
         """`sessions/plan` for the session of `key`, its plan document (`document`) and its named diagrams (`diagrams`), on a
         worker; its answer kept with `key` and drawn, unless another
@@ -3511,7 +3642,7 @@ class AgentTab(Gtk.Box):
             return
         self._plan_asked += 1
         self._plan_reading = True
-        asked, engine = self._plan_asked, self.engine
+        asked, engine, project = self._plan_asked, self.engine, self.project.project_id
         last = self._plan_read[1] if document_alone and isinstance(self._plan_read[1], dict) else {}
 
         def read(result, error):
@@ -3541,9 +3672,9 @@ class AgentTab(Gtk.Box):
             versions = read.get('versions') or []
             stands = next((row for row in versions if not row.get('superseded')), None)
             plan = {**last, **found}
-            names = {'document': named_diagrams.read(engine, key[0], (read.get('document') or {}).get('text')),
+            names = {'document': named_diagrams.read(engine, key[0], (read.get('document') or {}).get('text'), project_id=project),
                      'approved': named_diagrams.read(engine, key[0], plan.get('text'),
-                                                     (plan.get('approval') or {}).get('diagrams'))}
+                                                     (plan.get('approval') or {}).get('diagrams'), project)}
             return {**found, 'names': names, 'document': read.get('document'), 'versions': versions,
                     'cleared': stands is not None and not stands.get('size'), 'clearedBy': read.get('clearedBy'),
                     'diagrams': engine.session_diagrams({'contextId': key[0]}).get('diagrams') or []}
@@ -3565,6 +3696,12 @@ class AgentTab(Gtk.Box):
                 log.warning('The plan of session %s was not cleared: %s', session, error)
                 feedback.toast(self, _('The plan was not cleared: {0}').format(error))
         self._call(lambda: engine.clear_plan_document({'contextId': session}), done)
+
+    def _make_project_plan(self):
+        """Make Project Plan (WP-470): the session's own plan copied to the project it is in, which its later runs then work on; the notices of the plans and of the session draw the panel again."""
+        session = self.strategy.chat_id
+        if session is not None and self.recipe is None:
+            self._present(MakeProjectPlan(self.engine, self._call, session))
 
     def _plan_again(self):
         """Plan Again (WP-285): the session's approval of its plan taken away (`sessions/update`'s `planAgain`), so
@@ -4242,6 +4379,8 @@ class AgentTab(Gtk.Box):
         # A session's folders are its runs': shown, not changed, while one is sent or under way; chosen again between.
         self.folders.set_read_only(sending or busy)
         self.folders.set_note(self.folder_words())
+        if self.works_on is not None:
+            self.works_on.set_busy(sending or busy or self._unanswered is not None)
         # Not asked while the session is being made: the engine may have it before the tab knows it for its own.
         making = self.strategy.chat_id is None and (sending or self._unanswered is not None)
         self.workers.tell(self._folder if self.works_in_folders() and not making else None, self.strategy.chat_id)
@@ -4367,13 +4506,15 @@ class AgentTab(Gtk.Box):
         folded = self.folded
         root = self.get_root()
         focus = root.get_focus() if root is not None else None
-        if folded and focus is not None and any(focus.is_ancestor(part) for part in [*self._unfolded, self.workers]):
+        if folded and focus is not None and any(focus.is_ancestor(part) for part in [*self._unfolded, self.workers, *([self.works_on.line] if self.works_on is not None else [])]):
             self.fold_button.grab_focus()  # before what holds the focus is hidden, which would leave it nowhere
         for part in self._unfolded:
             part.set_visible(not folded)
         for note in (self.folders.note, self.guards.notice):
             note.set_visible(not folded and bool(note.get_text()))
         self.workers.fold(folded)
+        if self.works_on is not None:
+            self.works_on.line.fold(folded)
         self.line_label.set_visible(folded)
         if self.recipe is None:
             source, row = (self.task_row, self.line) if folded else (self.line, self.task_row)
@@ -4404,9 +4545,10 @@ class AgentTab(Gtk.Box):
         if self.recipe is not None:
             return ' · '.join([self.recipe['name'], *([folder] if self.works_in_folders() else [])])
         named = self.agent_name()
-        words = [tl.visible_line(named) if named else _('Agent'), self.picker.value().get('model') or '', folder]
+        task = self.works_on.line.drawn.title if self.works_on is not None else ''
+        words = [*([task] if task else []), tl.visible_line(named) if named else _('Agent'), self.picker.value().get('model') or '', folder]
         if not self.tools_unread():
-            count = len(self._offered())
+            count = len([name for name in self._offered() if name != presets.PROJECT_PLANS or self.project.project_id is not None])
             words.append(ngettext('{0} tool', '{0} tools', count).format(count))
         return ' · '.join(word for word in words if word)
 
@@ -4507,9 +4649,12 @@ class AgentTab(Gtk.Box):
             self._recipes_heard()
             self._recipes_heard = None
         self.what_is_sent.close()
+        if self.works_on is not None:
+            self.works_on.close()
         if self._agents_heard is not None:
             self._agents_heard()
             self._agents_heard = None
+            self._diagrams_heard()
         for heard in self._skills_heard:
             heard()
         self._skills_heard = []

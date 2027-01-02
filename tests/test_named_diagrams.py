@@ -11,6 +11,7 @@ from types import SimpleNamespace
 import engine_modes
 from src import diagram_store, named_diagrams, run_words
 from src.agent import diagram_faults as faults
+from src.agent import own_note
 from src.agent import draw_diagram as drawing
 from src.agent import plan as plans
 from src.agent import plan_document as documents
@@ -32,7 +33,7 @@ from test_chat_run import LoopCase, answering, done, piece
 from test_compact_run import CompactCase
 from test_compact_run import TOOLS as COMPACT_TOOLS
 from test_plan_document import DocumentCase, writing
-from test_plan_given import given_document, last_words
+from test_plan_given import last_words
 from test_tool_policy import call as policy_call, rule, settings
 
 FLOW = 'flowchart LR\n  A --> B'
@@ -258,7 +259,7 @@ class WordsTests(unittest.TestCase):
         rows = [{'name': 'flow', 'title': 'The flow', 'version': 2}]
         self.assertIsNone(drawing.noted(None, []))
         self.assertIsNone(drawing.kept([]))
-        value = documents.noted(None, {'version': 1, 'text': 'Plan'}, 'The document.')
+        value = documents.noted(None, {'version': 1, 'text': 'Plan'}, own_note.Given('The document.'))
         made = drawing.noted(value, rows)
         self.assertEqual(made['content'], f'The document.\n\n{NAMED}\n- flow, version 2: The flow')
         self.assertEqual(made['diagrams'], rows)
@@ -329,6 +330,17 @@ class RunTests(DiagramCase):
             self.assertIn(words, result)
         self.assertEqual(len(self.drawn(task['id'])), 2)
 
+    def test_a_source_is_bounded_by_its_bytes_too(self):
+        most = 'é' * 32_768  # of two bytes each: as many as may be, and far fewer characters than may be
+        task, said = self.each(new('most', source=most), new('over', source=most + 'x'), new('most', source=most[1:] + 'xyz'))
+        self.assertNotIn('may have at most', said[0])
+        for result, characters in ((said[1], 32_769), (said[2], 32_770)):
+            self.assertIn(f'The source would be {characters} characters and 65537 bytes long; it may have at most 50000 characters and 65536 bytes.',
+                          result)
+        session = task['contextId']
+        self.assertEqual([(each['name'], each['version']) for each in self.diagrams(session)], [('most', 1)])
+        self.assertEqual(self.diagram(session, 'most')['diagram']['source'], most)
+
     def test_the_fifty_first_is_refused_in_words(self):
         calls = [new(f'd{number}', 'pie') for number in range(51)]
         self.renderer_gone()
@@ -398,7 +410,7 @@ class PlanTests(DiagramCase):
                               [piece(calls=[writing(self.BLOCK + 'More.')]), done()], [piece(calls=[writing(there)]), done()],
                               [piece('Done.'), done()])
         said = [event['content'] for event in self.stored_of(task['id'], ev.TOOL_CALL_RESULT)][1:]
-        self.assertTrue(said[0].endswith(f'\n\n{faults.FAULTY}\n{faults.NOT_NAMED.format("gone")}\n{documents.MEND}'), said[0])
+        self.assertTrue(said[0].endswith(f'\n\n{faults.FAULTY}\n{faults.NOT_NAMED.format("gone", "draw_diagram")}\n{documents.MEND}'), said[0])
         self.assertNotIn('gone', said[1] + said[2])
         # A document with neither blocks nor names asks nothing.
         self.assertEqual(faults.words('No block.', '', None, 'Mend.', named=lambda: 1 / 0), '')
@@ -447,7 +459,7 @@ class LaterRunTests(DiagramCase):
     def test_after_the_plan_document_s_words(self):
         task = self.run_agent([piece(calls=[writing('# Plan'), new()]), done()], [piece('Planned.'), done()])
         self.assertEqual(self.later(task['contextId']),
-                         f'Again.\n\n{given_document(1, "# Plan")}\n\n{NAMED}\n- flow, version 1: The flow')
+                         f'Again.\n\nThe plan document, version 1, stands above as you wrote it.\n\n{documents.NOT_THIS}\n\n{NAMED}\n- flow, version 1: The flow')
 
 
 class CompactTests(CompactCase):

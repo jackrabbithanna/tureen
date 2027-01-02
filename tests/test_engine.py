@@ -5,6 +5,7 @@ import itertools
 import json
 import os
 import random
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -27,6 +28,7 @@ from src.engine import engine as engine_module
 from src.engine.engine import Engine
 from src.engine.run import Streamed, Stopped
 from src.engine import events as ev
+from src.engine import names
 from src.engine import reader as rd
 from src.engine import records as rec
 from src.engine.errors import (ContentTypeNotSupportedError, EngineError, InvalidParamsError, TaskGenerationMismatchError,
@@ -758,6 +760,36 @@ class DeleteSessionTests(EngineCase):
         self.gone(task['contextId'], task['id'])
         self.assertIsNone(store_reads.draft_with_files(self.db.runs, 'next'))
         self.assertIsNone(self.db.artifacts.get(held['id']))
+
+
+    def test_a_session_that_could_not_be_deleted_takes_the_next_message(self):
+        def run(sql):
+            with self.db._get_conn() as conn:
+                conn.execute(sql)
+                conn.commit()
+
+        def one(context):
+            with self.assertRaises((EngineError, sqlite3.Error)):
+                self.engine.delete_session({'contextId': context})
+
+        def every(_context):
+            with self.assertLogs('src.engine.sessions', 'ERROR'):
+                self.assertEqual(self.engine.delete_all_sessions(), {'deleted': 0})
+        for deletes in (one, every):
+            with self.subTest(deletes=deletes.__name__):
+                gate, context = Gate(), str(uuid.uuid4())
+                self.addCleanup(gate.open)
+                self.db.runs.create_session(context, 'agent', 'One of the history')
+                task = self.start([[gate, finishing]], context_id=context)
+                gate.wait_reached()
+                run("CREATE TRIGGER full BEFORE DELETE ON sessions BEGIN SELECT RAISE(ABORT, 'The disk is full (a test)'); END")
+                deletes(context)
+                run('DROP TRIGGER full')
+                self.reach(task['id'], rec.CANCELED)
+                self.reach(self.start([[finishing]], context_id=context)['id'], rec.COMPLETED)
+                self.assertTrue(self.engine.delete_session({'contextId': context})['deleted'])
+                with self.assertRaises(UnsupportedOperationError):
+                    self.start([[finishing]], context_id=context)  # gone for good, now that it is
 
 
 class UnregisteredKindTests(EngineCase):
@@ -2414,6 +2446,92 @@ class AcceptTests(EngineCase):
 
     def test_a_failure_at_any_step_of_rejecting_a_request_leaves_nothing(self):
         self.check_each_step(rec.request_record('chat', target=rec.target('nowhere', 'm')), rejected=True)
+
+    def test_a_file_of_a_sent_draft_that_cannot_be_removed_ends_no_run(self):
+        """The run is stored by then, and the file is a stray: it goes as the daemon starts again (`ArtifactStore.sweep`)."""
+        store_reads.keep_draft(self.db.runs, dict(id='draft', mode='decision', session_id=None, text='Written', settings={}, targets=[], revision=2),
+                               [(b'\x89PNG\r\n\x1a\n left out', 'image/png')])
+        left, = store_reads.draft_with_files(self.db.runs, 'draft')['files']
+        context, remove = str(uuid.uuid4()), os.unlink
+        self.kinds['tool'].script(context, [[finishing]])
+        picture = rec.raw_part(b'\x89PNG\r\n\x1a\n' + b'a picture', 'image/png', 'photo.png')
+        message = rec.message(str(uuid.uuid4()), rec.ROLE_USER, [rec.text_part('Hi'), picture], context_id=context, metadata=rec.draft_metadata('draft', 2))
+
+        def refused(path, *args, **kwargs):
+            if left['id'] in str(path):
+                raise PermissionError('Not allowed (a test)')
+            return remove(path, *args, **kwargs)
+        with patch('os.unlink', refused), self.assertLogs('src', 'ERROR'):
+            task = self.engine.send(rec.send_params(message, TOOL))
+        self.reach(task['id'], rec.COMPLETED)
+        with self.db._get_conn() as conn:
+            taken, = [row[0] for row in conn.execute('SELECT id FROM artifacts WHERE run_id=?', (task['id'],))]
+        self.assertIn(b'a picture', self.db.artifacts.read(taken))
+        with patch('os.unlink', refused), self.assertLogs('src', 'ERROR'):
+            self.restart()  # which it stops no more than the run
+        self.assertEqual(len(artifact_files(self.db)), 2)
+        self.restart()
+        self.assertEqual(len(artifact_files(self.db)), 1)  # the stray is gone
+
+    def unread(self, then=lambda _task_id: None):
+        """The first read of a task fails, as on a disk that answers no more; what it would have given."""
+        read, asked = Engine._task, []
+
+        def task(engine, task_id):
+            if not asked:
+                asked.append(read(engine, task_id))
+                then(task_id)
+                raise sqlite3.OperationalError('disk I/O error (a test)')
+            return read(engine, task_id)
+        patched = patch.object(Engine, '_task', task)
+        patched.start()
+        self.addCleanup(patched.stop)
+        return asked
+
+    def test_a_run_that_is_stored_is_begun_and_answered_also_where_it_cannot_be_read(self):
+        for existing in (False, True):
+            with self.subTest(existing_session=existing):
+                context = str(uuid.uuid4())
+                if existing:
+                    self.db.runs.create_session(context, 'tool', 'Kept')
+                gate = Gate()
+                self.addCleanup(gate.open)
+                self.kinds['tool'].script(context, [[gate, finishing]])
+                asked = self.unread()
+                with self.assertLogs('src.engine.engine', 'ERROR'):
+                    task = self.engine.send(rec.send_params(user(context_id=context), TOOL))
+                self.assertEqual((task, task['status']['state']), (asked[0], rec.SUBMITTED))
+                gate.wait_reached()
+                with self.assertRaises(UnsupportedOperationError) as busy:
+                    self.engine.send(rec.send_params(user(context_id=context), TOOL))
+                self.assertEqual(busy.exception.data, {'reason': names.SESSION_BUSY})
+                gate.open()
+                self.reach(task['id'], rec.COMPLETED)
+                self.assertWellFormed(task['id'])
+                self.reach(self.engine.send(rec.send_params(user(context_id=context), TOOL))['id'], rec.COMPLETED)
+
+    def test_one_that_was_stopped_or_deleted_before_it_could_be_read_is_over(self):
+        for deleted in (False, True):
+            with self.subTest(deleted=deleted):
+                context, engine = str(uuid.uuid4()), getattr(self.engine, 'inner', self.engine)
+                self.kinds['tool'].script(context, [[finishing]])
+                asked = self.unread(lambda task_id, context=context, deleted=deleted: engine.delete_session({'contextId': context}) if deleted
+                                    else engine._runs[task_id].cancel())
+                with self.assertLogs('src.engine.engine', 'ERROR'):
+                    self.assertEqual(self.engine.send(rec.send_params(user(context_id=context), TOOL)), asked[0])
+                if deleted:
+                    self.assertIsNone(self.db.runs.get_session(context))
+                else:
+                    self.reach(asked[0]['id'], rec.CANCELED)
+                until(lambda engine=engine: engine.idle)
+                self.assertEqual((engine._runs, engine._feeds, self.kinds['tool'].contexts), ({}, {}, []))
+
+    def test_a_rejected_request_that_cannot_be_read_is_answered_with_why_and_is_over_as_any(self):
+        asked, engine = self.unread(), getattr(self.engine, 'inner', self.engine)
+        with self.assertLogs('src.engine.engine', 'ERROR'):
+            task = self.engine.send(rec.send_params(user(), rec.request_record('chat', target=rec.target('nowhere', 'm'))))
+        self.assertEqual((task, task['status']['state'], engine._feeds), (asked[0], rec.REJECTED, {}))
+        self.assertTrue(task['status']['message']['parts'][0]['text'])
 
     def test_a_rejected_request_is_stored_whole_in_one_transaction(self):
         before = self.counts()

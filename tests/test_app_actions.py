@@ -13,6 +13,7 @@ from pathlib import Path
 
 from src import startup
 from src.main import DESKTOP_ACTIONS, QUICK_ASK, TureenApplication
+from src.widgets.project_windows import GIVEN
 from src.runtime import Runtime
 from src.window import TureenWindow
 from provider_fixture import provider_patch
@@ -111,10 +112,11 @@ class AppActionTests(unittest.TestCase):
     def test_only_actions_that_open_things_are_on_the_application(self):
         # Adw.Application adds 'shortcuts', for the shortcuts dialog in the app's resources.
         self.assertEqual(set(self.app.list_actions()),
-                         {'quit', 'about', 'shortcuts', 'open-session', 'quick-ask', *NEW_TABS, *DESKTOP})
+                         {'quit', 'about', 'shortcuts', 'open-session', 'quick-ask', *GIVEN, *NEW_TABS, *DESKTOP})
         for name in [*NEW_TABS, *DESKTOP, 'quick-ask']:
             self.assertIsNone(self.app.lookup_action(name).get_parameter_type(), name)
         self.assertEqual(self.app.lookup_action('open-session').get_parameter_type().dup_string(), 's')
+        self.assertEqual({name: self.app.lookup_action(name).get_parameter_type().dup_string() for name in GIVEN}, GIVEN)
 
     def test_every_desktop_action_is_an_application_action(self):
         entry = configparser.ConfigParser(interpolation=None, delimiters=('=',))

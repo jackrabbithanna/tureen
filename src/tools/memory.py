@@ -58,7 +58,7 @@ def folders_of(request: dict, store: Any) -> list:
 
 
 def _grants(request: dict, store: Any) -> list:
-    return paths.with_run_grants(store.grants() if store is not None else (), request.get('runGrants'))
+    return paths.grants_of_run(request, store)
 
 
 def _holder(folder: Any, grants: list) -> Optional[str]:

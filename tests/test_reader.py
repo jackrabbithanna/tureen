@@ -414,6 +414,33 @@ class ReplacedTests(unittest.TestCase):
         self.assertEqual(session.earlier('late'), [])
 
 
+class PlanDocumentTests(Checks, unittest.TestCase):
+    """What the one item of a run's versions of the session's plan document keeps of a version that took the place of one its agent had not been given whole (WP-477)."""
+
+    def read(self, *contents, kind='planDocument', message='planDocument'):
+        """The fields of that item at the end of a run that wrote `contents` one after another, which is the same live, stored, joined late and dropped."""
+        tree = self.assertSameEveryWay('task-r', stream(opened(), *(ev.activity_snapshot(message, kind, content) for content in contents), ev.run_finished(THREAD, RUN, ev.success())))
+        found, = items_of(tree, reader_module.ACTIVITY)
+        return found['fields']
+
+    def version(self, number, **more):
+        return {'version': number, 'size': 9, 'title': 'Tidy', 'callId': 'c', **more}
+
+    def test_a_version_after_it_takes_its_place_and_what_it_replaced_stays_said(self):
+        last = self.version(5)
+        self.assertEqual(self.read(self.version(4, replaces=3), last), {'activityType': 'planDocument', 'content': last, 'owner': None, 'replaces': 3})
+        # So it is where the first version of the run was of what its agent had read.
+        self.assertEqual(self.read(self.version(3), self.version(4, replaces=3), last)['replaces'], 3)
+
+    def test_of_two_such_the_last_is_said(self):
+        self.assertEqual(self.read(self.version(4, replaces=3), self.version(5), self.version(6, replaces=5), self.version(7))['replaces'], 5)
+
+    def test_where_none_did_and_in_another_activity_there_is_no_such_field(self):
+        for fields in (self.read(self.version(1), self.version(2)),  # a log of before WP-477 reads so
+                       self.read({'steps': [], 'replaces': 12}, {'steps': []}, kind='plan', message='plan')):
+            self.assertEqual(set(fields), {'activityType', 'content', 'owner'})
+
+
 class RuleTests(unittest.TestCase):
     """Each of the reader's rules on its own."""
 

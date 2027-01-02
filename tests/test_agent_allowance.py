@@ -158,7 +158,8 @@ class AllowanceTests(AllowanceCase):
         self.enterContext(patch.dict(presets.PRESETS, {presets.AGENT: replace(
             found, sources=(*found.sources, 'servers', 'collections', 'notices'), alone=(presets.MEMORY,))}))
         default = {tool['name'] for tool in self.engine.list_tools({'preset': 'agent'})['tools']}
-        self.assertLessEqual(set(NEVER_OUTSIDE), default)
+        # The two that change a project's plans are in no list: they come with `project_plans`, which is in this one (WP-466).
+        self.assertEqual(set(NEVER_OUTSIDE) - default, set(presets.PLAN_CHANGES))
         agent_id = self.agent()
         self.assertEqual(self.now(agent_id)['tools'], sorted(default - set(NEVER_OUTSIDE)))
         self.allow(agent_id)  # as an entry kept before any of them was

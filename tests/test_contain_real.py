@@ -319,6 +319,23 @@ class RealSandboxTests(RealCase):
                                  '&& echo none')
         self.assertEqual((ran.code, ran.tail), (0, 'none\n'))
 
+    def test_tureen_s_socket_is_not_in_sight_and_is_reached_by_a_command_that_is_not_contained(self):
+        """So no contained command asks the daemon anything (WP-473). The socket is the test's, in a runtime folder of its own."""
+        runtime = self.folder('runtime')
+        path = os.path.join(runtime, 's')
+        line = f'{PYTHON} -I -S -c {shlex.quote(f"import socket; socket.socket(socket.AF_UNIX).connect({path!r}); print(7)")}'
+        with socket.socket(socket.AF_UNIX) as listening:
+            listening.bind(path)
+            listening.listen(4)
+            ran = self.run_contained(line, own=(self.data, runtime))
+            self.assertNotEqual(ran.code, 0)
+            self.assertNotIn('7\n', ran.tail.splitlines(keepends=True))
+            self.assertIn('No such file or directory', ran.tail)
+            plain = runner.run(line, self.work, seconds=SECONDS)
+            self.assertEqual((plain.code, plain.tail), (0, '7\n'))
+        # Nor is the folder a login's runtime folder is in.
+        self.assertEqual(self.run_contained('ls -A /run/user 2>/dev/null | wc -l').tail, '0\n')
+
     def test_a_command_that_starts_children_is_ended_whole_at_its_time_limit(self):
         """Its children are short sleeps that would each write a marker after 3 seconds; ended with bubblewrap's
         one PID, none is left to write it."""

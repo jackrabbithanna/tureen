@@ -18,6 +18,7 @@ from . import records as rec
 from ..project_models import unsaid
 from .errors import (ExtendedAgentCardNotConfiguredError, ExtensionSupportRequiredError, InvalidParamsError,
                      PushNotificationNotSupportedError, UnsupportedOperationError, VersionNotSupportedError)
+from .plan_work import KEPT_BY, KeptBack, untold
 from .names import (A2A_VERSION, BRIDGE, BRIDGE_FORM, BRIDGE_FORMS, BRIDGE_MCP, CLIENT_KINDS, LIST_CHANGED, MCP,
                     PROTOCOL_VERSION, SESSIONS_CHANGED)
 from ..mcp import server as mcp_server
@@ -139,8 +140,54 @@ def _unsupported(error) -> Callable:
     return call
 
 
-def _stream(engine, subscribe, notice) -> Callable:
-    def call(_caller, params, stream):
+def _kept_back(engine, caller: Caller) -> Callable[..., Optional[KeptBack]]:
+    """For one call or stream: what is kept from this caller of the log of a run, by its id; None for nothing. It is the calls of the plan tools, kept from a marked connection
+    that may not read the plans of that run's project (`Engine._plans_kept_back`). They are known by the run's whole log: by its `rows` where the call has read them all, else by
+    the few events the store is asked for as they are needed."""
+    kept = engine._plans_kept_back(caller)
+
+    def of_run(run_id: Any, rows: Optional[list] = None) -> Optional[KeptBack]:
+        if kept is None or not isinstance(run_id, str) or not kept(run_id):  # what is no id is the engine's to refuse
+            return None
+        return KeptBack(functools.partial(engine.run_store.outline_events, run_id, KEPT_BY) if rows is None else lambda: [row['event'] for row in rows])
+    return of_run
+
+
+def _told(caller: Caller, value: Any, kept: Optional[Callable[[Any], Any]] = None) -> Any:
+    """What a run's records and events hold, as this caller is given it: a marked connection, a program an agent started, nothing of a task of a project's plan
+    (`plan_work.untold`), and where `kept` is given, first what that leaves of it (`plan_work.KeptBack`)."""
+    return untold(kept(value) if kept is not None else value) if caller.marked else value
+
+
+def _events_for(engine, caller: Caller, params: Any) -> list:
+    rows = engine.read_events(params)
+    kept = _kept_back(engine, caller)(params.get('taskId'))
+    return _told(caller, rows, kept.rows if kept is not None else None)
+
+
+def _task_for(engine, caller: Caller, task: dict, kept_back: Optional[Callable] = None) -> dict:
+    kept = (kept_back or _kept_back(engine, caller))(task['id'])
+    return _told(caller, task, kept.task if kept is not None else None)
+
+
+def _tasks_for(engine, caller: Caller, page: dict) -> dict:
+    kept_back = _kept_back(engine, caller)
+    return {**page, 'tasks': [_task_for(engine, caller, task, kept_back) for task in page['tasks']]}
+
+
+def _event_of(kept: KeptBack, item: dict) -> dict:
+    return {**item, 'event': kept.event(item['event'])}
+
+
+def _update_of(kept: KeptBack, item: dict) -> dict:
+    return {**item, 'update': kept.update(item['update'])}
+
+
+def _stream(engine, subscribe, notice, key, of) -> Callable:
+    """A subscription to a run, which `params` name by `key`; `of(kept, item)` is an item of it without what is kept back."""
+    def call(caller, params, stream):
+        kept = _kept_back(engine, caller)(params.get(key) if isinstance(params, dict) else None)
+        left = functools.partial(of, kept) if kept is not None else None
         def closed(record):
             if record['reason'] == SLOW:
                 stream.drop(SLOW)
@@ -148,7 +195,7 @@ def _stream(engine, subscribe, notice) -> Callable:
                 stream.end({'reason': record['reason']})
         def replayed(count):
             stream.opened['replayed'] = count  # sent in the opened notice: a client counts only what follows
-        subscription = subscribe(params, lambda item: stream.notify(notice, item), closed,
+        subscription = subscribe(params, lambda item: stream.notify(notice, _told(caller, item, left)), closed,
                                  request_id=stream.request_id, replayed=replayed)
         return lambda: engine.unsubscribe(subscription)
     return call
@@ -219,6 +266,15 @@ OWN_ACCESS = {
     # The plans and the costs are in what `sessions/plan` and `events/read` give anyone. The repository's look starts a program and
     # names files of a folder the caller's run may not have: it writes nothing, and is WRITE so that a marked connection is refused it.
     'projects/overview': READ, 'projects/repository': WRITE,
+    # The plans of a project (step 25): anyone may read those of every project but a program an agent started, which the engine refuses the plans its run is not given
+    # (`Engine._plans_refusal`, WP-473); only the window may change them, and read and write what is the person's of them.
+    'projectPlans/list': READ, 'projectPlans/get': READ, 'projectPlans/put': WINDOW, 'projectPlans/delete': WINDOW,
+    'projectPlans/version': READ, 'projectPlans/write': WINDOW, 'projectPlans/restore': WINDOW, 'projectPlans/approve': WINDOW,
+    'projectPlans/takeBack': WINDOW, 'projectPlans/changeTasks': WINDOW, 'projectPlans/copySession': WINDOW,
+    'projectPlans/text': WINDOW, 'projectPlans/keepText': WINDOW, 'projectPlans/changeComments': WINDOW,
+    'projectPlans/sendComments': WINDOW,
+    # So are its named diagrams, which `sessions/diagram` and `sessions/diagrams`, that anyone may read, never give.
+    'projectDiagrams/list': WINDOW, 'projectDiagrams/get': WINDOW, 'projectDiagrams/remove': WINDOW,
     # Skills outside a project (step 13): a command may switch one, as `tureen skills on` does, and a marked one not, so
     # that no agent's own command switches a skill on, lets its scripts run, removes one or brings one in.
     'skills/list': READ, 'skills/get': READ, 'skills/update': WRITE, 'skills/remove': WRITE,
@@ -273,7 +329,8 @@ def _own(engine, name) -> Callable:
 def own_methods(engine, holder_of: Callable = lambda caller: None) -> list:
     """Tureen's own calls: each is the engine's call of `own.CALLS`."""
     held = {'hosts/signIn', 'hosts/giveUpSignIn', 'hosts/finishSignIn', 'sessions/compact', 'plans/prepare', 'plans/answer',
-            'plans/ending', 'hosts/planUse'}
+            'plans/ending', 'hosts/planUse', 'projectPlans/put', 'projectPlans/copySession',
+            'projectPlans/sendComments'}
     owned = {'artifacts/write': engine._write_artifact, 'documents/extract': engine._extract,
              'documents/fetch': engine._fetch, 'documents/preview': engine._read_preview,
              'documents/media': engine._document_media, 'documents/discard': engine._discard_preview,
@@ -287,8 +344,16 @@ def own_methods(engine, holder_of: Callable = lambda caller: None) -> list:
              'projects/list': lambda params, caller: engine.list_projects(params, may_call('notes/list', caller)),
              'projects/get': lambda params, caller: engine.get_project(params, may_call('notes/list', caller)),
              'projects/repository': engine._project_repository,
-             'sessions/get': lambda params, caller: _asks_for(caller, engine.get_session(params)),
-             'collections/cancelSearch': engine._cancel_search, 'sessions/update': engine.update_session,
+             'projectPlans/list': lambda params, caller: engine.list_project_plans(params, holder_of(caller), caller),
+             'projectPlans/get': lambda params, caller: engine.get_project_plan(params, holder_of(caller), caller),
+             'projectPlans/version': engine.project_plan_version,
+             'sessions/get': lambda params, caller: _unplanned(caller, _asks_for(caller, engine.get_session(params))),
+             'sessions/list': lambda params, caller: _unplanned_page(caller, engine.list_sessions(params)),
+             'sessions/context': engine.session_context,
+             'collections/cancelSearch': engine._cancel_search,
+             'sessions/update': lambda params, caller: _unplanned(caller, engine.update_session(params, caller)),
+             'drafts/get': lambda params, caller: _unplanned(caller, engine.get_draft(params)),
+             'drafts/save': engine.save_draft,
              'roles/set': engine.set_role,
              'roles/clear': engine.clear_role, 'allowedModels/set': engine.set_allowed_models,
              'recipes/check': engine.check_recipe, 'recipes/put': engine.put_recipe,
@@ -303,21 +368,38 @@ def own_methods(engine, holder_of: Callable = lambda caller: None) -> list:
     # An upload, a preview, a named search and a named read of a server are their connection's: only it may use them,
     # and they are dropped when it closes (`EngineService.attached`). A role's binding and the allowed models for every session are the
     # window's to set, a session's own (and its settings) a window's or, for a command's session, a command's: the
-    # call is told who asks. A recipe is checked for the profile
+    # call is told who asks, as is one that reads a project's plans. A recipe is checked for the profile
     # its run would have from the caller.
     return made + [Method(method, OWN_ACCESS[method], lambda caller, params, call=call: call(params, caller))
                    for method, call in owned.items()]
 
 
-def _run_for(caller: Caller, run: Optional[dict]) -> Optional[dict]:
+def _run_for(engine, caller: Caller, run: Optional[dict], kept_back: Optional[Callable] = None) -> Optional[dict]:
     """A run's row as this caller is given it: what the run was sent for (`project_models.SENT`) holds the addresses of hosts, which are a window's to read."""
     if run is None or caller.kind == 'window' and not caller.marked:
         return run
-    return {**run, 'request': unsaid(run['request'])}
+    kept = (kept_back or _kept_back(engine, caller))(run['id'], run.get('events'))
+    return _told(caller, {**run, 'request': unsaid(run['request'])}, kept.run if kept is not None else None)
 
 
-def _page_for(caller: Caller, page: dict) -> dict:
-    return {**page, 'runs': [_run_for(caller, run) for run in page['runs']]}
+def _page_for(engine, caller: Caller, page: dict) -> dict:
+    kept_back = _kept_back(engine, caller)
+    return {**page, 'runs': [_run_for(engine, caller, run, kept_back) for run in page['runs']]}
+
+
+def _unplanned(caller: Caller, record: Optional[dict]) -> Optional[dict]:
+    """A session or a draft as this caller is given it: to a marked connection, a program an agent started, it says neither that it works on a plan of a project
+    nor how that is sent and what for, whichever plans that program may read."""
+    if record is None or not caller.marked:
+        return record
+    told = {name: value for name, value in record.items() if name not in ('planId', 'planSent', 'planWork', 'nextWork', 'planTaskWas')}
+    if told.get('settings'):
+        told['settings'] = {name: value for name, value in told['settings'].items() if name not in (rec.DRAFT_CARRIES, rec.DRAFT_REVIEWS)}
+    return told
+
+
+def _unplanned_page(caller: Caller, page: dict) -> dict:
+    return {**page, 'sessions': [_unplanned(caller, session) for session in page['sessions']]}
 
 
 def _asks_for(caller: Caller, session: Optional[dict]) -> Optional[dict]:
@@ -344,16 +426,16 @@ def engine_methods(engine, holder_of: Callable = lambda caller: None) -> list:
     return [
         Method('SendMessage', WRITE,
                lambda caller, params: {'task': engine.send(params, caller.profile, holder_of(caller))}),
-        Method('GetTask', READ, lambda _caller, params: engine.get_task(params)),
-        Method('ListTasks', READ, lambda _caller, params: engine.list_tasks(params)),
+        Method('GetTask', READ, lambda caller, params: _task_for(engine, caller, engine.get_task(params))),
+        Method('ListTasks', READ, lambda caller, params: _tasks_for(engine, caller, engine.list_tasks(params))),
         Method('CancelTask', WRITE, lambda _caller, params: engine.cancel_task(params)),
-        Method('SubscribeToTask', READ, _stream(engine, engine.subscribe_task, TASK_NOTICE), stream=True),
-        Method('events/subscribe', READ, _stream(engine, engine.subscribe_events, EVENT_NOTICE), stream=True),
+        Method('SubscribeToTask', READ, _stream(engine, engine.subscribe_task, TASK_NOTICE, 'id', _update_of), stream=True),
+        Method('events/subscribe', READ, _stream(engine, engine.subscribe_events, EVENT_NOTICE, 'taskId', _event_of), stream=True),
         Method('runs/pause', WRITE, lambda _caller, params: engine.pause(params)),
         Method('runs/stopSubagent', WRITE, lambda _caller, params: engine.stop_subagent(params)),
-        Method('runs/get', READ, lambda caller, params: _run_for(caller, engine.get_run(params))),
-        Method('events/read', READ, lambda _caller, params: engine.read_events(params)),
-        Method('sessions/read', READ, lambda caller, params: _page_for(caller, engine.read_session(params))),
+        Method('runs/get', READ, lambda caller, params: _run_for(engine, caller, engine.get_run(params))),
+        Method('events/read', READ, functools.partial(_events_for, engine)),
+        Method('sessions/read', READ, lambda caller, params: _page_for(engine, caller, engine.read_session(params))),
         Method('sessions/delete', WRITE, lambda _caller, params: engine.delete_session(params)),
         Method('SendStreamingMessage', WRITE,
                _unsupported(UnsupportedOperationError('Send the message, then subscribe to the task'))),
@@ -369,10 +451,10 @@ def engine_methods(engine, holder_of: Callable = lambda caller: None) -> list:
 def _change(caller: Caller, notify, item: dict):
     """A change told to a connection: a write the store could not make only to one that may write; an import's
     changes that wait only to a window, whose alone they are to confirm, and so an agent's message to the person and that a
-    note changed, which no marked one is told either."""
-    if item['method'] in (own.STORAGE_FAILED, own.NOTES_CHANGED) and caller.marked:
+    note, a project's plan or a project's diagram changed, which no marked one is told either."""
+    if item['method'] in (own.STORAGE_FAILED, own.NOTES_CHANGED, own.PROJECT_PLANS_CHANGED, own.PROJECT_DIAGRAMS_CHANGED) and caller.marked:
         return
-    if item['method'] in (own.IMPORT_WAITING, own.MESSAGE, own.NOTES_CHANGED) and caller.kind != 'window':
+    if item['method'] in (own.IMPORT_WAITING, own.MESSAGE, own.NOTES_CHANGED, own.PROJECT_PLANS_CHANGED, own.PROJECT_DIAGRAMS_CHANGED) and caller.kind != 'window':
         return
     notify(item['method'], item['params'])
 

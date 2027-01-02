@@ -361,10 +361,10 @@ class DiagramBlock(Gtk.Box):
         self.save_as = SaveAs(self.save)
         self.open = Gtk.Button(label=_('Open'))
         self.open.connect('clicked', lambda _button: self._open())
-        # One that stands for a named diagram of a session (WP-401): its name, and once that is read the version shown.
+        # One that stands for a named diagram of a session (WP-401) or of a project (WP-468): its name, and once that is read the version shown.
         self.name = ''
         self.shown: Optional[Shown] = None
-        self.opened: Optional[Callable[[str, int], None]] = None  # opens the diagram in its window with its versions
+        self.opened: Optional[Callable[..., None]] = None  # opens the diagram in its window with its versions
         self.said = Gtk.Label(xalign=0, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, visible=False,
                               css_classes=['caption', 'dim-label'])
         self.offered: Optional[Gtk.Button] = None  # the one of whoever shows the block (`offer`)
@@ -382,18 +382,23 @@ class DiagramBlock(Gtk.Box):
         """The source, and whether it is `whole`: nothing is drawn of one still being written."""
         self._set(source, whole)
 
-    def set_named(self, name: str, text: str, names: Names, opened: Optional[Callable[[str, int], None]]) -> None:
+    def set_named(self, name: str, text: str, names: Names, opened: Optional[Callable[..., None]], of_project: bool = False) -> None:
         """Stand for the diagram `name`: drawn as the version `names` has of it. One it has none of, or not yet, is the code
-        `text`; the first with a line that says so."""
+        `text`; the first with a line that says so, of the project where the text is a plan `of_project`."""
         self.name, self.shown, self.opened = name, names.get(name), opened
         words = ''
-        if self.shown is None and name in names:
+        if self.shown is None and name in names and of_project:
+            # Translators: under a block of a project's plan that names a diagram the project has not; {0} is the name.
+            words = _('This project has no diagram named {0}.').format(name)
+        elif self.shown is None and name in names:
             # Translators: under a block of a plan that names a diagram of the session's which is not there; {0} is the name.
             words = _('This session has no diagram named {0}.').format(name)
         elif self.shown is not None and self.shown.newer is not None:
             # Translators: under a diagram in the approved text of a plan; {0} is the number of the version shown, {1} of the
             # diagram's newest.
             words = _('As approved: version {0}. Version {1} is newer.').format(self.shown.version, self.shown.newer)
+            if of_project:
+                words += ' ' + _('To approve the plan with the newer one, take the approval back first.')
         self.said.set_text(words)
         self.said.set_visible(bool(words))
         self._set(self.shown.source if self.shown is not None else text, self.shown is not None)
@@ -511,14 +516,20 @@ class DiagramBlock(Gtk.Box):
         self.offered.connect('clicked', lambda _button: does(self))
         self.bar.append(self.offered)
 
+    def withdraw(self) -> None:
+        """Take that button away, where there is one: a block is drawn again with another diagram, and keeps it."""
+        if self.offered is not None:
+            self.bar.remove(self.offered)
+            self.offered = None
+
     # What its buttons do.
 
     def _open(self) -> None:
         if self.shown is not None and self.opened is not None:
-            self.opened(self.shown.name, self.shown.version)
+            self.opened(self.shown.name, self.shown.version, *([True] if self.shown.of_project else []))
             return
         from .widgets.diagram_window import open_diagram
-        open_diagram(self.open, self.source or '', self.title)
+        open_diagram(self.open, self.source or '', self.shown.title if self.shown is not None else self.title)
 
     def save(self, kind: str) -> None:
         source = self.source or ''

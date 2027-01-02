@@ -1,7 +1,7 @@
 """How the Markdown of a reply is read, by what draws it (`markdown_view`, `math_render`) and by what finds the places a
 citation's mark may stand in it (`citations`): fences, the diagrams in them, tables and equations. Headless; it loads nothing of Tureen's."""
 import re
-from typing import Callable, List, NamedTuple, Optional
+from typing import Callable, List, Mapping, NamedTuple, Optional
 
 TABLE_DELIMITER = re.compile(r'^ {0,3}\|?(\s*:?-+:?\s*\|)+(\s*:?-+:?\s*)?$')
 FENCE = re.compile(r'^\s*(`{3,}|~{3,})')
@@ -53,6 +53,17 @@ def diagram_blocks(text: str) -> List[DiagramText]:
 def named_blocks(text: str) -> List[DiagramText]:
     """The blocks of a text that stand for a named diagram (`named_diagram`), in order, each with the name as its source."""
     return _fenced(text, named_diagram)
+
+
+def named_anew(text: str, names: Mapping[str, str]) -> str:
+    """The text with another name in each block that stands for a named diagram of `names`, which gives the new one by the old, and every other
+    character as it was."""
+    lines = text.split('\n')
+    for block in named_blocks(text):
+        if block.source in names:
+            at = next(number for number in range(block.start + 1, block.end) if lines[number].strip() == block.source)
+            lines[at] = lines[at].replace(block.source, names[block.source])
+    return '\n'.join(lines)
 
 
 def _fenced(text: str, read: Callable[[str, str], Optional[str]]) -> List[DiagramText]:

@@ -66,6 +66,12 @@ RECIPES_CHANGED = 'notifications/recipes/list_changed'
 AGENTS_CHANGED = 'notifications/agents/list_changed'
 # Told to every connection when a project is made, changed, archived or deleted (`{projectIds}`, step 23).
 PROJECTS_CHANGED = 'notifications/projects/list_changed'
+# Told to a window's connections alone when plans of a project change, or which sessions work on them (`{projectId, planIds}`, step 25): one made,
+# changed, written, approved or deleted; a window reads `projectPlans/list` again.
+PROJECT_PLANS_CHANGED = 'notifications/projectPlans/list_changed'
+# Told to a window's connections alone when named diagrams of a project change (`{projectId, names}`, step 25, WP-468): one drawn, drawn again or removed;
+# a window reads again those of them it shows.
+PROJECT_DIAGRAMS_CHANGED = 'notifications/projectDiagrams/changed'
 # Told to every connection when what the person said of a skill outside a project changes (`{}`, step 13): one switched, or
 # its scripts let run or not; a client reads `skills/list` again.
 SKILLS_CHANGED = 'notifications/skills/list_changed'
@@ -101,7 +107,8 @@ PLAN_USE = 'notifications/plans/use'
 # The notices `Engine.listen_changes` delivers, each as `{method, params}`.
 CHANGES = (HOSTS_CHANGED, MODELS_CHANGED, SETTINGS_CHANGED, JOB_PROGRESS, JOBS_CHANGED, COLLECTIONS_CHANGED,
            RECIPES_CHANGED, AGENTS_CHANGED, SERVERS_CHANGED, TOOLS_CHANGED, STORAGE_FAILED, FOLDERS_CHANGED,
-           IMPORT_WAITING, SKILLS_CHANGED, MESSAGE, CHANGES_REVERTED, NOTES_CHANGED, PROJECTS_CHANGED)
+           IMPORT_WAITING, SKILLS_CHANGED, MESSAGE, CHANGES_REVERTED, NOTES_CHANGED, PROJECTS_CHANGED,
+           PROJECT_PLANS_CHANGED, PROJECT_DIAGRAMS_CHANGED)
 
 # How long a client waits for `sessions/deleteAll`: each session's working runs are given the time one session's
 # delete gives them (the engine's STOP_SECONDS each); a session with none is deleted in a few milliseconds.
@@ -126,6 +133,11 @@ SESSION_DELETED = 'deleted'
 # Why a call was refused to a connection whose peer this daemon started (`data.reason` of its
 # ClientNotPermittedError): it may only read. A command says so in its own words (`cli.service`).
 MARKED = 'marked'
+# Why such a connection was refused a project's plans (the same), as `Engine._plans_refusal` decides: it cannot be told for which run its
+# peer was started; that run is given no project's plans itself; or they are another project's than the one the run began in.
+PLANS_UNTOLD, PLANS_NOT_GIVEN, PLANS_ELSEWHERE = 'plansUntold', 'plansNotGiven', 'plansElsewhere'
+# What `projectPlans/get` gives of a plan for a person in the window alone (`own.PLAN_FOR_A_PERSON`): a program an agent started is given none of it, and a command prints none.
+PLAN_PERSON = ('workers', 'workersMore', 'noteShare', 'unsaved', 'comments')
 # Why an answer to a waiting run was refused (`data.reason` of its ClientNotPermittedError): it came from neither a
 # window nor the connection that started the run (decision 12 of step 4). The question stays open.
 NOT_YOURS = 'notYours'

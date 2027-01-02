@@ -10,15 +10,16 @@ import logging
 import time
 from datetime import datetime
 from gettext import gettext as _
-from typing import Any, Callable, Optional
+from typing import Any, Callable, Iterable, Optional
 
 from .. import history, project_words, session_states
 from ..agent import notes as session_notes
-from ..agent.presets import requested, session_tools
+from ..agent.presets import PROJECT_PLANS, requested, session_tools
 from ..agent.request import RECIPE
 from ..export import export_json, export_markdown, session_snapshot
+from ..plan_work_store import next_of
 from ..project_models import COMPACT, PART
-from ..project_store import APART, ProjectError, ProjectGone
+from ..project_store import APART, AUTOMATIC, NoPlan, ProjectError, ProjectGone, Work, work_of
 from ..settings_descriptors import MalformedSettings, SettingRefused, validate
 from ..settings_registry import KEEP_DAYS, MOST_DAYS
 from . import own
@@ -26,7 +27,9 @@ from . import records as rec
 from .errors import (ClientNotPermittedError, SessionNotFoundError, TaskNotFoundError, UnsupportedOperationError,
                      invalid)
 from .names import CLEARED_BY_AGENT, CLEARED_BY_PERSON, NOT_COMMANDS, SESSION_BUSY, SESSION_QUEUED, WINDOW
-from .projects import move_refusal, refused
+from .plan_work import kept_back_details, untold_details
+from .project_plans import next_work, refused as plan_refused, work_given
+from .projects import move_refusal, plan_refusal, refused
 from .feed import STOPPED, UNSUBSCRIBED, Outbox
 from .outline import KINDS, outline
 from .project_models import ASKING, same
@@ -91,6 +94,9 @@ class SessionCalls(own.Part):
     """The engine's calls on sessions (`Engine` is made of this). Its state: `_session_listeners`."""
     asking: Any
     _sent_before: Any
+    _tell_plans: Callable[[Iterable[tuple]], None]
+    _also_told: Callable[..., list]
+    _plans_kept_back: Callable[[Any], Optional[Callable[[str], bool]]]
 
     def _init_sessions(self):
         self._session_listeners: dict = {}  # id -> Outbox
@@ -100,8 +106,9 @@ class SessionCalls(own.Part):
 
     def get_session(self, params: Any) -> Optional[dict]:
         """`sessions/get`: the session's record (`contextId`, `kind`, `title`, `isPinned`, `origin`, `settings`,
-        `createdAt`, `updatedAt`, `planApproval`, `projectId`, `state`), or None; for one whose run is queued, how many
-        queued runs begin before it too (`ahead`).
+        `createdAt`, `updatedAt`, `planApproval`, `projectId`, `planId`, `planSent`, `planWork`, `state`), or None; for one whose run is queued, how many
+        queued runs begin before it too (`ahead`); and for one on a project's plan what its next run is for, as things are now, or why none would be made (`nextWork`,
+        `plan_work_store.next_of`), since `planWork` goes on naming a task that is done.
 
         With `asksOf`, a model, also what a message would be asked about it before it is sent, as things are now: `asks`, the `models` a
         `ProjectModelsError` holds, `[]` for nothing. It is that model in its place: the session's own, or with `role` that role's, or with `leads` the one
@@ -114,6 +121,9 @@ class SessionCalls(own.Part):
                 session_states.with_states(conn, [row])
                 if row['state'] == SESSION_QUEUED:
                     row['ahead'] = session_states.ahead_of(conn, row['id'])
+                work = next_of(conn, row)
+                if work is not None:
+                    row['next_work'] = next_work(work)
         found = own.session(row)
         if found is not None and 'asksOf' in params:
             found['asks'] = self._asks_of(found, params['asksOf'])
@@ -163,11 +173,14 @@ class SessionCalls(own.Part):
     def move_effects(self, params: Any) -> dict:
         """`sessions/moveEffects` (WP-434), the window's alone: what a move of a session, or of a draft in none (`draftId`), to
         the project `projectId`, or out of its own with null, would be between: its `kind` (a draft's mode), the project it is
-        in (`from`) and the other (`to`), each null for none, with how many `collections`, `notes` (WP-438) and approval `rules` (WP-439) it has;
+        in (`from`) and the other (`to`), each null for none, with how many `collections`, `notes` (WP-438) and approval `rules` (WP-439) it has,
+        and how many `plans` that are not finished (WP-467);
         whether its next run is an agent's that may search collections, which alone is told of its project's (`searches`);
-        whether it is an agent's with memory on, which alone is sent its project's notes (`remembers`, never a recipe's); and
+        whether it is an agent's with memory on, which alone is sent its project's notes (`remembers`, never a recipe's);
+        whether it is an agent's with **Project Plans** on, which alone is told of its project's plans (`toldOfPlans`, never a recipe's); and
         whether a run of the session is not finished (`unfinished`), which keeps the project it began in. What a kind's runs take from their
-        project is the reader's to know. Writes nothing; refused as the move would be: a session or a draft that is gone, a
+        project is the reader's to know. `plan`, its `{id, number, name}`, is there where it works on a plan of the project it leaves, and will
+        work on none; and `planWasGiven` says whether a run of the session was given a note of that very plan, so that something of it is sent no more. Writes nothing; refused as the move would be: a session or a draft that is gone, a
         project there is none of or an archived one, and any project for a session that is in no project ever."""
         params = own.params('sessions/moveEffects', self._in(params))
         context_id, draft = params.get('contextId'), None
@@ -190,15 +203,20 @@ class SessionCalls(own.Part):
             project = self.project_store.get(project_id) if project_id is not None else None
             return None if project is None else {'id': project['id'], 'name': project['name'],
                                                  'collections': len(project['collections']), 'notes': project['notes'],
-                                                 'rules': project['rules']}
+                                                 'rules': project['rules'],
+                                                 'plans': self.project_plan_store.count_told(project['id'])}
         found: Any = session if session is not None else draft
         new = side(params['projectId'])
         if new is None and params['projectId'] is not None:
             raise refused(ProjectGone(params['projectId']))  # deleted since it was looked at above
+        plan = self.project_plan_store.named(found['plan_id']) if found['plan_id'] and found['project_id'] != params['projectId'] else None
         return self._out({'kind': found['kind' if session is not None else 'mode'], 'from': side(found['project_id']),
                           'to': new, 'searches': self._next_searches(found, session is not None),
                           'remembers': self._next_remembers(found, session is not None),
-                          'unfinished': session is not None and self.run_store.has_open_run(context_id)})
+                          'toldOfPlans': self._next_told_of_plans(found, session is not None),
+                          'planWasGiven': plan is not None and session is not None and self.plan_work_store.was_given(session['id'], plan['id']),
+                          'unfinished': session is not None and self.run_store.has_open_run(context_id),
+                          **({'plan': plan} if plan is not None else {})})
 
     def _next_searches(self, found: dict, is_session: bool) -> bool:
         """Whether the next run of a session, or of a draft in none, is an agent's with the search of collections on, by its settings
@@ -216,6 +234,15 @@ class SessionCalls(own.Part):
             return False
         settings = found['settings'] if is_session else {'request': found['settings']}
         return session_notes.is_on(requested(settings), self.settings_store)
+
+    def _next_told_of_plans(self, found: dict, is_session: bool) -> bool:
+        """Whether the next run of a session, or of a draft in none, is one that is told of its project's plans (`agent.presets.told_of_plans`), by
+        its settings or by the default they leave, as `_next_searches`: an agent's with their switch on, and never a recipe's."""
+        if (found['kind' if is_session else 'mode'] != 'agent' or self.context is None
+                or is_session and self.run_store.newest_kind(found['id']) == RECIPE):
+            return False
+        settings = found['settings'] if is_session else {'request': found['settings']}
+        return PROJECT_PLANS in session_tools(settings, self.context.tools)
 
     def sessions_overview(self, params: Any = None) -> dict:
         """`sessions/overview`: what a sidebar shows, in one read: a section for the drafts, the pinned sessions and
@@ -275,14 +302,19 @@ class SessionCalls(own.Part):
         return self._out(dict({'hits': [own.hit(row) for row in rows]},
                               **({'nextCursor': following} if following else {})))
 
-    def session_context(self, params: Any) -> dict:
+    def session_context(self, params: Any, caller: Any = None) -> dict:
         """`sessions/context`: the messages a chat's next turn is sent after, as its run reads them (a compacted chat's, from
-        its summary on), for an estimate of the context it uses; images by artifact id."""
+        its summary on), for an estimate of the context it uses; images by artifact id. A program an agent started (`caller`, the server's, is marked) is not told
+        what a result says of a task of a project's plan (`plan_work.untold_details`), nor what the plan tools said and were told in a run of a project whose plans it may not read."""
         from ..chat_run import context_of, sent_messages
         params = own.params('sessions/context', self._in(params))
         session = self.run_store.get_session(params['contextId'])
         read = sent_messages if session is not None and session['kind'] == 'chat' else context_of
-        messages, _found = read(self.run_store.context_details(params['contextId']))
+        details = self.run_store.context_details(params['contextId'])
+        kept = self._plans_kept_back(caller)
+        if kept is not None:
+            details = untold_details(kept_back_details(details, [run_id for run_id in details['runs'] if kept(run_id)]))
+        messages, _found = read(details)
         return self._out({'messages': [own.context_message(message) for message in messages]})
 
     def session_plan(self, params: Any) -> dict:
@@ -446,7 +478,11 @@ class SessionCalls(own.Part):
         Continue, by a window alone (`quick_refusal`), and is then an ordinary chat, titled as it was made. `projectId`
         moves the session to a project, or with null out of its own, by a window alone (`move_refusal`): its settings and the
         runs it has are left as they are, and its next run begins in the new one. A project there is none of or an archived
-        one is refused, and so is any for a quick ask's session or an outside client's. Returns the
+        one is refused, and so is any for a quick ask's session or an outside client's. `planId` is the plan of its project it works on from its
+        next run on, null for none, and `planSent` how that is sent, by a window alone too (`plan_refusal`): refused for a plan of another project than the one it
+        is in, or is moved to here, and for one that is gone; a finished one is taken. `planWork` is what the work on it is for: the plan as a whole, null or `for` `plan`, or one
+        `task` of it that is to be done or reviewed, by a window alone too, and of a review whether it may change files (`mayChangeFiles`), which left out it may not and of anything else is refused; refused for a task the plan has not, where there is no plan, and in a session that is no agent's. A session moved works on none unless `planId` says so, and one given another plan has it
+        sent as `automatic`, and works on it as a whole, unless `planSent` and `planWork` do. Returns the
         session. Its settings are changed only by who may (`settings_refusal`, `caller` the server's); otherwise
         nothing is changed."""
         params = own.params('sessions/update', self._in(params))
@@ -467,12 +503,15 @@ class SessionCalls(own.Part):
                 self.settings_store.check_session(params['settings'])
             except (MalformedSettings, SettingRefused) as exc:
                 raise invalid(f'settings: {exc}', ('settings',)) from None
-        runs = self.run_store
+        runs, planned = self.run_store, bool({'planId', 'planSent', 'planWork'} & set(params))
+        work = work_given(params['planWork']) if 'planWork' in params else None
+        worked: list = []  # (the project, the plan, what for) it worked on before and works on after
 
         def job():
             session = runs.get_session(context_id)
             if session is None:
                 return None
+            worked.append((session['project_id'], session['plan_id'], work_of(session)[:2]))
             if 'settings' in params or 'settingsChange' in params or 'planAgain' in params:
                 refusal = settings_refusal(caller, session)
                 if refusal is not None:
@@ -490,6 +529,18 @@ class SessionCalls(own.Part):
                     if session['origin'] in APART:
                         return 'projectId'
                     self.project_store.check_open(params['projectId'])
+            if planned:
+                if plan_refusal(caller) is not None:
+                    return plan_refusal(caller)
+                project_id = params.get('projectId', session['project_id'])
+                plan_id = params.get('planId', session['plan_id'] if project_id == session['project_id'] else None)
+                if plan_id is None and params.get('planSent', AUTOMATIC) != AUTOMATIC:
+                    return 'planSent'
+                # Looked at before anything is written; `work_on` looks once more in the transaction that writes it.
+                if plan_id is not None:
+                    self.project_store.check_plan(plan_id, project_id, work or Work(), session['kind'])
+                elif work is not None and work.task is not None:
+                    raise NoPlan(work.task)
             if 'origin' in params:
                 runs.move_to_history(context_id, session['origin'])
             if 'title' in params:
@@ -507,8 +558,11 @@ class SessionCalls(own.Part):
                 runs.clear_plan_approval(context_id)
             if 'projectId' in params:
                 self.project_store.move(context_id, params['projectId'])
+            if planned:
+                self.project_store.work_on(context_id, plan_id, params.get('planSent'), work)
             row = runs.get_session(context_id)
             if row is not None:
+                worked.append((row['project_id'], row['plan_id'], work_of(row)[:2]))
                 with self.connections.connection() as conn:
                     session_states.with_states(conn, [row])
             return row
@@ -518,7 +572,7 @@ class SessionCalls(own.Part):
         except (MalformedSettings, SettingRefused) as exc:
             raise invalid(f'settingsChange: {exc}', ('settingsChange',)) from None
         except ProjectError as exc:
-            raise refused(exc) from None
+            raise plan_refused(exc) from None
         if found is None:
             raise SessionNotFoundError(_('Conversation no longer exists.'), {'contextId': context_id})
         if isinstance(found, ClientNotPermittedError):
@@ -530,9 +584,13 @@ class SessionCalls(own.Part):
                           'history (window)', ('origin',))
         if found == 'projectId':
             raise _apart()
+        if found == 'planSent':
+            raise invalid('planSent: the session works on no plan', ('planSent',))
         if 'origin' in params:
             self.kept(context_id)  # moved to the history: a session not kept is kept from now on
         self._sessions_changed([context_id])
+        if len(set(worked)) > 1:
+            self._tell_plans(dict.fromkeys((project_id, plan_id) for project_id, plan_id, _work in worked if plan_id is not None))
         return self._out(own.session(found))
 
     def clear_plan_document(self, params: Any) -> dict:
@@ -615,7 +673,9 @@ class SessionCalls(own.Part):
         params = own.params('sessions/deleteAll', self._in(params or {}))
         until = _when(params['until']) if 'until' in params else None
         ids = self.write(lambda: history.listed_sessions(self.connections, params.get('kinds'), until))
-        deleted = []
+        plans, deleted = self._also_told(self.plan_work_store.plans_of_sessions, ids), []
+        with self._lock:
+            self._deleted.update(ids)  # all at once: as one goes, a run of a later one may leave the queue, whose message no agent will read (`_Run.open_stretch`)
         for context_id in ids:
             try:
                 if self._delete_session(context_id, tell=False):
@@ -624,6 +684,7 @@ class SessionCalls(own.Part):
                 log.exception('A session could not be deleted')
         if deleted:
             self._sessions_changed(deleted)
+            self._tell_plans(plans)
         return self._out({'deleted': len(deleted)})
 
     # The activity's sweep.
@@ -658,7 +719,7 @@ class SessionCalls(own.Part):
             return 0
         before = now - days * DAY
         found = self.write(lambda: self.run_store.stale_sessions(before, SWEEP_MOST))
-        deleted = []
+        plans, deleted = self._also_told(self.plan_work_store.plans_of_sessions, found), []
         for context_id in found:
             try:
                 if self._delete_if(context_id, lambda context_id=context_id: bool(
@@ -668,6 +729,7 @@ class SessionCalls(own.Part):
                 log.exception('A session of the activity could not be deleted')
         if deleted:
             self._sessions_changed(deleted)
+            self._tell_plans(plans)
         log.info('The activity sweep deleted %d sessions', len(deleted))
         return len(deleted)
 

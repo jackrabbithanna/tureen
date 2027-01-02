@@ -88,7 +88,10 @@ class FallbackRows(Adw.PreferencesGroup):
 
     def judge(self, details, own, others, listed):
         """Say under the rows what `fallbacks.warnings` finds, and the context a request to this model is held to where one
-        of them lowers it."""
+        of them lowers it. Each choice is read for by itself, on a worker: what was read for an older one, and comes after
+        another was made, says nothing of that."""
+        if [each.model for each in others] != self._chosen:
+            return
         lines = warnings(details, own, others, listed)
         asked = [each for each in others if listed is None or each.model in listed]
         held = contexts.window(details, None, False, given=own.limit if own.source == contexts.PERSON else None,

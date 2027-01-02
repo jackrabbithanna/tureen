@@ -5,6 +5,7 @@ that names it; a crash between them leaves a file with no row, which the sweep r
 the other way: the rows first, then the files. No client is given a path; bytes are read through here.
 """
 import hashlib
+import logging
 import os
 import re
 import tempfile
@@ -17,6 +18,8 @@ from typing import List, Optional
 from .artifact_ids import ArtifactDamaged, ArtifactMissing, ArtifactTaken, check_id
 from .sent_files import is_pdf_type, pdf_pages
 from .store_common import Repository
+
+log = logging.getLogger(__name__)
 
 # How long an artifact no run and no draft has taken is kept, in seconds.
 UNTAKEN_LIFETIME = 24 * 60 * 60
@@ -316,18 +319,28 @@ class ArtifactDatabase(Repository):
         return deleted
 
     def remove_files(self, ids):
-        """Remove the files of rows already deleted and committed. One already gone is no fault."""
+        """Remove the files of rows already deleted and committed. One already gone is no fault, and one that cannot be removed is a
+        stray, which is logged and goes as Tureen starts again (`sweep`): what was committed stands, and its caller must not take it for undone."""
         for artifact_id in ids:
-            try:
-                os.unlink(self._path(artifact_id))
-            except FileNotFoundError:
-                pass
+            self._unlink(self._path(artifact_id))
+
+    @staticmethod
+    def _unlink(path):
+        """Remove a file that no row names. Whether it is gone: one that cannot be removed is logged, and stops nothing."""
+        try:
+            os.unlink(path)
+        except FileNotFoundError:
+            pass
+        except OSError:
+            log.exception('The file %s could not be removed', path)
+            return False
+        return True
 
     def sweep(self, now=None, lifetime=UNTAKEN_LIFETIME):
         """Tidy the folder as the owning process starts. Returns a `Swept`.
 
         Removes rows, with their files, that no run and no draft took within `lifetime`; then every file
-        with no row, leftover temporary files included. A row whose file is missing is reported, not repaired.
+        with no row, leftover temporary files included; one that cannot be removed stays. A row whose file is missing is reported, not repaired.
         It assumes nothing else is writing: a file written but not yet given its row would be taken for a stray.
         """
         now = time.time() if now is None else now
@@ -350,11 +363,9 @@ class ArtifactDatabase(Repository):
                             continue
                         if item.is_file(follow_symlinks=False) and item.name in rows and item.name[:2] == entry.name:
                             found.add(item.name)
-                        else:
-                            os.unlink(item.path)
+                        elif self._unlink(item.path):
                             swept.strays.append(os.path.join(entry.name, item.name))
-                elif not entry.is_dir(follow_symlinks=False):
-                    os.unlink(entry.path)
+                elif not entry.is_dir(follow_symlinks=False) and self._unlink(entry.path):
                     swept.strays.append(entry.name)
         swept.missing = sorted(rows - found)
         return swept
